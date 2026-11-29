@@ -7,6 +7,7 @@ import {
 } from './roving-tabindex';
 import { bindController, type Controller, type ControllerHost } from './controller';
 import { closestItem } from './closest-item';
+import { logicalArrowKey } from './direction';
 import { EventListenerController } from './event-listener-controller';
 import { createTypeahead, isTypeaheadKey, type Typeahead, type TypeaheadOptions } from '@/lib/typeahead';
 
@@ -55,8 +56,8 @@ export type RovingControllerConfig = {
  * `typeahead` is set. A key pressed on
  * an element that is not an item, or inside a nested collection, is ignored. So is a key pressed with Alt, Ctrl or
  * Meta held, and one pressed in an input, textarea, select or contenteditable element that is not itself an item
- * (`isRovingKeyIgnored`); Shift does not ignore it. Arrows are not mirrored for right-to-left: Left always means
- * previous, so a component in an RTL context flips them in `resolveNext`.
+ * (`isRovingKeyIgnored`); Shift does not ignore it. With `orientation: 'horizontal'`, Left and Right are mirrored
+ * when the target lays out right to left (`isRtl`), so Left moves to the next item; `resolveNext` can override it.
  *
  * The constructor reads nothing. `sync()` is not called on `attach()` because core runs connected callbacks before
  * attributes and children settle: call it from `onConnected` and whenever the items or the preferred active item
@@ -154,7 +155,7 @@ export class RovingController implements Controller {
 	/**
 	 * Decides where a key moves focus. Runs from `navigate` for every key press on an item and for the keys a component routes itself, unless the orientation is `none`.
 	 *
-	 * @remarks Override to change the keys or the order, such as skipping every other item or adding PageUp and PageDown. Return `{ handled: false }` to leave the key alone. `orientation` and `wrap` are the configured ones. The default is `navigateRovingTabindex`.
+	 * @remarks Override to change the keys or the order, such as skipping every other item or adding PageUp and PageDown. Return `{ handled: false }` to leave the key alone. `orientation` and `wrap` are the configured ones, and `key` is the key as pressed. The default is `navigateRovingTabindex`, with Left and Right swapped for a horizontal collection whose target (or, without one, `current`) lays out right to left.
 	 */
 	protected resolveNext(
 		items: HTMLElement[],
@@ -163,7 +164,10 @@ export class RovingController implements Controller {
 		orientation: RovingOrientation,
 		wrap: boolean,
 	): RovingNavResult {
-		return navigateRovingTabindex({ items, current, key, orientation, wrap });
+		const directionSource = this.config.getTarget() ?? current;
+		const logicalKey =
+			orientation === 'horizontal' && directionSource ? logicalArrowKey(key, directionSource) : key;
+		return navigateRovingTabindex({ items, current, key: logicalKey, orientation, wrap });
 	}
 
 	private pick(items: HTMLElement[], preferred?: HTMLElement | null): HTMLElement | null {

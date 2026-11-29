@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createRoot } from '@ecopages/jsx';
-import { RuiTree } from './tree';
+import { RuiTree, type RuiTreeNode } from './tree';
 import { RuiTree as RuiTreeElement } from './tree.script';
 void RuiTreeElement;
 
@@ -11,16 +11,17 @@ const NODES = [
 	{ id: 'ch', label: 'Switzerland' },
 ];
 
-async function mountTree() {
+async function mountTree(nodes: RuiTreeNode[] = NODES, dir = 'ltr') {
 	const host = document.createElement('div');
+	host.dir = dir;
 	document.body.append(host);
 	const root = createRoot(host);
-	root.render(<RuiTree label="Countries" nodes={NODES} />);
+	root.render(<RuiTree label="Countries" nodes={nodes} />);
 	await customElements.whenDefined('rui-tree');
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	const item = (label: string) =>
 		Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]')).find((node) => node.textContent === label);
-	item('Spain')?.focus();
+	item(nodes[0].label as string)?.focus();
 	return {
 		item,
 		cleanup: () => {
@@ -55,6 +56,22 @@ describe('rui-tree typeahead', () => {
 		await userEvent.keyboard('s');
 
 		expect(document.activeElement).toBe(item('Switzerland'));
+		cleanup();
+	});
+});
+
+describe('rui-tree in a right-to-left layout', () => {
+	it('expands on ArrowLeft and collapses on ArrowRight', async () => {
+		const { item, cleanup } = await mountTree(
+			[{ id: 'eu', label: 'Europe', children: [{ id: 'es', label: 'Spain' }] }],
+			'rtl',
+		);
+		const branch = item('Europe');
+
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(branch?.getAttribute('aria-expanded')).toBe('true');
+		await userEvent.keyboard('{ArrowRight}');
+		expect(branch?.getAttribute('aria-expanded')).toBe('false');
 		cleanup();
 	});
 });

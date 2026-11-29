@@ -76,6 +76,7 @@ export {
 	type EventListenerControllerConfig,
 	type EventOf,
 } from './controllers/event-listener-controller';
+export { isRtl, logicalArrowKey } from './controllers/direction';
 export { applyFloatingPosition, attachFloating, type AttachFloatingOptions } from './controllers/floating-position';
 export {
 	FocusTrapController,

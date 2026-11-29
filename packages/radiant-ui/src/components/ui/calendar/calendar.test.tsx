@@ -88,3 +88,27 @@ describe('RuiCalendar range hover preview', () => {
 		expect(host.getAttribute('value')).toBe(`${START}/${END}`);
 	});
 });
+
+describe('RuiCalendar in a right-to-left layout', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('moves to the next day on ArrowLeft and the previous day on ArrowRight', async () => {
+		const container = document.createElement('div');
+		container.dir = 'rtl';
+		document.body.append(container);
+		createRoot(container).render(<RuiCalendar value="2030-05-15" />);
+		await rendered(container);
+		dayButton(container, '2030-05-15').focus();
+
+		await userEvent.keyboard('{ArrowLeft}');
+		await rendered(container);
+		expect(document.activeElement).toBe(dayButton(container, '2030-05-16'));
+
+		await userEvent.keyboard('{ArrowRight}');
+		await userEvent.keyboard('{ArrowRight}');
+		await rendered(container);
+		expect(document.activeElement).toBe(dayButton(container, '2030-05-14'));
+	});
+});

@@ -2,6 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, customElement, event, onEvent, onUpdated, prop } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { createRovingController } from '../../../controllers/roving-controller';
+import { logicalArrowKey } from '../../../controllers/direction';
 
 export type RuiTreegridProps = {
 	label?: string;
@@ -246,7 +247,7 @@ export class RuiTreegrid extends RadiantElement {
 		const row = cell?.closest<HTMLElement>('[role="row"][data-row-id]');
 		if (!cell || !row) return;
 		const context = this.createCellContext(cell, row);
-		const handler = this.cellKeyHandlers[event.key];
+		const handler = this.cellKeyHandlers[logicalArrowKey(event.key, this)];
 		if (!handler) return;
 		event.preventDefault();
 		handler.call(this, context);

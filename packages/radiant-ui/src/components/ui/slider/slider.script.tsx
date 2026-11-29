@@ -6,6 +6,7 @@ import {
 	type FormValue,
 } from '@ecopages/radiant/form-associated-element';
 import { createPointerDragController } from '../../../controllers/pointer-drag-controller';
+import { isRtl, logicalArrowKey } from '../../../controllers/direction';
 import { numberArrayTransform, type ViewNumericValue } from '@/lib/multi-value';
 import {
 	createNumericRange,
@@ -652,7 +653,7 @@ export class RuiSlider extends FormAssociatedElement {
 
 		const ratio = this.isVertical
 			? 1 - (event.clientY - rect.top) / rect.height
-			: (event.clientX - rect.left) / rect.width;
+			: (isRtl(this) ? rect.right - event.clientX : event.clientX - rect.left) / rect.width;
 		return this.numericRange.valueFromRatio(ratio);
 	}
 
@@ -749,7 +750,8 @@ export class RuiSlider extends FormAssociatedElement {
 
 		const values = this.currentValues();
 		const current = thumb === 'max' ? values[values.length - 1] : values[0];
-		const next = valueFromSliderKey(this.numericRange, current, event.key);
+		const key = this.isVertical ? event.key : logicalArrowKey(event.key, this);
+		const next = valueFromSliderKey(this.numericRange, current, key);
 		if (next == null) {
 			return;
 		}

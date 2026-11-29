@@ -181,6 +181,30 @@ describe('RovingController on plain elements', () => {
 		controller.destroy();
 	});
 
+	it('mirrors Left and Right when the target lays out right to left, and only on the horizontal axis', () => {
+		const { root, items, controller } = mount();
+		root.dir = 'rtl';
+		controller.attach();
+		controller.sync();
+		items[0].focus();
+
+		press(items[0], 'ArrowLeft');
+		expect(document.activeElement).toBe(items[1]);
+		press(items[1], 'ArrowRight');
+		expect(document.activeElement).toBe(items[0]);
+		controller.destroy();
+
+		const vertical = mount({ orientation: 'vertical' });
+		vertical.root.dir = 'rtl';
+		vertical.controller.attach();
+		vertical.controller.sync();
+		vertical.items[0].focus();
+		expect(press(vertical.items[0], 'ArrowLeft').defaultPrevented).toBe(false);
+		press(vertical.items[0], 'ArrowDown');
+		expect(document.activeElement).toBe(vertical.items[1]);
+		vertical.controller.destroy();
+	});
+
 	it('leaves arrows of the other axis alone', () => {
 		const { items, controller } = mount();
 		controller.attach();

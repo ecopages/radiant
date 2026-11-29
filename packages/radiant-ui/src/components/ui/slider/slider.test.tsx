@@ -3,6 +3,7 @@ import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { userEvent } from 'storybook/test';
 import { RuiSlider } from './slider';
 import { RuiSlider as RuiSliderElement } from './slider.script';
+import './slider.css';
 void RuiSliderElement;
 
 function mount(element: JsxRenderable): { host: HTMLElement; cleanup: () => void } {
@@ -199,6 +200,50 @@ describe('RuiSlider single thumb keyboard and pointer', () => {
 		expect(duringDrag.length).toBeGreaterThan(0);
 		expect(duringDrag.every(Boolean)).toBe(true);
 		expect(track.hasAttribute('data-dragging')).toBe(false);
+		cleanup();
+	});
+});
+
+describe('RuiSlider in a right-to-left layout', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	async function mountRtl(value: number) {
+		const mounted = mount(<RuiSlider value={value} min={0} max={100} step={2} />);
+		mounted.host.dir = 'rtl';
+		await settled();
+		const slider = mounted.host.querySelector('rui-slider') as RuiSliderElement;
+		const thumb = mounted.host.querySelector('[data-thumb]') as HTMLElement;
+		const track = mounted.host.querySelector('[data-ref="rangeTrack"]') as HTMLElement;
+		return { ...mounted, slider, thumb, track };
+	}
+
+	it('increases on ArrowLeft and decreases on ArrowRight', async () => {
+		const { slider, thumb, cleanup } = await mountRtl(40);
+
+		press(thumb, 'ArrowLeft');
+		expect(slider.value).toEqual([42]);
+		press(thumb, 'ArrowRight');
+		press(thumb, 'ArrowRight');
+		expect(slider.value).toEqual([38]);
+		cleanup();
+	});
+
+	it('places the thumb from the right edge and reads a drag from it', async () => {
+		const { slider, thumb, track, cleanup } = await mountRtl(20);
+		const rect = track.getBoundingClientRect();
+		const thumbRect = thumb.getBoundingClientRect();
+		expect(rect.right - (thumbRect.left + thumbRect.width / 2)).toBeCloseTo(rect.width * 0.2, 0);
+
+		const y = rect.top + rect.height / 2;
+		await userEvent.pointer([
+			{ keys: '[MouseLeft>]', target: thumb, coords: { clientX: rect.right - rect.width * 0.2, clientY: y } },
+			{ coords: { clientX: rect.right - rect.width * 0.8, clientY: y } },
+			{ keys: '[/MouseLeft]' },
+		]);
+
+		expect(slider.value[0]).toBeGreaterThan(70);
 		cleanup();
 	});
 });
