@@ -1,0 +1,173 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	PreferenceController,
+	createPreferenceController,
+	type PreferenceControllerConfig,
+} from './preference-controller';
+
+type Density = 'compact' | 'comfortable';
+
+const KEY = 'test-density';
+
+describe('PreferenceController', () => {
+	const controllers: PreferenceController<Density>[] = [];
+
+	afterEach(() => {
+		controllers.splice(0).forEach((controller) => controller.destroy());
+		localStorage.clear();
+		document.documentElement.removeAttribute('data-density');
+		vi.restoreAllMocks();
+	});
+
+	function mount(config: Partial<PreferenceControllerConfig<Density>> = {}) {
+		const controller = new PreferenceController<Density>({
+			values: ['compact', 'comfortable'],
+			defaultValue: 'comfortable',
+			storageKey: KEY,
+			attribute: 'data-density',
+			...config,
+		});
+		controllers.push(controller);
+		controller.attach();
+		return controller;
+	}
+
+	function saveFromAnotherTab(newValue: string | null): void {
+		window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue, storageArea: localStorage }));
+	}
+
+	it('writes the default attribute when nothing is saved', () => {
+		const controller = mount();
+		expect(controller.get()).toBe('comfortable');
+		expect(document.documentElement.getAttribute('data-density')).toBe('comfortable');
+	});
+
+	it('restores the saved value on attach', () => {
+		localStorage.setItem(KEY, 'compact');
+		const controller = mount();
+		expect(controller.get()).toBe('compact');
+		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
+	});
+
+	it('falls back to the default for a saved value outside the list', () => {
+		localStorage.setItem(KEY, 'huge');
+		const controller = mount();
+		expect(controller.get()).toBe('comfortable');
+		expect(document.documentElement.getAttribute('data-density')).toBe('comfortable');
+	});
+
+	it('writes the attribute and storage on set, and reports the reason', () => {
+		const onChange = vi.fn();
+		const controller = mount({ onChange });
+		expect(controller.set('compact', { reason: 'restore' })).toBe(true);
+		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
+		expect(localStorage.getItem(KEY)).toBe('compact');
+		expect(onChange).toHaveBeenCalledWith({ value: 'compact', previous: 'comfortable', reason: 'restore' });
+	});
+
+	it('applies without saving when save is false', () => {
+		const controller = mount();
+		controller.set('compact', { save: false });
+		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
+		expect(localStorage.getItem(KEY)).toBeNull();
+	});
+
+	it('keeps the value when onChange returns false', () => {
+		const controller = mount({ onChange: () => false });
+		expect(controller.set('compact')).toBe(false);
+		expect(controller.get()).toBe('comfortable');
+		expect(localStorage.getItem(KEY)).toBeNull();
+		expect(document.documentElement.getAttribute('data-density')).toBe('comfortable');
+	});
+
+	it('does not call onChange for the current value', () => {
+		const onChange = vi.fn();
+		const controller = mount({ onChange });
+		expect(controller.set('comfortable')).toBe(false);
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('follows a save from another tab without saving it again', () => {
+		const onChange = vi.fn();
+		const controller = mount({ onChange });
+		const setItem = vi.spyOn(Storage.prototype, 'setItem');
+		saveFromAnotherTab('compact');
+		expect(controller.get()).toBe('compact');
+		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
+		expect(onChange).toHaveBeenCalledWith({ value: 'compact', previous: 'comfortable', reason: 'storage' });
+		expect(setItem).not.toHaveBeenCalled();
+	});
+
+	it('falls back to the default when another tab saves an unknown value or clears storage', () => {
+		const controller = mount();
+		saveFromAnotherTab('compact');
+		saveFromAnotherTab('huge');
+		expect(controller.get()).toBe('comfortable');
+		saveFromAnotherTab('compact');
+		saveFromAnotherTab(null);
+		expect(controller.get()).toBe('comfortable');
+	});
+
+	it('ignores a save under another key', () => {
+		const controller = mount();
+		window.dispatchEvent(
+			new StorageEvent('storage', { key: 'other', newValue: 'compact', storageArea: localStorage }),
+		);
+		expect(controller.get()).toBe('comfortable');
+	});
+
+	it('keeps the value in memory when storage is blocked', () => {
+		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+			throw new DOMException('blocked', 'SecurityError');
+		});
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('blocked', 'SecurityError');
+		});
+		const controller = mount();
+		expect(controller.set('compact')).toBe(true);
+		expect(controller.get()).toBe('compact');
+		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
+	});
+
+	it('writes to the target the config names', () => {
+		const target = document.createElement('section');
+		const controller = mount({ getTarget: () => target });
+		controller.set('compact');
+		expect(target.getAttribute('data-density')).toBe('compact');
+		expect(document.documentElement.hasAttribute('data-density')).toBe(false);
+	});
+
+	it('stops listening on destroy and leaves the attribute and saved value in place', () => {
+		const controller = mount();
+		controller.set('compact');
+		controller.destroy();
+		saveFromAnotherTab('comfortable');
+		expect(controller.get()).toBe('compact');
+		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
+		expect(localStorage.getItem(KEY)).toBe('compact');
+		expect(controller.set('comfortable')).toBe(false);
+	});
+
+	it('attaches and detaches with its host', () => {
+		const connected: (() => void)[] = [];
+		const cleanup: (() => void)[] = [];
+		const controller = createPreferenceController<Density>(
+			{
+				registerConnectedCallback: (callback) => connected.push(callback),
+				registerCleanupCallback: (callback) => cleanup.push(callback),
+			},
+			{
+				values: ['compact', 'comfortable'],
+				defaultValue: 'comfortable',
+				storageKey: KEY,
+				attribute: 'data-density',
+			},
+		);
+		controllers.push(controller);
+		expect(document.documentElement.hasAttribute('data-density')).toBe(false);
+		connected.forEach((callback) => callback());
+		expect(document.documentElement.getAttribute('data-density')).toBe('comfortable');
+		cleanup.forEach((callback) => callback());
+		expect(controller.set('compact')).toBe(false);
+	});
+});

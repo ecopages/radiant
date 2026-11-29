@@ -12,6 +12,19 @@ export { resolveLocale } from './lib/intl/locale';
 export * from './lib/mask';
 export { textContains, type TextFilterSensitivity } from './lib/text-filter';
 export { cycleValue } from './lib/cycle-value';
+export {
+	COLOR_SCHEME_PREFERENCES,
+	DEFAULT_COLOR_SCHEME_ATTRIBUTE,
+	DEFAULT_COLOR_SCHEME_CLASSES,
+	DEFAULT_COLOR_SCHEME_STORAGE_KEY,
+	colorSchemeBootScript,
+	colorSchemeValue,
+	resolveColorScheme,
+	type ColorSchemeBootOptions,
+	type ColorSchemeMarkers,
+	type ColorSchemePreference,
+	type ResolvedColorScheme,
+} from './lib/color-scheme';
 export { isCssSafeId, uniqueId } from './lib/unique-id';
 export {
 	MAX_VALUE_FRACTION_DIGITS,

@@ -343,6 +343,8 @@ const weeks = helpers.buildCalendarMonth(2026, 10, { locale: 'en-US', value: '20
 assert.ok(weeks.flat().some((cell) => cell.iso === '2026-11-14' && cell.isSelected));
 assert.equal(helpers.textContains('Crème brûlée', 'creme'), true);
 assert.equal(helpers.cycleValue(['a', 'b'], 'b'), 'a');
+assert.equal(helpers.resolveColorScheme('system', true), 'dark');
+assert.match(helpers.colorSchemeBootScript({ attribute: 'data-theme' }), /prefers-color-scheme/);
 assert.deepEqual(helpers.reorder(['a', 'b', 'c'], 0, 2), ['b', 'c', 'a']);
 assert.match(helpers.uniqueId('rui'), /^rui-/);
 `,
