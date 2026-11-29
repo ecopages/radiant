@@ -54,6 +54,12 @@ import { RuiLabel } from '@ecopages/radiant-ui/label';
 
 <p>Pass a `mask` pattern for structured entry like phone numbers or credit card segments.</p>
 
+While you type or paste in the middle of a value, existing slot characters shift and the pattern redraws the literals. A range selection, whether deleted, cut or dragged out, removes only the slot characters it covers, and a supplementary character it covers in part goes whole. At a collapsed caret, Backspace or Delete on a literal removes the nearest slot character in that direction. The caret also follows slots across supplementary Unicode literals such as `🟢`.
+
+Typing a leading literal alone leaves an empty field empty. It appears as soon as the first slot is filled. Typing a fixed text token such as the `7` in `+{7} 000` can show the prefix first.
+
+With a mask, `on:input` receives the formatted edit. During IME composition, the browser keeps the provisional text. When composition ends, `RuiInput` formats it and passes the `compositionend` event to `on:input`. Safari then fires an `input` event, which is not passed on when it leaves that value unchanged, so `on:input` runs once per composition. A re-render of the input during a composition does not lose where it started.
+
 ## Input groups
 
 <p>Use `RuiInputGroup` to add leading prefixes, trailing icons, or inline buttons around `RuiInput`. See the [Input Group](/docs/forms/input-group) page for the full API.</p>
@@ -115,9 +121,10 @@ Geometry comes from control tokens: `--size-control-md` height, `--radius-contro
 | `name` | `string` | | Form field name. |
 | `id` | `string` | | Input id (auto-wired by `RuiField`). |
 | `aria-label` | `string` | | Accessible name when there is no visible label. |
-| `mask` | `string` | | [IMask](https://imask.js.org/guide.html#masked-pattern) pattern; `0` digit, `a` letter, `*` any char, `{text}` fixed. |
+| `mask` | `string` | | Pattern; `0` digit, `a` letter, `*` any char, `{text}` fixed text, `[...]` optional section, `\` escape. See [Masks](/docs/helpers/mask). |
+| `definitions` | `Record<string, 'digit' \| 'letter' \| 'any' \| RegExp>` | | Extra slot characters for `mask`, for example `{ X: /[A-F]/ }`; a `g` or `y` flag on the RegExp is ignored. |
 | `on:input` / `on:change` / `on:blur` | `(e: Event) => void` | | Event handlers. |
-| Native `<input>` attributes | | | `required`, `autocomplete`, `pattern`, `min`, `max`, `readonly`, and other unprefixed native attributes type-check and render, except `mask` (peeled) and `inputmode` (the view sets `numeric` when `mask` is set, and omits it otherwise). |
+| Native `<input>` attributes | | | `required`, `autocomplete`, `pattern`, `min`, `max`, `readonly`, and other unprefixed native attributes type-check and render, except `mask` and `definitions` (peeled). `inputmode` is yours when you set it; without it, a `mask` whose slots are all digits sets `numeric`. An authored `placeholder` wins over the one the mask gives. |
 
 ### CSS classes
 
