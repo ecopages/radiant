@@ -48,7 +48,8 @@ Compact variants have their own export, for example:
 ```
 
 Each compact entry applies the theme's shared compact spacing composition while keeping the same theme-owned palette,
-font stacks, shape, and component treatment. The full and compact entries follow the document's `.dark` class.
+font stacks, shape, and component treatment. The full and compact entries follow the `color-scheme` of the element a
+component sits in; see [Dark mode](#dark-mode).
 
 Treegrid surfaces follow the same file-browser treatments: VS Code is flat and compact, GitHub and macOS use quiet
 list separators, and Mac OS Classic and Windows 95 use their native-style triangle or square disclosure affordances.
@@ -108,6 +109,46 @@ contrast-safe orange primary fill, Cloudflare and Vercel use saturated fills wit
 destructive buttons, and GitHub uses Primer's danger button: red text on the default button face, filling red on
 hover. Other variants follow each theme's semantic roles. These palettes adapt product cues to
 Radiant UI roles without reproducing the products pixel for pixel.
+
+## Dark mode
+
+Every theme, Radiant Default included, writes each color that differs in dark mode as `light-dark(<light>, <dark>)`, so
+components follow the `color-scheme` of the element they sit in. The root sets `color-scheme: light dark`, so with no
+marker the page follows the system setting and needs no script. `.dark` sets `color-scheme: dark` and `.light` sets
+`color-scheme: light`, which keeps existing `<html class="dark">` markup working. Any other convention works by setting
+`color-scheme` on any ancestor; the theme tokens read it where they are used. A switch that offers a fixed light mode
+must pin it (`.light` or `color-scheme: light`), because removing `.dark` now leaves the page following the system.
+
+A class, which radiant-ui already handles:
+
+```html
+<html class="dark"></html>
+```
+
+A data attribute that sets the scheme:
+
+```css
+[data-theme='dark'] {
+	color-scheme: dark;
+}
+[data-theme='light'] {
+	color-scheme: light;
+}
+```
+
+A Tailwind `@custom-variant`, so `dark:` utilities and theme colors follow the same marker:
+
+```css
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+[data-theme='dark'] {
+	color-scheme: dark;
+}
+```
+
+A section with its own `color-scheme` restyles the components inside it, so a `light` region inside a dark page
+resolves light values. To retheme, override the roles (`--primary`, `--surface`), not the `--color-*` aliases; a role
+that differs in dark mode is a `light-dark()` pair too.
 
 ## Design references
 
