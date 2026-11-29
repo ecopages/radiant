@@ -1,10 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { applyMaskEdit } from './mask-edit';
 
+describe('applyMaskEdit with an existing display', () => {
+	it('keeps generated literals out of the slots after an insertion', () => {
+		expect(
+			applyMaskEdit(
+				{ raw: 'AXB-CD', caret: 2, insertion: true, before: { value: 'AB-CD', start: 1, end: 1 } },
+				'**-**',
+			),
+		).toEqual({ value: 'AX-BC', caret: 2 });
+	});
+
+	it('keeps all slot characters when Delete selects only a literal', () => {
+		expect(
+			applyMaskEdit(
+				{
+					raw: '1234',
+					caret: 2,
+					deletion: { direction: 'forward', previous: '12/34' },
+					before: { value: '12/34', start: 2, end: 3 },
+				},
+				'00/00',
+			),
+		).toEqual({ value: '12/34', caret: 2 });
+	});
+
+	it('deletes the next slot after an astral literal using DOM offsets', () => {
+		expect(
+			applyMaskEdit({ raw: '1🟢3', caret: 3, deletion: { direction: 'forward', previous: '1🟢23' } }, '0🟢00'),
+		).toEqual({ value: '1🟢3', caret: 1 });
+	});
+});
+
 describe('applyMaskEdit typing the fixed text of a prefix', () => {
+	it('leaves an empty field empty when only its leading literal is typed', () => {
+		expect(applyMaskEdit({ raw: '(', caret: 1, insertion: true }, '(000) 000-0000')).toEqual({
+			value: '',
+			caret: 0,
+		});
+	});
+
 	it.each([
 		{ mask: '+{7} 000', typed: '7', shown: '+7' },
-		{ mask: '+{7} 000', typed: '+', shown: '+' },
+		{ mask: '+{7} 000', typed: '+', shown: '' },
 		{ mask: '{AB}-00', typed: 'A', shown: 'AB' },
 	])('shows $shown for $typed typed into an empty $mask', ({ mask, typed, shown }) => {
 		expect(applyMaskEdit({ raw: typed, caret: typed.length, insertion: true }, mask)).toEqual({

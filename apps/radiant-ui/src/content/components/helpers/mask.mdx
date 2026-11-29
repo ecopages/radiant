@@ -52,6 +52,8 @@ In a pattern `0` is a digit slot, `a` a letter and `*` any character; `{text}` i
 
 Two reads, two writes. `extractMaskInput` and `formatWithMask` work on the characters typed into the slots only. `extractUnmaskedValue` and `formatUnmaskedValue` work on the unmasked value, which also holds the `{text}`, so a mask `+{7} 000` shows `+7 123` for the unmasked `7123`. `applyInputMask` reads raw text that the user typed or pasted: it places the characters one by one as IMask does: each goes to the first slot that takes it, an optional slot that does not fit is passed, and a character no slot takes is dropped. `0[a]0` reads `12` as `12`, and `[0]{AB}-00` reads `AB1` as `AB-1`.
 
+When `RuiInput` edits a masked value, generated literals stay in the display and slot characters shift as needed. A range selection removes only the slot characters it covers. The caret follows filled slots across literals, including supplementary Unicode characters such as `🟢`. A leading literal appears once the first slot is filled. Typing fixed text can show its prefix earlier, as with `7` in `+{7} 000`. `RuiInput` leaves provisional IME text alone and formats it when composition ends.
+
 <HelperResults
 	rows={[
 		{

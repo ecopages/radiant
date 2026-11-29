@@ -28,6 +28,55 @@ afterEach(() => {
 });
 
 describe('RuiInput mask editing', () => {
+	it('keeps a generated literal out of the slots after a mid-value insertion', async () => {
+		const input = mount({ mask: '**-**', value: 'AB-CD' });
+		await focusAt(input, 1);
+		await userEvent.keyboard('X');
+		expect(input.value).toBe('AX-BC');
+		expect(input.selectionStart).toBe(2);
+	});
+
+	it('keeps all slot characters when Delete selects only a literal', async () => {
+		const input = mount({ mask: '00/00', value: '12/34' });
+		input.focus();
+		input.setSelectionRange(2, 3);
+		await userEvent.keyboard('{Delete}');
+		expect(input.value).toBe('12/34');
+		expect(input.selectionStart).toBe(2);
+	});
+
+	it('deletes the next slot after an astral literal', async () => {
+		const input = mount({ mask: '0🟢00', value: '1🟢23' });
+		await focusAt(input, '1🟢'.length);
+		await userEvent.keyboard('{Delete}');
+		expect(input.value).toBe('1🟢3');
+		expect(input.selectionStart).toBe(1);
+	});
+
+	it('leaves provisional composition untouched and publishes the formatted commit', async () => {
+		const edits: Array<{ type: string; value: string }> = [];
+		const input = mount({
+			mask: 'aa-aa',
+			'on:input': (event: Event) => edits.push({ type: event.type, value: input.value }),
+		});
+		await focusAt(input, 0);
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		input.setRangeText('ni', 0, 0, 'end');
+		const options = { bubbles: true, data: 'ni' };
+		input.dispatchEvent(
+			new InputEvent('input', { ...options, isComposing: true, inputType: 'insertCompositionText' }),
+		);
+
+		expect(input.value).toBe('ni');
+		expect(edits).toEqual([]);
+
+		input.dispatchEvent(new CompositionEvent('compositionend', options));
+
+		expect(input.value).toBe('ni-');
+		expect(input.selectionStart).toBe(3);
+		expect(edits).toEqual([{ type: 'compositionend', value: 'ni-' }]);
+	});
+
 	const phone = '(000) 000-0000';
 	const shown = '(555) 123-4567';
 

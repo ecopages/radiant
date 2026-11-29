@@ -1,4 +1,11 @@
-import { parseMaskPattern, readMask, slotEnds, type MaskDefinitions, type MaskToken } from './input-mask';
+import { parseMaskPattern, readMask, slotRanges, walkMasked, type MaskDefinitions, type MaskToken } from './input-mask';
+
+/** The input value and its DOM selection before the browser applies the edit. */
+export interface MaskSelection {
+	value: string;
+	start: number;
+	end: number;
+}
 
 /** A text edit of a masked input, as the `input` event reports it. */
 export interface MaskEdit {
@@ -6,6 +13,7 @@ export interface MaskEdit {
 	raw: string;
 	/** The caret after the edit. */
 	caret: number;
+	before?: MaskSelection;
 	/**
 	 * Set when the edit was a Delete or a Backspace: the direction of the key and the value before the edit.
 	 */
@@ -24,17 +32,38 @@ export interface MaskEditResult {
 }
 
 function caretAfterSlots(value: string, tokens: MaskToken[], count: number): number {
-	const ends = slotEnds(value, tokens);
+	const slots = slotRanges(value, tokens);
 	if (count <= 0) {
-		return ends.length > 0 ? ends[0] - 1 : 0;
+		return slots[0]?.start ?? 0;
 	}
-	return count >= ends.length ? value.length : ends[count - 1];
+	return count >= slots.length ? value.length : slots[count - 1].end;
 }
 
 /**
- * Applies a Delete or Backspace to the value as it was before the key, not to the edited text, so that only
- * slot characters are removed: the fixed text and literals it passed over stay in place. Returns `undefined`
- * when the edited text is not the previous value minus the deleted range.
+ * Identifies retained display characters in the edited text, using UTF-16 offsets throughout.
+ *
+ * @remarks An insertion or deletion can move a literal past the slot that produced it. Its original token
+ * keeps the reader from accepting that literal as slot data.
+ */
+function retainedTokens(
+	previous: MaskSelection,
+	insertedLength: number,
+	tokens: MaskToken[],
+): ReadonlyMap<number, MaskToken> {
+	const { value, start, end } = previous;
+	const delta = insertedLength - (end - start);
+	const origins = new Map<number, MaskToken>();
+	walkMasked(value, tokens, (token, taken, offset) => {
+		const from = offset - taken.length;
+		if (offset <= start) origins.set(from, token);
+		else if (from >= end) origins.set(from + delta, token);
+	});
+	return origins;
+}
+
+/**
+ * Applies a Delete or Backspace to the slots in the browser's removed range. Only a collapsed edit aimed at
+ * fixed text or a literal falls through to the adjoining slot.
  */
 function applyDeletion(
 	edit: MaskEdit & { deletion: NonNullable<MaskEdit['deletion']> },
@@ -42,58 +71,72 @@ function applyDeletion(
 ): MaskEditResult | undefined {
 	const { previous, direction } = edit.deletion;
 	const removed = previous.length - edit.raw.length;
-	if (removed <= 0 || `${previous.slice(0, edit.caret)}${previous.slice(edit.caret + removed)}` !== edit.raw) {
+	const start = edit.caret;
+	const end = start + removed;
+	if (removed <= 0 || `${previous.slice(0, start)}${previous.slice(end)}` !== edit.raw) {
 		return undefined;
 	}
 
-	const starts = slotEnds(previous, tokens).map((end) => end - 1);
-	const dropped = new Set(starts.filter((start) => start >= edit.caret && start < edit.caret + removed));
-	let before = starts.filter((start) => start < edit.caret).length;
-	if (dropped.size === 0) {
+	const ranges = slotRanges(previous, tokens);
+	const covered = ranges.some((slot) => slot.start < end && slot.end > start);
+	const before = ranges.filter((slot) => slot.end <= start).length;
+	const keep = (): MaskEditResult => ({
+		value: previous,
+		caret: Math.min(Math.max(start, ranges[0]?.start ?? 0), previous.length),
+	});
+	let cut = { start, end };
+	let slotsBefore = before;
+	if (!covered) {
+		const selected = edit.before?.value === previous && edit.before.start !== edit.before.end;
 		const aimed = direction === 'backward' ? before - 1 : before;
-		if (aimed >= 0 && aimed < starts.length) {
-			dropped.add(starts[aimed]);
-			before = direction === 'backward' ? aimed : before;
-		}
+		const slot = ranges[aimed];
+		if (selected || (!slot && ranges.length > 0)) return keep();
+		if (!slot) return { value: '', caret: 0 };
+		cut = slot;
+		if (direction === 'backward') slotsBefore = aimed;
 	}
 
-	const text = [...previous].filter((_char, index) => !dropped.has(index)).join('');
-	const { value } = readMask(text, tokens);
-	if (value === previous) {
-		return { value, caret: Math.min(Math.max(edit.caret, starts[0] ?? 0), value.length) };
-	}
-	return { value, caret: caretAfterSlots(value, tokens, before) };
+	const text = `${previous.slice(0, cut.start)}${previous.slice(cut.end)}`;
+	const origins = retainedTokens({ value: previous, ...cut }, 0, tokens);
+	const { value } = readMask(text, tokens, origins);
+	return value === previous ? keep() : { value, caret: caretAfterSlots(value, tokens, slotsBefore) };
+}
+
+function insertionOrigins(edit: MaskEdit, tokens: MaskToken[]): ReadonlyMap<number, MaskToken> | undefined {
+	if (!edit.insertion || !edit.before) return undefined;
+	const { value, start, end } = edit.before;
+	const prefix = value.slice(0, start);
+	const suffix = value.slice(end);
+	const insertedLength = edit.raw.length - prefix.length - suffix.length;
+	if (insertedLength <= 0 || !edit.raw.startsWith(prefix) || !edit.raw.endsWith(suffix)) return undefined;
+	return retainedTokens(edit.before, insertedLength, tokens);
 }
 
 /**
  * Applies the mask to an edited input and maps its caret.
  *
  * @remarks
- * The caret goes after the same number of slot characters that preceded it in the edited text, so typing a digit
- * in the middle keeps the caret after it however the display shifts. When that is every slot character, it goes
- * to the end, past the literals the display ends with, and when it is none, to the first slot.
+ * The caret follows the number of filled slots before it. After the last filled slot it goes to the end, past
+ * any trailing literals. Before the first filled slot it goes to the first editable position.
  *
- * A Delete or Backspace removes slot characters only. One that removed only a literal or fixed text removes the
- * slot character the key was aimed at, when there is one; when there is none, as in a Backspace inside a
- * fixed prefix, the display stays and the caret goes to the first editable position.
+ * Backspace or Delete over a literal or fixed text with a collapsed selection removes the adjoining slot in
+ * the direction of the edit. A range selection removes only the slots it covers.
  *
- * Typing a character the mask reads as its fixed prefix, such as `7` into an empty `+{7} 000`, shows that
- * prefix (`+7`) and keeps reading, so the next character fills the first slot. Only an insertion does that: after
- * a deletion the prefix is not put back, so Backspace can empty the field.
+ * A leading literal appears once the first slot is filled. Typing fixed text can show its prefix before the
+ * first slot is filled, such as `+7` for `7` typed into `+{7} 000`. Deleting can clear that prefix.
  */
 export function applyMaskEdit(edit: MaskEdit, pattern: string, definitions?: MaskDefinitions): MaskEditResult {
 	const tokens = parseMaskPattern(pattern, definitions);
 	if (edit.deletion) {
 		const deleted = applyDeletion({ ...edit, deletion: edit.deletion }, tokens);
-		if (deleted) {
-			return deleted;
-		}
+		if (deleted) return deleted;
 	}
 
-	const read = readMask(edit.raw, tokens);
+	const origins = insertionOrigins(edit, tokens);
+	const read = readMask(edit.raw, tokens, origins);
 	if (!read.value && edit.insertion && read.prefix) {
 		return { value: read.prefix, caret: read.prefix.length };
 	}
-	const before = readMask(edit.raw.slice(0, edit.caret), tokens).input.length;
+	const before = Array.from(readMask(edit.raw.slice(0, edit.caret), tokens, origins).input).length;
 	return { value: read.value, caret: caretAfterSlots(read.value, tokens, before) };
 }

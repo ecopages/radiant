@@ -83,6 +83,11 @@ function matchesInput(char: string, kind: MaskInputKind, pattern?: RegExp): bool
 	return char.length > 0;
 }
 
+function characterAt(text: string, offset: number): string {
+	const codePoint = text.codePointAt(offset);
+	return codePoint === undefined ? '' : String.fromCodePoint(codePoint);
+}
+
 function textToken(type: 'literal' | 'fixed', value: string, optional: boolean): MaskToken {
 	return optional ? { type, value, optional } : { type, value };
 }
@@ -92,14 +97,14 @@ function parseMaskPatternInternal(pattern: string, definitions?: MaskDefinitions
 	let index = 0;
 
 	while (index < pattern.length) {
-		const char = pattern[index];
+		const char = characterAt(pattern, index);
 
 		if (char === '\\') {
-			const next = pattern[index + 1];
+			const next = characterAt(pattern, index + 1);
 			if (next) {
 				tokens.push(textToken('literal', next, optional));
 			}
-			index += 2;
+			index += 1 + next.length;
 			continue;
 		}
 
@@ -132,7 +137,7 @@ function parseMaskPatternInternal(pattern: string, definitions?: MaskDefinitions
 			break;
 		}
 
-		const definition = resolveDefinition(char, definitions);
+		const definition = char.length === 1 ? resolveDefinition(char, definitions) : null;
 		if (definition) {
 			tokens.push({
 				type: 'input',
@@ -141,12 +146,12 @@ function parseMaskPatternInternal(pattern: string, definitions?: MaskDefinitions
 				pattern: definition.pattern,
 				optional,
 			});
-			index += 1;
+			index += char.length;
 			continue;
 		}
 
 		tokens.push(textToken('literal', char, optional));
-		index += 1;
+		index += char.length;
 	}
 
 	return tokens;
@@ -210,7 +215,7 @@ export function maskToPlaceholder(pattern: string, definitions?: MaskDefinitions
  * A literal or fixed text is taken when it stands at the cursor; a slot takes the character at the cursor only
  * when it fits. A token that takes nothing is skipped without moving the cursor.
  */
-function walkMasked(
+export function walkMasked(
 	masked: string,
 	tokens: MaskToken[],
 	visit: (token: MaskToken, taken: string, end: number) => void,
@@ -230,9 +235,9 @@ function walkMasked(
 			continue;
 		}
 
-		const char = masked[cursor];
+		const char = characterAt(masked, cursor);
 		if (matchesInput(char, token.kind, token.pattern)) {
-			cursor += 1;
+			cursor += char.length;
 			visit(token, char, cursor);
 		}
 	}
@@ -284,7 +289,9 @@ export function extractUnmaskedValue(masked: string, tokens: MaskToken[]): strin
 function nextInputAccepts(tokens: MaskToken[], from: number, input: string, inputIndex: number): boolean {
 	const next = tokens.slice(from).find((token) => token.type === 'input');
 	return (
-		next?.type === 'input' && inputIndex < input.length && matchesInput(input[inputIndex], next.kind, next.pattern)
+		next?.type === 'input' &&
+		inputIndex < input.length &&
+		matchesInput(characterAt(input, inputIndex), next.kind, next.pattern)
 	);
 }
 
@@ -315,7 +322,7 @@ function formatTokens(input: string, tokens: MaskToken[], fixedInInput: boolean)
 			break;
 		}
 
-		const char = input[inputIndex];
+		const char = characterAt(input, inputIndex);
 		if (!matchesInput(char, token.kind, token.pattern)) {
 			if (token.optional) {
 				continue;
@@ -324,7 +331,7 @@ function formatTokens(input: string, tokens: MaskToken[], fixedInInput: boolean)
 		}
 
 		result += char;
-		inputIndex += 1;
+		inputIndex += char.length;
 	}
 
 	return result;
@@ -366,9 +373,8 @@ export interface MaskRead {
 	/** The masked display value the text reads as. */
 	value: string;
 	/**
-	 * The fixed text and literals the read consumed before it found a slot character, up to the last one consumed,
-	 * as the mask shows them: `+7` for `7` typed into `+{7} 000`. `''` when it consumed none, or once a slot
-	 * character was read.
+	 * The visible prefix when the read consumed a fixed text token and filled no slot, such as `+7` for `7`
+	 * typed into `+{7} 000`. A read that consumed only literals has an empty prefix.
 	 */
 	prefix: string;
 }
@@ -396,18 +402,21 @@ function placeAt(
 	at: number,
 	from: number,
 	tokens: MaskToken[],
+	origin: MaskToken | undefined,
 ): { index: number; end: number } | undefined {
+	const char = characterAt(raw, at);
 	for (let index = from; index < tokens.length; index += 1) {
 		const token = tokens[index];
 		if (token.type === 'input') {
-			if (matchesInput(raw[at], token.kind, token.pattern)) {
-				return { index, end: at + 1 };
+			if ((!origin || origin.type === 'input') && matchesInput(char, token.kind, token.pattern)) {
+				return { index, end: at + char.length };
 			}
 			if (!token.optional) {
 				return undefined;
 			}
 			continue;
 		}
+		if (origin && origin !== token) continue;
 		const length = standingLength(raw, at, token);
 		if (length > 0) {
 			return { index, end: at + length };
@@ -430,27 +439,33 @@ function placeAt(
  * the next token. The display value is built from where each character went, so a character is never moved to
  * an optional slot that comes before a fixed text it follows. Characters beyond the last slot are dropped. Not
  * exported from the package: callers use {@link applyInputMask}.
+ *
+ * When the input comes from an edit, `origins` identifies the tokens of retained display characters.
+ * Retained slot characters can move to another slot. Fixed text and literals can only match their original token.
  */
-export function readMask(raw: string, tokens: MaskToken[]): MaskRead {
+export function readMask(raw: string, tokens: MaskToken[], origins?: ReadonlyMap<number, MaskToken>): MaskRead {
 	const placed = new Map<number, string>();
 	const consumed = new Set<number>();
 	let at = 0;
 	let next = 0;
 	let prefixEnd = -1;
+	let matchedFixedPrefix = false;
 
 	while (at < raw.length && next < tokens.length) {
-		const place = placeAt(raw, at, next, tokens);
+		const origin = origins?.get(at);
+		const place = placeAt(raw, at, next, tokens, origin);
 		if (!place) {
-			at += 1;
+			at += origin && origin.type !== 'input' ? origin.value.length : characterAt(raw, at).length;
 			continue;
 		}
 		const token = tokens[place.index];
 		if (token.type === 'input') {
-			placed.set(place.index, raw[at]);
+			placed.set(place.index, raw.slice(at, place.end));
 		} else {
 			consumed.add(place.index);
 			if (placed.size === 0) {
 				prefixEnd = place.index;
+				matchedFixedPrefix ||= token.type === 'fixed';
 			}
 		}
 		at = place.end;
@@ -458,7 +473,7 @@ export function readMask(raw: string, tokens: MaskToken[]): MaskRead {
 	}
 
 	const prefix =
-		placed.size > 0
+		placed.size > 0 || !matchedFixedPrefix
 			? ''
 			: tokens
 					.slice(0, prefixEnd + 1)
@@ -502,17 +517,15 @@ export function readMaskInput(raw: string, tokens: MaskToken[]): string {
 	return readMask(raw, tokens).input;
 }
 
-/**
- * The index in a masked display value right after each of its slot characters. Not exported from the package.
- */
-export function slotEnds(masked: string, tokens: MaskToken[]): number[] {
-	const ends: number[] = [];
-	walkMasked(masked, tokens, (token, _taken, end) => {
+/** The slot character ranges in a masked display, measured in UTF-16 DOM offsets. */
+export function slotRanges(masked: string, tokens: MaskToken[]): { start: number; end: number }[] {
+	const ranges: { start: number; end: number }[] = [];
+	walkMasked(masked, tokens, (token, taken, end) => {
 		if (token.type === 'input') {
-			ends.push(end);
+			ranges.push({ start: end - taken.length, end });
 		}
 	});
-	return ends;
+	return ranges;
 }
 
 /**

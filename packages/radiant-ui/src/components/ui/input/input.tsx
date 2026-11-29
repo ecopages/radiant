@@ -1,6 +1,6 @@
 import { cx } from '@/lib/cx';
 import { maskToPlaceholder, parseMaskPattern, type MaskDefinitions } from '@/lib/mask';
-import { applyMaskEdit } from '@/lib/mask/mask-edit';
+import { applyMaskEdit, type MaskSelection } from '@/lib/mask/mask-edit';
 import type { NativeInputProps } from '@/lib/native-element-props';
 import { RUI_CONTROL_ATTR } from '@/lib/form/control-protocol';
 
@@ -21,12 +21,21 @@ export type RuiInputProps = NativeInputProps & {
 	definitions?: MaskDefinitions;
 };
 
+function callHandler(handler: RuiInputProps['on:input' | 'on:beforeinput' | 'on:compositionend'], event: Event) {
+	if (typeof handler === 'function') {
+		(handler as (event: Event) => void)(event);
+	} else if (handler != null && typeof handler === 'object' && 'handleEvent' in handler) {
+		(handler as { handleEvent(event: Event): void }).handleEvent(event);
+	}
+}
+
 /**
  * Presentational wrapper around a native `<input>`.
  *
  * Pass `mask` to format entry as a pattern. The text the user types, pastes or edits is read with the mask,
  * so no character that fits a slot is lost and the caret stays after the character just typed. Typing the
- * fixed prefix of the mask, such as `7` for `+{7} 000`, shows the prefix (`+7`) and keeps reading.
+ * fixed text of a prefix, such as `7` for `+{7} 000`, shows the prefix (`+7`) and keeps reading. The mask
+ * formats IME text on `compositionend` and passes the event to `on:input`.
  * No custom element — Field owns labeling, `aria-*`, and validation wiring.
  * Native `<input>` attributes (`required`, `autocomplete`, `pattern`, …) are part of the props type.
  *
@@ -49,6 +58,7 @@ export function RuiInput(props: RuiInputProps) {
 		inputmode,
 		'on:input': onInput,
 		'on:beforeinput': onBeforeInput,
+		'on:compositionend': onCompositionEnd,
 		...host
 	} = props;
 
@@ -57,20 +67,20 @@ export function RuiInput(props: RuiInputProps) {
 	const digitsOnly = tokens?.every((token) => token.type !== 'input' || token.kind === 'digit') ?? false;
 	const resolvedInputmode = inputmode ?? (digitsOnly ? 'numeric' : undefined);
 
-	let previous: string | undefined;
+	let before: MaskSelection | undefined;
 
 	const handleBeforeInput = (event: Event) => {
-		previous = (event.target as HTMLInputElement).value;
-		if (typeof onBeforeInput === 'function') {
-			(onBeforeInput as (event: Event) => void)(event);
-		} else if (onBeforeInput != null && typeof onBeforeInput === 'object' && 'handleEvent' in onBeforeInput) {
-			(onBeforeInput as { handleEvent(event: Event): void }).handleEvent(event);
-		}
+		const { value, selectionStart, selectionEnd } = event.target as HTMLInputElement;
+		before =
+			selectionStart === null || selectionEnd === null
+				? undefined
+				: { value, start: selectionStart, end: selectionEnd };
+		callHandler(onBeforeInput, event);
 	};
 
-	const handleInput = (event: Event) => {
+	const commit = (event: Event, inputType?: string) => {
+		if (!mask) return;
 		const input = event.target as HTMLInputElement;
-		const inputType = (event as InputEvent).inputType;
 		const direction =
 			inputType === 'deleteContentBackward'
 				? 'backward'
@@ -81,24 +91,35 @@ export function RuiInput(props: RuiInputProps) {
 			{
 				raw: input.value,
 				caret: input.selectionStart ?? input.value.length,
-				deletion: direction && previous !== undefined ? { direction, previous } : undefined,
+				before,
+				deletion: direction && before ? { direction, previous: before.value } : undefined,
 				insertion: inputType?.startsWith('insert') ?? false,
 			},
-			mask as string,
+			mask,
 			definitions,
 		);
-		previous = undefined;
+		before = undefined;
 		if (input.value !== value) {
 			input.value = value;
 		}
-		if (input.selectionStart !== null && input.selectionStart !== caret) {
+		if (input.selectionStart !== null && (input.selectionStart !== caret || input.selectionEnd !== caret)) {
 			input.setSelectionRange(caret, caret);
 		}
-		if (typeof onInput === 'function') {
-			(onInput as (event: Event) => void)(event);
-		} else if (onInput != null && typeof onInput === 'object' && 'handleEvent' in onInput) {
-			(onInput as { handleEvent(event: Event): void }).handleEvent(event);
+		callHandler(onInput, event);
+	};
+
+	const handleInput = (event: Event) => {
+		const { inputType, isComposing } = event as InputEvent;
+		if (isComposing) {
+			before = undefined;
+			return;
 		}
+		commit(event, inputType);
+	};
+
+	const handleCompositionEnd = (event: Event) => {
+		commit(event);
+		callHandler(onCompositionEnd, event);
 	};
 
 	return (
@@ -108,6 +129,7 @@ export function RuiInput(props: RuiInputProps) {
 			placeholder={resolvedPlaceholder}
 			on:beforeinput={mask ? handleBeforeInput : onBeforeInput}
 			on:input={mask ? handleInput : onInput}
+			on:compositionend={mask ? handleCompositionEnd : onCompositionEnd}
 			inputmode={resolvedInputmode}
 			{...{ [RUI_CONTROL_ATTR]: '' }}
 			data-rui-control-type="text"

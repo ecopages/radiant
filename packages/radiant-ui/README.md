@@ -61,6 +61,8 @@ Component entries register their nested custom elements as well as their own hos
 
 ## Using radiant-ui
 
+`RuiInput` supports pattern masks with caret tracking across literals and formats IME text when composition ends. See the [input documentation](../../apps/radiant-ui/src/content/components/forms/input.mdx) and the [mask helpers](../../apps/radiant-ui/src/content/components/helpers/mask.mdx).
+
 `Rui*` JSX props remain camelCase. In direct custom-element HTML, camelCase `@prop` names use kebab-case attributes (for example, `mobileBreakpoint` is `mobile-breakpoint`).
 
 ```ts
