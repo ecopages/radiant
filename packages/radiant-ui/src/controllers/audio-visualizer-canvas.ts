@@ -92,6 +92,7 @@ export function createCanvasSurface(target: HTMLElement, onResize?: () => void):
 			if (!value) {
 				return style.color || 'transparent';
 			}
+			probe.style.colorScheme = style.colorScheme;
 			if (probe.style.color !== value) {
 				probe.style.color = value;
 			}

@@ -106,11 +106,13 @@
  * declared here for direct `var(--color-*)` readers. Declaring them on
  * `:root` makes every alias exist; the palette tokens hold `light-dark()`, so the
  * inherited aliases resolve against the `color-scheme` of the element that uses them.
+ * Declaring them on `.dark` and `.light` too makes a section that overrides a role
+ * (`--primary`) re-resolve the alias against its own override.
  *
  * Generated from the `@theme inline` block above by `scripts/generate-exports.ts`
  * (run as part of `build:lib`); edit the aliases there, not here.
  */
-:where(:root) {
+:where(:root, .dark, .light) {
 	--color-transparent: transparent;
 	--color-gray-50: var(--gray-50);
 	--color-gray-100: var(--gray-100);
