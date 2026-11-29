@@ -26,33 +26,99 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-describe('RuiTreegrid depth styling metadata', () => {
-	it('derives arbitrary nesting depth for authored light-DOM rows', async () => {
+describe('RuiTreegrid rows', () => {
+	it('gives a nested row its level, set size and position, with every row owned by the treegrid', async () => {
+		const { host, cleanup } = mount(
+			<RuiTreegrid
+				label="Files"
+				columns={['Name']}
+				rows={[
+					{
+						id: 'src',
+						cells: ['src'],
+						expanded: true,
+						children: [
+							{ id: 'index', cells: ['index.ts'] },
+							{ id: 'app', cells: ['app.ts'] },
+							{ id: 'lib', cells: ['lib.ts'] },
+						],
+					},
+					{ id: 'readme', cells: ['README.md'] },
+				]}
+			/>,
+		);
+
+		await settled();
+
+		const app = host.querySelector('[data-row-id="app"]') as HTMLElement;
+		expect(app.getAttribute('aria-level')).toBe('2');
+		expect(app.getAttribute('aria-setsize')).toBe('3');
+		expect(app.getAttribute('aria-posinset')).toBe('2');
+		const readme = host.querySelector('[data-row-id="readme"]') as HTMLElement;
+		expect([readme.getAttribute('aria-level'), readme.getAttribute('aria-posinset')]).toEqual(['1', '2']);
+		const grid = host.querySelector('[role="treegrid"]');
+		for (const row of host.querySelectorAll('[role="row"]')) {
+			expect(row.parentElement).toBe(grid);
+		}
+
+		cleanup();
+	});
+
+	it('hides the rows under a collapsed row and shows them when it expands', async () => {
+		const { host, cleanup } = mount(
+			<RuiTreegrid
+				label="Files"
+				columns={['Name']}
+				rows={[
+					{
+						id: 'src',
+						cells: ['src'],
+						children: [
+							{ id: 'lib', cells: ['lib'], expanded: true, children: [{ id: 'a', cells: ['a.ts'] }] },
+						],
+					},
+				]}
+			/>,
+		);
+
+		await settled();
+
+		const row = (id: string) => host.querySelector(`[data-row-id="${id}"]`) as HTMLElement;
+		expect([row('lib').hidden, row('a').hidden]).toEqual([true, true]);
+		(row('src').querySelector('[role="gridcell"]') as HTMLElement).click();
+		expect([row('lib').hidden, row('a').hidden]).toEqual([false, false]);
+
+		cleanup();
+	});
+
+	it('derives depth, size and position for authored flat rows from aria-level', async () => {
 		const { host, cleanup } = mount(
 			<RuiTreegrid label="Files">
-				<div role="row" data-row-id="root">
+				<div role="row" data-row-id="root" aria-expanded="false">
 					<div role="gridcell">root</div>
 				</div>
-				<div role="rowgroup">
-					<div role="row" data-row-id="child">
-						<div role="gridcell">child</div>
-					</div>
-					<div role="rowgroup">
-						<div role="row" data-row-id="grandchild">
-							<div role="gridcell">grandchild</div>
-						</div>
-					</div>
+				<div role="row" data-row-id="child" aria-level={2}>
+					<div role="gridcell">child</div>
+				</div>
+				<div role="row" data-row-id="grandchild" aria-level={3}>
+					<div role="gridcell">grandchild</div>
+				</div>
+				<div role="row" data-row-id="sibling" aria-level={2}>
+					<div role="gridcell">sibling</div>
 				</div>
 			</RuiTreegrid>,
 		);
 
 		await settled();
 
-		const rows = ['root', 'child', 'grandchild'].map(
+		const rows = ['root', 'child', 'grandchild', 'sibling'].map(
 			(id) => host.querySelector(`[data-row-id="${id}"]`) as HTMLElement,
 		);
-		expect(rows.map((row) => row.dataset.depth)).toEqual(['0', '1', '2']);
-		expect(rows.map((row) => row.style.getPropertyValue('--rui-treegrid-depth'))).toEqual(['0', '1', '2']);
+		expect(rows.map((row) => row.dataset.depth)).toEqual(['0', '1', '2', '1']);
+		expect(rows.map((row) => row.style.getPropertyValue('--rui-treegrid-depth'))).toEqual(['0', '1', '2', '1']);
+		expect(rows.map((row) => row.getAttribute('aria-posinset'))).toEqual(['1', '1', '1', '2']);
+		expect(rows.map((row) => row.getAttribute('aria-setsize'))).toEqual(['1', '2', '1', '2']);
+		expect(rows.map((row) => row.hidden)).toEqual([false, true, true, true]);
 
 		cleanup();
 	});

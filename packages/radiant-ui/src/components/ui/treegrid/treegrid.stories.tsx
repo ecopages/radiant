@@ -119,12 +119,23 @@ export const OrgChart: Story = {
 		rows: orgRows,
 	},
 	play: async ({ canvasElement, step }) => {
+		const row = (id: string) => canvasElement.querySelector(`[data-row-id="${id}"]`) as HTMLElement;
+
+		await step('rows are flat siblings that carry their level and position', async () => {
+			await expect(row('product')).toHaveAttribute('aria-level', '3');
+			await expect(row('product')).toHaveAttribute('aria-setsize', '2');
+			await expect(row('product')).toHaveAttribute('aria-posinset', '2');
+			await expect(row('ops')).toHaveAttribute('aria-posinset', '2');
+			await expect(row('product').parentElement).toBe(row('ceo').parentElement);
+		});
+
 		await step('ArrowLeft collapses an expanded parent row', async () => {
 			const engCell = canvasElement.querySelector('[data-row-id="eng"] [role="gridcell"]') as HTMLElement;
 			engCell.focus();
 			fireEvent.keyDown(engCell, { key: 'ArrowLeft', code: 'ArrowLeft' });
-			const engRow = canvasElement.querySelector('[data-row-id="eng"]') as HTMLElement;
-			await expect(engRow).toHaveAttribute('aria-expanded', 'false');
+			await expect(row('eng')).toHaveAttribute('aria-expanded', 'false');
+			await expect(row('platform').hidden).toBe(true);
+			await expect(row('ops').hidden).toBe(false);
 		});
 	},
 };

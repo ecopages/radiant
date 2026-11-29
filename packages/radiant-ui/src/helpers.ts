@@ -19,6 +19,20 @@ export {
 	type TypeaheadOptions,
 } from './lib/typeahead';
 export { cycleValue } from './lib/cycle-value';
+export {
+	createTreeCollection,
+	toggleTreeChecked,
+	treeCheckedStates,
+	treeFromNested,
+	type NestedTreeItem,
+	type NestedTreeNode,
+	type ToggleTreeCheckedOptions,
+	type TreeCheckedState,
+	type TreeCheckedStrategy,
+	type TreeCollection,
+	type TreeNode,
+	type TreePosition,
+} from './lib/tree-collection';
 export { isCssSafeId, uniqueId } from './lib/unique-id';
 export {
 	MAX_VALUE_FRACTION_DIGITS,

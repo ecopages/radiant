@@ -168,6 +168,12 @@ export {
 	type RovingOrientation,
 } from './controllers/roving-tabindex';
 export {
+	readTreeHierarchy,
+	syncTreeExpanded,
+	visibleTreeItems,
+	type TreeHierarchyRoles,
+} from './controllers/tree-hierarchy';
+export {
 	MediaController,
 	createMediaController,
 	type MediaControllerConfig,

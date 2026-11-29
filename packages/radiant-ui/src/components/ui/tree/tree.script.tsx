@@ -3,6 +3,14 @@ import { RadiantElement, customElement, event, onEvent, onUpdated, prop } from '
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { logicalArrowKey } from '../../../controllers/direction';
+import {
+	readTreeHierarchy,
+	syncTreeExpanded,
+	visibleTreeItems,
+	type TreeHierarchyRoles,
+} from '../../../controllers/tree-hierarchy';
+
+const ITEMS: TreeHierarchyRoles = { item: '[role="treeitem"]', groupRole: 'group' };
 
 export type RuiTreeProps = {
 	label?: string;
@@ -70,39 +78,17 @@ export class RuiTree extends RadiantElement {
 	});
 
 	private getVisibleItems(): HTMLElement[] {
-		return Array.from(this.querySelectorAll<HTMLElement>('[role="treeitem"]')).filter((item) => {
-			let node: HTMLElement | null = item.parentElement;
-			while (node && node !== this) {
-				if (node.getAttribute('role') === 'group' && node.hidden) {
-					return false;
-				}
-				node = node.parentElement;
-			}
-			return true;
-		});
+		return visibleTreeItems(readTreeHierarchy(this, ITEMS));
 	}
 
 	private getParentItem(item: HTMLElement): HTMLElement | null {
-		const group = item.closest('[role="group"]');
-		if (!group) return null;
-		const parent = group.previousElementSibling as HTMLElement | null;
-		return parent?.getAttribute('role') === 'treeitem' ? parent : null;
+		return readTreeHierarchy(this, ITEMS).parent(item);
 	}
 
 	/** Same-level treeitems as `item` (for `*` expand-siblings). */
 	private getSiblingItems(item: HTMLElement): HTMLElement[] {
-		const parent = this.getParentItem(item);
-		const container = parent
-			? parent.nextElementSibling?.getAttribute('role') === 'group'
-				? (parent.nextElementSibling as HTMLElement)
-				: null
-			: (this.querySelector<HTMLElement>('[role="tree"]') ?? this);
-
-		if (!container) return [];
-
-		return Array.from(
-			container.querySelectorAll<HTMLElement>(':scope > li > [role="treeitem"], :scope > [role="treeitem"]'),
-		);
+		const tree = readTreeHierarchy(this, ITEMS);
+		return tree.children(tree.parent(item));
 	}
 
 	private syncSelection(): void {
@@ -120,19 +106,8 @@ export class RuiTree extends RadiantElement {
 		this.roving.sync(active);
 	}
 
-	private syncExpanded(): void {
-		const items = Array.from(this.querySelectorAll<HTMLElement>('[role="treeitem"]'));
-		for (const item of items) {
-			if (!item.hasAttribute('aria-expanded')) continue;
-			const group = item.nextElementSibling as HTMLElement | null;
-			if (group?.getAttribute('role') === 'group') {
-				group.hidden = item.getAttribute('aria-expanded') === 'false';
-			}
-		}
-	}
-
 	protected override onConnected(): void {
-		this.syncExpanded();
+		syncTreeExpanded(readTreeHierarchy(this, ITEMS), ITEMS);
 		this.syncSelection();
 	}
 
@@ -151,8 +126,7 @@ export class RuiTree extends RadiantElement {
 
 	private setExpanded(item: HTMLElement, expanded: boolean): void {
 		item.setAttribute('aria-expanded', String(expanded));
-		const group = item.nextElementSibling as HTMLElement | null;
-		if (group?.getAttribute('role') === 'group') group.hidden = !expanded;
+		syncTreeExpanded(readTreeHierarchy(this, ITEMS), ITEMS);
 		this.syncSelection();
 	}
 

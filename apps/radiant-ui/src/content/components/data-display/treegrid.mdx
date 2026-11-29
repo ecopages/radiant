@@ -47,7 +47,7 @@ const rows: RuiTreegridRow[] = [
 
 ## Custom markup
 
-`<rui-treegrid>` coordinates any light-DOM tree that matches its query contract. The `RuiTreegrid` helper stamps these targets; it is not required.
+`<rui-treegrid>` coordinates any light-DOM tree that matches its query contract. The `RuiTreegrid` helper stamps these targets; it is not required. Rows are flat siblings in reading order: a child row follows its parent with a higher `aria-level`. Do not nest rowgroups; ARIA gives rows inside a nested rowgroup no level.
 
 ```tsx
 import '@ecopages/radiant-ui/treegrid';
@@ -60,10 +60,8 @@ import '@ecopages/radiant-ui/treegrid';
     <div role="row" data-row-id="docs" aria-expanded="true">
       <div role="gridcell">docs</div>
     </div>
-    <div role="rowgroup">
-      <div role="row" data-row-id="intro">
-        <div role="gridcell">introduction.md</div>
-      </div>
+    <div role="row" data-row-id="intro" aria-level={2}>
+      <div role="gridcell">introduction.md</div>
     </div>
   </div>
 </rui-treegrid>;
@@ -107,9 +105,8 @@ Override at the theme layer, not in component CSS.
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
 | `[role="treegrid"]` | yes | — | root surface; view sets `aria-label` |
-| `[role="row"][data-row-id]` | yes | `aria-expanded`, `data-depth`, `--rui-treegrid-depth` | `data-row-id`, initial `aria-expanded` |
+| `[role="row"][data-row-id]` | yes | `aria-expanded`, `aria-level`, `aria-setsize`, `aria-posinset`, `data-depth`, `--rui-treegrid-depth`, `hidden` under a collapsed row | `data-row-id`, `aria-level` (default `1`), initial `aria-expanded` |
 | `[role="gridcell"]` | yes | `aria-selected`, roving `tabIndex` | cell content |
-| `[role="rowgroup"]` | for branches | `hidden` | sibling after expandable row |
 
 Header rows and `[role="columnheader"]` cells are presentation-only. Nested hosts: none.
 
@@ -143,7 +140,6 @@ Public BEM classes (documented via `@cssclass`):
 | `.rui-treegrid` | Root surface inside the host (`role="treegrid"`). |
 | `.rui-treegrid__row` | Data row (`role="row"`). |
 | `.rui-treegrid__row--header` | Header row. |
-| `.rui-treegrid__group` | Collapsible row group (`role="rowgroup"`). |
 | `.rui-treegrid__cell` | Data cell (`role="gridcell"`). |
 | `.rui-treegrid__cell--header` | Column header cell (`role="columnheader"`). |
 
@@ -163,3 +159,4 @@ Public BEM classes (documented via `@cssclass`):
 - Treegrid exposes `role="treegrid"` with grid navigation semantics.
 - Column headers provide context for cell values.
 - Expandable rows communicate `aria-expanded` on parent rows.
+- Every data row carries `aria-level`, `aria-setsize` and `aria-posinset`, so a screen reader announces a child row's level and its place among its siblings.
