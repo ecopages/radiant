@@ -175,11 +175,12 @@ function buildStylesEntry(components: string[]): string {
 }
 
 /**
- * Rewrites the `:where(:root, .dark)` block of `semantic.css` from the `--color-*`
+ * Rewrites the `:where(:root)` block of `semantic.css` from the `--color-*`
  * aliases of its `@theme inline` block, so each alias is declared once by hand.
  *
- * @remarks `@theme inline` omits the aliases from compiled `:root`, and a nested `.dark`
- * must re-resolve them against its own palette, so the second block cannot be dropped.
+ * @remarks `@theme inline` omits the aliases from compiled `:root`, so the block cannot be dropped.
+ * The palette tokens hold `light-dark()`, so a nested region with its own `color-scheme`
+ * resolves the inherited aliases against its own scheme without redeclaring them.
  */
 function buildSemanticAliasBlock(source: string): string {
 	const theme = /@theme inline \{([\s\S]*?)\n\}/.exec(source);
@@ -188,11 +189,11 @@ function buildSemanticAliasBlock(source: string): string {
 	}
 	const aliases = theme[1].match(/^\s*--color-[\w-]+:[^;]+;/gm) ?? [];
 	const declarations = aliases.map((alias) => `\t${alias.trim()}`).join('\n');
-	const block = `:where(:root, .dark) {\n${declarations}\n}`;
-	if (!/:where\(:root, \.dark\) \{[\s\S]*?\n\}/.test(source)) {
-		throw new Error('semantic.css: :where(:root, .dark) block not found');
+	const block = `:where(:root) {\n${declarations}\n}`;
+	if (!/:where\(:root\) \{[\s\S]*?\n\}/.test(source)) {
+		throw new Error('semantic.css: :where(:root) block not found');
 	}
-	return source.replace(/:where\(:root, \.dark\) \{[\s\S]*?\n\}/, () => block);
+	return source.replace(/:where\(:root\) \{[\s\S]*?\n\}/, () => block);
 }
 
 function renderedComponentName(bindings: string, viewSource: string): string | undefined {
