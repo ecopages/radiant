@@ -189,3 +189,11 @@ describe('applyInputMask where an optional section meets a later token', () => {
 		expect(applyInputMask(raw, mask)).toBe(shown);
 	});
 });
+
+describe('a long optional section', () => {
+	it('reads a display value without exhausting the stack', () => {
+		const tokens = parseMaskPattern(`0[${'0'.repeat(10_000)}]`);
+		expect(extractMaskInput('1', tokens)).toBe('1');
+		expect(extractMaskInput(`1${'2'.repeat(9_999)}`, tokens)).toBe(`1${'2'.repeat(9_999)}`);
+	});
+});

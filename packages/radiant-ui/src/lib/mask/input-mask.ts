@@ -224,6 +224,18 @@ function displayedLength(masked: string, cursor: number, token: MaskToken): numb
 }
 
 /**
+ * One step of the {@link matchDisplay} search, kept on an explicit stack so a long pattern cannot exhaust the call
+ * stack. `stage` is the next branch to try for the token: consume it, then skip it.
+ */
+interface MatchFrame {
+	index: number;
+	start: number;
+	hasInput: boolean;
+	stage: 'enter' | 'consumed' | 'skipped';
+	pushed: boolean;
+}
+
+/**
  * Resolves optional tokens against a formatted display. A slot that could consume a literal can only do
  * so if the remaining text still matches the pattern. For example, the `5` in `15` for `0[0]5*` is a
  * literal, since filling the optional slot would leave the required literal missing.
@@ -231,35 +243,64 @@ function displayedLength(masked: string, cursor: number, token: MaskToken): numb
 function matchDisplay(masked: string, tokens: MaskToken[]): MaskDisplayPart[] | undefined {
 	const parts: MaskDisplayPart[] = [];
 	const failed = new Set<string>();
+	const stack: MatchFrame[] = [matchFrame(0, 0, false)];
 
-	function matchFrom(index: number, start: number, hasInput: boolean): boolean {
+	while (stack.length > 0) {
+		const frame = stack[stack.length - 1];
+		const { index, start, hasInput } = frame;
 		const token = tokens[index];
-		if (!token) return start === masked.length;
-		if (start === masked.length && (!hasInput || (token.type === 'input' && !token.optional))) return true;
 
-		const key = `${index}:${start}:${hasInput}`;
-		if (failed.has(key)) return false;
-		const length = displayedLength(masked, start, token);
-		if (length > 0) {
-			const end = start + length;
-			parts.push({ token, start, end });
-			if (matchFrom(index + 1, end, hasInput || token.type === 'input')) return true;
-			parts.pop();
+		if (frame.stage === 'enter') {
+			frame.stage = 'consumed';
+			if (matchEnds(masked, token, start, hasInput)) return parts;
+			if (!token || failed.has(`${index}:${start}:${hasInput}`)) {
+				stack.pop();
+				continue;
+			}
+			const length = displayedLength(masked, start, token);
+			if (length > 0) {
+				parts.push({ token, start, end: start + length });
+				frame.pushed = true;
+				stack.push(matchFrame(index + 1, start + length, hasInput || token.type === 'input'));
+				continue;
+			}
 		}
-		if ((token.optional || (token.type === 'fixed' && !token.value)) && matchFrom(index + 1, start, hasInput)) {
-			return true;
+
+		if (frame.stage === 'consumed') {
+			frame.stage = 'skipped';
+			if (frame.pushed) {
+				parts.pop();
+				frame.pushed = false;
+			}
+			if (token.optional || (token.type === 'fixed' && !token.value)) {
+				stack.push(matchFrame(index + 1, start, hasInput));
+				continue;
+			}
 		}
-		failed.add(key);
-		return false;
+
+		failed.add(`${index}:${start}:${hasInput}`);
+		stack.pop();
 	}
 
-	return matchFrom(0, 0, false) ? parts : undefined;
+	return undefined;
+}
+
+function matchFrame(index: number, start: number, hasInput: boolean): MatchFrame {
+	return { index, start, hasInput, stage: 'enter', pushed: false };
+}
+
+/** Whether the parts matched so far already cover the display: no token is left, or only skippable ones are. */
+function matchEnds(masked: string, token: MaskToken | undefined, start: number, hasInput: boolean): boolean {
+	if (start !== masked.length) return false;
+	return !token || !hasInput || (token.type === 'input' && !token.optional);
 }
 
 /**
  * Locates the displayed characters of each token using UTF-16 offsets.
  *
- * @remarks Values assigned by callers can omit literals. If they do, read the parts that still match.
+ * @remarks Values assigned by callers can omit literals or hold a separator the pattern does not know. Tokens that
+ * match nothing at a position are skipped, and so is a character no remaining token takes, so the characters after
+ * it are still located.
  */
 export function maskDisplayParts(masked: string, tokens: MaskToken[]): MaskDisplayPart[] {
 	if (tokens.some((token) => token.optional)) {
@@ -268,12 +309,17 @@ export function maskDisplayParts(masked: string, tokens: MaskToken[]): MaskDispl
 	}
 	const parts: MaskDisplayPart[] = [];
 	let start = 0;
-	for (const token of tokens) {
-		if (start >= masked.length) break;
-		const length = displayedLength(masked, start, token);
-		if (length === 0) continue;
-		parts.push({ token, start, end: start + length });
+	let next = 0;
+	while (start < masked.length && next < tokens.length) {
+		const index = tokens.findIndex((token, at) => at >= next && displayedLength(masked, start, token) > 0);
+		if (index < 0) {
+			start += characterAt(masked, start).length;
+			continue;
+		}
+		const length = displayedLength(masked, start, tokens[index]);
+		parts.push({ token: tokens[index], start, end: start + length });
 		start += length;
+		next = index + 1;
 	}
 	return parts;
 }
@@ -517,7 +563,8 @@ function renderPrefix(tokens: MaskToken[], matchedText: ReadonlyMap<number, stri
 
 /**
  * Renders the text up to the first empty required slot. Optional literals appear when matched in the
- * raw text or when a later slot is filled.
+ * raw text or when a later slot is filled. A fixed text that only partly matched, and no slot follows, shows
+ * the part that matched.
  */
 function renderPlaced(
 	tokens: MaskToken[],
@@ -531,8 +578,10 @@ function renderPlaced(
 	let value = '';
 	for (const [index, token] of tokens.entries()) {
 		if (token.type !== 'input') {
-			if (!token.optional || index < last || matchedText.has(index)) {
+			if (!token.optional || index < last) {
 				value += token.value;
+			} else if (matchedText.has(index)) {
+				value += matchedText.get(index);
 			}
 			continue;
 		}

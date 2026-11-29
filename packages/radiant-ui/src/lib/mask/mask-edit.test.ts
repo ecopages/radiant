@@ -287,3 +287,102 @@ describe('applyMaskEdit inserting where an optional section meets a later token'
 		expect(applyMaskEdit({ raw: '71', caret: 2, insertion: true }, '[{7}]00')).toEqual({ value: '71', caret: 2 });
 	});
 });
+
+describe('applyMaskEdit with an assigned value that has a foreign separator', () => {
+	const run = (previous: string, start: number, end: number, direction: 'forward' | 'backward') =>
+		applyMaskEdit(
+			{
+				raw: `${previous.slice(0, start)}${previous.slice(end)}`,
+				caret: start,
+				deletion: { direction, previous },
+				before: { value: previous, start, end },
+			},
+			'00/00',
+		);
+
+	it.each(['forward', 'backward'] as const)(
+		'keeps the digits after the separator when %s deletes the 2',
+		(direction) => {
+			expect(run('12-34', 1, 2, direction)).toEqual({ value: '13/4', caret: 1 });
+		},
+	);
+
+	it.each([
+		{ start: 0, end: 2, direction: 'forward' as const },
+		{ start: 3, end: 4, direction: 'forward' as const },
+		{ start: 4, end: 5, direction: 'backward' as const },
+		{ start: 1, end: 4, direction: 'forward' as const },
+	])('reads offsets $start to $end of 12-34 as it reads 12/34', ({ start, end, direction }) => {
+		expect(run('12-34', start, end, direction)).toEqual(run('12/34', start, end, direction));
+	});
+
+	it('inserts before a foreign separator without losing the digits after it', () => {
+		expect(
+			applyMaskEdit(
+				{ raw: '192-3', caret: 2, insertion: true, before: { value: '12-3', start: 1, end: 1 } },
+				'00/00',
+			),
+		).toEqual({ value: '19/23', caret: 2 });
+	});
+});
+
+describe('applyMaskEdit refusing an insertion inside fixed text', () => {
+	it('puts the caret at the first slot after the fixed text when earlier slots are filled', () => {
+		expect(
+			applyMaskEdit(
+				{ raw: '12AxB-34', caret: 5, insertion: true, before: { value: '12AB-34', start: 3, end: 3 } },
+				'00{AB}-00',
+			),
+		).toEqual({ value: '12AB-34', caret: 5 });
+	});
+});
+
+describe('applyMaskEdit typing part of optional fixed text', () => {
+	it('shows only the typed characters of the partial match', () => {
+		expect(
+			applyMaskEdit(
+				{ raw: '1A', caret: 2, insertion: true, before: { value: '1', start: 1, end: 1 } },
+				'0[{AB}]00',
+			),
+		).toEqual({ value: '1A', caret: 2 });
+	});
+
+	it('shows the whole fixed text once it is typed', () => {
+		expect(
+			applyMaskEdit(
+				{ raw: '1AB', caret: 3, insertion: true, before: { value: '1A', start: 2, end: 2 } },
+				'0[{AB}]00',
+			),
+		).toEqual({ value: '1AB', caret: 3 });
+	});
+});
+
+describe('applyMaskEdit selecting an empty optional section with a multi-literal separator', () => {
+	it.each([
+		{ direction: 'forward' as const, start: 3, end: 5 },
+		{ direction: 'backward' as const, start: 3, end: 5 },
+	])('clears the section when the $direction deletion covers both dashes', ({ direction, start, end }) => {
+		expect(
+			applyMaskEdit(
+				{
+					raw: '123',
+					caret: start,
+					deletion: { direction, previous: '123--' },
+					before: { value: '123--', start, end },
+				},
+				'000[--00]',
+			),
+		).toEqual({ value: '123', caret: 3 });
+	});
+});
+
+describe('applyMaskEdit Backspace over a separator of several literals', () => {
+	it('closes the empty optional section from its last literal', () => {
+		expect(
+			applyMaskEdit(
+				{ raw: '123-', caret: 4, deletion: { direction: 'backward', previous: '123--' } },
+				'000[--00]',
+			),
+		).toEqual({ value: '123', caret: 3 });
+	});
+});

@@ -46,6 +46,11 @@ function caretAfterSlots(value: string, tokens: MaskToken[], count: number): num
 	return count >= slots.length ? value.length : slots[count - 1].end;
 }
 
+function caretBeforeSlot(value: string, tokens: MaskToken[], count: number): number {
+	const slots = maskDisplayParts(value, tokens).filter(({ token }) => token.type === 'input');
+	return slots[count]?.start ?? value.length;
+}
+
 /**
  * Identifies retained display characters in the edited text, using UTF-16 offsets throughout.
  *
@@ -77,7 +82,7 @@ function insertionOrigins(
  *
  * @remarks As IMask does, typing neither splits nor replaces fixed text: the text is read as if typed after it,
  * so `0` typed between `3` and `4` of `+34(7` for `+{34}(000` gives `+34(07`, and a character no slot takes
- * leaves the value as it is with the caret at the next slot. A selection of the whole value is replaced as usual.
+ * leaves the value as it is with the caret before the next slot. A selection of the whole value is replaced as usual.
  */
 function afterFixedText(edit: MaskEdit, previous: MaskSelection, parts: MaskDisplayPart[]): MaskEdit {
 	const { value, start, end } = previous;
@@ -136,8 +141,17 @@ function readAfterCut(
 	return readMask(text, tokens, origins).value;
 }
 
-function removesTrailingOptionalLiteral(part: MaskDisplayPart | undefined, start: number, end: number): boolean {
-	return part?.start === start && part.end === end && part.token.type === 'literal' && part.token.optional === true;
+/**
+ * Where the optional literals that end the display start, when the removed range lies within them. Removing any of
+ * a separator that spans several literals closes the section it opens.
+ */
+function trailingOptionalLiteralsStart(parts: MaskDisplayPart[], start: number, end: number): number | undefined {
+	let first = parts.length;
+	while (first > 0 && parts[first - 1].token.type === 'literal' && parts[first - 1].token.optional === true) {
+		first -= 1;
+	}
+	const run = parts[first];
+	return run && start >= run.start && end <= parts[parts.length - 1].end ? run.start : undefined;
 }
 
 /**
@@ -167,8 +181,9 @@ function applyDeletion(
 	let cut = { start, end };
 	let slotsBefore = before;
 	if (!covered) {
-		if (removesTrailingOptionalLiteral(parts.at(-1), start, end)) {
-			return { value: edit.raw, caret: start };
+		const closed = trailingOptionalLiteralsStart(parts, start, end);
+		if (closed !== undefined) {
+			return { value: previous.slice(0, closed), caret: closed };
 		}
 		const selected = edit.before?.value === previous && edit.before.start !== edit.before.end;
 		const aimed = direction === 'backward' ? before - 1 : before;
@@ -216,5 +231,9 @@ export function applyMaskEdit(edit: MaskEdit, pattern: string, definitions?: Mas
 		return { value: read.prefix, caret: read.prefix.length };
 	}
 	const before = Array.from(readMask(current.raw.slice(0, current.caret), tokens, origins).input).length;
+	if (current !== edit && current.before) {
+		const kept = Array.from(readMask(current.raw.slice(0, current.before.start), tokens, origins).input).length;
+		if (before === kept) return { value: read.value, caret: caretBeforeSlot(read.value, tokens, kept) };
+	}
 	return { value: read.value, caret: caretAfterSlots(read.value, tokens, before) };
 }
