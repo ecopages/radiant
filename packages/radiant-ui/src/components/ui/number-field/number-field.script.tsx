@@ -5,6 +5,7 @@ import { uniqueId } from '@/lib/unique-id';
 import { syncFieldLabel } from '../shared/field-label';
 import { isResetBy } from '../shared/form-owner';
 import { announceControlConnect } from '@/lib/form/control-protocol';
+import { createEventListenerController } from '../../../controllers/event-listener-controller';
 
 export type RuiNumberFieldProps = {
 	value?: number;
@@ -111,6 +112,21 @@ export class RuiNumberField extends RadiantElement {
 	@prop({ type: String, attribute: 'decrement-aria-label', defaultValue: '' }) decrementAriaLabel: string;
 
 	private readonly uid = uniqueId('rui-number-field');
+
+	/** Takes the number the visitor typed or stepped to before any bubble listener, on the host included, runs. */
+	constructor() {
+		super();
+		createEventListenerController(this, {
+			getTarget: () => this,
+			type: 'input',
+			options: { capture: true },
+			listener: (event) => {
+				if (event.target === this.getInput()) {
+					this.followInput();
+				}
+			},
+		});
+	}
 
 	private get inputId(): string {
 		return `${this.uid}-input`;
@@ -221,12 +237,6 @@ export class RuiNumberField extends RadiantElement {
 		if (event.target instanceof HTMLFormElement && isResetBy(event.target, this, this.getInput())) {
 			setTimeout(() => this.followInput(), 0);
 		}
-	}
-
-	/** Takes the number the visitor typed or stepped to, `undefined` while the input holds none. */
-	@onEvent({ selector: '[data-number-field-input]', type: 'input' })
-	onInput(): void {
-		this.followInput();
 	}
 
 	@onEvent({ selector: '[data-number-field-action="decrement"]', type: 'click' })

@@ -202,7 +202,7 @@ function isOwnedBy(field: HTMLElement, element: Element): boolean {
 
 /** The number field is not form-associated: the validity is its native number input's. */
 function readNumberInputValidity(host: HTMLElement): FieldControlValidity | undefined {
-	const input = host.querySelector('input');
+	const input = host.querySelector<HTMLInputElement>('[data-number-field-input]');
 	return input ? readValidity(input) : undefined;
 }
 

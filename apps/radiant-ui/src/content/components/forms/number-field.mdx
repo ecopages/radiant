@@ -130,7 +130,7 @@ Nested hosts: none.
 
 ### Events
 
-The input's own `input` and `change` bubble through the host, so listen above the host (a listener on the host itself may run before the host has taken the new value) and read `host.value`; the events carry no `detail`. A stepper click dispatches both on the input after it steps the value. A programmatic write to `value` dispatches nothing.
+The input's own `input` and `change` bubble through the host, which takes the new value in a capture listener first, so a listener on the host or above it reads the new `host.value`; the events carry no `detail`. A stepper click dispatches both on the input after it steps the value. A programmatic write to `value` dispatches nothing.
 
 ### View helpers
 

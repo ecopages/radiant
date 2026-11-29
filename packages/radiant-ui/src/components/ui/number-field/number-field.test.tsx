@@ -4,6 +4,7 @@ import { RuiNumberField } from './number-field';
 import { RuiNumberFieldDecrementButton, RuiNumberFieldGroup, RuiNumberFieldIncrementButton } from './number-field';
 import { RuiNumberFieldInput, RuiNumberFieldSteppers } from './number-field';
 import { RuiNumberField as RuiNumberFieldElement } from './number-field.script';
+import { readControlValidity } from '@/lib/form/control-protocol';
 
 function tick(): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, 0));
@@ -85,6 +86,32 @@ describe('RuiNumberField on a native number input', () => {
 		input.value = '';
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		expect(host.value).toBeUndefined();
+	});
+
+	it('has taken the typed number when a listener on the host itself runs', async () => {
+		const host = document.createElement('rui-number-field') as RuiNumberFieldElement;
+		const seen: Array<number | undefined> = [];
+		host.addEventListener('input', () => seen.push(host.value));
+		host.innerHTML = '<input data-number-field-input type="number" value="3" />';
+		document.body.append(host);
+		await settled();
+		const input = host.querySelector<HTMLInputElement>('[data-number-field-input]') as HTMLInputElement;
+
+		input.value = '8';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+
+		expect(seen).toEqual([8]);
+	});
+
+	it('reports the validity of its number input, not of another input in its markup', async () => {
+		const { host } = await mountHtml(`
+			<rui-number-field name="n" value="1" min-value="5">
+				<input type="hidden" name="other" />
+				<input data-number-field-input type="number" />
+			</rui-number-field>
+		`);
+
+		expect(readControlValidity(host)).toMatchObject({ valid: false, type: 'rangeUnderflow' });
 	});
 
 	it('writes a programmatic value to the input and leaves what the visitor typed alone', async () => {
@@ -232,7 +259,7 @@ describe('RuiNumberField steppers', () => {
 		).toEqual([true, true]);
 	});
 
-	it('are disabled with the field and carry their own accessible names', async () => {
+	it('are disabled when the field is read-only and carry their own accessible names', async () => {
 		const { host } = await mountHtml(markup('3', 'read-only increment-aria-label="More"'));
 		const [decrement, increment] = [...host.querySelectorAll<HTMLButtonElement>('[data-number-field-action]')];
 
