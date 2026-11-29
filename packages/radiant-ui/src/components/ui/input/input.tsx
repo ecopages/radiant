@@ -21,7 +21,10 @@ export type RuiInputProps = NativeInputProps & {
 	definitions?: MaskDefinitions;
 };
 
-function callHandler(handler: RuiInputProps['on:input' | 'on:beforeinput' | 'on:compositionstart' | 'on:compositionend'], event: Event) {
+function callHandler(
+	handler: RuiInputProps['on:input' | 'on:beforeinput' | 'on:compositionstart' | 'on:compositionend'],
+	event: Event,
+) {
 	if (typeof handler === 'function') {
 		(handler as (event: Event) => void)(event);
 	} else if (handler != null && typeof handler === 'object' && 'handleEvent' in handler) {
