@@ -79,21 +79,77 @@ describe('applyMaskEdit typing the fixed text of a prefix', () => {
 });
 
 describe('applyMaskEdit when a deletion changes nothing', () => {
-	it('keeps the caret where the edit left it for a Backspace over a literal with no slot before it', () => {
+	it('keeps the caret at the first editable position for a Backspace over a literal with no slot before it', () => {
 		expect(
 			applyMaskEdit(
 				{ raw: '+79', caret: 2, deletion: { direction: 'backward', previous: '+7(9' } },
 				'+{7}(000)000-00-00',
 			),
-		).toEqual({ value: '+7(9', caret: 2 });
+		).toEqual({ value: '+7(9', caret: 3 });
 	});
 
-	it('keeps the caret where the edit left it for a Backspace over the fixed text', () => {
+	it('keeps the caret at the first editable position for a Backspace over the fixed text', () => {
 		expect(
 			applyMaskEdit(
 				{ raw: '+(9', caret: 1, deletion: { direction: 'backward', previous: '+7(9' } },
 				'+{7}(000)000-00-00',
 			),
-		).toEqual({ value: '+7(9', caret: 1 });
+		).toEqual({ value: '+7(9', caret: 3 });
+	});
+});
+
+describe('applyMaskEdit Backspace inside a fixed prefix', () => {
+	const spanish = '+{34}(00';
+
+	it('does not turn an undeleted prefix digit into a slot digit', () => {
+		expect(
+			applyMaskEdit({ raw: '+3(1', caret: 2, deletion: { direction: 'backward', previous: '+34(1' } }, spanish),
+		).toEqual({ value: '+34(1', caret: 4 });
+	});
+
+	it.each([1, 2, 3])('leaves the value alone for a Backspace at caret %i of the prefix', (caret) => {
+		const previous = '+34(1';
+		const raw = `${previous.slice(0, caret - 1)}${previous.slice(caret)}`;
+		expect(
+			applyMaskEdit({ raw, caret: caret - 1, deletion: { direction: 'backward', previous } }, spanish),
+		).toEqual({ value: previous, caret: 4 });
+	});
+
+	it('removes only the slot characters of a selection that spans the prefix and a slot', () => {
+		expect(
+			applyMaskEdit({ raw: '+3', caret: 2, deletion: { direction: 'backward', previous: '+34(12' } }, spanish),
+		).toEqual({ value: '', caret: 0 });
+		expect(
+			applyMaskEdit({ raw: '+34(2', caret: 4, deletion: { direction: 'backward', previous: '+34(12' } }, spanish),
+		).toEqual({ value: '+34(2', caret: 4 });
+	});
+});
+
+describe('applyMaskEdit inserting where an optional section meets a later token', () => {
+	it('drops a character an optional slot would take from the end of a full value', () => {
+		expect(applyMaskEdit({ raw: '12a', caret: 3, insertion: true }, '0[a]0')).toEqual({ value: '12', caret: 2 });
+	});
+
+	it('reads fixed text after an optional slot as the fixed text', () => {
+		expect(applyMaskEdit({ raw: 'AB1', caret: 3, insertion: true }, '[0]{AB}-00')).toEqual({
+			value: 'AB-1',
+			caret: 4,
+		});
+		expect(applyMaskEdit({ raw: '1AB1', caret: 4, insertion: true }, '[0]{AB}-00')).toEqual({
+			value: '1AB-1',
+			caret: 5,
+		});
+	});
+
+	it('ends a partial fixed prefix at the character that does not continue it', () => {
+		expect(applyMaskEdit({ raw: '1-9', caret: 3, insertion: true }, '{17}-00')).toEqual({
+			value: '17-9',
+			caret: 4,
+		});
+	});
+
+	it('shows a fixed prefix inside an optional section', () => {
+		expect(applyMaskEdit({ raw: '7', caret: 1, insertion: true }, '[{7}]00')).toEqual({ value: '7', caret: 1 });
+		expect(applyMaskEdit({ raw: '71', caret: 2, insertion: true }, '[{7}]00')).toEqual({ value: '71', caret: 2 });
 	});
 });

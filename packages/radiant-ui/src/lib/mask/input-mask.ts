@@ -363,6 +363,8 @@ export function formatUnmaskedValue(unmasked: string, tokens: MaskToken[]): stri
 export interface MaskRead {
 	/** The slot characters, in order. */
 	input: string;
+	/** The masked display value the text reads as. */
+	value: string;
 	/**
 	 * The fixed text and literals the read consumed before it found a slot character, up to the last one consumed,
 	 * as the mask shows them: `+7` for `7` typed into `+{7} 000`. `''` when it consumed none, or once a slot
@@ -371,80 +373,128 @@ export interface MaskRead {
 	prefix: string;
 }
 
-/**
- * Reads the slot characters out of raw text the user typed, pasted or edited, which is not yet a masked value.
- *
- * @remarks
- * Unlike {@link extractMaskInput}, which reads a well-formed display value, it keeps the characters that fit the
- * slots in order and skips every other one, so a character inserted in the middle of a display value shifts the
- * rest instead of ending the read. Fixed text and literals are consumed where they stand, so the `{7}` of a
- * pattern is not read again from `+7(912)`, and the start of a fixed text at the end of the text, such as the `A`
- * of `{AB}`, counts as the whole of it. A required slot with nothing left to read ends the read; an optional
- * one is skipped, as {@link formatWithMask} skips it, and so is one whose next fitting character is not in the
- * text. Characters beyond the last slot are dropped. Not exported from the package: callers use
- * {@link applyInputMask}.
- */
-export function readMask(raw: string, tokens: MaskToken[]): MaskRead {
-	let input = '';
-	let cursor = 0;
-	let prefixEnd = -1;
+type TextToken = MaskToken & { type: 'literal' | 'fixed' };
 
-	for (const [index, token] of tokens.entries()) {
-		if (token.type !== 'input') {
-			const end = fixedTextEnd(raw, cursor, token);
-			if (end !== undefined) {
-				cursor = end;
-				if (!input && !token.optional) {
-					prefixEnd = index;
-				}
+/** How many characters of `token` stand at `at` in `raw`; a fixed text may stand in part, a literal only whole. */
+function standingLength(raw: string, at: number, token: TextToken): number {
+	if (token.type === 'literal') {
+		return raw.startsWith(token.value, at) ? token.value.length : 0;
+	}
+	let length = 0;
+	while (length < token.value.length && raw[at + length] === token.value[length]) {
+		length += 1;
+	}
+	return length;
+}
+
+/**
+ * Where the character at `at` goes, looking from token `from`: the token that takes it and where the read
+ * continues, or `undefined` when no token takes it.
+ */
+function placeAt(
+	raw: string,
+	at: number,
+	from: number,
+	tokens: MaskToken[],
+): { index: number; end: number } | undefined {
+	for (let index = from; index < tokens.length; index += 1) {
+		const token = tokens[index];
+		if (token.type === 'input') {
+			if (matchesInput(raw[at], token.kind, token.pattern)) {
+				return { index, end: at + 1 };
+			}
+			if (!token.optional) {
+				return undefined;
 			}
 			continue;
 		}
-
-		const fit = nextFit(raw, cursor, token);
-		if (fit < 0) {
-			if (token.optional) {
-				continue;
-			}
-			break;
+		const length = standingLength(raw, at, token);
+		if (length > 0) {
+			return { index, end: at + length };
 		}
-		input += raw[fit];
-		cursor = fit + 1;
 	}
-
-	const prefix = input
-		? ''
-		: tokens
-				.slice(0, prefixEnd + 1)
-				.map((token) => (token.type !== 'input' && !token.optional ? token.value : ''))
-				.join('');
-	return { input, prefix };
+	return undefined;
 }
 
 /**
- * Where the cursor goes after a literal or fixed text takes its place in raw text, or `undefined` when it does
- * not stand there.
+ * Reads the slot characters out of raw text the user typed, pasted or edited, which is not yet a masked value,
+ * and the display value they make.
+ *
+ * @remarks
+ * Unlike {@link extractMaskInput}, which reads a well-formed display value, it places the characters one by
+ * one, as IMask does: a character goes to the first token that takes it, an optional slot that does not fit is
+ * passed, and a character that no token takes is dropped without moving on, so a character inserted in the
+ * middle of a display value shifts the rest instead of ending the read. Fixed text and literals are consumed
+ * where they stand, so the `{7}` of a pattern is not read again from `+7(912)`; the start of a fixed text,
+ * such as the `1` of `{17}`, counts as the whole of it, and a character that does not continue it goes on to
+ * the next token. The display value is built from where each character went, so a character is never moved to
+ * an optional slot that comes before a fixed text it follows. Characters beyond the last slot are dropped. Not
+ * exported from the package: callers use {@link applyInputMask}.
  */
-function fixedTextEnd(
-	raw: string,
-	cursor: number,
-	token: MaskToken & { type: 'literal' | 'fixed' },
-): number | undefined {
-	if (raw.startsWith(token.value, cursor)) {
-		return cursor + token.value.length;
+export function readMask(raw: string, tokens: MaskToken[]): MaskRead {
+	const placed = new Map<number, string>();
+	const consumed = new Set<number>();
+	let at = 0;
+	let next = 0;
+	let prefixEnd = -1;
+
+	while (at < raw.length && next < tokens.length) {
+		const place = placeAt(raw, at, next, tokens);
+		if (!place) {
+			at += 1;
+			continue;
+		}
+		const token = tokens[place.index];
+		if (token.type === 'input') {
+			placed.set(place.index, raw[at]);
+		} else {
+			consumed.add(place.index);
+			if (placed.size === 0) {
+				prefixEnd = place.index;
+			}
+		}
+		at = place.end;
+		next = place.index + 1;
 	}
-	const rest = raw.slice(cursor);
-	return token.type === 'fixed' && rest && token.value.startsWith(rest) ? raw.length : undefined;
+
+	const prefix =
+		placed.size > 0
+			? ''
+			: tokens
+					.slice(0, prefixEnd + 1)
+					.map((token, index) =>
+						token.type !== 'input' && (!token.optional || consumed.has(index)) ? token.value : '',
+					)
+					.join('');
+	return { input: [...placed.values()].join(''), value: renderPlaced(tokens, placed), prefix };
 }
 
-/** The index of the first character from `from` that fits the slot, or `-1`. */
-function nextFit(raw: string, from: number, token: MaskToken & { type: 'input' }): number {
-	for (let index = from; index < raw.length; index += 1) {
-		if (matchesInput(raw[index], token.kind, token.pattern)) {
-			return index;
+/**
+ * The display value for characters placed on slots, shown the way {@link formatWithMask} shows slot characters:
+ * fixed text and literals up to the next required slot that holds none, and an optional literal only once a
+ * later slot holds a character.
+ */
+function renderPlaced(tokens: MaskToken[], placed: Map<number, string>): string {
+	if (placed.size === 0) {
+		return '';
+	}
+	const last = Math.max(...placed.keys());
+	let value = '';
+	for (const [index, token] of tokens.entries()) {
+		if (token.type !== 'input') {
+			if (!token.optional || index < last) {
+				value += token.value;
+			}
+			continue;
+		}
+		const char = placed.get(index);
+		if (char !== undefined) {
+			value += char;
+		} else if (!token.optional) {
+			break;
 		}
 	}
-	return -1;
+	return value;
 }
 
 /** The slot characters of {@link readMask}. */
@@ -469,7 +519,7 @@ export function slotEnds(masked: string, tokens: MaskToken[]): number[] {
  * Normalizes user input to a masked display value.
  *
  * @remarks
- * Reads the text with {@link readMaskInput}: no character that fits is lost, and none that does not fit is kept.
+ * Reads the text with {@link readMask}: no character that fits is lost, and none that does not fit is kept.
  *
  * @example
  * ```ts
@@ -479,5 +529,5 @@ export function slotEnds(masked: string, tokens: MaskToken[]): number[] {
  */
 export function applyInputMask(raw: string, pattern: string, definitions?: MaskDefinitions): string {
 	const tokens = parseMaskPattern(pattern, definitions);
-	return formatWithMask(readMaskInput(raw, tokens), tokens);
+	return readMask(raw, tokens).value;
 }

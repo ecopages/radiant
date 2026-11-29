@@ -159,3 +159,18 @@ describe('fixed text that matches a slot character', () => {
 		expect(readMaskInput('7777', tokens)).toBe('777');
 	});
 });
+
+describe('applyInputMask where an optional section meets a later token', () => {
+	it.each([
+		{ mask: '0[a]0', raw: '12a', shown: '12' },
+		{ mask: '0[a]0', raw: '1-a2', shown: '1a2' },
+		{ mask: '[0]{AB}-00', raw: 'AB1', shown: 'AB-1' },
+		{ mask: '[0]{AB}-00', raw: '1AB1', shown: '1AB-1' },
+		{ mask: '{17}-00', raw: '1-9', shown: '17-9' },
+		{ mask: '{17}-00', raw: '17-9', shown: '17-9' },
+		{ mask: '[{7}]00', raw: '71', shown: '71' },
+		{ mask: '000[-00]', raw: '123 45', shown: '123-45' },
+	])('shows $shown for $raw with $mask', ({ mask, raw, shown }) => {
+		expect(applyInputMask(raw, mask)).toBe(shown);
+	});
+});

@@ -158,7 +158,49 @@ describe('RuiInput mask with fixed text', () => {
 		await focusAt(input, '+7('.length);
 		await userEvent.keyboard('{Backspace}');
 		expect(input.value).toBe('+7(9');
-		expect(input.selectionStart).toBe('+7'.length);
+		expect(input.selectionStart).toBe('+7('.length);
+	});
+
+	it('keeps an undeleted prefix digit when Backspace is pressed inside the prefix', async () => {
+		const input = mount({ mask: '+{34}(00', value: '+34(1' });
+		await focusAt(input, '+34'.length);
+		await userEvent.keyboard('{Backspace}');
+		expect(input.value).toBe('+34(1');
+		expect(input.selectionStart).toBe('+34('.length);
+	});
+});
+
+describe('RuiInput mask with an optional section', () => {
+	it('drops a character an optional slot would take from the end of a full value', async () => {
+		const input = mount({ mask: '0[a]0', value: '12' });
+		await focusAt(input, 2);
+		await userEvent.keyboard('a');
+		expect(input.value).toBe('12');
+		expect(input.selectionStart).toBe(2);
+	});
+
+	it('reads pasted fixed text after an optional slot as the fixed text', async () => {
+		const input = mount({ mask: '[0]{AB}-00' });
+		await focusAt(input, 0);
+		insertText('AB1');
+		expect(input.value).toBe('AB-1');
+		expect(input.selectionStart).toBe('AB-1'.length);
+	});
+
+	it('ends a partial fixed prefix at the character that does not continue it', async () => {
+		const input = mount({ mask: '{17}-00' });
+		await focusAt(input, 0);
+		insertText('1-9');
+		expect(input.value).toBe('17-9');
+		expect(input.selectionStart).toBe('17-9'.length);
+	});
+
+	it('shows a fixed prefix inside an optional section', async () => {
+		const input = mount({ mask: '[{7}]00' });
+		await focusAt(input, 0);
+		insertText('7');
+		expect(input.value).toBe('7');
+		expect(input.selectionStart).toBe(1);
 	});
 });
 
