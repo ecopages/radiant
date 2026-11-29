@@ -88,6 +88,33 @@ describe('RuiInput mask editing', () => {
 		expect(input.selectionStart).toBe(2);
 	});
 
+	it('removes the slot characters a cut selection covers and keeps the literals', async () => {
+		const input = mount({ mask: '**-**', value: 'AB-CD' });
+		input.focus();
+		input.setSelectionRange(1, 2);
+		await userEvent.cut();
+		expect(input.value).toBe('AC-D');
+		expect(input.selectionStart).toBe(1);
+	});
+
+	it('keeps the composition selection when the input re-renders before the composition ends', async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		const root = createRoot(host);
+		root.render(<RuiInput mask="**-**" value="AB-CD" placeholder="one" />);
+		const input = host.querySelector('input') as HTMLInputElement;
+		await focusAt(input, 1);
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		root.render(<RuiInput mask="**-**" value="AB-CD" placeholder="two" />);
+		await Promise.resolve();
+		expect(host.querySelector('input')).toBe(input);
+		input.setRangeText('X', 1, 1, 'end');
+		input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'X' }));
+
+		expect(input.value).toBe('AX-BC');
+		expect(input.selectionStart).toBe(2);
+	});
+
 	it('publishes a composition once when the input event follows compositionend, as in Safari', async () => {
 		const edits: string[] = [];
 		const input = mount({ mask: 'aa-aa', 'on:input': () => edits.push(input.value) });

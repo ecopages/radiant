@@ -32,6 +32,22 @@ describe('applyMaskEdit with an existing display', () => {
 	});
 });
 
+describe('applyMaskEdit deleting part of an astral slot character', () => {
+	it('removes the whole character when the range covers one of its halves', () => {
+		expect(
+			applyMaskEdit(
+				{
+					raw: 'a\uD83D-bc',
+					caret: 2,
+					deletion: { direction: 'backward', previous: 'a😀-bc' },
+					before: { value: 'a😀-bc', start: 2, end: 3 },
+				},
+				'**-**',
+			),
+		).toEqual({ value: 'ab-c', caret: 1 });
+	});
+});
+
 describe('applyMaskEdit typing the fixed text of a prefix', () => {
 	it('leaves an empty field empty when only its leading literal is typed', () => {
 		expect(applyMaskEdit({ raw: '(', caret: 1, insertion: true }, '(000) 000-0000')).toEqual({

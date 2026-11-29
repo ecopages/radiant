@@ -62,6 +62,21 @@ function retainedTokens(
 }
 
 /**
+ * Widens a UTF-16 range to whole code points.
+ *
+ * @remarks A browser can report a removed range that starts or ends between the halves of a surrogate pair.
+ * Keeping the other half would leave a lone surrogate in the field, so the whole character goes.
+ */
+function snapToCodePoints(text: string, start: number, end: number): { start: number; end: number } {
+	const isHigh = (index: number) => (text.charCodeAt(index) & 0xfc00) === 0xd800;
+	const isLow = (index: number) => (text.charCodeAt(index) & 0xfc00) === 0xdc00;
+	return {
+		start: start > 0 && isLow(start) && isHigh(start - 1) ? start - 1 : start,
+		end: end > 0 && end < text.length && isLow(end) && isHigh(end - 1) ? end + 1 : end,
+	};
+}
+
+/**
  * Applies a Delete or Backspace to the slots in the browser's removed range. Only a collapsed edit aimed at
  * fixed text or a literal falls through to the adjoining slot.
  */
@@ -84,7 +99,7 @@ function applyDeletion(
 		value: previous,
 		caret: Math.min(Math.max(start, ranges[0]?.start ?? 0), previous.length),
 	});
-	let cut = { start, end };
+	let cut = snapToCodePoints(previous, start, end);
 	let slotsBefore = before;
 	if (!covered) {
 		const selected = edit.before?.value === previous && edit.before.start !== edit.before.end;

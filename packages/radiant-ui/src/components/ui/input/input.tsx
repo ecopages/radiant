@@ -21,6 +21,36 @@ export type RuiInputProps = NativeInputProps & {
 	definitions?: MaskDefinitions;
 };
 
+/**
+ * What a masked input keeps between the events of an IME composition.
+ *
+ * @remarks Held per element, not per render: a re-render between `compositionstart` and `compositionend` rebinds
+ * the handlers, and state in their closure would be lost.
+ */
+interface CompositionState {
+	/** The selection when the composition started, so its commit is read as one insertion. */
+	selection?: MaskSelection;
+	/**
+	 * The value the composition was published with on `compositionend`.
+	 *
+	 * @remarks Safari fires an `input` event after `compositionend`; when it leaves that value unchanged it is not
+	 * published again. Chrome fires none, so the first later edit that leaves the value unchanged is not published
+	 * either, which loses nothing.
+	 */
+	published?: string;
+}
+
+const compositions = new WeakMap<HTMLInputElement, CompositionState>();
+
+function compositionOf(input: HTMLInputElement): CompositionState {
+	let state = compositions.get(input);
+	if (!state) {
+		state = {};
+		compositions.set(input, state);
+	}
+	return state;
+}
+
 function callHandler(
 	handler: RuiInputProps['on:input' | 'on:beforeinput' | 'on:compositionstart' | 'on:compositionend'],
 	event: Event,
@@ -72,17 +102,6 @@ export function RuiInput(props: RuiInputProps) {
 	const resolvedInputmode = inputmode ?? (digitsOnly ? 'numeric' : undefined);
 
 	let before: MaskSelection | undefined;
-	/** The selection when an IME composition starts, so its commit is read as one insertion. */
-	let beforeComposition: MaskSelection | undefined;
-	/**
-	 * The value a composition was published with on `compositionend`.
-	 *
-	 * @remarks Safari fires an `input` event after `compositionend`; when it leaves that value unchanged it is not
-	 * published again. Chrome fires none, so the first later edit that leaves the value unchanged is not published
-	 * either, which loses nothing.
-	 */
-	let composed: string | undefined;
-
 	const selectionOf = (event: Event): MaskSelection | undefined => {
 		const { value, selectionStart, selectionEnd } = event.target as HTMLInputElement;
 		return selectionStart === null || selectionEnd === null
@@ -96,19 +115,18 @@ export function RuiInput(props: RuiInputProps) {
 	};
 
 	const handleCompositionStart = (event: Event) => {
-		beforeComposition = selectionOf(event);
+		compositionOf(event.target as HTMLInputElement).selection = selectionOf(event);
 		callHandler(onCompositionStart, event);
 	};
 
 	const commit = (event: Event, inputType?: string, published?: string) => {
 		if (!mask) return;
 		const input = event.target as HTMLInputElement;
-		const direction =
-			inputType === 'deleteContentBackward'
+		const direction = inputType?.startsWith('delete')
+			? inputType.includes('Backward')
 				? 'backward'
-				: inputType === 'deleteContentForward'
-					? 'forward'
-					: undefined;
+				: 'forward'
+			: undefined;
 		const { value, caret } = applyMaskEdit(
 			{
 				raw: input.value,
@@ -136,16 +154,19 @@ export function RuiInput(props: RuiInputProps) {
 			before = undefined;
 			return;
 		}
-		const published = composed;
-		composed = undefined;
+		const state = compositionOf(event.target as HTMLInputElement);
+		const { published } = state;
+		state.published = undefined;
 		commit(event, inputType, published);
 	};
 
 	const handleCompositionEnd = (event: Event) => {
-		before = beforeComposition;
-		beforeComposition = undefined;
+		const input = event.target as HTMLInputElement;
+		const state = compositionOf(input);
+		before = state.selection;
+		state.selection = undefined;
 		commit(event, 'insertFromComposition');
-		composed = (event.target as HTMLInputElement).value;
+		state.published = input.value;
 		callHandler(onCompositionEnd, event);
 	};
 
