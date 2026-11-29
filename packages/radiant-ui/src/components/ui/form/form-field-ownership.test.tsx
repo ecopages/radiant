@@ -1,7 +1,9 @@
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { afterEach, expect, it } from 'vitest';
 import { FormStore } from '@/lib/form/form-store';
-import { RuiField } from '../field';
+import { RuiDateInput } from '../date-input';
+import { RuiField, RuiFieldError } from '../field';
+import { RuiTagGroup } from '../tag-group';
 import { RuiForm } from './form';
 
 let cleanup: (() => void) | undefined;
@@ -49,4 +51,46 @@ it('paints a registered field once when the form publishes errors', async () => 
 	} finally {
 		observer.disconnect();
 	}
+});
+
+it('touches a tag field when focus leaves the tag group', async () => {
+	const host = await mount(
+		<RuiForm mode="onTouched">
+			<RuiField>
+				<RuiTagGroup name="tags" tags={[{ value: 'news', label: 'News' }]} />
+			</RuiField>
+			<button type="button" data-next>
+				Next
+			</button>
+		</RuiForm>,
+	);
+	const tag = host.querySelector<HTMLElement>('[data-tag]')!;
+	tag.focus();
+	expect(document.activeElement).toBe(tag);
+	host.querySelector<HTMLButtonElement>('[data-next]')!.focus();
+	expect(ownStore(host).touched.tags).toBe(true);
+});
+
+it('validates a required date only when focus leaves the date input', async () => {
+	const host = await mount(
+		<RuiForm mode="onBlur">
+			<RuiField rules={{ required: 'Choose a date' }}>
+				<RuiDateInput name="when" />
+				<RuiFieldError />
+			</RuiField>
+			<button type="button" data-next>
+				Next
+			</button>
+		</RuiForm>,
+	);
+	const segments = host.querySelectorAll<HTMLElement>('[data-date-segment]');
+	segments[0].focus();
+	segments[1].focus();
+	expect(document.activeElement).toBe(segments[1]);
+	expect(ownStore(host).touched.when).toBeFalsy();
+	expect(host.querySelector<HTMLElement>('[data-rui-field-error]')?.hidden).toBe(true);
+
+	host.querySelector<HTMLButtonElement>('[data-next]')!.focus();
+	expect(ownStore(host).touched.when).toBe(true);
+	await expect.poll(() => host.querySelector<HTMLElement>('[data-rui-field-error]')?.hidden).toBe(false);
 });

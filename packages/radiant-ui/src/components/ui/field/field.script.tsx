@@ -423,8 +423,16 @@ export class RuiField extends RadiantElement {
 		this.registration?.refresh();
 	}
 
-	@onEvent({ selector: '[data-rui-control], rui-knob, rui-slider', type: 'focusout' })
-	onControlFocusOut(): void {
+	/** @remarks Focus moving into a portaled popup leaves the control's DOM and counts as blur. */
+	@onEvent({ selector: '*', type: 'focusout' })
+	onControlFocusOut(event: FocusEvent): void {
+		const control = findFieldControl(this);
+		if (!control || !(event.target instanceof Node) || !control.contains(event.target)) {
+			return;
+		}
+		if (event.relatedTarget instanceof Node && control.contains(event.relatedTarget)) {
+			return;
+		}
 		this.registerIfNamed();
 		this.registration?.blur();
 	}
