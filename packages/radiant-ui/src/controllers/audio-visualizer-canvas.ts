@@ -8,7 +8,7 @@ export interface CanvasSurface {
 	/** Height in CSS pixels. */
 	readonly height: number;
 	clear(): void;
-	/** The color for `color`, read now from the canvas so it follows the active theme. */
+	/** The color for `color`, read now from the canvas so it follows the active theme and its color scheme. */
 	resolveColor(color: string): string;
 	destroy(): void;
 }
@@ -18,13 +18,14 @@ export interface CanvasSurface {
  * canvas's own box and with the device pixel ratio (browser zoom, another screen).
  *
  * @remarks
- * Give the target a height and no other content: the canvas is appended after what is there. Resizing clears a
- * canvas, so a preset redraws on its next frame. A property that is not defined falls back to the canvas's
- * text `color`, and a canvas that is not in the document has no style, so it resolves to `transparent`, which is what a
- * preset resting on the way out draws. `color` is a CSS custom property name
- * (`--primary`) or any CSS color; a property is read on every call, not once, because a theme or light and dark
- * switch changes it while the audio plays. `onResize` runs after each resize, which has cleared the canvas, for a
- * preset that shows something at rest.
+ * Give the target a height and no other content: the canvas and a hidden probe element are appended after what is
+ * there. Resizing clears a canvas, so a preset redraws on its next frame. A property that is not defined falls back to
+ * the canvas's text `color`, and a canvas that is not in the document has no style, so it resolves to `transparent`,
+ * which is what a preset resting on the way out draws. `color` is a CSS custom property name (`--primary`) or any CSS
+ * color; a property is read on every call, not once, because a theme or light and dark switch changes it while the
+ * audio plays. A theme color is a `light-dark()` pair, which a canvas cannot draw with, so a property is resolved
+ * through the probe into the color of the canvas's own scheme. `onResize` runs after each resize, which has cleared the
+ * canvas, for a preset that shows something at rest.
  *
  * A resize the observer reports is applied on the next animation frame. Writing the bitmap size inside the
  * observer callback can change the canvas box during delivery, and the browser then reports a
@@ -38,6 +39,9 @@ export function createCanvasSurface(target: HTMLElement, onResize?: () => void):
 	canvas.style.height = '100%';
 	target.append(canvas);
 	const context = canvas.getContext('2d')!;
+	const probe = document.createElement('i');
+	probe.hidden = true;
+	target.append(probe);
 
 	const size = { width: 0, height: 0 };
 	const fit = () => {
@@ -84,13 +88,21 @@ export function createCanvasSurface(target: HTMLElement, onResize?: () => void):
 				return color;
 			}
 			const style = getComputedStyle(canvas);
-			return style.getPropertyValue(color).trim() || style.color || 'transparent';
+			const value = style.getPropertyValue(color).trim();
+			if (!value) {
+				return style.color || 'transparent';
+			}
+			if (probe.style.color !== value) {
+				probe.style.color = value;
+			}
+			return getComputedStyle(probe).color;
 		},
 		destroy() {
 			resize.destroy();
 			cancelAnimationFrame(pendingFit);
 			ratioQuery?.removeEventListener('change', onRatio);
 			canvas.remove();
+			probe.remove();
 		},
 	};
 }
