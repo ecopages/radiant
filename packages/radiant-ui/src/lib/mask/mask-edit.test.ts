@@ -433,3 +433,19 @@ describe('applyMaskEdit deleting one of two adjacent optional separators', () =>
 		).toEqual({ value: '123', caret: 3 });
 	});
 });
+
+describe('applyMaskEdit deleting a nested optional separator', () => {
+	it('closes the nested section and keeps the literals of the section around it', () => {
+		expect(
+			applyMaskEdit(
+				{
+					raw: '123---',
+					caret: 4,
+					deletion: { direction: 'forward', previous: '123-++--' },
+					before: { value: '123-++--', start: 4, end: 6 },
+				},
+				'000[-[++00]--00]',
+			),
+		).toEqual({ value: '123---', caret: 6 });
+	});
+});

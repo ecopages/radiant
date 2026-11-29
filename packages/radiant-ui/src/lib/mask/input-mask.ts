@@ -135,7 +135,12 @@ function parseMaskPatternInternal(
 				index += 1;
 				continue;
 			}
-			const inner = parseMaskPatternInternal(pattern.slice(index + 1, end), definitions, sections.next++, sections);
+			const inner = parseMaskPatternInternal(
+				pattern.slice(index + 1, end),
+				definitions,
+				sections.next++,
+				sections,
+			);
 			tokens.push(...inner);
 			index = end + 1;
 			continue;
@@ -299,18 +304,27 @@ function matchDisplay(masked: string, tokens: MaskToken[]): MaskDisplayPart[] | 
  *
  * @remarks The search of {@link matchDisplay} consumes every character, so such a character fails it. Finding
  * it first spares the search from trying every alignment of the optional slots, which grows with the product of
- * the display length and the token count. Each distinct character is checked once.
+ * the display length and the token count. The literal characters of the pattern are collected once and the slots
+ * are reduced to one per definition, so a character costs a set lookup plus a test for each distinct definition,
+ * however many literals or slots the pattern has.
  */
 function hasForeignCharacter(masked: string, tokens: MaskToken[]): boolean {
-	const taken = new Map<string, boolean>();
+	const literals = new Set<string>();
+	const slots = new Map<string, Extract<MaskToken, { type: 'input' }>>();
+	for (const token of tokens) {
+		if (token.type === 'input') {
+			if (!slots.has(token.definition)) slots.set(token.definition, token);
+			continue;
+		}
+		for (const char of token.value) literals.add(char);
+	}
+	const checked = new Map<string, boolean>();
 	for (let at = 0; at < masked.length; ) {
 		const char = characterAt(masked, at);
-		let known = taken.get(char);
+		let known = literals.has(char) || checked.get(char);
 		if (known === undefined) {
-			known = tokens.some((token) =>
-				token.type === 'input' ? matchesInput(char, token.kind, token.pattern) : token.value.includes(char),
-			);
-			taken.set(char, known);
+			known = [...slots.values()].some((slot) => matchesInput(char, slot.kind, slot.pattern));
+			checked.set(char, known);
 		}
 		if (!known) return true;
 		at += char.length;
@@ -607,9 +621,9 @@ function renderPrefix(tokens: MaskToken[], matchedText: ReadonlyMap<number, stri
 
 /**
  * Renders the text up to the first empty required slot. Optional literals appear when matched in the
- * raw text or when a later slot is filled. A fixed text that only partly matched, and no slot follows, shows
- * the part that matched. It ends the value, so what follows it
- * appears once the fixed text is complete.
+ * raw text or when a later slot is filled. A fixed text that only partly matched, and nothing after it was
+ * accepted, shows the part that matched. It ends the value, so what follows it appears once the fixed text is
+ * complete. When a later fixed text was accepted, as IMask does, the partly matched one is completed.
  */
 function renderPlaced(
 	tokens: MaskToken[],
@@ -620,6 +634,7 @@ function renderPlaced(
 		return '';
 	}
 	const last = Math.max(...placed.keys());
+	const lastMatched = Math.max(-1, ...matchedText.keys());
 	let value = '';
 	for (const [index, token] of tokens.entries()) {
 		if (token.type !== 'input') {
@@ -627,8 +642,9 @@ function renderPlaced(
 				value += token.value;
 			} else if (matchedText.has(index)) {
 				const shown = matchedText.get(index) as string;
-				value += shown;
-				if (shown.length < token.value.length) break;
+				const followed = index < lastMatched;
+				value += followed ? token.value : shown;
+				if (!followed && shown.length < token.value.length) break;
 			}
 			continue;
 		}

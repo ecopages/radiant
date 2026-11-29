@@ -245,3 +245,31 @@ describe('matching a fixed-width display value', () => {
 		expect(reads).toBeLessThan(slots * 10);
 	});
 });
+
+describe('applyInputMask reading fixed text after a partly typed optional fixed text', () => {
+	it.each([
+		{ raw: '1ACD', shown: '1ABCD' },
+		{ raw: '1ABCD', shown: '1ABCD' },
+		{ raw: '1AB', shown: '1AB' },
+		{ raw: '1A', shown: '1A' },
+	])('shows $shown for $raw', ({ raw, shown }) => {
+		expect(applyInputMask(raw, '0[{AB}][{CD}]00')).toBe(shown);
+	});
+});
+
+describe('matching a display value with many distinct literals', () => {
+	it('checks each character against the pattern once', () => {
+		const count = 4_000;
+		const literals = Array.from({ length: count }, (_, index) => String.fromCodePoint(0x4e00 + index));
+		const tokens = parseMaskPattern(`0[0]${literals.join('')}0`);
+		let reads = 0;
+		const counted = new Proxy(tokens, {
+			get(target, key, receiver) {
+				if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
+				return Reflect.get(target, key, receiver);
+			},
+		});
+		expect(extractMaskInput(`1${literals.join('')}2`, counted)).toBe('12');
+		expect(reads).toBeLessThan(count * 20);
+	});
+});

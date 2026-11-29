@@ -142,11 +142,19 @@ function readAfterCut(
 }
 
 /**
- * Where the optional section whose separator the removed range touches starts, when the range lies within the
- * optional literals that end the display. Removing any of a separator that spans several literals closes the
- * section it opens, and the sections after it; the sections before it keep their separators.
+ * The display left when the removed range lies within the optional literals that end it and touches a separator:
+ * the section it opens closes, with the sections nested in it and the ones after it. The literals of the
+ * enclosing section and of the sections before keep their place.
+ *
+ * @remarks Sections are numbered in pattern order, an outer section before the sections nested in it, so the
+ * sections to close are those numbered from the touched one on.
  */
-function trailingOptionalLiteralsStart(parts: MaskDisplayPart[], start: number, end: number): number | undefined {
+function displayAfterClosingSection(
+	parts: MaskDisplayPart[],
+	previous: string,
+	start: number,
+	end: number,
+): string | undefined {
 	let first = parts.length;
 	while (first > 0 && parts[first - 1].token.type === 'literal' && parts[first - 1].token.optional === true) {
 		first -= 1;
@@ -155,7 +163,9 @@ function trailingOptionalLiteralsStart(parts: MaskDisplayPart[], start: number, 
 	if (run.length === 0 || start < run[0].start || end > run[run.length - 1].end) return undefined;
 	const touched = run.find((part) => start >= part.start && start < part.end);
 	const section = touched && sectionOf(touched.token);
-	return run.find((part) => sectionOf(part.token) === section)?.start;
+	if (section === undefined) return undefined;
+	const kept = run.filter((part) => (sectionOf(part.token) ?? 0) < section);
+	return `${previous.slice(0, run[0].start)}${kept.map((part) => previous.slice(part.start, part.end)).join('')}`;
 }
 
 function sectionOf(token: MaskToken): number | undefined {
@@ -189,9 +199,9 @@ function applyDeletion(
 	let cut = { start, end };
 	let slotsBefore = before;
 	if (!covered) {
-		const closed = trailingOptionalLiteralsStart(parts, start, end);
+		const closed = displayAfterClosingSection(parts, previous, start, end);
 		if (closed !== undefined) {
-			return { value: previous.slice(0, closed), caret: closed };
+			return { value: closed, caret: closed.length };
 		}
 		const selected = edit.before?.value === previous && edit.before.start !== edit.before.end;
 		const aimed = direction === 'backward' ? before - 1 : before;
