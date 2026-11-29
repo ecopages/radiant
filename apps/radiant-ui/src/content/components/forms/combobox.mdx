@@ -29,7 +29,7 @@ export const config = {
 
 ## Mental model
 
-`<rui-combobox>` is a behavior host: helpers place the input row and popup; the custom element owns filtering, keyboard, and selection. Options live in an embedded `RuiListbox`, usually wrapped in `RuiAutocomplete`. Named regions are Composition Helpers, not HTML slots.
+`<rui-combobox>` is a behavior host: helpers place the input row and popup; the custom element owns filtering, keyboard, and selection. Options live in an embedded `RuiListbox` (a `[role="listbox"]` without a host), usually wrapped in `RuiAutocomplete`. Named regions are Composition Helpers, not HTML slots.
 
 The live `value` property is always a `string[]` (`[]` when nothing is selected). The HTML attribute is those tokens as a comma-separated string. JSX may pass a string or an array; a string is parsed as CSV. `input` and `change` fire on the host and carry no `detail`; read `host.value`. Commas in the attribute are delimiters.
 
@@ -41,7 +41,7 @@ A named combobox submits one native `FormData` entry per selected value and foll
 
 ## Usage
 
-Pass `options` for the default composition, or compose the helpers explicitly. Always set `embedded` on the listbox inside the popup.
+Pass `options` for the default composition, or compose the helpers explicitly. Always set `embedded` on the listbox inside the popup. The view then renders the `[role="listbox"]` surface without a `<rui-listbox>` host, so the combobox owns selection, keyboard and form state.
 
 ```tsx
 import {
@@ -95,9 +95,9 @@ import '@ecopages/radiant-ui/listbox';
       <button type="button" data-combobox-trigger></button>
     </div>
     <div data-combobox-listbox hidden>
-      <rui-listbox embedded>
+      <div role="listbox">
         <div role="option" data-value="cat">Cat</div>
-      </rui-listbox>
+      </div>
     </div>
   </div>
 </rui-combobox>
@@ -195,7 +195,7 @@ Icon swaps are Composition Helper children, not CSS variables.
 | `[data-combobox-clear]` | no | `hidden`, `disabled` | clear button |
 | `[data-combobox-value]` | no | — | chip region before input |
 
-Nested hosts: `rui-listbox` (`embedded`), `rui-tag-group` in `[data-combobox-value]`, optional `rui-autocomplete`.
+Nested hosts: optional `rui-autocomplete`. The listbox and the chips in `[data-combobox-value]` (a `[data-tag-group]`, painted and removed by the combobox) are plain markup, so neither joins the form.
 
 ### Events
 
@@ -216,7 +216,7 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 | `RuiComboboxClear` | `[data-combobox-clear]` | Hidden when empty |
 | `RuiComboboxTrigger` | `[data-combobox-trigger]` | Children replace chevron |
 | `RuiComboboxValue` | `[data-combobox-value]` | Before input in multiple mode |
-| `RuiComboboxListbox` | `[data-combobox-listbox]` | Place embedded `RuiListbox` inside |
+| `RuiComboboxListbox` | `[data-combobox-listbox]` | Place an embedded `RuiListbox` inside |
 
 ### CSS classes
 

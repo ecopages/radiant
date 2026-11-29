@@ -50,7 +50,7 @@ describe('RuiListbox', () => {
 		cleanup();
 	});
 
-	it('keeps embedded options out of the tab order', async () => {
+	it('renders an embedded listbox without a host and keeps its options out of the tab order', async () => {
 		const { host, cleanup } = mount(
 			<RuiListbox embedded value="apple">
 				<RuiListboxOption value="apple">Apple</RuiListboxOption>
@@ -59,6 +59,8 @@ describe('RuiListbox', () => {
 		);
 		await settled();
 
+		expect(host.querySelector('rui-listbox')).toBeNull();
+		expect(optionsOf(host)).toHaveLength(2);
 		for (const option of optionsOf(host)) {
 			expect(option.tabIndex).toBe(-1);
 		}
@@ -112,7 +114,7 @@ describe('RuiListbox', () => {
 		cleanup();
 	});
 
-	it('selects the option an arrow key moves to in single mode and ignores arrows when embedded', async () => {
+	it('selects the option an arrow key moves to in single mode', async () => {
 		const { host, cleanup } = mount(
 			<RuiListbox value="apple">
 				<RuiListboxOption value="apple">Apple</RuiListboxOption>
@@ -130,14 +132,6 @@ describe('RuiListbox', () => {
 		expect(list.value).toEqual(['banana']);
 		expect(document.activeElement).toBe(options[1]);
 		expect(options.map((option) => option.tabIndex)).toEqual([-1, 0]);
-
-		list.embedded = true;
-		await settled();
-		const event = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
-		options[1].dispatchEvent(event);
-		expect(event.defaultPrevented).toBe(false);
-		expect(list.value).toEqual(['banana']);
-		expect(options.map((option) => option.tabIndex)).toEqual([-1, -1]);
 		cleanup();
 	});
 });

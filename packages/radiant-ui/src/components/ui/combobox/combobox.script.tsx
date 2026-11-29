@@ -5,7 +5,9 @@ import { textContains } from '@/lib/text-filter';
 import { uniqueId } from '@/lib/unique-id';
 import type { RuiAutocomplete } from '../autocomplete/autocomplete.script';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
+import { ChipList } from '../shared/chip-list';
 import { ListboxHost } from '../shared/listbox-host';
+import { bindController } from '../../../controllers/controller';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
@@ -84,12 +86,13 @@ export type RuiComboboxProps = {
  * Do not set `role`, `aria-expanded`, `aria-controls`, or `aria-haspopup` on the
  * input — the host owns those.
  *
- * Nested hosts:
- * - `rui-listbox` (`embedded`) — options at `[role="option"]`; host drives
- *   `aria-selected` and `aria-multiselectable` on the inner listbox.
- * - `rui-tag-group` inside `[data-combobox-value]` — multi-select chips; host
- *   listens for `rui-remove`.
- * - `rui-autocomplete` (optional) — filter wrapper inside `[data-combobox-listbox]`.
+ * Parts the host reads, as plain markup without a host, so none of them joins the form:
+ * - `[role="listbox"]` — options at `[role="option"]`, without a `rui-listbox` host; the host drives
+ *   `aria-selected` and `aria-multiselectable` on it.
+ * - `[data-tag-group]` inside `[data-combobox-value]` — multi-select chips the host paints and removes, and
+ *   announces with a bubbling `rui-remove` event.
+ *
+ * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-combobox-listbox]`.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/
@@ -110,7 +113,7 @@ export type RuiComboboxProps = {
  *
  * @remarks
  * Minimum tree: `[data-ref="root"]` > `[data-combobox-input]` + `[data-combobox-listbox]`
- * > `rui-listbox[embedded]` > `[role="option"]`. BEM classes live on the view helpers.
+ * > `[role="listbox"]` > `[role="option"]`. BEM classes live on the view helpers.
  * With `portal` the popup leaves the host while it is open, so the host reads it from its popover controller, which finds it while it is portaled, and listens on it
  * directly instead of through the host.
  * Options added to the popup after the visitor typed, such as typeahead suggestions that arrive from a fetch, open the listbox when typing had left nothing to show.
@@ -147,6 +150,13 @@ export class RuiCombobox extends MultiValueFormControl {
 	 */
 	private awaitingOptions = false;
 	private readonly uid = uniqueId('rui-combobox');
+	private readonly chips = bindController(
+		this,
+		new ChipList({
+			getContainer: () => this.querySelector<HTMLElement>('[data-combobox-value] [data-tag-group]'),
+			isDisabled: () => this.effectiveDisabled,
+		}),
+	);
 	private readonly collection = new ListboxHost({
 		getRoot: () => this,
 		getSelectionMode: () => this.selectionMode,
@@ -155,7 +165,7 @@ export class RuiCombobox extends MultiValueFormControl {
 			this.value = value;
 		},
 		getPopup: () => this.getListboxPopup(),
-		tagGroupSelector: '[data-combobox-value] rui-tag-group',
+		chips: this.chips,
 	});
 	private readonly listboxPopover = createListboxPopoverController(this, {
 		getAnchor: () => this.rootTarget,
@@ -420,7 +430,7 @@ export class RuiCombobox extends MultiValueFormControl {
 			input.value = this.isMultiple() ? '' : label;
 		}
 
-		this.collection.syncTagGroup();
+		this.collection.syncChips();
 		this.syncInput();
 		this.collection.syncOptionSelection();
 		this.commitSelection();
@@ -455,7 +465,7 @@ export class RuiCombobox extends MultiValueFormControl {
 
 	private removeSelectedValue(value: string): void {
 		if (this.effectiveDisabled || !this.collection.removeValue(value)) return;
-		this.collection.syncTagGroup();
+		this.collection.syncChips();
 		this.syncInput();
 		this.collection.syncOptionSelection();
 		this.commitSelection();
@@ -471,7 +481,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		if (input) input.value = '';
 		this.syncFilter();
 		this.syncInput();
-		this.collection.syncTagGroup();
+		this.collection.syncChips();
 		this.collection.syncOptionSelection();
 		if (hadValue) this.commitSelection();
 		if (hadInput || hadValue) input?.focus();
@@ -486,10 +496,9 @@ export class RuiCombobox extends MultiValueFormControl {
 		this.ensureOptionIds();
 		this.syncLabel();
 		this.syncInput();
-		this.collection.syncListboxHost();
 		this.syncFromValue();
 		this.collection.syncOptionSelection();
-		this.collection.syncTagGroup();
+		this.collection.syncChips();
 		this.setOpen(false);
 		this.openForTypedText(true);
 		this.awaitingOptions = Boolean(this.getInput()?.value.trim()) && !this.open && this.triggerKind !== 'manual';
@@ -540,11 +549,10 @@ export class RuiCombobox extends MultiValueFormControl {
 		this.syncPortal();
 		this.syncLabel();
 		this.syncInput();
-		this.collection.syncListboxHost();
 		this.syncFromValue();
 		this.syncFilterWhenCleared();
 		this.collection.syncOptionSelection();
-		this.collection.syncTagGroup();
+		this.collection.syncChips();
 	}
 
 	protected override restoreFormState(state: FormValue): void {
@@ -720,7 +728,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		}
 	}
 
-	@onEvent({ selector: '[data-combobox-value] rui-tag-group', type: 'rui-remove' })
+	@onEvent({ selector: '[data-combobox-value] [data-tag-group]', type: 'rui-remove' })
 	onTagRemove(event: Event): void {
 		const detail = (event as CustomEvent<{ value?: string }>).detail;
 		if (detail?.value) this.removeSelectedValue(detail.value);

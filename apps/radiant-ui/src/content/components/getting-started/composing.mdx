@@ -91,7 +91,7 @@ What makes nesting safe is that each component finds what it needs through a lig
 
 - **The table** treats a `button`, `a`, `input` or `rui-checkbox` in a cell as the cell's own control. Clicking the button does not select the row.
 - **A toolbar** turns the focusable controls inside it (`button`, `a[href]`, `input`, `select`, `textarea`, `[tabindex]`) into one roving tab stop, whatever components they are.
-- **A field** finds the outermost control inside it, and does not treat an embedded listbox of a select as a second control.
+- **A field** finds the outermost control inside it, and does not treat the listbox of a select as a second control.
 
 So do not query a component's inner elements or its class names from outside, and do not restyle them. Use the parts it exposes, and the tokens it reads.
 

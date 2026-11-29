@@ -22,12 +22,8 @@ export abstract class MultiValueFormControl extends FormAssociatedElement {
 		this.createReactiveProp('requiredMessage', { type: String, defaultValue: '' });
 	}
 
-	protected get participatesInForm(): boolean {
-		return true;
-	}
-
 	protected override formValue(): FormValue {
-		if (!this.participatesInForm || !this.name || this.value.length === 0) {
+		if (!this.name || this.value.length === 0) {
 			return null;
 		}
 		return this.entriesFor(this.name);
@@ -47,19 +43,11 @@ export abstract class MultiValueFormControl extends FormAssociatedElement {
 	}
 
 	protected override restoreFormState(state: FormValue): void {
-		if (!this.participatesInForm) {
-			return;
-		}
 		if (state instanceof FormData) {
 			this.value = state.getAll(STATE_KEY).filter((value) => typeof value === 'string');
 		} else if (typeof state === 'string') {
 			this.value = state ? [state] : [];
 		}
-	}
-
-	override formResetCallback(): void {
-		if (!this.participatesInForm) return;
-		super.formResetCallback();
 	}
 
 	/**
@@ -73,7 +61,7 @@ export abstract class MultiValueFormControl extends FormAssociatedElement {
 	}
 
 	protected override syncFormValue(): void {
-		if (this.internals && this.participatesInForm && this.required && this.value.length === 0) {
+		if (this.internals && this.required && this.value.length === 0) {
 			this.internals.setValidity(
 				{ valueMissing: true },
 				this.requiredMessage || DEFAULT_REQUIRED_MESSAGE,

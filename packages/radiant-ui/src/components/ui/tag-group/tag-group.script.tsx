@@ -1,12 +1,12 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { customElement, event, onEvent, onUpdated, prop, state } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
-import { createRuiIconX } from '@/lib/icons/x';
 import { uniqueId } from '@/lib/unique-id';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { createSortableController, type SortableChange } from '../../../controllers/sortable-controller';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import { announceControlConnect } from '@/lib/form/control-protocol';
+import { createManagedTag } from '../shared/chip-list';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
 
 export type RuiTagGroupSelectionMode = 'single' | 'multiple';
@@ -23,8 +23,6 @@ export type RuiTagGroupProps = {
 	label?: string;
 	disabled?: boolean;
 	selectionMode?: RuiTagGroupSelectionMode;
-	/** Disables selection when the parent component owns the selected values. */
-	embedded?: boolean;
 	/** Lets tags be reordered by pointer drag, or by keyboard: Space lifts, arrows move, Space or Enter drops, Escape cancels. */
 	reorderable?: boolean;
 };
@@ -40,8 +38,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * script and place any light-DOM children that match the contract below, or use
  * `RuiTagGroup` / `RuiTagList` / `RuiTag`, which stamp the same targets.
  *
- * Use inside `RuiSelectValue` for multi-select chips. Set `embedded` so this host
- * does not toggle selection; the parent owns `value`.
+ * Select and Combobox paint their own selected chips without this host, so the chips never join a form.
  *
  * ## Light-DOM contract
  *
@@ -65,7 +62,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * disabled, and Delete / Backspace do nothing). Do not set `role`,
  * `aria-selected`, or `tabIndex` on tags — the host owns those.
  *
- * Nested hosts: none. Parent hosts (`rui-select`) query `rui-tag-group` by tag name.
+ * Nested hosts: none.
  *
  * @see https://react-aria.adobe.com/TagGroup
  * @element rui-tag-group
@@ -76,7 +73,6 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * @attr {string} required-message - Validation message for an empty required selection. Default: `Select at least one option.`
  * @attr {boolean} disabled - Disable selection and removal. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Allow one or many selected tags. Default: `multiple`.
- * @attr {boolean} embedded - Disables selection when the parent component owns the selected values. Default: `false`.
  * @attr {boolean} reorderable - Lets tags be reordered. Default: `false`.
  * @fires rui-remove - Emitted when a tag is removed; `detail.value` is the removed tag's value.
  * @fires rui-reorder - Emitted after a reorder is applied; `detail` is `{ value, from, to }`: the moved tag's value and its
@@ -88,7 +84,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * authored list and paints chips into `[data-rui-managed-list]` (do not author that
  * marker). `resync()` re-reads authored children after in-place mutations.
  * BEM classes live on the view helpers; the host never queries them.
- * A named standalone tag group submits one entry per selected value and supports native reset and restore. An `embedded` tag group leaves form state to its parent.
+ * A named standalone tag group submits one entry per selected value and supports native reset and restore.
  *
  * With `reorderable`, tags reorder through `SortableController`. Press and drag a tag, or focus it and press Space
  * to lift it, arrows to move, Space or Enter to drop and Escape to cancel; the host moves the node (or reorders the
@@ -106,7 +102,6 @@ export class RuiTagGroup extends MultiValueFormControl {
 	@prop({ type: String, defaultValue: '' }) label: string;
 	@prop({ type: String, attribute: 'selection-mode', defaultValue: 'multiple' })
 	selectionMode: RuiTagGroupSelectionMode;
-	@prop({ type: Boolean, reflect: true, defaultValue: false }) embedded: boolean;
 
 	@prop({ type: Boolean, reflect: true, defaultValue: false }) reorderable: boolean;
 
@@ -293,7 +288,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 	}
 
 	private selectTag(tag: HTMLElement): void {
-		if (this.effectiveDisabled || this.embedded || this.isTagDisabled(tag)) {
+		if (this.effectiveDisabled || this.isTagDisabled(tag)) {
 			return;
 		}
 
@@ -343,10 +338,6 @@ export class RuiTagGroup extends MultiValueFormControl {
 		this.syncTags();
 	}
 
-	protected override get participatesInForm(): boolean {
-		return !this.embedded;
-	}
-
 	protected override validationAnchor(): HTMLElement {
 		const tags = this.getVisibleTags();
 		return tags.find((tag) => tag.tabIndex === 0) ?? tags[0] ?? super.validationAnchor();
@@ -357,7 +348,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		announceControlConnect(this);
 	}
 
-	@onUpdated(['value', 'label', 'effectiveDisabled', 'selectionMode', 'embedded', 'derivedItems', 'reorderable'])
+	@onUpdated(['value', 'label', 'effectiveDisabled', 'selectionMode', 'derivedItems', 'reorderable'])
 	onPropsUpdated(): void {
 		if (this.reorderable) {
 			this.ensureAnnouncer();
@@ -387,31 +378,6 @@ export class RuiTagGroup extends MultiValueFormControl {
 		this.value = items.map((item) => item.value);
 	}
 
-	/**
-	 * Imperative twin of the view's `RuiTag` / `RuiTagRemove` markup for
-	 * CE-managed items (same `data-*` hooks, classes, and remove icon).
-	 */
-	private createManagedTag(item: RuiTagGroupItem): HTMLElement {
-		const tag = document.createElement('span');
-		tag.setAttribute('data-tag', '');
-		tag.setAttribute('data-value', item.value);
-		tag.setAttribute('data-label', item.label);
-		tag.className = 'rui-tag';
-		tag.textContent = item.label;
-		tag.setAttribute('aria-label', item.label);
-
-		const remove = document.createElement('button');
-		remove.type = 'button';
-		remove.setAttribute('data-tag-remove', '');
-		remove.className = 'rui-tag__remove';
-		remove.setAttribute('aria-label', `Remove ${item.label}`);
-
-		remove.append(createRuiIconX());
-		tag.append(remove);
-
-		return tag;
-	}
-
 	private syncManagedList(): void {
 		const root = this.querySelector<HTMLElement>('[data-ref="root"]');
 		if (!root || this.derivedItems == null) {
@@ -435,7 +401,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 			root.appendChild(managed);
 		}
 
-		managed.replaceChildren(...this.derivedItems.map((item) => this.createManagedTag(item)));
+		managed.replaceChildren(...this.derivedItems.map((item) => createManagedTag(item)));
 
 		this.ensureTagIds();
 		this.syncList();
@@ -486,9 +452,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
-			if (!this.embedded) {
-				this.selectTag(current);
-			}
+			this.selectTag(current);
 			return;
 		}
 

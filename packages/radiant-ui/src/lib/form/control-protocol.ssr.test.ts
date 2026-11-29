@@ -70,14 +70,12 @@ describe('field control protocol on the SSR DOM', () => {
 		expect(getAriaControlTarget(control!).getAttribute('data-checkbox-group-root')).not.toBeNull();
 	});
 
-	it('prefers a select host over an embedded listbox', () => {
+	it('prefers a select host over the listbox inside its popup', () => {
 		const field = document.createElement('div');
 		field.innerHTML = `
 			<rui-select>
 				<button data-rui-control type="button"></button>
-				<rui-listbox embedded>
-					<div role="listbox"></div>
-				</rui-listbox>
+				<div role="listbox"></div>
 			</rui-select>
 		`;
 
@@ -93,13 +91,6 @@ describe('field control protocol on the SSR DOM', () => {
 		`;
 
 		expect(findFieldControl(field)?.localName).toBe('rui-listbox');
-	});
-
-	it('does not discover an embedded listbox as a field control', () => {
-		const field = document.createElement('div');
-		field.innerHTML = `<rui-listbox embedded></rui-listbox>`;
-
-		expect(findFieldControl(field)).toBeNull();
 	});
 
 	it('discovers standalone rui-date-input stamped with data-rui-control', () => {

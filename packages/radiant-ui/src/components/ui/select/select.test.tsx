@@ -331,6 +331,49 @@ describe('RuiSelect', () => {
 		expect(select.value).toEqual(['dog']);
 	});
 
+	describe('chips of a multiple selection', () => {
+		async function mountChips() {
+			const mounted = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
+			await settled();
+			const select = mounted.host.querySelector('rui-select') as RuiSelectElement;
+			const removed: string[] = [];
+			select.addEventListener('rui-remove', (event) => removed.push((event as CustomEvent).detail.value));
+			return { ...mounted, select, removed };
+		}
+
+		it('paints the chips without a tag group host and removes one with its button', async () => {
+			const { host, select, removed, cleanup } = await mountChips();
+			const chips = host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]');
+			expect(host.querySelector('rui-tag-group')).toBeNull();
+			expect(Array.from(chips, (chip) => chip.dataset.value)).toEqual(['cat', 'dog']);
+
+			chips[0].querySelector<HTMLElement>('[data-tag-remove]')!.click();
+			await settled();
+
+			expect(select.value).toEqual(['dog']);
+			expect(removed).toEqual(['cat']);
+			expect(host.querySelectorAll('[data-tag-group] [data-rui-managed-list] [data-tag]')).toHaveLength(1);
+			expect((host.querySelector('[data-select-listbox]') as HTMLElement).hidden).toBe(true);
+			cleanup();
+		});
+
+		it('moves between the chips with the arrow keys and removes the focused one with Backspace', async () => {
+			const { host, select, cleanup } = await mountChips();
+			const [first, second] = Array.from(
+				host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'),
+			);
+			first.focus();
+
+			await browserUserEvent.keyboard('{ArrowRight}');
+			expect(document.activeElement).toBe(second);
+			await browserUserEvent.keyboard('{Backspace}');
+			await settled();
+
+			expect(select.value).toEqual(['cat']);
+			cleanup();
+		});
+	});
+
 	describe('Tab in an open popup with an active option', () => {
 		async function openWithKeyboard(element: JsxRenderable) {
 			const mounted = mount(

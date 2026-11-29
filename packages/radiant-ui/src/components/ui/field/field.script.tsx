@@ -79,7 +79,6 @@ export type RuiFieldProps = {
  * - One control — `[data-rui-control]` or a known host tag (`rui-checkbox`, `rui-switch`,
  *   `rui-slider`, `rui-knob`, `rui-number-field`, `rui-select`, …). The field reads and
  *   writes values through the control protocol; see each host's contract for inner targets.
- *   An embedded `rui-listbox` is an option surface, not a field control.
  *   Third-party hosts: register a value adapter with `registerFieldControl` before
  *   connection, stamp `data-rui-control`, dispatch `input` (and `change` on commit) on the host itself after
  *   updating `value`,

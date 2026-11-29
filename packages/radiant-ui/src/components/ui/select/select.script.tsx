@@ -2,7 +2,9 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { bindTo, customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
+import { ChipList } from '../shared/chip-list';
 import { ListboxHost } from '../shared/listbox-host';
+import { bindController } from '../../../controllers/controller';
 import { getListboxOptionValue } from '../shared/listbox-option';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
@@ -86,12 +88,13 @@ export type RuiSelectProps = {
  * the trigger — the host owns those. The trigger must be a `div`, not a
  * `<button>`: multi-select chips render remove buttons inside it.
  *
- * Nested hosts:
- * - `rui-listbox` (`embedded`) — options at `[role="option"]`; host drives
- *   `aria-selected` and `aria-multiselectable` on the inner listbox.
- * - `rui-tag-group` inside `[data-select-value]` — multi-select chips; host listens
- *   for `rui-remove` and `[data-tag]` clicks.
- * - `rui-autocomplete` (optional) — filter wrapper inside `[data-select-listbox]`.
+ * Parts the host reads, as plain markup without a host, so none of them joins the form:
+ * - `[role="listbox"]` — options at `[role="option"]`, without a `rui-listbox` host; the host drives
+ *   `aria-selected` and `aria-multiselectable` on it.
+ * - `[data-tag-group]` inside `[data-select-value]` — multi-select chips the host paints and removes, and
+ *   announces with a bubbling `rui-remove` event.
+ *
+ * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-select-listbox]`.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/
  * @element rui-select
@@ -110,7 +113,7 @@ export type RuiSelectProps = {
  *
  * @remarks
  * Minimum tree: `[data-ref="root"]` > `[data-select-trigger]` > `[data-select-value]`,
- * sibling `[data-select-listbox]` > `rui-listbox[embedded]` > `[role="option"]`.
+ * sibling `[data-select-listbox]` > `[role="listbox"]` > `[role="option"]`.
  * BEM classes live on the view helpers; the host never queries them.
  * With `portal` the popup leaves the host while it is open, so the host reads it from its popover controller, which finds it while it is portaled, and listens on it
  * directly instead of through the host. Tab order follows the popup's place in the document, not the host.
@@ -140,6 +143,13 @@ export class RuiSelect extends MultiValueFormControl {
 
 	private open = false;
 	private readonly uid = uniqueId('rui-select');
+	private readonly chips = bindController(
+		this,
+		new ChipList({
+			getContainer: () => this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]'),
+			isDisabled: () => this.effectiveDisabled,
+		}),
+	);
 	private readonly collection = new ListboxHost({
 		getRoot: () => this,
 		getSelectionMode: () => this.selectionMode,
@@ -148,7 +158,7 @@ export class RuiSelect extends MultiValueFormControl {
 			this.value = value;
 		},
 		getPopup: () => this.getListboxPopup(),
-		tagGroupSelector: '[data-select-value] rui-tag-group',
+		chips: this.chips,
 	});
 	private readonly listboxPopover = createListboxPopoverController(this, {
 		getAnchor: () => this.rootTarget,
@@ -276,12 +286,12 @@ export class RuiSelect extends MultiValueFormControl {
 	}
 
 	private hasTagGroup(): boolean {
-		return this.collection.getTagGroup() != null;
+		return this.collection.hasChips();
 	}
 
 	private syncTagGroup(): void {
 		const valueElement = this.getValueElement();
-		this.collection.syncTagGroup();
+		this.collection.syncChips();
 		if (!valueElement || !this.hasTagGroup()) {
 			return;
 		}
@@ -557,7 +567,6 @@ export class RuiSelect extends MultiValueFormControl {
 		this.ensureOptionIds();
 		this.syncLabel();
 		this.syncTrigger();
-		this.collection.syncListboxHost();
 		this.syncValueDisplay();
 		this.collection.syncOptionSelection();
 		this.setOpen(false);
@@ -583,7 +592,6 @@ export class RuiSelect extends MultiValueFormControl {
 		this.syncPortal();
 		this.syncLabel();
 		this.syncTrigger();
-		this.collection.syncListboxHost();
 		this.syncValueDisplay();
 		this.collection.syncOptionSelection();
 	}
@@ -622,7 +630,7 @@ export class RuiSelect extends MultiValueFormControl {
 		this.handleTriggerKeydown(event);
 	}
 
-	@onEvent({ selector: '[data-select-value] rui-tag-group', type: 'rui-remove' })
+	@onEvent({ selector: '[data-select-value] [data-tag-group]', type: 'rui-remove' })
 	onTagRemove(event: Event): void {
 		const detail = (event as CustomEvent<{ value?: string }>).detail;
 		if (!detail?.value) {

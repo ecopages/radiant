@@ -21,13 +21,7 @@ export type RuiListboxProps = {
 	label?: string;
 	disabled?: boolean;
 	selectionMode?: RuiListboxSelectionMode;
-	/**
-	 * When true, the listbox is owned by a parent (e.g. `rui-select`). Selection and
-	 * keyboard interaction are handled by the parent; border chrome is omitted so the
-	 * parent popup can provide it.
-	 */
-	embedded?: boolean;
-	/** When set, overrides the default border (`true` when standalone, `false` when embedded). */
+	/** Draws a border around the list. Default: `true`. */
 	bordered?: boolean;
 };
 
@@ -37,9 +31,6 @@ export type RuiListboxProps = {
  * The custom element is a behavior host: it does not render the composed tree.
  * Import the script and place light-DOM children that match the contract below,
  * or use the `RuiListbox` view helpers which stamp the same targets.
- *
- * When `embedded` is set, a parent (select, combobox) owns selection and keyboard;
- * this host only syncs `aria-selected` and defers interaction.
  *
  * ## Light-DOM contract
  *
@@ -70,9 +61,7 @@ export type RuiListboxProps = {
  * @attr {string} required-message - Validation message for an empty required selection. Default: `Select at least one option.`
  * @attr {boolean} disabled - Disable all selection. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Single or multiple selection. Default: `single`.
- * @attr {boolean} embedded - Parent-owned listbox: selection handled by the parent. Default: `false`.
- * @attr {boolean} bordered - Override the border (`true` standalone, `false` embedded). Default: follows `embedded`.
- *
+ * @attr {boolean} bordered - Draws a border around the list. Default: `true`.
  *
  * @remarks
  * Minimum headless tree:
@@ -87,7 +76,8 @@ export type RuiListboxProps = {
  * ```
  *
  * BEM classes are presentation-only; see view `@cssclass`.
- * A named standalone listbox submits one entry per selected value and supports native reset and restore. An `embedded` listbox leaves selection and form lifecycle to its parent.
+ * A named standalone listbox submits one entry per selected value and supports native reset and restore.
+ * A listbox inside a select or combobox popup is not this host: the parent renders it without a host and owns its selection and form state.
  */
 @customElement('rui-listbox')
 export class RuiListbox extends MultiValueFormControl {
@@ -105,7 +95,6 @@ export class RuiListbox extends MultiValueFormControl {
 	})
 	selectionMode: RuiListboxSelectionMode;
 
-	@prop({ type: Boolean, reflect: true, defaultValue: false }) embedded: boolean;
 	@prop({ type: Boolean, reflect: true }) bordered: boolean | undefined;
 
 	private readonly uid = uniqueId('rui-listbox');
@@ -113,15 +102,11 @@ export class RuiListbox extends MultiValueFormControl {
 		getItems: () => this.getOptions(),
 		getTarget: (): HTMLElement => this,
 		orientation: 'vertical',
-		getEnabled: () => !this.embedded && !this.effectiveDisabled,
+		getEnabled: () => !this.effectiveDisabled,
 		onMove: (option) => {
 			if (this.selectionMode !== 'multiple') this.select(option);
 		},
 	});
-
-	protected override get participatesInForm(): boolean {
-		return !this.embedded;
-	}
 
 	protected override validationAnchor(): HTMLElement {
 		const options = this.getOptions();
@@ -134,7 +119,7 @@ export class RuiListbox extends MultiValueFormControl {
 		announceControlConnect(this);
 	}
 
-	@onUpdated(['value', 'label', 'effectiveDisabled', 'embedded', 'selectionMode'])
+	@onUpdated(['value', 'label', 'effectiveDisabled', 'selectionMode'])
 	onPropsUpdated(): void {
 		this.syncLabel();
 		this.sync();
@@ -145,7 +130,6 @@ export class RuiListbox extends MultiValueFormControl {
 	}
 
 	private syncLabel(): void {
-		if (this.embedded) return;
 		const list = this.querySelector<HTMLElement>('[role="listbox"]');
 		if (!list) return;
 		if (!list.id) list.id = `${this.uid}-list`;
@@ -166,12 +150,10 @@ export class RuiListbox extends MultiValueFormControl {
 
 	private sync(): void {
 		const list = this.querySelector<HTMLElement>('[role="listbox"]');
-		if (!this.embedded) {
-			if (this.effectiveDisabled) {
-				list?.setAttribute('aria-disabled', 'true');
-			} else {
-				list?.removeAttribute('aria-disabled');
-			}
+		if (this.effectiveDisabled) {
+			list?.setAttribute('aria-disabled', 'true');
+		} else {
+			list?.removeAttribute('aria-disabled');
 		}
 		const options = this.getOptions();
 		const selected = new Set(this.getSelectedValues());
@@ -180,7 +162,7 @@ export class RuiListbox extends MultiValueFormControl {
 			const isSelected = selected.has(getListboxOptionValue(option));
 			option.setAttribute('aria-selected', String(isSelected));
 		}
-		if (this.embedded || this.effectiveDisabled) {
+		if (this.effectiveDisabled) {
 			for (const option of options) option.tabIndex = -1;
 			return;
 		}
@@ -205,19 +187,12 @@ export class RuiListbox extends MultiValueFormControl {
 
 	@onEvent({ selector: '[role="option"]', type: 'click' })
 	onOptionClick(event: Event): void {
-		if (this.embedded) {
-			return;
-		}
-
 		const option = (event.target as HTMLElement).closest('[role="option"]') as HTMLElement | null;
 		if (option && this.contains(option)) this.select(option);
 	}
 
 	@onEvent({ selector: '[role="option"]', type: 'keydown' })
 	onOptionKeydown(event: KeyboardEvent): void {
-		if (this.embedded) {
-			return;
-		}
 		const current = (event.target as HTMLElement).closest('[role="option"]') as HTMLElement | null;
 		if (!current) return;
 

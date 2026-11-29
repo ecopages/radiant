@@ -14,7 +14,7 @@ Place this on the `@customElement` class. Keep CEM tags (`@element`, `@attr`, `@
  * Import the script and place light-DOM children that match the contract below,
  * or use the `RuiFoo` view helpers which stamp the same targets.
  *
- * Optional: where this host is nested (parent owns value, `embedded`, …).
+ * Optional: where this host is nested (the parent owns the value, …).
  *
  * ## Light-DOM contract
  *
@@ -140,11 +140,12 @@ Document public methods (`setItems`, `resync`, `dismiss`, `toggle`, `setOpen`, �
 
 ## Nested hosts
 
-When the parent script queries a child custom element (`this.querySelector('rui-listbox')`, `tagGroupSelector: '… rui-tag-group'`):
+When the parent script queries a child custom element (`this.querySelector('rui-autocomplete')`):
 
 - Name the child **element** in the parent's contract.
-- Name extra targets the **parent** reads on that child's tree (for example `[data-select-value] rui-tag-group`).
+- Name extra targets the **parent** reads on that child's tree (for example `[data-select-value] [data-tag-group]`).
 - Do not duplicate the child's full contract; point at the child page / CE TSDoc.
+- Do not nest a form-associated host the parent only reads. A select or combobox paints its popup listbox and chips as plain markup (`RuiListbox embedded`, `RuiTagGroup embedded`), so only the parent joins the form.
 
 ## Derived Tree hosts
 

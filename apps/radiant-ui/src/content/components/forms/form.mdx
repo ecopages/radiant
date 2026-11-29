@@ -107,7 +107,7 @@ Listed:
 - `RuiDateRangePicker` is not listed; `start-name` / `end-name` land on the nested `rui-date-input` hosts
 - `RuiField` writes no name: the control carries its own, and the field registers the control under it. The field element itself is not listed
 
-These four selection hosts follow disabled fieldsets, including the first legend exception. `required` checks for at least one selected value. Native reset restores the initial selection in a plain form and the current store defaults in `RuiForm`, which writes them into every control once the browser has reset the form's controls, so a control that is reset to its markup default ends on the store default too. Browser restoration recovers the saved selection. An embedded listbox or tag group leaves submission, validation and selection reset to its parent.
+These four selection hosts follow disabled fieldsets, including the first legend exception. `required` checks for at least one selected value. Native reset restores the initial selection in a plain form and the current store defaults in `RuiForm`, which writes them into every control once the browser has reset the form's controls, so a control that is reset to its markup default ends on the store default too. Browser restoration recovers the saved selection. The listbox and the chips inside a select or combobox are plain markup, so they are never listed in the form and do not follow a fieldset on their own.
 
 ### Custom form-associated hosts
 

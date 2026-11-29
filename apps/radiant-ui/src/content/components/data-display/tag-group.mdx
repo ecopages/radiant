@@ -31,7 +31,7 @@ export const config = {
 
 The live `value` property is always a `string[]` (`[]` when nothing is selected). The HTML attribute is those tokens as a comma-separated string. JSX may pass a string or an array; a string is parsed as CSV. `input` and `change` fire on the host and carry no `detail`; read `host.value`. Pass `tags` for the simple API, or compose `RuiTagList` and `RuiTag`. `RuiTag` already includes the remove control.
 
-A named standalone tag group submits one native `FormData` entry per selected value and follows disabled fieldsets. Use `required` to require a selection. A plain form reset restores the initial selection, and browser state restoration recovers the saved selection. An embedded instance leaves selection and form state to its parent.
+A named standalone tag group submits one native `FormData` entry per selected value and follows disabled fieldsets. Use `required` to require a selection. A plain form reset restores the initial selection, and browser state restoration recovers the saved selection.
 
 ```tsx
 import { RuiTagGroup, RuiTagList, RuiTag } from '@ecopages/radiant-ui/tag-group';
@@ -65,7 +65,7 @@ BEM classes are presentation-only. Omit `[data-tag-remove]` for a non-removable 
 
 ## Embedded in selects
 
-<p>Set `embedded` when tags render inside a select or combobox trigger rather than standalone. Selection is disabled because the parent owns the value; removal still emits `rui-remove`.</p>
+<p>Set `embedded` on the `RuiTagGroup` view when tags render inside a select or combobox trigger rather than standalone. The view stamps a plain `[data-tag-group]` wrapper without the `<rui-tag-group>` host, so no form-associated control sits inside the parent: the parent paints the chips, owns the value and removes a chip with its button, Backspace or Delete, announcing it with a bubbling `rui-remove` event.</p>
 
 ## Reordering
 
@@ -90,7 +90,7 @@ Override roles at the theme layer, not in component CSS.
 
 ## API
 
-`RuiTagGroup` is a custom element (`<rui-tag-group>`) wrapping a focusable list of tags. Compose `RuiTagList` and `RuiTag`, pass `tags` to the helper, or stamp the light-DOM contract directly. It is form-associated; an `embedded` tag group submits nothing and leaves form state to its parent.
+`RuiTagGroup` is a custom element (`<rui-tag-group>`) wrapping a focusable list of tags. Compose `RuiTagList` and `RuiTag`, pass `tags` to the helper, or stamp the light-DOM contract directly. It is form-associated.
 
 ### Attributes
 
@@ -103,7 +103,7 @@ Override roles at the theme layer, not in component CSS.
 | `requiredMessage` | `string` | `'Select at least one option.'` | Validation message of an empty required selection. Attribute: `required-message`. |
 | `disabled` | `boolean` | `false` | Disable selection and removal. |
 | `selection-mode` | `single` · `multiple` | `multiple` | Allow one or many selected tags. |
-| `embedded` | `boolean` | `false` | Disable selection when a parent component owns the selected values. |
+| `embedded` | `boolean` | `false` | View prop, not an attribute: renders a hostless `[data-tag-group]` for the chips of a select or combobox. |
 | `reorderable` | `boolean` | `false` | Let tags be reordered by pointer drag or keyboard. See Reordering. |
 
 ### Light-DOM contract

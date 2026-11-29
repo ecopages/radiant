@@ -54,17 +54,17 @@ describe('field control protocol in the browser', () => {
 		expect(isFieldValueEvent(field, seenAtField(field, bare!))).toBe(false);
 	});
 
-	it('ignores an event from an embedded listbox, a query input or a nested host inside a select', () => {
+	it('ignores an event from the listbox, a query input or the chips inside a select', () => {
 		const field = document.createElement('div');
 		field.innerHTML = `
 			<rui-select>
-				<rui-listbox embedded></rui-listbox>
+				<div role="listbox"></div>
 				<input data-autocomplete-input />
-				<rui-tag-group></rui-tag-group>
+				<div data-tag-group></div>
 			</rui-select>
 		`;
 
-		for (const inner of ['rui-listbox', 'input', 'rui-tag-group']) {
+		for (const inner of ['[role="listbox"]', 'input', '[data-tag-group]']) {
 			expect(isFieldValueEvent(field, seenAtField(field, field.querySelector(inner)!, 'input'))).toBe(false);
 		}
 		expect(isFieldValueEvent(field, seenAtField(field, field.querySelector('rui-select')!))).toBe(true);

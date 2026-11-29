@@ -42,12 +42,6 @@ function hostControlSelector(): string {
 	return Array.from(CONTROL_VALUE_ADAPTERS.keys()).join(', ');
 }
 
-function isEmbeddedListbox(node: HTMLElement): boolean {
-	return (
-		node.localName === 'rui-listbox' && (node.hasAttribute('embedded') || Reflect.get(node, 'embedded') === true)
-	);
-}
-
 const ARIA_TARGET_SELECTORS: Readonly<Record<string, string>> = {
 	'rui-combobox': '[data-combobox-input]',
 	'rui-select': '[data-select-trigger]',
@@ -334,9 +328,7 @@ function queryFieldContent(root: HTMLElement, selector: string): HTMLElement | n
 }
 
 function pickPrimaryFieldControl(root: HTMLElement, candidates: HTMLElement[]): HTMLElement | null {
-	const eligibleCandidates = candidates.filter(
-		(candidate) => isOwnedBy(root, candidate) && !isEmbeddedListbox(candidate),
-	);
+	const eligibleCandidates = candidates.filter((candidate) => isOwnedBy(root, candidate));
 	if (eligibleCandidates.length === 0) {
 		return null;
 	}
@@ -370,9 +362,8 @@ function listFieldControlsInRenderTree(root: HTMLElement): HTMLElement[] {
 }
 
 /**
- * The field control is the outermost matching node. An embedded `rui-listbox` is
- * never eligible; a host such as `rui-select` wins over inner `[data-rui-control]`
- * markers and nested hosts.
+ * The field control is the outermost matching node: a host such as `rui-select` wins over inner
+ * `[data-rui-control]` markers and nested hosts.
  */
 export function findFieldControl(root: HTMLElement): HTMLElement | null {
 	const fromRenderTree = pickPrimaryFieldControl(root, listFieldControlsInRenderTree(root));

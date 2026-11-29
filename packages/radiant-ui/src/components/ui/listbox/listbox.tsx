@@ -99,6 +99,10 @@ function ListboxShell({ bordered, children, disabled, embedded, label, selection
 /**
  * Listbox with an `options` convenience API or composed children. Stamps
  * `<rui-listbox>` and a `[role="listbox"]` shell via `ListboxShell`.
+ *
+ * @remarks With `embedded`, the listbox sits inside a select or combobox popup and the view stamps only the
+ * `[role="listbox"]` shell, without the `<rui-listbox>` host: the parent owns selection, keyboard and form state,
+ * and a host would be a form-associated control of its own. `name`, `required` and the other host props do not apply.
  */
 export function RuiListbox({
 	options,
@@ -110,41 +114,58 @@ export function RuiListbox({
 	disabled,
 	selectionMode = 'single',
 	...props
-}: JsxCustomElementAttributes<RuiListboxElement, RuiListboxProps & { options?: RuiListboxOptionData[] }>) {
+}: JsxCustomElementAttributes<
+	RuiListboxElement,
+	RuiListboxProps & {
+		options?: RuiListboxOptionData[];
+		/** Renders the options without a host, for a listbox inside a select or combobox popup. Default: `false`. */
+		embedded?: boolean;
+	}
+>) {
 	const isBordered = listboxIsBordered(embedded, bordered);
 	const selectedValues = parseViewValue(value);
 	const selected = new Set(selectedValues);
+
+	const items =
+		options != null
+			? options.map((option) => (
+					<RuiListboxOption
+						value={option.value}
+						label={typeof option.label === 'string' ? option.label : undefined}
+						disabled={option.disabled}
+						aria-selected={selected.has(option.value) ? 'true' : undefined}
+					>
+						{option.label}
+						{selectionMode === 'multiple' ? <RuiListboxOptionIndicator /> : null}
+					</RuiListboxOption>
+				))
+			: children;
+
+	if (embedded) {
+		return (
+			<ListboxShell
+				bordered={isBordered}
+				disabled={disabled}
+				embedded
+				label={label}
+				selectionMode={selectionMode}
+			>
+				{items}
+			</ListboxShell>
+		);
+	}
 
 	return (
 		<RuiListboxElement
 			{...props}
 			value={selectedValues}
-			embedded={embedded}
 			bordered={bordered}
 			label={label}
 			disabled={disabled}
 			selectionMode={selectionMode}
 		>
-			<ListboxShell
-				bordered={isBordered}
-				disabled={disabled}
-				embedded={embedded}
-				label={label}
-				selectionMode={selectionMode}
-			>
-				{options != null
-					? options.map((option) => (
-							<RuiListboxOption
-								value={option.value}
-								label={typeof option.label === 'string' ? option.label : undefined}
-								disabled={option.disabled}
-								aria-selected={selected.has(option.value) ? 'true' : undefined}
-							>
-								{option.label}
-								{selectionMode === 'multiple' ? <RuiListboxOptionIndicator /> : null}
-							</RuiListboxOption>
-						))
-					: children}
+			<ListboxShell bordered={isBordered} disabled={disabled} label={label} selectionMode={selectionMode}>
+				{items}
 			</ListboxShell>
 		</RuiListboxElement>
 	);

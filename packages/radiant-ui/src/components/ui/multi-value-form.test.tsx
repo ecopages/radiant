@@ -221,23 +221,45 @@ it('updates the form value before a tag group announces a removed tag', async ()
 	expect(seen).toEqual([['travel']]);
 });
 
-it('keeps embedded controls from submitting or validating and resets a later-named standalone control', async () => {
-	const form = await mount(
-		<>
-			<RuiListbox name="embedded-list" options={options} required embedded />
-			<RuiTagGroup name="embedded-tags" tags={options} required embedded />
-			<RuiSelect options={options} value={['arts,design']} />
-		</>,
-	);
+it('resets a later-named select to its initial selection', async () => {
+	const form = await mount(<RuiSelect options={options} value={['arts,design']} />);
 	const select = form.querySelector('rui-select')!;
 	select.name = 'late-name';
 	select.value = ['news'];
 	await new Promise(requestAnimationFrame);
-	expect(form.checkValidity()).toBe(true);
 	expect(Array.from(new FormData(form))).toEqual([['late-name', 'news']]);
 	form.reset();
 	expect(Array.from(new FormData(form))).toEqual([['late-name', 'arts,design']]);
 });
+
+for (const disabled of [false, true]) {
+	it(`leaves the parts of a select and a combobox out of the form ${disabled ? 'in a disabled fieldset' : 'in a plain form'}`, async () => {
+		const form = await mount(
+			<fieldset disabled={disabled}>
+				<RuiSelect name="select" options={options} selectionMode="multiple" value={['news', 'travel']} />
+				<RuiCombobox name="combo" options={options} selectionMode="multiple" value={['news', 'travel']} />
+			</fieldset>,
+		);
+		await new Promise(requestAnimationFrame);
+
+		expect(form.querySelectorAll('rui-listbox, rui-tag-group')).toHaveLength(0);
+		expect(
+			Array.from(form.elements, (element) => element.localName).filter((tag) => tag.startsWith('rui-')),
+		).toEqual(['rui-select', 'rui-combobox']);
+		expect(form.querySelectorAll('[role="option"]')).toHaveLength(options.length * 2);
+		expect(form.querySelectorAll('[data-tag]').length).toBeGreaterThan(0);
+		expect(Array.from(new FormData(form))).toEqual(
+			disabled
+				? []
+				: [
+						['select', 'news'],
+						['select', 'travel'],
+						['combo', 'news'],
+						['combo', 'travel'],
+					],
+		);
+	});
+}
 
 it('keeps the current store defaults on native reset inside a RuiForm', async () => {
 	const host = document.createElement('div');
