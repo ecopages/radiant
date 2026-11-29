@@ -2,7 +2,6 @@ import { createContext } from '@ecopages/radiant/context';
 import type { FieldRules } from '@/lib/form/types';
 
 export type FieldContextValue = {
-	name: string;
 	controlId: string;
 	descriptionId: string;
 	errorId: string;

@@ -278,6 +278,19 @@ describe('form value events: the native input and change, in one sequence per in
 		]);
 	});
 
+	it('number field: typing in a field writes the number to the form store', async () => {
+		const { store, writes } = recordingStore({ qty: 3 });
+		const container = await mountInField(<RuiNumberField name="qty" value={3} />, store);
+		writes.length = 0;
+		const input = query<HTMLInputElement>(container, '[data-number-field-input]');
+
+		await userEvent.clear(input);
+		await userEvent.type(input, '9');
+		await settle();
+
+		expect(writes.at(-1)).toEqual(['qty', 9]);
+	});
+
 	it('number field: a stepper click fires input then change on the input', async () => {
 		const container = await mount(
 			<RuiNumberField name="qty" value={3}>

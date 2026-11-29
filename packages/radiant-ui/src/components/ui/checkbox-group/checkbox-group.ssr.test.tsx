@@ -153,9 +153,29 @@ describe('RuiCheckboxGroup SSR', () => {
 		expect(inputs.map((input) => /\sdisabled(?=[\s=>])/.test(input))).toEqual([true, false]);
 	});
 
-	it('leaves a checkbox outside a group unnamed', () => {
-		const html = withRadiantServerCustomElementRenderBridge(() => renderToString(<RuiCheckbox value="a" />));
+	it('disables the checkboxes of a disabled group, whether it renders them or composes them', () => {
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(
+				<>
+					<RuiCheckboxGroup
+						name="a"
+						disabled
+						options={[
+							{ value: 'news', label: 'News' },
+							{ value: 'travel', label: 'Travel' },
+						]}
+					/>
+					<RuiCheckboxGroup name="b" disabled>
+						<RuiCheckboxGroupControl>
+							<RuiCheckbox value="news">News</RuiCheckbox>
+						</RuiCheckboxGroupControl>
+					</RuiCheckboxGroup>
+				</>,
+			),
+		);
 
-		expect(html).not.toMatch(/<input[^>]*\sname=/);
+		const inputs = html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [];
+		expect(inputs).toHaveLength(3);
+		expect(inputs.map((input) => /\sdisabled(?=[\s=>])/.test(input))).toEqual([true, true, true]);
 	});
 });

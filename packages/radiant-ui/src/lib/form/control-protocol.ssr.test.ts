@@ -148,19 +148,19 @@ describe('field control protocol on the SSR DOM', () => {
 		expect(control?.getAttribute('hex')).toBe('00ffaa');
 	});
 
-	it('reads the name a control carries: property, attribute, then its first named member', () => {
+	it('reads the name a control carries, from its property or its attribute, and not from its members', () => {
 		const withProperty = document.createElement('x-named');
 		Reflect.set(withProperty, 'name', ' quantity ');
 		const withAttribute = document.createElement('rui-select');
 		withAttribute.setAttribute('name', 'country');
 		const group = document.createElement('rui-radio-group');
-		group.innerHTML = '<input type="radio" value="a" /><input type="radio" name="size" value="b" />';
+		group.innerHTML = '<input type="radio" name="size" value="b" />';
 		const input = document.createElement('input');
 		input.name = 'email';
 
 		expect(readControlName(withProperty)).toBe('quantity');
 		expect(readControlName(withAttribute)).toBe('country');
-		expect(readControlName(group)).toBe('size');
+		expect(readControlName(group)).toBe('');
 		expect(readControlName(input)).toBe('email');
 		expect(readControlName(document.createElement('rui-switch'))).toBe('');
 		expect(readControlName(null)).toBe('');

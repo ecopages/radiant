@@ -60,6 +60,7 @@ export type RuiListboxProps = {
  * @element rui-listbox
  *
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
+ * @attr {string} name - Form field name, which a `RuiField` registers the control under.
  * @attr {string} label - Accessible name for the list. Default: `''`.
  * @attr {boolean} disabled - Disable all selection. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Single or multiple selection. Default: `single`.
@@ -88,7 +89,6 @@ export class RuiListbox extends RadiantElement {
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
 	value: string[];
-	@prop({ type: String, defaultValue: '' }) name: string;
 	@prop({ type: String, defaultValue: '' }) label: string;
 	@prop({ type: Boolean, reflect: true, defaultValue: false }) disabled: boolean;
 

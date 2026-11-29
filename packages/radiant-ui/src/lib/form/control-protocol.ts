@@ -80,7 +80,7 @@ function isNativeSelect(node: Element): node is HTMLSelectElement {
 }
 
 /** True when the constructor opted into the form-associated custom element lifecycle. */
-export function isFormAssociatedHost(host: HTMLElement): boolean {
+function isFormAssociatedHost(host: HTMLElement): boolean {
 	return Reflect.get(host.constructor, 'formAssociated') === true;
 }
 
@@ -190,13 +190,26 @@ const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
 	['rui-tag-group', stringArrayValueAdapter],
 	['rui-slider', sliderValueAdapter],
 	['rui-knob', numberValueAdapter],
-	['rui-number-field', { ...numberValueAdapter, events: 'members' }],
+	['rui-number-field', { ...numberValueAdapter, events: 'members', validity: readNumberInputValidity }],
 ]);
+
+/** Whether no field nested inside `field` sits around `element`, which `field` then owns. */
+function isOwnedBy(field: HTMLElement, element: Element): boolean {
+	const subclass = field.localName.includes('-') ? `, ${field.localName}` : '';
+	const nearest = element.closest(`rui-field${subclass}`);
+	return nearest === null || nearest === field;
+}
+
+/** The number field is not form-associated: the validity is its native number input's. */
+function readNumberInputValidity(host: HTMLElement): FieldControlValidity | undefined {
+	const input = host.querySelector('input');
+	return input ? readValidity(input) : undefined;
+}
 
 /** The presentation column of this field, not of a field nested inside it. */
 function findOwnFieldColumn(root: HTMLElement): HTMLElement | null {
 	for (const column of root.querySelectorAll<HTMLElement>(FIELD_COLUMN_SELECTOR)) {
-		if (column.closest('rui-field') === root) {
+		if (isOwnedBy(root, column)) {
 			return column;
 		}
 	}
@@ -245,19 +258,15 @@ function queryFieldContent(root: HTMLElement, selector: string): HTMLElement | n
 		if (found || !(node instanceof HTMLElement)) {
 			return;
 		}
-		if (node.matches(selector)) {
-			found = node;
-			return;
-		}
-		found = node.querySelector<HTMLElement>(selector);
+		const matches = node.matches(selector) ? [node] : Array.from(node.querySelectorAll<HTMLElement>(selector));
+		found = matches.find((match) => isOwnedBy(root, match)) ?? null;
 	});
 	return found;
 }
 
 function pickPrimaryFieldControl(root: HTMLElement, candidates: HTMLElement[]): HTMLElement | null {
-	const field = root.closest('rui-field');
 	const eligibleCandidates = candidates.filter(
-		(candidate) => candidate.closest('rui-field') === field && !isEmbeddedListbox(candidate),
+		(candidate) => isOwnedBy(root, candidate) && !isEmbeddedListbox(candidate),
 	);
 	if (eligibleCandidates.length === 0) {
 		return null;
@@ -413,6 +422,11 @@ export function readControlValidity(control: HTMLElement): FieldControlValidity 
 	if (adapter?.validity) {
 		return adapter.validity(host);
 	}
+	return readValidity(host);
+}
+
+/** The validity of a native control or a form-associated host, read from its own `validity`. */
+function readValidity(host: HTMLElement): FieldControlValidity | undefined {
 	const native = NATIVE_VALIDATED.has(host.localName);
 	if (!native && !isFormAssociatedHost(host)) {
 		return undefined;
@@ -586,7 +600,9 @@ function isControlledFieldError(node: HTMLElement): boolean {
 
 /** The regions that show a field's warning, in document order. */
 export function findFieldWarningElements(root: HTMLElement): HTMLElement[] {
-	return Array.from(root.querySelectorAll<HTMLElement>(`[${RUI_FIELD_WARNING_ATTR}]`));
+	return Array.from(root.querySelectorAll<HTMLElement>(`[${RUI_FIELD_WARNING_ATTR}]`)).filter(
+		(node) => isOwnedBy(root, node),
+	);
 }
 
 /**
@@ -607,7 +623,7 @@ export function findControlledFieldErrors(root: HTMLElement): HTMLElement[] {
 function collectFieldErrorRegions(root: HTMLElement): HTMLElement[] {
 	const selector = `[${RUI_FIELD_ERROR_ATTR}]`;
 	const ownRegions = (parent: ParentNode) =>
-		Array.from(parent.querySelectorAll<HTMLElement>(selector)).filter((el) => el.closest('rui-field') === root);
+		Array.from(parent.querySelectorAll<HTMLElement>(selector)).filter((el) => isOwnedBy(root, el));
 
 	const renderRoot = findOwnFieldColumn(root);
 	if (renderRoot) {
@@ -621,31 +637,22 @@ function collectFieldErrorRegions(root: HTMLElement): HTMLElement[] {
 		return fromDom;
 	}
 	const single = queryFieldContent(root, selector);
-	return single?.closest('rui-field') === root ? [single] : [];
+	return single && isOwnedBy(root, single) ? [single] : [];
 }
 
 /**
- * The name a control submits under, which is the key its field registers with the form.
+ * The name a control carries, which is the key its field registers it under.
  *
- * @remarks The name lives on the control and a field only reads it: the control's own `name`, then its `name`
- * attribute, then, for a group of native members, the name of the first named member input (a radio group's radios,
- * a checkbox group's checkboxes). `''` when the control has none or there is no control.
+ * @remarks The name lives on the control and a field only reads it: the control's own `name` property, then its
+ * `name` attribute. A group host carries the name of the group; the names its members submit under are their own.
+ * `''` when the control has none or there is no control.
  */
 export function readControlName(control: HTMLElement | null): string {
 	if (!control) {
 		return '';
 	}
 	const own = Reflect.get(control, 'name');
-	const named = (typeof own === 'string' && own) || control.getAttribute('name') || '';
-	if (named.trim()) {
-		return named.trim();
-	}
-	for (const member of control.querySelectorAll<HTMLInputElement>('input[name], textarea[name], select[name]')) {
-		if (member.name.trim()) {
-			return member.name.trim();
-		}
-	}
-	return '';
+	return ((typeof own === 'string' && own) || control.getAttribute('name') || '').trim();
 }
 
 /**

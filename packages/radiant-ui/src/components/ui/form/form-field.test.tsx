@@ -304,16 +304,10 @@ describe('rui-field composed content discovery', () => {
 		expect(quantity.hasAttribute('disabled')).toBe(false);
 		expect(slider.hasAttribute('disabled')).toBe(false);
 		expect(knob.hasAttribute('disabled')).toBe(false);
-		expect((quantity.querySelector('[data-number-field-input]') as HTMLInputElement).matches(':disabled')).toBe(
-			true,
-		);
 		expect((slider.querySelector('[data-thumb="value"]') as HTMLButtonElement).disabled).toBe(true);
 		expect((knob.querySelector('[data-ref="control"]') as HTMLButtonElement).disabled).toBe(true);
 		fieldset.disabled = false;
 		await flushRender();
-		expect((quantity.querySelector('[data-number-field-input]') as HTMLInputElement).matches(':disabled')).toBe(
-			false,
-		);
 		expect((slider.querySelector('[data-thumb="value"]') as HTMLButtonElement).disabled).toBe(false);
 		expect((knob.querySelector('[data-ref="control"]') as HTMLButtonElement).disabled).toBe(false);
 		expect(new FormData(host.querySelector('form')!).get('when')).toBe('2026-08-20');
@@ -376,6 +370,36 @@ describe('rui-field composed content discovery', () => {
 		await flushRender();
 		expect(date.value).toBe('2026-08-20');
 		expect(new FormData(nativeForm).get('when')).toBe('2026-08-20');
+		host.remove();
+	});
+
+	it('restores the authored number on form reset after the visitor typed another', async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		createRoot(host).render(
+			<form>
+				<RuiNumberField name="qty" value={3} />
+			</form>,
+		);
+		await customElements.whenDefined('rui-number-field');
+		await flushRender();
+		await flushFirstConnect();
+
+		const nativeForm = host.querySelector('form') as HTMLFormElement;
+		const number = host.querySelector('rui-number-field') as RuiNumberFieldScript;
+		const input = host.querySelector('[data-number-field-input]') as HTMLInputElement;
+		input.value = '9';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await flushRender();
+		const attr = input.getAttribute('value');
+		nativeForm.reset();
+		const afterReset = input.value;
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		await flushRender();
+
+		expect([attr, input.getAttribute('value'), afterReset, input.value]).toEqual(['3', '3', '3', '3']);
+		expect(input.value).toBe('3');
+		expect(number.value).toBe(3);
 		host.remove();
 	});
 

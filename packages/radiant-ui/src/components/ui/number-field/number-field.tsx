@@ -23,18 +23,18 @@ export function RuiNumberFieldGroup({ children, class: className, ...props }: Ru
 
 export type RuiNumberFieldInputProps = NativeInputProps & {
 	placeholder?: string;
-	disabled?: boolean;
-	readOnly?: boolean;
 };
 
 /**
  * Native number input. Stamps `[data-number-field-input]`.
  *
- * @remarks The host owns `name`, `value`, `min`, `max`, `step`, `disabled` and `readonly`: set them on the host.
+ * @remarks The host owns `name`, `min`, `max`, `step`, `disabled` and `readonly`: set them on the host. Pass the
+ * initial `value` to the input, as `RuiNumberField` does for its default one: it is the input's default and its step
+ * base when there is no `min`.
  *
  * @cssclass rui-number-field__input - Borderless input inside the group.
  */
-export function RuiNumberFieldInput({ class: className, disabled, readOnly, ...props }: RuiNumberFieldInputProps) {
+export function RuiNumberFieldInput({ class: className, ...props }: RuiNumberFieldInputProps) {
 	return (
 		<input
 			{...props}
@@ -43,8 +43,6 @@ export function RuiNumberFieldInput({ class: className, disabled, readOnly, ...p
 			data-rui-control
 			data-rui-control-type="number"
 			class={cx('rui-number-field__input', className)}
-			disabled={disabled}
-			readOnly={readOnly}
 		/>
 	);
 }
@@ -122,10 +120,10 @@ export function RuiNumberFieldDecrementButton({
 	);
 }
 
-function NumberFieldDefaultGroup() {
+function NumberFieldDefaultGroup({ value }: { value?: number }) {
 	return (
 		<RuiNumberFieldGroup>
-			<RuiNumberFieldInput />
+			<RuiNumberFieldInput value={value} />
 		</RuiNumberFieldGroup>
 	);
 }
@@ -139,12 +137,13 @@ function NumberFieldDefaultGroup() {
  */
 export function RuiNumberField({
 	children,
+	value,
 	...props
 }: JsxCustomElementAttributes<RuiNumberFieldElement, RuiNumberFieldProps>) {
 	return (
-		<RuiNumberFieldElement {...props}>
+		<RuiNumberFieldElement {...props} value={value}>
 			<div class="rui-number-field" data-ref="root">
-				{children ?? <NumberFieldDefaultGroup />}
+				{children ?? <NumberFieldDefaultGroup value={value} />}
 			</div>
 		</RuiNumberFieldElement>
 	);

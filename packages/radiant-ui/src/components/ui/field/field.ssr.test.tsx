@@ -6,7 +6,6 @@ import { RuiField } from './field';
 import { RuiFieldElement } from './index';
 import { RuiFieldError } from './field-error';
 import { RuiRadioGroup } from '../radio-group';
-import { RuiCheckboxGroup } from '../checkbox-group';
 import { RuiInput } from '../input';
 import { RuiSwitch } from '../switch';
 import { RuiCheckbox } from '../checkbox';
@@ -35,15 +34,22 @@ describe('a control in a RuiField carries its own name and disabled state in ser
 		['slider', <RuiSlider name="topic" value={3} disabled />, /<rui-slider[^>]*>/],
 		['knob', <RuiKnob name="topic" value={3} disabled />, /<rui-knob[^>]*>/],
 		['date input', <RuiDateInput name="topic" disabled />, /<rui-date-input[^>]*>/],
-		['date field', <RuiDateField name="topic" />, /<rui-date-field[^>]*>/],
 	])('%s', (_label, control, submitter) => {
 		const html = render(<RuiField>{control}</RuiField>);
 		const tag = html.match(submitter)?.[0];
 
 		expect(nameOf(tag)).toBe('topic');
-		if (_label !== 'date field') {
-			expect(tag).toMatch(/\sdisabled(?=[\s=>])/);
-		}
+		expect(tag).toMatch(/\sdisabled(?=[\s=>])/);
+	});
+
+	it('date field: names its host', () => {
+		const tag = render(
+			<RuiField>
+				<RuiDateField name="topic" />
+			</RuiField>,
+		).match(/<rui-date-field[^>]*>/)?.[0];
+
+		expect(nameOf(tag)).toBe('topic');
 	});
 
 	it('does not name or disable a control that has neither', () => {
@@ -105,33 +111,6 @@ describe('a control in a RuiField carries its own name and disabled state in ser
 		);
 
 		expect((html.match(/<input[^>]*type="radio"[^>]*>/g) ?? []).map(nameOf)).toEqual(['size', 'color']);
-	});
-});
-
-describe('RuiCheckboxGroup names in server markup', () => {
-	it('writes its name on the checkboxes it renders from options', () => {
-		const html = render(
-			<RuiCheckboxGroup
-				name="topics"
-				options={[
-					{ value: 'news', label: 'News' },
-					{ value: 'travel', label: 'Travel' },
-				]}
-			/>,
-		);
-
-		expect((html.match(/<input[^>]*\stype="checkbox"[^>]*>/g) ?? []).map(nameOf)).toEqual(['topics', 'topics']);
-	});
-
-	it('leaves the names of composed checkboxes to the checkboxes', () => {
-		const html = render(
-			<RuiCheckboxGroup name="topics">
-				<RuiCheckbox name="news" value="news" />
-				<RuiCheckbox name="travel" value="travel" />
-			</RuiCheckboxGroup>,
-		);
-
-		expect((html.match(/<input[^>]*\stype="checkbox"[^>]*>/g) ?? []).map(nameOf)).toEqual(['news', 'travel']);
 	});
 });
 

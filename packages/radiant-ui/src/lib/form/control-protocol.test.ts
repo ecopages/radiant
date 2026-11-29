@@ -99,6 +99,13 @@ describe('field control protocol in the browser', () => {
 		expect(isFieldValueEvent(field, seenAtField(field, field.querySelector('input')!, 'input'))).toBe(false);
 	});
 
+	it('reads the validity of a number field from its native input', () => {
+		const host = document.createElement('rui-number-field');
+		host.innerHTML = '<input type="number" max="10" value="12" data-number-field-input data-rui-control />';
+
+		expect(readControlValidity(host)).toMatchObject({ valid: false, type: 'rangeOverflow' });
+	});
+
 	describe('native select', () => {
 		function select(multiple: boolean) {
 			const element = document.createElement('select');

@@ -66,6 +66,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * @see https://react-aria.adobe.com/TagGroup
  * @element rui-tag-group
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
+ * @attr {string} name - Form field name, which a `RuiField` registers the control under.
  * @attr {string} label - Accessible name for the tag list.
  * @attr {boolean} disabled - Disable selection and removal. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Allow one or many selected tags. Default: `multiple`.
@@ -96,7 +97,6 @@ export class RuiTagGroup extends RadiantElement {
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
 	value: string[];
-	@prop({ type: String, defaultValue: '' }) name: string;
 	@prop({ type: String, defaultValue: '' }) label: string;
 	@prop({ type: Boolean, reflect: true, defaultValue: false }) disabled: boolean;
 	@prop({ type: String, attribute: 'selection-mode', defaultValue: 'multiple' })

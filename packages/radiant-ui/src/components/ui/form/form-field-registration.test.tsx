@@ -228,6 +228,37 @@ describe('rui-field registration', () => {
 		warn.mockRestore();
 	});
 
+	it('does not warn about an unnamed control in a field outside a form', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const host = document.createElement('div');
+		document.body.append(host);
+		const field = document.createElement('rui-field') as RuiFieldElement;
+		field.innerHTML = '<input data-rui-control type="text" />';
+		host.append(field);
+		cleanup.push(() => host.remove());
+		await customElements.whenDefined('rui-field');
+		await settle();
+
+		expect(warn.mock.calls.filter(([text]) => String(text).includes('has no name'))).toHaveLength(0);
+		warn.mockRestore();
+	});
+
+	it('releases the registration once when the control loses its name, and registers it again with a new one', async () => {
+		const { form, field } = await mountRenamable(undefined);
+		const store = (
+			form as unknown as { formProvider: { getContext(): FormContextValue } }
+		).formProvider.getContext().store as FormStore;
+		expect(store.getRegisteredFieldNames()).toEqual(['old']);
+
+		renameControl(field, '');
+		await settle();
+		expect(store.getRegisteredFieldNames()).toEqual([]);
+
+		renameControl(field, 'again');
+		await settle();
+		expect(store.getRegisteredFieldNames()).toEqual(['again']);
+	});
+
 	it('moves a renamed field atomically in the built-in store', async () => {
 		const host = document.createElement('div');
 		document.body.append(host);
@@ -476,3 +507,27 @@ async function mountRenamable(store: FormStateStore | undefined) {
 	await settle();
 	return { form, field, input: field.querySelector('input') as HTMLInputElement };
 }
+
+describe('rui-field label wiring with a nested field', () => {
+	it('points the label of a nested field at its own control, not at the control of an outer headless field', async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		cleanup.push(() => host.remove());
+		const outer = document.createElement('rui-field') as RuiFieldElement;
+		outer.innerHTML = `
+			<rui-field>
+				<label data-rui-field-label>Inner</label>
+				<input data-rui-control type="text" name="inner" />
+			</rui-field>
+			<div><input data-rui-control type="text" name="outer" /></div>
+		`;
+		host.append(outer);
+		await customElements.whenDefined('rui-field');
+		await settle();
+
+		const label = outer.querySelector('label') as HTMLLabelElement;
+		const [inner] = Array.from(outer.querySelectorAll('input'));
+		expect(inner?.id).toBeTruthy();
+		expect(label.htmlFor).toBe(inner?.id);
+	});
+});

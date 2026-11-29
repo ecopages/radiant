@@ -3,6 +3,7 @@ import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop } from 
 import { nonEmpty } from '@/lib/non-empty';
 import { uniqueId } from '@/lib/unique-id';
 import { syncFieldLabel } from '../shared/field-label';
+import { isResetBy } from '../shared/form-owner';
 import { announceControlConnect } from '@/lib/form/control-protocol';
 
 export type RuiNumberFieldProps = {
@@ -37,8 +38,9 @@ function numberAttribute(value: number | undefined): string | undefined {
  * ## Light-DOM contract
  *
  * Required:
- * - `[data-number-field-input]` — native `<input type="number">`. Host sets `id`, `name`, `value`, `min`, `max`,
- *   `step`, `disabled` and `readonly`.
+ * - `[data-number-field-input]` — native `<input type="number">`. Author its `value` attribute: it is the input's
+ *   default and its step base when there is no `min`, as in HTML. Host sets `id`, `name`, `min`, `max`, `step`,
+ *   `disabled` and `readonly`, and writes the live value as the input's `value` property.
  *
  * Optional:
  * - `[data-number-field-action="decrement"]` — stepper button. Host sets `disabled` and `aria-label`, and a click
@@ -64,8 +66,9 @@ function numberAttribute(value: number | undefined): string | undefined {
  * @attr {string} increment-aria-label - Accessible name for the increment stepper. Default: `Increment`.
  * @attr {string} decrement-aria-label - Accessible name for the decrement stepper. Default: `Decrement`.
  *
- * @fires input - The input's own `input` and `change`, which bubble through the host. A stepper click dispatches
- *   both on the input after it steps the value.
+ * @fires input - The input's own `input`, which bubbles through the host. A stepper click dispatches it on the input
+ *   after it steps the value.
+ * @fires change - The input's own `change`, which bubbles through the host, and a stepper click's.
  *
  * @remarks
  * Minimum tree: `[data-number-field-input]` with optional `[data-number-field-action]` buttons. BEM classes live on
@@ -76,7 +79,6 @@ export class RuiNumberField extends RadiantElement {
 	declare readonly [JSX_PROPS]?: RuiNumberFieldProps;
 
 	@prop({ type: Number, reflect: true, defaultValue: undefined })
-	@bindTo({ selector: '[data-number-field-input]', attr: 'value', map: numberAttribute })
 	value: number | undefined;
 
 	@prop({ type: Number, attribute: 'min-value', defaultValue: Number.NEGATIVE_INFINITY })
@@ -130,11 +132,22 @@ export class RuiNumberField extends RadiantElement {
 		});
 	}
 
-	/** Takes the number the input holds, which is the visitor's when they typed before the host connected. */
+	/**
+	 * Takes what the input holds when the host connects, which is the visitor's when they typed or cleared it before
+	 * the script loaded. An input with neither a `value` attribute nor a value takes the host's `value` instead.
+	 */
 	private takeInputValue(): void {
 		const input = this.getInput();
-		if (input && !Number.isNaN(input.valueAsNumber)) {
-			this.value = input.valueAsNumber;
+		if (input && (input.hasAttribute('value') || input.value !== '')) {
+			this.followInput();
+		}
+	}
+
+	/** Takes the number the input holds, `undefined` while it holds none. */
+	private followInput(): void {
+		const input = this.getInput();
+		if (input) {
+			this.value = Number.isNaN(input.valueAsNumber) ? undefined : input.valueAsNumber;
 		}
 	}
 
@@ -173,6 +186,7 @@ export class RuiNumberField extends RadiantElement {
 	protected override onConnected(): void {
 		this.takeInputValue();
 		this.connected = true;
+		this.syncInputValue();
 		this.syncLabel();
 		announceControlConnect(this);
 	}
@@ -198,11 +212,21 @@ export class RuiNumberField extends RadiantElement {
 		this.syncSteppers();
 	}
 
+	/**
+	 * @remarks A native reset puts the input back to its `value` attribute without an `input` event, and the host is not
+	 * form-associated, so it takes the reset value once the form has finished resetting: the reset event fires first.
+	 */
+	@onEvent({ document: true, type: 'reset' })
+	onFormReset(event: Event): void {
+		if (event.target instanceof HTMLFormElement && isResetBy(event.target, this, this.getInput())) {
+			setTimeout(() => this.followInput(), 0);
+		}
+	}
+
 	/** Takes the number the visitor typed or stepped to, `undefined` while the input holds none. */
 	@onEvent({ selector: '[data-number-field-input]', type: 'input' })
-	onInput(event: Event): void {
-		const { valueAsNumber } = event.target as HTMLInputElement;
-		this.value = Number.isNaN(valueAsNumber) ? undefined : valueAsNumber;
+	onInput(): void {
+		this.followInput();
 	}
 
 	@onEvent({ selector: '[data-number-field-action="decrement"]', type: 'click' })

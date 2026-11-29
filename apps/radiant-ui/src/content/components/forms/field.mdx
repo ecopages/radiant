@@ -29,7 +29,7 @@ export const config = {
 
 ## Usage
 
-The name and the disabled state live on the control: write `name` (and `disabled`) on the control, inside a field or outside one. The field only reads the control's name and registers it with `RuiForm` under it, and it uses the name as the key for errors, rules and the label and description wiring. Place a Radiant control (`RuiInput`, `RuiSelect`, `RuiSwitch`, …) as the child; Field discovers controls via `data-rui-control` and known host tags, not bare `<input>` elements. Use `RuiFieldDescription` and `RuiFieldError` for helper and error text.
+The name and the disabled state live on the control: write `name` (and `disabled`) on the control, inside a field or outside one. The field only reads the control's name and registers it with `RuiForm` under it, and it uses the name as the key for errors and rules. Place a Radiant control (`RuiInput`, `RuiSelect`, `RuiSwitch`, …) as the child; Field discovers controls via `data-rui-control` and known host tags, not bare `<input>` elements. Use `RuiFieldDescription` and `RuiFieldError` for helper and error text.
 
 ```tsx
 import { RuiField, RuiFieldDescription, RuiFieldError } from '@ecopages/radiant-ui/field';
@@ -70,7 +70,7 @@ A control with no name is not registered, so it is never validated or written to
 
 A control that is renamed after the field connected is registered under its new name the next time the field syncs: on a form change, an event from the control, focus leaving it, or a `rui-control-connect` event.
 
-Disable a control by writing `disabled` on it. To disable a group of controls, wrap them in a native `<fieldset disabled>`, which works before the script loads; the form-associated hosts follow it through `formDisabledCallback`. Style a disabled field with `rui-field:has(:disabled)`.
+Disable a control by writing `disabled` on it. To disable a group of controls, wrap them in a native `<fieldset disabled>`, which works before the script loads; the form-associated hosts follow it through `formDisabledCallback`. The store-only hosts (`RuiSelect`, `RuiCombobox`, `RuiListbox`, `RuiTagGroup`) are not form controls, so a fieldset does not disable them: set `disabled` on each. Style a disabled field with `rui-field:has(:disabled)`, which also matches a read-only Number Field, whose stepper buttons are disabled.
 
 ## Use Radiant controls
 
@@ -128,7 +128,7 @@ A field finds its control when it connects. A Radiant control host, or a custom 
 
 ## Disabled fields
 
-The field has no `disabled` prop: the control carries it, or a native `<fieldset disabled>` around the field does. Style a disabled field with `rui-field:has(:disabled)`.
+The field has no `disabled` prop: the control carries it, or a native `<fieldset disabled>` around the field does, except around the store-only hosts (`RuiSelect`, `RuiCombobox`, `RuiListbox`, `RuiTagGroup`), which take `disabled` on themselves. Style a disabled field with `rui-field:has(:disabled)`, which also matches a read-only Number Field, whose stepper buttons are disabled.
 
 ## Theming
 
@@ -215,9 +215,9 @@ registerFieldControl('x-code', {
   },
 });
 
-// <RuiField name="code">
+// <RuiField>
 //   <RuiLabel>Code</RuiLabel>
-//   <x-code data-rui-aria-target="input" />
+//   <x-code name="code" data-rui-aria-target="input" />
 //   <RuiFieldError />
 // </RuiField>
 ```

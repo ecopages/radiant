@@ -1,11 +1,9 @@
 import { createRoot } from '@ecopages/jsx';
 import { afterEach, describe, expect, it } from 'vitest';
-import { RuiField as RuiFieldElement } from '../field/field.script';
 import { RuiNumberField } from './number-field';
 import { RuiNumberFieldDecrementButton, RuiNumberFieldGroup, RuiNumberFieldIncrementButton } from './number-field';
 import { RuiNumberFieldInput, RuiNumberFieldSteppers } from './number-field';
 import { RuiNumberField as RuiNumberFieldElement } from './number-field.script';
-void RuiFieldElement;
 
 function tick(): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, 0));
@@ -98,11 +96,15 @@ describe('RuiNumberField on a native number input', () => {
 		await settled();
 		expect(input.value).toBe('8');
 
-		input.value = '1.5';
+		input.value = '1.50';
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		await settled();
-		expect(input.value).toBe('1.5');
+		expect(input.value).toBe('1.50');
 		expect(host.value).toBe(1.5);
+
+		host.value = 6;
+		await settled();
+		expect(input.value).toBe('6');
 	});
 
 	it('adopts a number typed into server markup before the script loaded', async () => {
@@ -117,6 +119,43 @@ describe('RuiNumberField on a native number input', () => {
 		const host = document.querySelector('rui-number-field-late') as RuiNumberFieldElement;
 		expect(host.value).toBe(7);
 		expect(input.value).toBe('7');
+	});
+
+	it('keeps the number of the host when the input carries none', async () => {
+		const { host, input } = await mountHtml(`
+			<rui-number-field name="qty" value="3"><input data-number-field-input type="number" /></rui-number-field>
+		`);
+
+		expect(host.value).toBe(3);
+		expect(input.value).toBe('3');
+	});
+
+	it('takes an input the visitor cleared before the script loaded', async () => {
+		document.body.innerHTML = `
+			<rui-number-field-cleared name="qty" value="3"><input data-number-field-input type="number" value="3" /></rui-number-field-cleared>
+		`;
+		const input = document.querySelector<HTMLInputElement>('[data-number-field-input]') as HTMLInputElement;
+		input.value = '';
+		customElements.define('rui-number-field-cleared', class extends RuiNumberFieldElement {});
+		await settled();
+
+		const host = document.querySelector('rui-number-field-cleared') as RuiNumberFieldElement;
+		expect(host.value).toBeUndefined();
+		expect(input.value).toBe('');
+	});
+
+	it('leaves the value attribute as the default, so typing does not move the step base or the reset value', async () => {
+		const { input } = await mountHtml(`
+			<form><rui-number-field name="n" value="2" step="2"><input data-number-field-input type="number" value="2" /></rui-number-field></form>
+		`);
+
+		input.value = '3';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(input.getAttribute('value')).toBe('2');
+		expect(input.validity.stepMismatch).toBe(true);
+
+		(input.form as HTMLFormElement).reset();
+		expect(input.value).toBe('2');
 	});
 
 	it('submits the number with its form through the input', async () => {
@@ -183,6 +222,14 @@ describe('RuiNumberField steppers', () => {
 
 		expect(input.value).toBe('10');
 		expect(events).toEqual([]);
+	});
+
+	it('are disabled with a disabled field', async () => {
+		const { host } = await mountHtml(markup('3', 'disabled'));
+
+		expect([...host.querySelectorAll<HTMLButtonElement>('[data-number-field-action]')].map((b) => b.disabled)).toEqual(
+			[true, true],
+		);
 	});
 
 	it('are disabled with the field and carry their own accessible names', async () => {

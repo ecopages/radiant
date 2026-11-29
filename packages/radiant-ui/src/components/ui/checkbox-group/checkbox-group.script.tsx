@@ -66,7 +66,7 @@ export type RuiCheckboxGroupProps = {
  * @element rui-checkbox-group
  *
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
- * @attr {string} name - Form field name of the group, which a field registers under when no member has one. Default: `''`.
+ * @attr {string} name - Name of the group, which a field registers it under. The `RuiCheckboxGroup` view writes it on the checkboxes it renders from `options`; composed checkboxes carry their own. Default: `''`.
  * @attr {string} label - Accessible name when no visible legend is composed. Default: `''`.
  * @attr {boolean} disabled - Disables every checkbox in the group. Default: `false`.
  * @attr {('horizontal'|'vertical')} orientation - Layout axis for checkbox items. Default: `vertical`.
@@ -77,8 +77,8 @@ export type RuiCheckboxGroupProps = {
  * ```html
  * <rui-checkbox-group value="news" name="topics" label="Topics">
  *   <div data-checkbox-group-root role="group">
- *     <rui-checkbox value="news">News</rui-checkbox>
- *     <rui-checkbox value="travel">Travel</rui-checkbox>
+ *     <rui-checkbox name="topics" value="news">News</rui-checkbox>
+ *     <rui-checkbox name="topics" value="travel">Travel</rui-checkbox>
  *   </div>
  * </rui-checkbox-group>
  * ```
@@ -113,7 +113,12 @@ export class RuiCheckboxGroup extends RadiantElement {
 	@bindTo({ selector: '[data-checkbox-group-root]', attr: 'data-orientation' })
 	orientation: RuiCheckboxGroupOrientation;
 
-	/** Hands the group's value and disabled state to its checkboxes, which serialize before the group can. */
+	/**
+	 * Hands the group's value and disabled state to its checkboxes, which serialize before the group can.
+	 *
+	 * @remarks Server rendering only: the browser group writes `checked` and `disabled` on its checkboxes itself, so the
+	 * context keeps its initial value there and nothing consumes it.
+	 */
 	@provideContext({ context: checkboxGroupContext, initialValue: { selected: [], disabled: false } })
 	private groupProvider: ContextProvider<typeof checkboxGroupContext>;
 

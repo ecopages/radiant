@@ -146,7 +146,6 @@ export class RuiField extends RadiantElement {
 	@provideContext({
 		context: fieldContext,
 		initialValue: {
-			name: '',
 			controlId: '',
 			descriptionId: '',
 			errorId: '',
@@ -221,14 +220,26 @@ export class RuiField extends RadiantElement {
 	}
 
 	override disconnectedCallback(): void {
-		this.registration?.unregister();
+		this.releaseRegistration();
+		super.disconnectedCallback();
+	}
+
+	/**
+	 * Drops the form registration and the presentation subscription.
+	 *
+	 * @remarks The state is cleared before the form is told, because unregistering publishes the form context
+	 * synchronously and this field syncs again inside that publish.
+	 */
+	private releaseRegistration(): void {
+		const registration = this.registration;
+		const unsubscribe = this.unregisterPresentation;
 		this.registration = undefined;
-		this.unregisterPresentation?.();
 		this.unregisterPresentation = undefined;
 		this.registeredWithForm = false;
 		this.registeredName = undefined;
 		this.clearPendingControlWrite();
-		super.disconnectedCallback();
+		unsubscribe?.();
+		registration?.unregister();
 	}
 
 	private get currentFormContext(): FormContextValue | undefined {
@@ -271,30 +282,26 @@ export class RuiField extends RadiantElement {
 		return this.required || Boolean(this.readFieldRules()?.required);
 	}
 
-	private resolveErrorMessage(formCtx?: FormContextValue): string | undefined {
+	private resolveErrorMessage(fieldName: string, ctx: FormContextValue | undefined): string | undefined {
 		if (this.error) {
 			return this.error;
 		}
-		const fieldName = this.resolveFieldName();
 		if (!fieldName) {
 			return undefined;
 		}
-		const ctx = formCtx ?? this.currentFormContext;
 		return ctx && Object.hasOwn(ctx.fields, fieldName) ? ctx.fields[fieldName]?.error : undefined;
 	}
 
-	private resolveInvalid(formCtx?: FormContextValue): boolean {
+	private resolveInvalid(fieldName: string, ctx: FormContextValue | undefined): boolean {
 		if (this.invalid) {
 			return true;
 		}
 		if (this.error) {
 			return true;
 		}
-		const fieldName = this.resolveFieldName();
 		if (!fieldName) {
 			return false;
 		}
-		const ctx = formCtx ?? this.currentFormContext;
 		return ctx && Object.hasOwn(ctx.fields, fieldName) ? (ctx.fields[fieldName]?.invalid ?? false) : false;
 	}
 
@@ -373,7 +380,7 @@ export class RuiField extends RadiantElement {
 	@onContextUpdate({ context: formContext, requestUpdate: false })
 	onFormContextChanged(ctx: FormContextValue): void {
 		if (!this.registeredWithForm) {
-			if (ctx.ready) {
+			if (ctx.ready && this.isConnected) {
 				this.connectToForm();
 			} else {
 				this.syncField(ctx);
@@ -389,10 +396,9 @@ export class RuiField extends RadiantElement {
 	 * @remarks A name that appears registers the field once the form is ready, a different name renames the
 	 * registration, and a cleared name releases it.
 	 */
-	private reconcileName(): void {
-		const next = this.resolveFieldName();
+	private reconcileName(next: string): void {
 		if (!this.registeredWithForm) {
-			if (next && this.currentFormContext?.ready) {
+			if (next && this.isConnected && this.currentFormContext?.ready) {
 				this.connectToForm();
 			}
 			return;
@@ -405,13 +411,7 @@ export class RuiField extends RadiantElement {
 			this.registration.rename(next);
 			return;
 		}
-		this.registration?.unregister();
-		this.registration = undefined;
-		this.unregisterPresentation?.();
-		this.unregisterPresentation = undefined;
-		this.registeredWithForm = false;
-		this.registeredName = undefined;
-		this.clearPendingControlWrite();
+		this.releaseRegistration();
 	}
 
 	@onUpdated(['rules', 'defaultValue', 'defaultValueData'])
@@ -439,16 +439,18 @@ export class RuiField extends RadiantElement {
 
 	@onEvent({ selector: '[data-rui-control], rui-knob, rui-slider', type: 'focusout' })
 	onControlFocusOut(): void {
-		this.reconcileName();
 		const fieldName = this.resolveFieldName();
+		this.reconcileName(fieldName);
 		if (fieldName) {
 			this.currentFormContext?.actions.handleFieldBlur(fieldName);
 		}
 	}
 
-	private syncField(formCtx?: FormContextValue): void {
-		this.reconcileName();
+	private syncField(published?: FormContextValue): void {
 		const controlHost = findFieldControl(this);
+		const fieldName = readControlName(controlHost);
+		this.reconcileName(fieldName);
+		const formCtx = this.currentFormContext ?? published;
 		if (controlHost && this.pendingControlWrite) {
 			writeControlValue(controlHost, this.pendingControlWrite.value);
 			this.clearPendingControlWrite();
@@ -459,11 +461,9 @@ export class RuiField extends RadiantElement {
 		const controlId = (!paintedByHost && ariaTarget?.id) || `${this.uid}-control`;
 		const descriptionId = `${this.uid}-desc`;
 		const errorId = `${this.uid}-error`;
-		const errorMessage = this.resolveErrorMessage(formCtx);
-		const invalid = this.resolveInvalid(formCtx);
+		const errorMessage = this.resolveErrorMessage(fieldName, formCtx);
+		const invalid = this.resolveInvalid(fieldName, formCtx);
 		const required = this.isRequired();
-
-		const fieldName = this.resolveFieldName();
 
 		const describedBy = this.syncDescriptions(descriptionId, errorId, errorMessage);
 		if (paintedByHost) {
@@ -474,10 +474,9 @@ export class RuiField extends RadiantElement {
 		const labelId = this.syncLabel(ariaTargets, ariaTarget, paintedByHost, controlId);
 
 		this.syncErrorPresentation(errorMessage);
-		this.syncWarningPresentation(this.resolveWarning(formCtx));
+		this.syncWarningPresentation(this.resolveWarning(fieldName, formCtx));
 
 		const nextFieldContext = {
-			name: fieldName,
 			controlId: (!paintedByHost && ariaTarget?.id) || controlId,
 			descriptionId,
 			errorId,
@@ -491,8 +490,8 @@ export class RuiField extends RadiantElement {
 	}
 
 	private syncControlToForm(): void {
-		this.reconcileName();
 		const fieldName = this.resolveFieldName();
+		this.reconcileName(fieldName);
 		if (fieldName) {
 			this.currentFormContext?.actions.handleFieldChange(fieldName);
 		}
@@ -607,12 +606,11 @@ export class RuiField extends RadiantElement {
 		}
 	}
 
-	private resolveWarning(formCtx?: FormContextValue): string | undefined {
-		const fieldName = this.resolveFieldName();
+	private resolveWarning(fieldName: string, ctx: FormContextValue | undefined): string | undefined {
 		if (!fieldName) {
 			return undefined;
 		}
-		const fields = (formCtx ?? this.currentFormContext)?.fields;
+		const fields = ctx?.fields;
 		return fields && Object.hasOwn(fields, fieldName) ? fields[fieldName]?.warning : undefined;
 	}
 
@@ -640,7 +638,6 @@ function setTextIfChanged(element: HTMLElement, text: string): void {
 
 function isSameFieldContext(previous: FieldContextValue, next: FieldContextValue): boolean {
 	return (
-		previous.name === next.name &&
 		previous.controlId === next.controlId &&
 		previous.descriptionId === next.descriptionId &&
 		previous.errorId === next.errorId &&
