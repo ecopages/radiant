@@ -9,7 +9,6 @@ import { RuiCheckbox } from '../checkbox';
 import { RuiCheckboxGroup, RuiCheckboxGroupControl } from '../checkbox-group';
 import { RuiCheckbox as RuiCheckboxScript } from '../checkbox/checkbox.script';
 import { RuiCheckboxGroup as RuiCheckboxGroupScript } from '../checkbox-group/checkbox-group.script';
-import { announceControlConnect } from '@/lib/form/control-protocol';
 import { FormStore } from '@/lib/form/form-store';
 import type { FormContextValue } from '@/lib/form/form-context';
 import type { FormStateStoreSnapshot, FormStateStore } from '@/lib/form/form-state-store';
@@ -34,11 +33,19 @@ async function settle(): Promise<void> {
 
 const cleanup: Array<() => void> = [];
 
-/** The control carries the name, so a rename is the control's: it writes the name and announces itself. */
+/** The control carries the name, so a rename is the control's alone: it writes the name and tells nobody. */
 function renameControl(field: HTMLElement, name: string): void {
-	const input = field.querySelector('input') as HTMLInputElement;
-	input.name = name;
-	announceControlConnect(input);
+	(field.querySelector('input') as HTMLInputElement).name = name;
+}
+
+/** Focus leaving the control, the moment a field reads the name its control carries. */
+function focusOut(field: HTMLElement): void {
+	(field.querySelector('input') as HTMLInputElement).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+}
+
+/** Submits the form, the moment the form reads the names the controls carry. */
+function submitForm(form: HTMLElement): void {
+	(form.querySelector('form') as HTMLFormElement).requestSubmit();
 }
 
 afterEach(() => {
@@ -222,6 +229,7 @@ describe('rui-field registration', () => {
 		expect(warn.mock.calls.filter(([text]) => String(text).includes('has no name'))).toHaveLength(1);
 
 		renameControl(field, 'late');
+		focusOut(field);
 		await settle();
 
 		expect(store.getRegisteredFieldNames()).toEqual(['late']);
@@ -243,6 +251,67 @@ describe('rui-field registration', () => {
 		warn.mockRestore();
 	});
 
+	it('submits the values under the name a native input carries when the form submits, with nothing announced', async () => {
+		const { form, field, input } = await mountRenamable(undefined);
+		input.value = 'kept';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await settle();
+		const submitted: unknown[] = [];
+		form.addEventListener('rui-submit', (event) => submitted.push((event as CustomEvent).detail.values));
+
+		input.setAttribute('name', 'renamed');
+		(form.querySelector('form') as HTMLFormElement).requestSubmit();
+		await settle();
+
+		expect(field.querySelector('input')).toBe(input);
+		expect(submitted).toEqual([{ renamed: 'kept' }]);
+	});
+
+	it('validates a native input under the name it carries when the form submits', async () => {
+		const { form, field, input } = await mountRenamable(undefined);
+		(field as unknown as { rules: unknown }).rules = { required: 'Required' };
+		await settle();
+		const invalid: unknown[] = [];
+		form.addEventListener('rui-invalid', (event) => invalid.push(Object.keys((event as CustomEvent).detail.errors)));
+
+		input.setAttribute('name', 'renamed');
+		(form.querySelector('form') as HTMLFormElement).requestSubmit();
+		await settle();
+
+		expect(invalid).toEqual([['renamed']]);
+	});
+
+	it('binds a native input to the store path it names when the form submits an injected store', async () => {
+		const host = createHostStore();
+		host.values.old = 'was';
+		host.values.renamed = 'there';
+		const { form, input } = await mountRenamable(host.store);
+		expect(input.value).toBe('was');
+
+		input.setAttribute('name', 'renamed');
+		(form.querySelector('form') as HTMLFormElement).requestSubmit();
+		await settle();
+
+		expect(input.value).toBe('there');
+		expect(host.values.old).toBe('was');
+	});
+
+	it('binds a native input to the path it names before a submit handler runs', async () => {
+		const host = createHostStore();
+		host.values.old = 'was';
+		host.values.renamed = 'there';
+		const { form, input } = await mountRenamable(undefined);
+		const seen: string[] = [];
+		form.connect(host.store, { submitHandler: () => void seen.push(input.value) });
+		await settle();
+
+		input.setAttribute('name', 'renamed');
+		submitForm(form);
+		await settle();
+
+		expect(seen).toEqual(['there']);
+	});
+
 	it('releases the registration once when the control loses its name, and registers it again with a new one', async () => {
 		const { form, field } = await mountRenamable(undefined);
 		const store = (
@@ -251,10 +320,12 @@ describe('rui-field registration', () => {
 		expect(store.getRegisteredFieldNames()).toEqual(['old']);
 
 		renameControl(field, '');
+		focusOut(field);
 		await settle();
 		expect(store.getRegisteredFieldNames()).toEqual([]);
 
 		renameControl(field, 'again');
+		focusOut(field);
 		await settle();
 		expect(store.getRegisteredFieldNames()).toEqual(['again']);
 	});
@@ -284,10 +355,13 @@ describe('rui-field registration', () => {
 		store.subscribe(() => seen.push(store.getValues()));
 
 		renameControl(field, 'renamed');
+		submitForm(form);
 		await settle();
 
-		expect(seen.length).toBe(1);
-		expect(seen[0]).toEqual({ renamed: 'kept' });
+		expect(seen.length).toBeGreaterThan(0);
+		for (const values of seen) {
+			expect(values).toEqual({ renamed: 'kept' });
+		}
 		expect(input.value).toBe('kept');
 		expect(store.getRegisteredFieldNames()).toEqual(['renamed']);
 	});
@@ -299,6 +373,7 @@ describe('rui-field registration', () => {
 		).formProvider.getContext().store as FormStore;
 
 		renameControl(field, 'renamed');
+		submitForm(form);
 		await settle();
 		field.remove();
 		await settle();
@@ -318,6 +393,7 @@ describe('rui-field registration', () => {
 		});
 
 		renameControl(field, 'renamed');
+		submitForm(form);
 		await settle();
 
 		expect(store.getRegisteredFieldNames()).toEqual([]);
@@ -327,10 +403,11 @@ describe('rui-field registration', () => {
 		const host = createHostStore();
 		host.values.old = 'kept';
 		host.values.renamed = 'there';
-		const { field, input } = await mountRenamable(host.store);
+		const { form, field, input } = await mountRenamable(host.store);
 		expect(input.value).toBe('kept');
 
 		renameControl(field, 'renamed');
+		submitForm(form);
 		await settle();
 
 		expect(input.value).toBe('there');

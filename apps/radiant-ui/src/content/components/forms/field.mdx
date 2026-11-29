@@ -68,7 +68,7 @@ Set `name` on the control so a native `<form>` can submit it, and so the field c
 
 A control with no name is not registered, so it is never validated or written to the form. Inside a `rui-form` the field warns about it once, in development.
 
-A control that is renamed after the field connected is registered under its new name the next time the field syncs: on a form change, an event from the control, focus leaving it, or a `rui-control-connect` event.
+A control that is renamed after the field connected is registered under its new name when the form needs the name: at submission and in `focusField`, and when the field next syncs (a form change, an event from the control, or focus leaving it). The control announces nothing about a rename.
 
 Disable a control by writing `disabled` on it. To disable a group of controls, wrap them in a native `<fieldset disabled>`, which works before the script loads; the form-associated hosts follow it through `formDisabledCallback`. The store-only hosts (`RuiSelect`, `RuiCombobox`, `RuiListbox`, `RuiTagGroup`) are not form controls, so a fieldset does not disable them: set `disabled` on each. Style a disabled field with `rui-field:has(:disabled)`, which also matches a read-only Number Field, whose stepper buttons are disabled.
 

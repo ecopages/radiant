@@ -108,6 +108,11 @@ export type FieldRegistration = RegisterOptions & {
 	element: Element;
 	/** The name at registration time; later names come from {@link FieldRegistrationHandle.rename}. */
 	name: string;
+	/**
+	 * The name the control carries now, read when the form needs the key: at submission and when the field syncs.
+	 * Absent, the registered name stands.
+	 */
+	getName?: () => string;
 	getValue: () => unknown;
 	setValue: (value: unknown) => void;
 	getRules?: () => FieldRules | undefined;

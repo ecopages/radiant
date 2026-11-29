@@ -220,11 +220,7 @@ export class RuiForm extends RadiantElement {
 			this.registrations.add(entry);
 			this.publishFormContext({ force: true });
 			return {
-				rename: (name) => {
-					entry.registration = { ...entry.registration, name };
-					entry.handle.rename(name);
-					this.publishFormContext({ force: true });
-				},
+				rename: (name) => this.renameEntry(entry, name),
 				unregister: () => {
 					this.registrations.delete(entry);
 					entry.handle.unregister();
@@ -292,6 +288,7 @@ export class RuiForm extends RadiantElement {
 	 * `focus`, so the element keeps `HTMLElement.focus`.
 	 */
 	focusField(paths: readonly string[]): void {
+		this.syncRegisteredNames();
 		let first: FieldRegistration | undefined;
 		for (const { registration } of this.registrations) {
 			if (
@@ -334,6 +331,32 @@ export class RuiForm extends RadiantElement {
 	}
 
 	/**
+	 * Moves each registration to the name its control carries now.
+	 *
+	 * @remarks The form keys values, errors and rules by name, so a submission reads the names from the controls first:
+	 * a native input renamed by a rerender announces nothing, and a field that was not asked to sync still holds the
+	 * old key. A control with no name keeps its registration until its field syncs and releases it.
+	 */
+	private syncRegisteredNames(): void {
+		for (const entry of [...this.registrations]) {
+			const next = entry.registration.getName?.();
+			if (next) {
+				this.renameEntry(entry, next);
+			}
+		}
+	}
+
+	/** Moves a registration to `name`, which publishes only when the name changed. */
+	private renameEntry(entry: RegistrationEntry, name: string): void {
+		if (name === entry.registration.name) {
+			return;
+		}
+		entry.registration = { ...entry.registration, name };
+		entry.handle.rename(name);
+		this.publishFormContext({ force: true });
+	}
+
+	/**
 	 * @remarks A validation that throws emits `rui-invalid` with the thrown value as
 	 * `detail.error`. A submission ends in `rui-submit` or `rui-invalid` unless the store
 	 * resolves `overtaken`, the store was replaced, or the form is no longer connected
@@ -349,6 +372,7 @@ export class RuiForm extends RadiantElement {
 	 * busy.
 	 */
 	private runFormSubmit(): void {
+		this.syncRegisteredNames();
 		const driver = this.ensureDriver();
 		const binding = this.binding();
 		if (driver instanceof InjectedFormDriver && binding?.hasSubmitHandler) {

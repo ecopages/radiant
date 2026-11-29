@@ -11,7 +11,6 @@ import { RuiField as RuiFieldScript } from '../field/field.script';
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
 import { ContextSubscriptionRequestEvent } from '@ecopages/radiant/context';
 import {
-	announceControlConnect,
 	findFieldControl,
 	findFieldError,
 	registerFieldControl,
@@ -325,12 +324,16 @@ async function mountInputs(store: FormStateStore | undefined, extra: { defaultVa
 	return { form, title, name, host, disconnect: () => disconnect() };
 }
 
-/** The control carries the name, so a rename is the control's: it writes the name and announces itself. */
+/** The control carries the name, so a rename is the control's alone: it writes the name and tells nobody. */
 function renameControl(field: HTMLElement, name: string): void {
 	const control = findFieldControl(field) as HTMLElement;
 	Reflect.set(control, 'name', name);
 	control.setAttribute('name', name);
-	announceControlConnect(control);
+}
+
+/** Focus leaving the control, the moment a field reads the name its control carries. */
+function focusOut(field: HTMLElement): void {
+	(findFieldControl(field) as HTMLElement).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
 }
 
 async function mountCode(store: FormStateStore) {
@@ -1560,6 +1563,8 @@ describe('rui-form with an injected store', () => {
 			calls.length = 0;
 			renameControl(first, 'b');
 			renameControl(second, 'a');
+			focusOut(first);
+			focusOut(second);
 			await settle();
 
 			expect(facts()).toMatchObject({ b: { type: 'valueMissing' }, a: { type: 'typeMismatch' } });
@@ -1705,6 +1710,7 @@ describe('rui-form with an injected store', () => {
 			calls.length = 0;
 
 			renameControl(field, 'b');
+			focusOut(field);
 			await settle();
 
 			expect(calls.filter((call) => call.kind === 'reportNative')).toEqual([

@@ -179,7 +179,6 @@ export class RuiField extends RadiantElement {
 	private registration?: FieldRegistrationHandle;
 	private unregisterPresentation?: () => void;
 	private registeredWithForm = false;
-	private registeredName: string | undefined;
 	/**
 	 * Last form write that landed before `findFieldControl` could see a host. A custom control
 	 * that connects later announces itself with `rui-control-connect` and is seeded then; a
@@ -236,7 +235,6 @@ export class RuiField extends RadiantElement {
 		this.registration = undefined;
 		this.unregisterPresentation = undefined;
 		this.registeredWithForm = false;
-		this.registeredName = undefined;
 		this.clearPendingControlWrite();
 		unsubscribe?.();
 		registration?.unregister();
@@ -309,6 +307,7 @@ export class RuiField extends RadiantElement {
 		return {
 			name,
 			element: this,
+			getName: () => this.resolveFieldName(),
 			rules: this.readFieldRules(),
 			getRules: () => this.readFieldRules(),
 			defaultValue: this.readDefaultValue(),
@@ -362,7 +361,6 @@ export class RuiField extends RadiantElement {
 
 		if (!this.registeredWithForm) {
 			this.registeredWithForm = true;
-			this.registeredName = fieldName;
 			this.unregisterPresentation?.();
 			this.unregisterPresentation = actions.subscribePresentation((ctx) => this.syncField(ctx));
 			this.registration = actions.register(this.buildRegistration(fieldName));
@@ -393,8 +391,9 @@ export class RuiField extends RadiantElement {
 	/**
 	 * Registers, renames or releases the form registration to match the name the control carries now.
 	 *
-	 * @remarks A name that appears registers the field once the form is ready, a different name renames the
-	 * registration, and a cleared name releases it.
+	 * @remarks A name that appears registers the field once the form is ready, and a cleared name releases it. The
+	 * form owns the key it holds the registration under, so the field hands it the name it reads and the form renames
+	 * only when that differs.
 	 */
 	private reconcileName(next: string): void {
 		if (!this.registeredWithForm) {
@@ -403,12 +402,8 @@ export class RuiField extends RadiantElement {
 			}
 			return;
 		}
-		if (this.registeredName === next) {
-			return;
-		}
-		if (this.registration && next) {
-			this.registeredName = next;
-			this.registration.rename(next);
+		if (next) {
+			this.registration?.rename(next);
 			return;
 		}
 		this.releaseRegistration();
