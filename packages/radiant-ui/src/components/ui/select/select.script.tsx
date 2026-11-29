@@ -112,7 +112,6 @@ export type RuiSelectProps = {
  * With `portal` the popup leaves the host while it is open, so the host reads it from its popover controller, which finds it while it is portaled, and listens on it
  * directly instead of through the host. Tab order follows the popup's place in the document, not the host.
  * Named controls submit one entry per selected value. They follow disabled fieldsets and support native reset and restore.
- * The selected value does not appear in native `FormData`.
  */
 @customElement('rui-select')
 export class RuiSelect extends MultiValueFormControl {

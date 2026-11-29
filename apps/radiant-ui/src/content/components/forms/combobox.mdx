@@ -164,14 +164,14 @@ Icon swaps are Composition Helper children, not CSS variables.
 
 ## API
 
-`RuiCombobox` is a custom element (`<rui-combobox>`) that coordinates a composed input row and listbox popup. It is not form-associated.
+`RuiCombobox` is a custom element (`<rui-combobox>`) that coordinates a composed input row and listbox popup. It is form-associated; the filter textbox is not a form value.
 
 ### Attributes
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
-| `name` | `string` | `''` | Key in `RuiForm`, which a surrounding `RuiField` registers the control under; not listed on `FormData`. |
+| `name` | `string` | `''` | Submission name, with one `FormData` entry per selected value, and the key a surrounding `RuiField` registers the control under. |
 | `label` | `string` | `''` | Accessible name when there is no visible `RuiLabel`. |
 | `placeholder` | `string` | `''` | Placeholder text for the input. |
 | `required` | `boolean` | `false` | Require at least one selected value. |
