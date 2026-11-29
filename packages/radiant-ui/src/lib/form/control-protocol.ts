@@ -600,8 +600,8 @@ function isControlledFieldError(node: HTMLElement): boolean {
 
 /** The regions that show a field's warning, in document order. */
 export function findFieldWarningElements(root: HTMLElement): HTMLElement[] {
-	return Array.from(root.querySelectorAll<HTMLElement>(`[${RUI_FIELD_WARNING_ATTR}]`)).filter(
-		(node) => isOwnedBy(root, node),
+	return Array.from(root.querySelectorAll<HTMLElement>(`[${RUI_FIELD_WARNING_ATTR}]`)).filter((node) =>
+		isOwnedBy(root, node),
 	);
 }
 

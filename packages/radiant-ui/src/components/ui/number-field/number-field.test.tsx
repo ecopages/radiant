@@ -227,9 +227,9 @@ describe('RuiNumberField steppers', () => {
 	it('are disabled with a disabled field', async () => {
 		const { host } = await mountHtml(markup('3', 'disabled'));
 
-		expect([...host.querySelectorAll<HTMLButtonElement>('[data-number-field-action]')].map((b) => b.disabled)).toEqual(
-			[true, true],
-		);
+		expect(
+			[...host.querySelectorAll<HTMLButtonElement>('[data-number-field-action]')].map((b) => b.disabled),
+		).toEqual([true, true]);
 	});
 
 	it('are disabled with the field and carry their own accessible names', async () => {
