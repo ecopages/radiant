@@ -96,6 +96,72 @@ describe('RuiInput mask editing', () => {
 	});
 });
 
+describe('RuiInput mask with fixed text', () => {
+	const prefixed = '+{7} 000';
+
+	it('shows the fixed prefix when its character is typed into an empty field', async () => {
+		const input = mount({ mask: prefixed });
+		await focusAt(input, 0);
+		await userEvent.keyboard('7');
+		expect(input.value).toBe('+7');
+		expect(input.selectionStart).toBe('+7'.length);
+		await userEvent.keyboard('1');
+		expect(input.value).toBe('+7 1');
+		expect(input.selectionStart).toBe('+7 1'.length);
+	});
+
+	it('shows the fixed text of a prefix that is not a slot character as typed', async () => {
+		const input = mount({ mask: '{AB}-00' });
+		await focusAt(input, 0);
+		await userEvent.keyboard('A');
+		expect(input.value).toBe('AB');
+		await userEvent.keyboard('12');
+		expect(input.value).toBe('AB-12');
+		expect(input.selectionStart).toBe('AB-12'.length);
+	});
+
+	it('reads a slot digit equal to the prefix character as a digit after the prefix', async () => {
+		const input = mount({ mask: prefixed });
+		await focusAt(input, 0);
+		await userEvent.keyboard('777');
+		expect(input.value).toBe('+7 77');
+		expect(input.selectionStart).toBe('+7 77'.length);
+	});
+
+	it('clears the field with Backspace from the end, without putting the prefix back', async () => {
+		const input = mount({ mask: prefixed, value: '+7 123' });
+		await focusAt(input, '+7 123'.length);
+		const seen: string[] = [];
+		for (let step = 0; step < 6 && input.value !== ''; step += 1) {
+			await userEvent.keyboard('{Backspace}');
+			seen.push(input.value);
+		}
+		expect(input.value).toBe('');
+		expect(seen).toEqual(['+7 12', '+7 1', '']);
+		expect(input.selectionStart).toBe(0);
+	});
+
+	it.each([
+		{ pasted: '+7 123', shown: '+7 123' },
+		{ pasted: '7 123', shown: '+7 123' },
+		{ pasted: '123', shown: '+7 123' },
+	])('formats a pasted $pasted as $shown', async ({ pasted, shown }) => {
+		const input = mount({ mask: prefixed });
+		await focusAt(input, 0);
+		insertText(pasted);
+		expect(input.value).toBe(shown);
+		expect(input.selectionStart).toBe(shown.length);
+	});
+
+	it('keeps the caret in place when Backspace over a literal deletes nothing', async () => {
+		const input = mount({ mask: '+{7}(000)000-00-00', value: '+7(9' });
+		await focusAt(input, '+7('.length);
+		await userEvent.keyboard('{Backspace}');
+		expect(input.value).toBe('+7(9');
+		expect(input.selectionStart).toBe('+7'.length);
+	});
+});
+
 describe('RuiInput mask attributes', () => {
 	it('shows the authored placeholder over the mask placeholder', () => {
 		expect(mount({ mask: '00-00', placeholder: 'Code' }).placeholder).toBe('Code');

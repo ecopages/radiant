@@ -7,6 +7,7 @@ import {
 	formatWithMask,
 	maskToPlaceholder,
 	parseMaskPattern,
+	readMaskInput,
 } from './input-mask';
 
 describe('parseMaskPattern', () => {
@@ -109,5 +110,52 @@ describe('applyInputMask', () => {
 	it('shows an optional literal only when the optional section is entered', () => {
 		expect(applyInputMask('123', '000[-00]')).toBe('123');
 		expect(applyInputMask('1234', '000[-00]')).toBe('123-4');
+	});
+});
+
+describe('definitions given as a RegExp with a g or y flag', () => {
+	it.each(['g', 'y', 'gy'])('does not keep lastIndex between characters for the %s flag', (flags) => {
+		const definitions = { X: new RegExp('[A-F]', flags) };
+		const tokens = parseMaskPattern('XX-00', definitions);
+		expect(readMaskInput('AB', tokens)).toBe('AB');
+		expect(applyInputMask('ABCDEF', 'XX-00', definitions)).toBe('AB-');
+		expect(applyInputMask('AB12', 'XX-00', definitions)).toBe('AB-12');
+		expect(extractMaskInput('AB-12', tokens)).toBe('AB12');
+		expect(formatWithMask('AB12', tokens)).toBe('AB-12');
+	});
+
+	it('leaves the RegExp the caller passed untouched', () => {
+		const pattern = /[A-F]/g;
+		applyInputMask('AB', 'XX', { X: pattern });
+		expect(pattern.lastIndex).toBe(0);
+		expect(pattern.flags).toBe('g');
+	});
+});
+
+describe('reading raw text with an optional slot that does not fit', () => {
+	it('skips the optional slot and fills the next slot, as formatWithMask does', () => {
+		const tokens = parseMaskPattern('0[a]0');
+		expect(readMaskInput('12', tokens)).toBe('12');
+		expect(applyInputMask('12', '0[a]0')).toBe('12');
+		expect(formatWithMask('12', tokens)).toBe('12');
+	});
+
+	it('still fills the optional slot when it fits', () => {
+		expect(applyInputMask('1a2', '0[a]0')).toBe('1a2');
+		expect(applyInputMask('1-a2', '0[a]0')).toBe('1a2');
+	});
+
+	it('reads past a separator the pattern does not show for an optional section', () => {
+		expect(applyInputMask('123 45', '000[-00]')).toBe('123-45');
+		expect(applyInputMask('123', '000[-00]')).toBe('123');
+	});
+});
+
+describe('fixed text that matches a slot character', () => {
+	const tokens = parseMaskPattern('+{7} 000');
+
+	it('reads the fixed text of a value that carries it and does not read it twice', () => {
+		expect(readMaskInput('+7 777', tokens)).toBe('777');
+		expect(readMaskInput('7777', tokens)).toBe('777');
 	});
 });

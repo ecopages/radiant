@@ -1,6 +1,7 @@
 import {
 	formatWithMask,
 	parseMaskPattern,
+	readMask,
 	readMaskInput,
 	slotEnds,
 	type MaskDefinitions,
@@ -17,6 +18,11 @@ export interface MaskEdit {
 	 * Set when the edit was a Delete or a Backspace: the direction of the key and the value before the edit.
 	 */
 	deletion?: { direction: 'backward' | 'forward'; previous: string };
+	/**
+	 * Set when the edit inserted text: typing, a paste or a drop. Only an insertion shows the fixed prefix its
+	 * text matched.
+	 */
+	insertion?: boolean;
 }
 
 /** The masked value an edit leads to, and where its caret goes. */
@@ -40,11 +46,17 @@ function caretAfterSlots(value: string, tokens: MaskToken[], count: number): num
  * The caret goes after the same number of slot characters that preceded it in the edited text, so typing a digit
  * in the middle keeps the caret after it however the display shifts. When that is every slot character, it goes
  * to the end, past the literals the display ends with. A Delete or Backspace that removed only a literal
- * removes the slot character the key was aimed at instead of leaving the display as it was.
+ * removes the slot character the key was aimed at instead of leaving the display as it was; when there is none,
+ * the display stays and the caret stays where the edit left it.
+ *
+ * Typing a character the mask reads as its fixed prefix, such as `7` into an empty `+{7} 000`, shows that
+ * prefix (`+7`) and keeps reading, so the next character fills the first slot. Only an insertion does that: after
+ * a deletion the prefix is not put back, so Backspace can empty the field.
  */
 export function applyMaskEdit(edit: MaskEdit, pattern: string, definitions?: MaskDefinitions): MaskEditResult {
 	const tokens = parseMaskPattern(pattern, definitions);
-	let input = readMaskInput(edit.raw, tokens);
+	const read = readMask(edit.raw, tokens);
+	let input = read.input;
 	let before = readMaskInput(edit.raw.slice(0, edit.caret), tokens).length;
 
 	if (edit.deletion && readMaskInput(edit.deletion.previous, tokens) === input) {
@@ -57,5 +69,11 @@ export function applyMaskEdit(edit: MaskEdit, pattern: string, definitions?: Mas
 	}
 
 	const value = formatWithMask(input, tokens);
+	if (!value && edit.insertion && read.prefix) {
+		return { value: read.prefix, caret: read.prefix.length };
+	}
+	if (edit.deletion && value === edit.deletion.previous) {
+		return { value, caret: Math.min(edit.caret, value.length) };
+	}
 	return { value, caret: caretAfterSlots(value, tokens, before) };
 }

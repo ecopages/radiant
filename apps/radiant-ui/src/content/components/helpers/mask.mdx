@@ -50,7 +50,7 @@ import {
 
 In a pattern `0` is a digit slot, `a` a letter and `*` any character; `{text}` is fixed text, `[...]` an optional section and `\` escapes the next character. Other characters are literals. `parseMaskPattern` turns a pattern into tokens that the other helpers use.
 
-Two reads, two writes. `extractMaskInput` and `formatWithMask` work on the characters typed into the slots only. `extractUnmaskedValue` and `formatUnmaskedValue` work on the unmasked value, which also holds the `{text}`, so a mask `+{7} 000` shows `+7 123` for the unmasked `7123`. `applyInputMask` reads raw text that the user typed or pasted: it keeps the characters that fit the slots, in order, and skips the rest.
+Two reads, two writes. `extractMaskInput` and `formatWithMask` work on the characters typed into the slots only. `extractUnmaskedValue` and `formatUnmaskedValue` work on the unmasked value, which also holds the `{text}`, so a mask `+{7} 000` shows `+7 123` for the unmasked `7123`. `applyInputMask` reads raw text that the user typed or pasted: it keeps the characters that fit the slots, in order, and skips the rest, an optional slot included when its character is not there: `0[a]0` reads `12` as `12`.
 
 <HelperResults
 	rows={[

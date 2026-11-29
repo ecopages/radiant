@@ -44,13 +44,24 @@ const DEFAULT_DEFINITIONS: Record<string, MaskInputKind> = {
 
 const LETTER = /\p{L}/u;
 
+/**
+ * A copy of `pattern` without the `g` and `y` flags.
+ *
+ * @remarks
+ * `test()` on a RegExp with either flag reads and writes `lastIndex`, so one call changes the next: a pattern
+ * that fits `A` rejects the next `B`. A slot tests one character at a time, so the flags have no use here.
+ */
+function stateless(pattern: RegExp): RegExp {
+	return pattern.global || pattern.sticky ? new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, '')) : pattern;
+}
+
 function resolveDefinition(
 	char: string,
 	definitions?: MaskDefinitions,
 ): { kind: MaskInputKind; pattern?: RegExp } | null {
 	const custom = definitions?.[char];
 	if (custom instanceof RegExp) {
-		return { kind: 'any', pattern: custom };
+		return { kind: 'any', pattern: stateless(custom) };
 	}
 	if (custom) {
 		return { kind: custom };
@@ -348,6 +359,18 @@ export function formatUnmaskedValue(unmasked: string, tokens: MaskToken[]): stri
 	return formatTokens(unmasked, tokens, true);
 }
 
+/** What {@link readMask} found in raw text. */
+export interface MaskRead {
+	/** The slot characters, in order. */
+	input: string;
+	/**
+	 * The fixed text and literals the read consumed before it found a slot character, up to the last one consumed,
+	 * as the mask shows them: `+7` for `7` typed into `+{7} 000`. `''` when it consumed none, or once a slot
+	 * character was read.
+	 */
+	prefix: string;
+}
+
 /**
  * Reads the slot characters out of raw text the user typed, pasted or edited, which is not yet a masked value.
  *
@@ -355,32 +378,78 @@ export function formatUnmaskedValue(unmasked: string, tokens: MaskToken[]): stri
  * Unlike {@link extractMaskInput}, which reads a well-formed display value, it keeps the characters that fit the
  * slots in order and skips every other one, so a character inserted in the middle of a display value shifts the
  * rest instead of ending the read. Fixed text and literals are consumed where they stand, so the `{7}` of a
- * pattern is not read again from `+7(912)`. Characters beyond the last slot are dropped. Not exported from the
- * package: callers use {@link applyInputMask}.
+ * pattern is not read again from `+7(912)`, and the start of a fixed text at the end of the text, such as the `A`
+ * of `{AB}`, counts as the whole of it. A required slot with nothing left to read ends the read; an optional
+ * one is skipped, as {@link formatWithMask} skips it, and so is one whose next fitting character is not in the
+ * text. Characters beyond the last slot are dropped. Not exported from the package: callers use
+ * {@link applyInputMask}.
  */
-export function readMaskInput(raw: string, tokens: MaskToken[]): string {
+export function readMask(raw: string, tokens: MaskToken[]): MaskRead {
 	let input = '';
 	let cursor = 0;
+	let prefixEnd = -1;
 
-	for (const token of tokens) {
-		if (token.type === 'fixed' || token.type === 'literal') {
-			if (raw.startsWith(token.value, cursor)) {
-				cursor += token.value.length;
+	for (const [index, token] of tokens.entries()) {
+		if (token.type !== 'input') {
+			const end = fixedTextEnd(raw, cursor, token);
+			if (end !== undefined) {
+				cursor = end;
+				if (!input && !token.optional) {
+					prefixEnd = index;
+				}
 			}
 			continue;
 		}
 
-		while (cursor < raw.length && !matchesInput(raw[cursor], token.kind, token.pattern)) {
-			cursor += 1;
-		}
-		if (cursor >= raw.length) {
+		const fit = nextFit(raw, cursor, token);
+		if (fit < 0) {
+			if (token.optional) {
+				continue;
+			}
 			break;
 		}
-		input += raw[cursor];
-		cursor += 1;
+		input += raw[fit];
+		cursor = fit + 1;
 	}
 
-	return input;
+	const prefix = input
+		? ''
+		: tokens
+				.slice(0, prefixEnd + 1)
+				.map((token) => (token.type !== 'input' && !token.optional ? token.value : ''))
+				.join('');
+	return { input, prefix };
+}
+
+/**
+ * Where the cursor goes after a literal or fixed text takes its place in raw text, or `undefined` when it does
+ * not stand there.
+ */
+function fixedTextEnd(
+	raw: string,
+	cursor: number,
+	token: MaskToken & { type: 'literal' | 'fixed' },
+): number | undefined {
+	if (raw.startsWith(token.value, cursor)) {
+		return cursor + token.value.length;
+	}
+	const rest = raw.slice(cursor);
+	return token.type === 'fixed' && rest && token.value.startsWith(rest) ? raw.length : undefined;
+}
+
+/** The index of the first character from `from` that fits the slot, or `-1`. */
+function nextFit(raw: string, from: number, token: MaskToken & { type: 'input' }): number {
+	for (let index = from; index < raw.length; index += 1) {
+		if (matchesInput(raw[index], token.kind, token.pattern)) {
+			return index;
+		}
+	}
+	return -1;
+}
+
+/** The slot characters of {@link readMask}. */
+export function readMaskInput(raw: string, tokens: MaskToken[]): string {
+	return readMask(raw, tokens).input;
 }
 
 /**

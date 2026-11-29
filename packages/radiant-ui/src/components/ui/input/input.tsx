@@ -25,7 +25,8 @@ export type RuiInputProps = NativeInputProps & {
  * Presentational wrapper around a native `<input>`.
  *
  * Pass `mask` to format entry as a pattern. The text the user types, pastes or edits is read with the mask,
- * so no character that fits a slot is lost and the caret stays after the character just typed.
+ * so no character that fits a slot is lost and the caret stays after the character just typed. Typing the
+ * fixed prefix of the mask, such as `7` for `+{7} 000`, shows the prefix (`+7`) and keeps reading.
  * No custom element — Field owns labeling, `aria-*`, and validation wiring.
  * Native `<input>` attributes (`required`, `autocomplete`, `pattern`, …) are part of the props type.
  *
@@ -81,6 +82,7 @@ export function RuiInput(props: RuiInputProps) {
 				raw: input.value,
 				caret: input.selectionStart ?? input.value.length,
 				deletion: direction && previous !== undefined ? { direction, previous } : undefined,
+				insertion: inputType?.startsWith('insert') ?? false,
 			},
 			mask as string,
 			definitions,
