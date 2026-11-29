@@ -45,15 +45,15 @@ describe('RuiNumberField SSR', () => {
 		expect(input).toContain('value="1234.5"');
 	});
 
-	it('carries min and max to the inner input and leaves the step to the host', () => {
+	it('carries min, max and step to the inner input, so the browser validates the posted number', () => {
 		const html = withRadiantServerCustomElementRenderBridge(() =>
-			renderToString(<RuiNumberField name="quantity" value={10} minValue={0} maxValue={10} step={3} />),
+			renderToString(<RuiNumberField name="quantity" value={9} minValue={0} maxValue={10} step={3} />),
 		);
 
 		const input = innerInput(html);
 		expect(input).toContain('min="0"');
 		expect(input).toContain('max="10"');
-		expect(input).toContain('step="any"');
+		expect(input).toContain('step="3"');
 	});
 
 	it('leaves out value for an empty field, name for an unnamed one and the unbounded limits', () => {

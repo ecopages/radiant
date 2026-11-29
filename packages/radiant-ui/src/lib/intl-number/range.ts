@@ -2,6 +2,10 @@
  * Snap `value` to the nearest step within `[min, max]`.
  *
  * @remarks
+ * The result is always on the step grid, which starts at `min`, so a `max` that is off the grid yields the
+ * largest step below it: `snapToStep(10, 0, 10, 3)` is `9`. A native number input with the same `min`, `max`
+ * and `step` accepts the result.
+ *
  * When `min` is non-finite (NumberField default `-Infinity`), use `0` as the
  * step origin. `Math.round((value - (-Infinity)) / step)` is `NaN` and would
  * collapse every stepper commit to an invalid number.
@@ -22,8 +26,14 @@ export function snapToStep(value: number, min: number, max: number, step: number
 
 	const origin = Number.isFinite(min) ? min : 0;
 	const stepped = Math.round((value - origin) / step) * step + origin;
+	if (Number.isFinite(max) && stepped > max) {
+		return Math.floor((max - origin) / step + STEP_TOLERANCE) * step + origin;
+	}
 	return clampToRange(stepped, min, max);
 }
+
+/** Absorbs the binary rounding of a quotient such as `0.3 / 0.1`, which is just under `3`. */
+const STEP_TOLERANCE = 1e-9;
 
 function clampToRange(value: number, min: number, max: number): number {
 	let next = value;

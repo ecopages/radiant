@@ -196,6 +196,42 @@ describe('RuiNumberField read-only state', () => {
 	});
 });
 
+describe('RuiNumberField step grid', () => {
+	it('clamps to the nearest valid step inside the range', async () => {
+		document.body.innerHTML = `
+			<rui-number-field name="n" value="9" min-value="0" max-value="10" step="3">
+				<input data-number-field-input type="number" />
+			</rui-number-field>
+		`;
+
+		await customElements.whenDefined('rui-number-field');
+		await settled();
+
+		const host = document.querySelector('rui-number-field') as RuiNumberFieldElement;
+		const input = host.querySelector<HTMLInputElement>('[data-number-field-input]') as HTMLInputElement;
+		input.focus();
+		input.value = '10';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		input.blur();
+		await settled();
+
+		expect(host.value).toBe(9);
+		expect(input.value).toBe('9');
+	});
+
+	it('posts a clamped value that passes native validation before the script loads', () => {
+		document.body.innerHTML = `
+			<form>
+				<input name="n" type="number" value="9" min="0" max="10" step="3" />
+			</form>
+		`;
+		const form = document.querySelector('form') as HTMLFormElement;
+
+		expect(form.checkValidity()).toBe(true);
+		expect(new FormData(form).get('n')).toBe('9');
+	});
+});
+
 describe('RuiNumberField after a parent rerender', () => {
 	it('keeps the localized text and the text type of a connected field', async () => {
 		const container = document.createElement('div');

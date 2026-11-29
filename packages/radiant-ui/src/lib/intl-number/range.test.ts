@@ -18,4 +18,21 @@ describe('snapToStep', () => {
 		expect(Number.isFinite(next)).toBe(true);
 		expect(next).toBe(4);
 	});
+
+	test('stays on the step grid when the maximum is off it', () => {
+		expect(snapToStep(10, 0, 10, 3)).toBe(9);
+		expect(snapToStep(12, 0, 10, 3)).toBe(9);
+		expect(snapToStep(9.4, 0, 10, 3)).toBe(9);
+		expect(snapToStep(0.95, 0.1, 0.9, 0.3)).toBeCloseTo(0.7);
+	});
+
+	test('keeps a maximum that lies on the step grid', () => {
+		expect(snapToStep(10, 0, 9, 3)).toBe(9);
+		expect(snapToStep(1, 0, 1, 0.1)).toBeCloseTo(1);
+		expect(snapToStep(0.3, 0, 0.3, 0.1)).toBeCloseTo(0.3);
+	});
+
+	test('stays on the step grid below a maximum with no minimum', () => {
+		expect(snapToStep(10, Number.NEGATIVE_INFINITY, 10, 3)).toBe(9);
+	});
 });
