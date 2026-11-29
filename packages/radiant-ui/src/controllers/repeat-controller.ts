@@ -6,8 +6,11 @@ import { HoldController } from './hold-controller';
 export type RepeatControllerConfig = {
 	/** Where presses, keys and clicks are listened for; resolved on every `attach()`. */
 	getTarget: () => HTMLElement | null;
-	/** The button that steps, resolved on every press, key and click; see `HoldControllerConfig.getHandle`. Default: the target. */
-	getHandle?: () => HTMLElement | null;
+	/**
+	 * The button that steps, resolved on every press, key and click from the element it reached; see
+	 * `HoldControllerConfig.getHandle`. Default: the target.
+	 */
+	getHandle?: (target: Element | null) => HTMLElement | null;
 	/** Milliseconds a press must last before it repeats. Default: `500`. */
 	delay?: number;
 	/** Milliseconds between repeated steps. Default: `50`. */
@@ -25,7 +28,8 @@ export type RepeatControllerConfig = {
  *
  * @remarks
  * Built on `HoldController`, so its cancel rules and click handling apply. A mouse or pen press steps at once; a
- * touch press steps when it lifts, or once held, so a touch that turns into a scroll does not step. A press held
+ * touch press steps when it lifts over the handle, or once held over it, so a touch that turns into a scroll or
+ * slides off the button does not step. A press held
  * past `delay` then steps every `repeat` ms until it ends, is canceled or a step returns `false`. Steps are skipped
  * while the pointer is outside the handle and resume when it comes back. Enter and Space step on every `keydown`,
  * so holding a key repeats at the system's key repeat rate, and their default is prevented so the button does not
@@ -55,10 +59,10 @@ export class RepeatController implements Controller {
 				}
 			},
 			onHold: () => {
-				if (this.touch) {
+				if (this.touch && this.hold.inside) {
 					this.step();
 				}
-				if (this.stopped) {
+				if (this.stopped || !this.hold.holding) {
 					return;
 				}
 				this.timer = setInterval(() => {
@@ -69,7 +73,7 @@ export class RepeatController implements Controller {
 			},
 			onEnd: ({ reason, held }) => {
 				clearInterval(this.timer);
-				if (this.touch && reason === 'release' && !held) {
+				if (this.touch && reason === 'release' && !held && this.hold.inside) {
 					this.step();
 				}
 			},
@@ -112,8 +116,9 @@ export class RepeatController implements Controller {
 	}
 
 	private onHandle(event: Event): boolean {
-		const handle = this.config.getHandle ? this.config.getHandle() : this.config.getTarget();
-		return !!handle && handle.contains(event.target as Node);
+		const target = event.target instanceof Element ? event.target : null;
+		const handle = this.config.getHandle ? this.config.getHandle(target) : this.config.getTarget();
+		return !!handle && handle.contains(target);
 	}
 
 	private step(): void {

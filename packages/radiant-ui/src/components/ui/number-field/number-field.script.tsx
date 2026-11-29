@@ -111,8 +111,8 @@ export class RuiNumberField extends RadiantElement {
 	/**
 	 * @remarks
 	 * Each stepper steps on press and keeps stepping while held, as a native spin button does, and stops at a bound
-	 * because a step that does not move the value returns `false`. The host is the target, so a button rendered after
-	 * connect still steps.
+	 * because a step that does not move the value returns `false`. The host is the target and the handle is the button
+	 * an event reached, so a button rendered after connect, and every button of an action, steps.
 	 */
 	constructor() {
 		super();
@@ -122,7 +122,10 @@ export class RuiNumberField extends RadiantElement {
 		] as const) {
 			createRepeatController(this, {
 				getTarget: () => this,
-				getHandle: () => this.querySelector<HTMLElement>(`[data-number-field-action="${action}"]`),
+				getHandle: (target) => {
+					const button = target?.closest<HTMLElement>(`[data-number-field-action="${action}"]`);
+					return button && this.contains(button) ? button : null;
+				},
 				onStep: () => this.stepInput(direction),
 			});
 		}

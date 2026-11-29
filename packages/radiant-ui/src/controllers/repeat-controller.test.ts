@@ -138,6 +138,51 @@ describe('RepeatController', () => {
 		expect(onStep).toHaveBeenCalledTimes(3);
 	});
 
+	it('does not step for a touch that slides off the button, on lift or once held', () => {
+		timers();
+		const { button, onStep } = mount();
+
+		pointer(button, 'pointerdown', { x: 98, y: 10, pointerType: 'touch' });
+		pointer(button, 'pointermove', { x: 104, y: 10, pointerType: 'touch' });
+		pointer(button, 'pointerup', { x: 104, y: 10, pointerType: 'touch' });
+		expect(onStep).not.toHaveBeenCalled();
+
+		pointer(button, 'pointerdown', { x: 98, y: 10, pointerType: 'touch' });
+		pointer(button, 'pointermove', { x: 104, y: 10, pointerType: 'touch' });
+		vi.advanceTimersByTime(500);
+		expect(onStep).not.toHaveBeenCalled();
+		pointer(button, 'pointermove', { x: 90, y: 10, pointerType: 'touch' });
+		vi.advanceTimersByTime(100);
+		expect(onStep).toHaveBeenCalledTimes(1);
+		release(button, 'touch');
+	});
+
+	it('does not step a held touch when the button moved away from the finger', () => {
+		timers();
+		const { button, onStep } = mount();
+
+		pointer(button, 'pointerdown', { pointerType: 'touch' });
+		button.style.left = '300px';
+		vi.advanceTimersByTime(500);
+
+		expect(onStep).not.toHaveBeenCalled();
+		release(button, 'touch');
+	});
+
+	it('starts no repeat when the first held step destroys the controller', () => {
+		timers();
+		let controller: RepeatController | undefined;
+		const onStep = vi.fn(() => controller?.destroy());
+		const mounted = mount({ onStep });
+		controller = mounted.controller;
+
+		pointer(mounted.button, 'pointerdown', { pointerType: 'touch' });
+		vi.advanceTimersByTime(500);
+
+		expect(onStep).toHaveBeenCalledOnce();
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
 	it('does not step for a touch that turns into a scroll', () => {
 		timers();
 		const { button, onStep } = mount();

@@ -121,6 +121,59 @@ describe('HoldController', () => {
 		expect(onEnd).toHaveBeenCalledTimes(2);
 	});
 
+	it('drops a press when the window loses focus, so the next press starts though no pointerup came', () => {
+		fakeTimers();
+		const onStart = vi.fn();
+		const { button, onEnd } = mount({ onStart });
+
+		pointer(button, 'pointerdown');
+		window.dispatchEvent(new FocusEvent('blur'));
+		pointer(button, 'pointerdown');
+
+		expect(onEnd).toHaveBeenCalledOnce();
+		expect(onStart).toHaveBeenCalledTimes(2);
+		expect(button.hasAttribute('data-holding')).toBe(true);
+	});
+
+	it('drops a canceled press on window blur too, so the next press starts', () => {
+		fakeTimers();
+		const onStart = vi.fn();
+		const { button } = mount({ onStart });
+
+		pointer(button, 'pointerdown', { x: 10, y: 10 });
+		pointer(button, 'pointermove', { x: 40, y: 10 });
+		window.dispatchEvent(new FocusEvent('blur'));
+		pointer(button, 'pointerdown');
+
+		expect(onStart).toHaveBeenCalledTimes(2);
+	});
+
+	it('stays detached when its onEnd destroys it on window blur', () => {
+		fakeTimers();
+		const onStart = vi.fn();
+		let controller: HoldController | undefined;
+		const mounted = mount({ onStart, onEnd: () => controller?.destroy() });
+		controller = mounted.controller;
+
+		pointer(mounted.button, 'pointerdown');
+		window.dispatchEvent(new FocusEvent('blur'));
+		pointer(mounted.button, 'pointerdown');
+
+		expect(onStart).toHaveBeenCalledOnce();
+	});
+
+	it('stops only the pointer click of a held press, not a click() its onEnd makes', () => {
+		fakeTimers();
+		const { button, onClick } = mount({ onEnd: () => button.click() });
+
+		pointer(button, 'pointerdown');
+		vi.advanceTimersByTime(500);
+		release(button);
+
+		expect(onClick).toHaveBeenCalledOnce();
+		expect(onClick.mock.calls[0]?.[0].detail).toBe(0);
+	});
+
 	it('ignores other keys and stops listening for interrupts once the press ends', () => {
 		fakeTimers();
 		const { button, onEnd } = mount();
@@ -168,6 +221,28 @@ describe('HoldController', () => {
 
 		pointer(document.body, 'pointermove', { x: 50, y: 20 });
 		expect(controller.inside).toBe(true);
+	});
+
+	it('holds on the handle getHandle resolves from the pressed element', () => {
+		fakeTimers();
+		const host = document.createElement('div');
+		const first = document.createElement('button');
+		const second = document.createElement('button');
+		first.dataset.step = '';
+		second.dataset.step = '';
+		host.append(first, second);
+		document.body.append(host);
+		const controller = new HoldController({
+			getTarget: () => host,
+			getHandle: (target) => target?.closest<HTMLElement>('[data-step]') ?? null,
+		});
+		controllers.push(controller);
+		controller.attach();
+
+		pointer(second, 'pointerdown');
+
+		expect(second.hasAttribute('data-holding')).toBe(true);
+		expect(first.hasAttribute('data-holding')).toBe(false);
 	});
 
 	it('starts only on the handle and when canStart allows', () => {
