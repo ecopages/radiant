@@ -8,7 +8,7 @@
  * match the built entry and a bundler can drop what a consumer does not import.
  */
 export * from './lib/intl-date';
-export * from './lib/intl-number';
+export { resolveLocale } from './lib/intl/locale';
 export * from './lib/mask';
 export { textContains, type TextFilterSensitivity } from './lib/text-filter';
 export { cycleValue } from './lib/cycle-value';

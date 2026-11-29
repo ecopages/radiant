@@ -1,5 +1,4 @@
 import type { JsxCustomElementAttributes, JsxElementProps } from '@ecopages/jsx';
-import { isServer } from '@ecopages/radiant/is-server';
 import { withDefaultAriaLabel } from '@/lib/aria';
 import { cx } from '@/lib/cx';
 import { RuiIconMinus } from '@/lib/icons/minus';
@@ -29,12 +28,9 @@ export type RuiNumberFieldInputProps = NativeInputProps & {
 };
 
 /**
- * Stamps `[data-number-field-input]`. Server markup is a number input, so a form posted before the script loads
- * submits a raw number; the host turns it into a locale text input when it connects.
+ * Native number input. Stamps `[data-number-field-input]`.
  *
- * @remarks The browser render sets no `type`, so a rerender never writes one over the host's text input.
- *
- * @remarks The host owns `readonly`: it mirrors its own `readOnly` onto the input, so set `readOnly` on the host.
+ * @remarks The host owns `name`, `value`, `min`, `max`, `step`, `disabled` and `readonly`: set them on the host.
  *
  * @cssclass rui-number-field__input - Borderless input inside the group.
  */
@@ -42,7 +38,7 @@ export function RuiNumberFieldInput({ class: className, disabled, readOnly, ...p
 	return (
 		<input
 			{...props}
-			type={isServer ? 'number' : undefined}
+			type="number"
 			data-number-field-input
 			data-rui-control
 			data-rui-control-type="number"
@@ -130,17 +126,14 @@ function NumberFieldDefaultGroup() {
 	return (
 		<RuiNumberFieldGroup>
 			<RuiNumberFieldInput />
-			<RuiNumberFieldSteppers>
-				<RuiNumberFieldDecrementButton />
-				<RuiNumberFieldIncrementButton />
-			</RuiNumberFieldSteppers>
 		</RuiNumberFieldGroup>
 	);
 }
 
 /**
- * Locale-aware number field. When `children` is omitted, renders the default group with
- * `[data-number-field-input]`, and stepper buttons.
+ * Number field on a native number input. When `children` is omitted, renders the default group with
+ * `[data-number-field-input]`; compose `RuiNumberFieldSteppers` beside it for stepper buttons, and hide the native
+ * spin buttons in your own CSS if you do.
  *
  * @cssclass rui-number-field - Root field wrapper (`data-ref="root"` is presentation only).
  */

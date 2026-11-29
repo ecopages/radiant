@@ -14,7 +14,6 @@ export type NumberFieldArgs = {
 	maxValue: number;
 	step: number;
 	disabled: boolean;
-	wheelDisabled: boolean;
 };
 
 export const meta = {
@@ -24,7 +23,6 @@ export const meta = {
 		maxValue: 10,
 		step: 1,
 		disabled: false,
-		wheelDisabled: false,
 	},
 	argTypes: {
 		value: { control: { type: 'number' } },
@@ -32,7 +30,6 @@ export const meta = {
 		maxValue: { control: { type: 'number' } },
 		step: { control: { type: 'number' } },
 		disabled: { control: { type: 'boolean' } },
-		wheelDisabled: { control: { type: 'boolean' } },
 	},
 	render: (args) => (
 		<RuiNumberField
@@ -41,7 +38,6 @@ export const meta = {
 			maxValue={args.maxValue}
 			step={args.step}
 			disabled={args.disabled}
-			wheelDisabled={args.wheelDisabled}
 		>
 			<RuiNumberFieldGroup>
 				<RuiNumberFieldInput />

@@ -9,7 +9,6 @@ import { RuiField } from './field';
 import { RuiFieldElement } from './index';
 import { RuiFieldError } from './field-error';
 import { renderComponentToString } from '@ecopages/radiant/server/render-component';
-import { RuiNumberField } from '../number-field';
 import { RuiRadio, RuiRadioGroup, RuiRadioGroupControl } from '../radio-group';
 import { RuiCheckboxGroup } from '../checkbox-group';
 import { RuiInput } from '../input';
@@ -118,41 +117,6 @@ describe('RuiField name in server markup', () => {
 			['plan', false],
 			['plan', true],
 		]);
-	});
-
-	it('names the inner input of a number field by the field and gives it the value', () => {
-		const html = render(
-			<RuiField name="quantity">
-				<RuiNumberField value={2} />
-			</RuiField>,
-		);
-
-		const input = html.match(/<input[^>]*data-number-field-input[^>]*>/)?.[0] ?? '';
-		expect(input).toContain('name="quantity"');
-		expect(input).toContain('value="2"');
-	});
-
-	it('replaces the control name with the field name, as on the client', () => {
-		const html = render(
-			<RuiField name="outer">
-				<RuiNumberField name="inner" value={2} />
-			</RuiField>,
-		);
-
-		expect(html.match(/<input[^>]*data-number-field-input[^>]*>/)?.[0]).toContain('name="outer"');
-	});
-
-	it('names a number field by the nearest of two nested fields', () => {
-		const html = render(
-			<RuiField name="outer">
-				<RuiField name="quantity">
-					<RuiNumberField name="explicit" value={2} />
-				</RuiField>
-			</RuiField>,
-		);
-
-		const input = html.match(/<input[^>]*data-number-field-input[^>]*>/)?.[0] ?? '';
-		expect(input).toContain('name="quantity"');
 	});
 
 	it('names a native input by the nearest of two nested fields', () => {
@@ -296,7 +260,6 @@ describe('RuiField name in server markup', () => {
 		['native input', <RuiInput />, /<input[^>]*>/],
 		['switch', <RuiSwitch />, /<input[^>]*\stype="checkbox"[^>]*>/],
 		['checkbox', <RuiCheckbox value="a" />, /<input[^>]*\stype="checkbox"[^>]*>/],
-		['number field', <RuiNumberField value={2} />, /<input[^>]*data-number-field-input[^>]*>/],
 		['slider', <RuiSlider value={3} />, /<rui-slider[^>]*>/],
 		['knob', <RuiKnob value={3} />, /<rui-knob[^>]*>/],
 		['date input', <RuiDateInput />, /<rui-date-input[^>]*>/],
@@ -308,16 +271,6 @@ describe('RuiField name in server markup', () => {
 		);
 
 		expect(html.match(submitter)?.[0]).toMatch(/\sdisabled(?=[\s=>])/);
-	});
-
-	it('leaves the controls of a field that is not disabled enabled', () => {
-		const html = render(
-			<RuiField name="topic">
-				<RuiNumberField value={2} />
-			</RuiField>,
-		);
-
-		expect(html.match(/<input[^>]*data-number-field-input[^>]*>/)?.[0]).not.toMatch(/\sdisabled/);
 	});
 
 	it('keeps the error regions of a nested field out of the description of an outer headless field', () => {
@@ -336,18 +289,6 @@ describe('RuiField name in server markup', () => {
 		const [inner, outer] = html.match(/<input[^>]*>/g) ?? [];
 		expect(inner).toMatch(/aria-describedby="[^"]*controlled-error/);
 		expect(outer).not.toMatch(/aria-describedby="[^"]*controlled-error/);
-	});
-
-	it('keeps the name of the field around an unnamed nested field', () => {
-		const html = render(
-			<RuiField name="outer">
-				<RuiField name="">
-					<RuiNumberField value={2} />
-				</RuiField>
-			</RuiField>,
-		);
-
-		expect(html.match(/<input[^>]*data-number-field-input[^>]*>/)?.[0]).toContain('name="outer"');
 	});
 
 	it('keeps the name of a checkbox group for a checkbox in an unnamed field', () => {

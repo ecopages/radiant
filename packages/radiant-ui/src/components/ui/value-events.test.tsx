@@ -16,7 +16,7 @@ import { RuiSlider } from './slider';
 import { RuiSlider as RuiSliderElement } from './slider/slider.script';
 import { RuiKnob } from './knob';
 import { RuiKnob as RuiKnobElement } from './knob/knob.script';
-import { RuiNumberField } from './number-field';
+import { RuiNumberField, RuiNumberFieldIncrementButton, RuiNumberFieldInput } from './number-field';
 import { RuiNumberField as RuiNumberFieldElement } from './number-field/number-field.script';
 import { RuiDateInput } from './date-input';
 import { RuiDateInput as RuiDateInputElement } from './date-input/date-input.script';
@@ -261,27 +261,7 @@ describe('form value events: the native input and change, in one sequence per in
 		expect(seen.every((entry) => entry.target === host)).toBe(true);
 	});
 
-	it('number field: draft typing fires nothing on the host; leaving for a stepper commits it, then the step commits again', async () => {
-		const container = await mount(<RuiNumberField name="qty" value={3} />);
-		const host = query<RuiNumberFieldElement>(container, 'rui-number-field');
-		const input = query<HTMLInputElement>(host, '[data-number-field-input]');
-		const seen = listen(container, () => host.value);
-
-		input.focus();
-		input.value = '7';
-		input.dispatchEvent(new InputEvent('input', { bubbles: true }));
-		expect(seen).toEqual([]);
-
-		await userEvent.click(query<HTMLElement>(host, '[data-number-field-action="increment"]'));
-		expect(seen).toEqual([
-			{ type: 'input', target: host, value: 7 },
-			{ type: 'change', target: host, value: 7 },
-			{ type: 'input', target: host, value: 8 },
-			{ type: 'change', target: host, value: 8 },
-		]);
-	});
-
-	it('number field: committing a draft on blur fires input then change on the host', async () => {
+	it('number field: the native input fires its own input and change, and the host value follows', async () => {
 		const container = await mount(<RuiNumberField name="qty" value={3} />);
 		const host = query<RuiNumberFieldElement>(container, 'rui-number-field');
 		const input = query<HTMLInputElement>(host, '[data-number-field-input]');
@@ -290,12 +270,30 @@ describe('form value events: the native input and change, in one sequence per in
 		input.focus();
 		input.value = '9';
 		input.dispatchEvent(new InputEvent('input', { bubbles: true }));
-		input.blur();
-		await settle();
+		input.dispatchEvent(new Event('change', { bubbles: true }));
 
 		expect(seen).toEqual([
-			{ type: 'input', target: host, value: 9 },
-			{ type: 'change', target: host, value: 9 },
+			{ type: 'input', target: input, value: 9 },
+			{ type: 'change', target: input, value: 9 },
+		]);
+	});
+
+	it('number field: a stepper click fires input then change on the input', async () => {
+		const container = await mount(
+			<RuiNumberField name="qty" value={3}>
+				<RuiNumberFieldInput />
+				<RuiNumberFieldIncrementButton />
+			</RuiNumberField>,
+		);
+		const host = query<RuiNumberFieldElement>(container, 'rui-number-field');
+		const input = query<HTMLInputElement>(host, '[data-number-field-input]');
+		const seen = listen(container, () => host.value);
+
+		await userEvent.click(query<HTMLElement>(host, '[data-number-field-action="increment"]'));
+
+		expect(seen).toEqual([
+			{ type: 'input', target: input, value: 4 },
+			{ type: 'change', target: input, value: 4 },
 		]);
 	});
 

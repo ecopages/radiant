@@ -192,7 +192,7 @@ const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
 	['rui-tag-group', stringArrayValueAdapter],
 	['rui-slider', { ...sliderValueAdapter, submission: 'host' }],
 	['rui-knob', { ...numberValueAdapter, submission: 'host' }],
-	['rui-number-field', { ...numberValueAdapter, submission: 'host' }],
+	['rui-number-field', { ...numberValueAdapter, events: 'members' }],
 ]);
 
 /** The presentation column of this field, not of a field nested inside it. */

@@ -1,6 +1,6 @@
 ---
 title: Number Field
-description: Number fields collect numeric input with increment/decrement steppers, locale formatting, and min/max constraints.
+description: Number fields wrap a native number input: the browser handles entry, min, max, step and the keyboard, with optional stepper buttons.
 ---
 
 import { meta as NumberFieldMeta, Default } from '@/content/stories/number-field';
@@ -21,7 +21,7 @@ export const config = {
 
 # Number Field
 
-<p class="docs-lede">Number fields collect numeric input with increment/decrement steppers, locale formatting, and min/max constraints.</p>
+<p class="docs-lede">Number fields wrap a native number input: the browser handles entry, min, max, step and the keyboard, with optional stepper buttons.</p>
 
 ## Try it
 
@@ -29,7 +29,19 @@ export const config = {
 
 ## Usage
 
-Set `minValue`, `maxValue`, and `step` to constrain input. Compose with `RuiNumberFieldGroup` and stepper buttons for the full pattern.
+`<rui-number-field>` is a thin host around a native `<input type="number">`. The input keeps its `name`, `value`, `min`, `max` and `step` on the server and in the browser, and submits itself with its form. The browser validates the step grid (it starts at `min`), the range and a bad entry, shows the spin buttons and formats the number for the visitor's locale.
+
+```tsx
+import { RuiNumberField } from '@ecopages/radiant-ui/number-field';
+
+<RuiNumberField name="quantity" value={3} minValue={0} maxValue={10} step={1} label="Quantity" />
+```
+
+Set the props on the host, not on the input: the host writes them to the input, and `value` follows what the visitor types or steps to. A number the visitor typed before the script loaded is kept.
+
+## Stepper buttons
+
+Compose `RuiNumberFieldSteppers` beside the input for styled buttons. A click calls `stepUp()` or `stepDown()` on the input and dispatches `input` and `change` on it, so the buttons behave exactly like the spin buttons. The native spin buttons stay visible; hide them in your own CSS if you use the buttons.
 
 ```tsx
 import {
@@ -41,7 +53,7 @@ import {
   RuiNumberFieldSteppers,
 } from '@ecopages/radiant-ui/number-field';
 
-<RuiNumberField value={3} minValue={0} maxValue={10} step={1}>
+<RuiNumberField name="quantity" value={3} minValue={0} maxValue={10}>
   <RuiNumberFieldGroup>
     <RuiNumberFieldInput />
     <RuiNumberFieldSteppers>
@@ -56,10 +68,8 @@ import {
 
 `<rui-number-field>` coordinates any light-DOM tree that matches its query contract. The `RuiNumberField` helpers stamp these targets; they are not required.
 
-```tsx
-import '@ecopages/radiant-ui/number-field';
-
-<rui-number-field name="quantity" value={3} min-value={0} max-value={10}>
+```html
+<rui-number-field name="quantity" value="3" min-value="0" max-value="10">
   <div class="rui-number-field__group" data-number-field-group>
     <input type="number" data-number-field-input data-rui-control data-rui-control-type="number" class="rui-number-field__input" />
     <button type="button" data-number-field-action="decrement" class="rui-number-field__stepper">−</button>
@@ -68,19 +78,11 @@ import '@ecopages/radiant-ui/number-field';
 </rui-number-field>
 ```
 
-In JSX, render `type` only in server markup, as `RuiNumberFieldInput` does: `type={isServer ? 'number' : undefined}` with `isServer` from `@ecopages/radiant/is-server`. A browser rerender then never writes `type="number"` over the host's text input.
+BEM classes are presentation-only.
 
-BEM classes are presentation-only. The server renders a native number input with the raw `value`, `min`, `max`, `step`, and the `name` from the host or a surrounding `RuiField`. With JavaScript off, or before the script loads, the browser enforces `min`, `max` and `step` on submission and the form posts a raw number. A value a snapping field commits is always on the step grid, which starts at `min`: with `max` 10 and `step` 3 the largest value is 9. A field that only validates accepts any number in range and renders `step="any"`.
+## Range and step
 
-When the host connects, it adopts an edited number and snaps or validates it as on blur. Untouched, cleared, invalid, read-only, and disabled inputs keep the server value. The input then displays locale-formatted text and the host takes over submission of the raw number.
-
-## Step and commit behavior
-
-<p>`commitBehavior` controls whether out-of-range typed values snap to bounds or reject on blur.</p>
-
-## Disable scroll wheel
-
-<p>Set `wheelDisabled` to prevent accidental value changes when users scroll over a focused number field.</p>
+The step base follows the HTML rules: `min` when there is one, otherwise the input's `value` attribute. A value off the grid, such as `10` with `max` 10, `min` 0 and `step` 3, is reported by the input's `validity.stepMismatch` and blocks native submission; `stepUp()` and the arrow keys stop on the grid, so `9` is the largest value there.
 
 ## Theming
 
@@ -98,53 +100,43 @@ Geometry shares control tokens (`--size-control-sm`, `--space-control-*`, `--rad
 
 ## API
 
-`RuiNumberField` is a custom element (`<rui-number-field>`). Standalone it renders the default input + stepper row; compose the view helpers for full control.
+`RuiNumberField` is a custom element (`<rui-number-field>`). Standalone it renders the input in a group; compose the view helpers for stepper buttons.
 
 ### Attributes
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
-| `value` | `number` | | Current value. |
-| `default-value` | `number` | | Initial value when uncontrolled. |
-| `min-value` | `number` | `-Infinity` | Lower bound; steppers and arrow keys snap to it. |
-| `max-value` | `number` | `Infinity` | Upper bound; steppers and arrow keys snap to it. |
-| `step` | `number` | `1` | Increment/decrement and snap interval. |
-| `disabled` | `boolean` | `false` | Disables input and steppers. |
-| `read-only` | `boolean` | `false` | Blocks editing; the value still displays formatted. |
+| `value` | `number` | | Current value, written to the input and kept in step with what the visitor types. |
+| `min-value` | `number` | `-Infinity` | The input's `min`, and the step base. |
+| `max-value` | `number` | `Infinity` | The input's `max`. |
+| `step` | `number` | `1` | The input's `step`. |
+| `disabled` | `boolean` | `false` | Disables the input and the steppers. |
+| `read-only` | `boolean` | `false` | Sets `readonly` on the input and disables the steppers. |
 | `label` | `string` | `''` | Accessible name when there is no visible `RuiLabel`. |
-| `name` | `string` | `''` | Form field name on this host. Submits the raw number, not the formatted display. |
-| `locale` | `string` | `''` | BCP 47 locale tag, or comma-separated fallback list. |
-| `format-options` | `string` | `''` | JSON-serialized `Intl.NumberFormatOptions`. |
-| `commit-behavior` | `snap` · `validate` | `snap` | Blur behavior after editing. |
+| `name` | `string` | `''` | Form field name on the input. |
 | `increment-aria-label` | `string` | `Increment` | Accessible name for the increment stepper. |
 | `decrement-aria-label` | `string` | `Decrement` | Accessible name for the decrement stepper. |
-| `wheel-disabled` | `boolean` | `false` | Disables scroll-wheel value changes. |
 
 ### Light-DOM contract
 
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
-| `[data-number-field-input]` | yes | `name`, raw `value`, `min`, `max`, `step` and, for a read-only host, `readonly` in server output. After connection, `type="text"`, `id`, `role`, `inputmode="decimal"`, `data-disabled`, `data-readonly`, `readonly`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and formatted `value`. | `type="number"` in server markup only (in JSX, `type={isServer ? 'number' : undefined}` with `isServer` from `@ecopages/radiant/is-server`, as `RuiNumberFieldInput` does, so a browser rerender never writes it over the host's text input); stamp `data-rui-control` on the input for field wiring. |
+| `[data-number-field-input]` | yes | `id`, `name`, `value`, `min`, `max`, `step`, `disabled`, `readonly` | `type="number"`; stamp `data-rui-control` on the input for field wiring. |
 | `[data-number-field-action="decrement"]` | no | `disabled`, `aria-label` | decrement button |
 | `[data-number-field-action="increment"]` | no | `disabled`, `aria-label` | increment button |
-| `[data-number-field-group]` | no | — | presentation wrapper only |
+| `[data-number-field-group]` | no | none | presentation wrapper only |
 
 Nested hosts: none.
 
 ### Events
 
-| Event | Detail | Description |
-| --- | --- | --- |
-| `input` | none | Fired when a value is committed (blur, Enter, stepper, arrow keys or wheel). Typing a draft fires nothing on the host. |
-| `change` | none | Fired right after `input` on the same commit. |
-
-Read the value from the control (`host.value`); the events carry no `detail`. Both fire on the host after `value` is updated, and a programmatic write (property, attribute, store, reset) dispatches nothing. Act only when `event.target` is the host: a nested part's events can reach a listener above the host. The inner text box's own `input` and `change` are stopped at the host.
+The input's own `input` and `change` bubble through the host, so listen on the host or above and read `host.value`; the events carry no `detail`. A stepper click dispatches both on the input after it steps the value. A programmatic write to `value` dispatches nothing.
 
 ### View helpers
 
 | Component | Target stamped | Notes |
 | --- | --- | --- |
-| `RuiNumberField` | default group when `children` omitted | Includes input and steppers. |
+| `RuiNumberField` | default group when `children` omitted | The input alone; add `RuiNumberFieldSteppers` for buttons. |
 | `RuiNumberFieldGroup` | `[data-number-field-group]` | Presentation only; not queried. |
 | `RuiNumberFieldInput` | `[data-number-field-input]` | Always stamps `data-rui-control`. |
 | `RuiNumberFieldIncrementButton` | `[data-number-field-action="increment"]` | Default label "Increment". |
@@ -175,6 +167,7 @@ Public BEM classes (documented via `@cssclass`):
 
 ## Accessibility
 
+- The native number input is a spin button; the browser announces its value, range and step.
 - Stepper buttons need accessible names; "Increment" and "Decrement" are provided by default.
 - Announce min and max constraints in helper text when the valid range is not obvious.
 - Disabled fields should explain why editing is unavailable.
