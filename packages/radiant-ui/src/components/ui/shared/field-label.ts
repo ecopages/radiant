@@ -1,5 +1,8 @@
-import { RUI_FIELD_MANAGED_ATTR } from '@/lib/form/control-protocol';
+import { isNativeTextControl, RUI_FIELD_MANAGED_ATTR } from '@/lib/form/control-protocol';
 import { uniqueId } from '@/lib/unique-id';
+
+/** Tracks the fallback so clearing the host's label prop preserves a target's authored name. */
+const managedFallbacks = new WeakMap<HTMLElement, string>();
 
 export type FieldLabelSyncOptions = {
 	controlId: string;
@@ -81,14 +84,10 @@ export function bindVisibleLabel(
 }
 
 /**
- * Applies the shared label-to-control ARIA contract: binds the visible or host label to an unmanaged control, and on
- * a field-managed control only drops its own `aria-label` fallback once the target has `aria-labelledby`.
+ * Binds a visible label or applies the control's `label` fallback.
  *
- * @remarks A control marked field-managed is not relabelled: whoever painted its ARIA (the field, or a registered
- * host through `fieldAria` / `fieldAriaBindings`) owns its labelling. The lookup below searches beside `owner`, so
- * for a control nested in a host it cannot find the field's label and would strip the painted `aria-labelledby`.
- * Dropping the `aria-label` (a `label` prop fallback) matches the field's own paint, so no stale name stays beside
- * the painted one.
+ * @remarks The field owns `aria-labelledby` on managed targets. The control supplies `aria-label` while
+ * the target has no visible label, including a native label linked with `for`.
  *
  * The associated label can also be one of the host's own labels (`<label for="host-id">`
  * directly before the host), so its id is left out of the extra host ids to name the control by
@@ -99,8 +98,17 @@ export function syncFieldLabel(owner: LabelledHost, control: HTMLElement | null,
 		return;
 	}
 	if (control.hasAttribute(RUI_FIELD_MANAGED_ATTR)) {
-		if (control.hasAttribute('aria-labelledby')) {
-			control.removeAttribute('aria-label');
+		const hasVisibleLabel =
+			control.hasAttribute('aria-labelledby') ||
+			(isNativeTextControl(control) && Boolean(control.labels?.length));
+		if (options.label && !hasVisibleLabel) {
+			control.setAttribute('aria-label', options.label);
+			managedFallbacks.set(control, options.label);
+		} else {
+			if (hasVisibleLabel || managedFallbacks.get(control) === control.getAttribute('aria-label')) {
+				control.removeAttribute('aria-label');
+			}
+			managedFallbacks.delete(control);
 		}
 		return;
 	}

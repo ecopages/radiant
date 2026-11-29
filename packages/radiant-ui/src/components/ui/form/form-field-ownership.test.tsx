@@ -3,6 +3,8 @@ import { afterEach, expect, it } from 'vitest';
 import { FormStore } from '@/lib/form/form-store';
 import { RuiDateInput } from '../date-input';
 import { RuiField, RuiFieldError } from '../field';
+import { RuiNumberField } from '../number-field';
+import { RuiSelect, RuiSelectTrigger } from '../select';
 import { RuiTagGroup } from '../tag-group';
 import { RuiForm } from './form';
 
@@ -93,4 +95,24 @@ it('validates a required date only when focus leaves the date input', async () =
 	host.querySelector<HTMLButtonElement>('[data-next]')!.focus();
 	expect(ownStore(host).touched.when).toBe(true);
 	await expect.poll(() => host.querySelector<HTMLElement>('[data-rui-field-error]')?.hidden).toBe(false);
+});
+
+it('keeps the accessible name of a number input in a field without a visible label', async () => {
+	await mount(
+		<RuiField>
+			<RuiNumberField name="qty" label="Quantity" />
+		</RuiField>,
+	);
+	expect(document.querySelector('rui-number-field input')?.getAttribute('aria-label')).toBe('Quantity');
+});
+
+it('keeps an authored accessible name when a managed target has no label prop', async () => {
+	const host = await mount(
+		<RuiField>
+			<RuiSelect name="topic">
+				<RuiSelectTrigger aria-label="Topic" />
+			</RuiSelect>
+		</RuiField>,
+	);
+	expect(host.querySelector('[data-select-trigger]')?.getAttribute('aria-label')).toBe('Topic');
 });
