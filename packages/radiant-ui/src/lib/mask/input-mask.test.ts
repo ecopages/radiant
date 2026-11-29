@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { applyInputMask, formatWithMask, maskToPlaceholder, parseMaskPattern } from './input-mask';
+import {
+	applyInputMask,
+	extractMaskInput,
+	extractUnmaskedValue,
+	formatUnmaskedValue,
+	formatWithMask,
+	maskToPlaceholder,
+	parseMaskPattern,
+	readMaskInput,
+} from './input-mask';
 
 describe('parseMaskPattern', () => {
 	it('parses fixed segments and digit slots', () => {
@@ -52,5 +61,116 @@ describe('formatWithMask', () => {
 	it('formats IMask digit slots', () => {
 		const tokens = parseMaskPattern('00/00/0000');
 		expect(formatWithMask('08212002', tokens)).toBe('08/21/2002');
+	});
+});
+
+describe('extractMaskInput', () => {
+	it('returns the slot characters only, so the fixed text of an infix mask is not part of it', () => {
+		const tokens = parseMaskPattern('0{5}0');
+		expect(extractMaskInput('152', tokens)).toBe('12');
+		expect(formatWithMask('152', tokens)).toBe('155');
+	});
+});
+
+describe('extractUnmaskedValue and formatUnmaskedValue', () => {
+	it.each([
+		{ name: 'fixed prefix', mask: '+{7} 000', display: '+7 123', unmasked: '7123' },
+		{ name: 'fixed prefix, partial', mask: '+{7} 000', display: '+7 1', unmasked: '71' },
+		{ name: 'infix fixed text', mask: '0{5}0', display: '152', unmasked: '152' },
+		{ name: 'fixed text before a literal', mask: '{AB}-00', display: 'AB-12', unmasked: 'AB12' },
+		{ name: 'empty', mask: '{AB}-00', display: '', unmasked: '' },
+		{ name: 'optional section absent', mask: '000[-00]', display: '123', unmasked: '123' },
+		{ name: 'optional section present', mask: '000[-00]', display: '123-45', unmasked: '12345' },
+	])('round-trips $name: $mask, "$display" and "$unmasked"', ({ mask, display, unmasked }) => {
+		const tokens = parseMaskPattern(mask);
+		expect(extractUnmaskedValue(display, tokens)).toBe(unmasked);
+		expect(formatUnmaskedValue(unmasked, tokens)).toBe(display);
+		expect(formatUnmaskedValue(extractUnmaskedValue(display, tokens), tokens)).toBe(display);
+	});
+
+	it('shows the fixed text of a value that does not carry it', () => {
+		expect(formatUnmaskedValue('123', parseMaskPattern('+{7} 000'))).toBe('+7 123');
+	});
+});
+
+describe('applyInputMask', () => {
+	it('keeps every slot character when one is inserted in the middle', () => {
+		expect(applyInputMask('(5595) 123-4567', '(000) 000-0000')).toBe('(559) 512-3456');
+	});
+
+	it('skips characters that fit no slot instead of stopping at them', () => {
+		expect(applyInputMask('555-123-4567', '(000) 000-0000')).toBe('(555) 123-4567');
+		expect(applyInputMask('5551234567999', '(000) 000-0000')).toBe('(555) 123-4567');
+	});
+
+	it('takes the definitions it is given', () => {
+		expect(applyInputMask('G1A2B34', 'XX-00', { X: /[A-F]/ })).toBe('AB-34');
+	});
+
+	it('shows an optional literal only when the optional section is entered', () => {
+		expect(applyInputMask('123', '000[-00]')).toBe('123');
+		expect(applyInputMask('1234', '000[-00]')).toBe('123-4');
+	});
+});
+
+describe('definitions given as a RegExp with a g or y flag', () => {
+	it.each(['g', 'y', 'gy'])('does not keep lastIndex between characters for the %s flag', (flags) => {
+		const definitions = { X: new RegExp('[A-F]', flags) };
+		const tokens = parseMaskPattern('XX-00', definitions);
+		expect(readMaskInput('AB', tokens)).toBe('AB');
+		expect(applyInputMask('ABCDEF', 'XX-00', definitions)).toBe('AB-');
+		expect(applyInputMask('AB12', 'XX-00', definitions)).toBe('AB-12');
+		expect(extractMaskInput('AB-12', tokens)).toBe('AB12');
+		expect(formatWithMask('AB12', tokens)).toBe('AB-12');
+	});
+
+	it('leaves the RegExp the caller passed untouched', () => {
+		const pattern = /[A-F]/g;
+		applyInputMask('AB', 'XX', { X: pattern });
+		expect(pattern.lastIndex).toBe(0);
+		expect(pattern.flags).toBe('g');
+	});
+});
+
+describe('reading raw text with an optional slot that does not fit', () => {
+	it('skips the optional slot and fills the next slot, as formatWithMask does', () => {
+		const tokens = parseMaskPattern('0[a]0');
+		expect(readMaskInput('12', tokens)).toBe('12');
+		expect(applyInputMask('12', '0[a]0')).toBe('12');
+		expect(formatWithMask('12', tokens)).toBe('12');
+	});
+
+	it('still fills the optional slot when it fits', () => {
+		expect(applyInputMask('1a2', '0[a]0')).toBe('1a2');
+		expect(applyInputMask('1-a2', '0[a]0')).toBe('1a2');
+	});
+
+	it('reads past a separator the pattern does not show for an optional section', () => {
+		expect(applyInputMask('123 45', '000[-00]')).toBe('123-45');
+		expect(applyInputMask('123', '000[-00]')).toBe('123');
+	});
+});
+
+describe('fixed text that matches a slot character', () => {
+	const tokens = parseMaskPattern('+{7} 000');
+
+	it('reads the fixed text of a value that carries it and does not read it twice', () => {
+		expect(readMaskInput('+7 777', tokens)).toBe('777');
+		expect(readMaskInput('7777', tokens)).toBe('777');
+	});
+});
+
+describe('applyInputMask where an optional section meets a later token', () => {
+	it.each([
+		{ mask: '0[a]0', raw: '12a', shown: '12' },
+		{ mask: '0[a]0', raw: '1-a2', shown: '1a2' },
+		{ mask: '[0]{AB}-00', raw: 'AB1', shown: 'AB-1' },
+		{ mask: '[0]{AB}-00', raw: '1AB1', shown: '1AB-1' },
+		{ mask: '{17}-00', raw: '1-9', shown: '17-9' },
+		{ mask: '{17}-00', raw: '17-9', shown: '17-9' },
+		{ mask: '[{7}]00', raw: '71', shown: '71' },
+		{ mask: '000[-00]', raw: '123 45', shown: '123-45' },
+	])('shows $shown for $raw with $mask', ({ mask, raw, shown }) => {
+		expect(applyInputMask(raw, mask)).toBe(shown);
 	});
 });
