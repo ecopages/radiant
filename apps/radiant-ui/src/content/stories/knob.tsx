@@ -41,9 +41,10 @@ export const meta = {
 		},
 	},
 	render: (args) => (
-		<RuiField name="gain">
+		<RuiField>
 			<RuiLabel>Gain</RuiLabel>
 			<RuiKnob
+				name="gain"
 				value={args.value}
 				min={args.min}
 				max={args.max}

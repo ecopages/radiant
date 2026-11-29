@@ -36,9 +36,9 @@ import { RuiInput } from '@ecopages/radiant-ui/input';
 import { RuiField } from '@ecopages/radiant-ui/field';
 import { RuiLabel } from '@ecopages/radiant-ui/label';
 
-<RuiField name="email">
+<RuiField>
   <RuiLabel>Email</RuiLabel>
-  <RuiInput type="email" placeholder="you@example.com" />
+  <RuiInput name="email" type="email" placeholder="you@example.com" />
 </RuiField>
 ```
 
@@ -70,13 +70,13 @@ import {
 } from '@ecopages/radiant-ui/input-group';
 import { RuiLabel } from '@ecopages/radiant-ui/label';
 
-<RuiField name="url">
+<RuiField>
   <RuiLabel>Website URL</RuiLabel>
   <RuiInputGroup>
     <RuiInputGroupAddon>
       <RuiInputGroupText>https://</RuiInputGroupText>
     </RuiInputGroupAddon>
-    <RuiInput placeholder="example.com" />
+    <RuiInput name="url" placeholder="example.com" />
   </RuiInputGroup>
 </RuiField>
 ```

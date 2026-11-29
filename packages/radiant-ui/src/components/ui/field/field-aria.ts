@@ -10,7 +10,6 @@ export type FieldAria = {
 	'aria-describedby'?: string;
 	'aria-invalid'?: 'true' | 'false';
 	'aria-required'?: 'true';
-	'aria-disabled'?: 'true';
 };
 
 /**
@@ -37,7 +36,6 @@ export function fieldAria(field: FieldContextValue | undefined): FieldAria {
 		...(field.describedBy ? { 'aria-describedby': field.describedBy } : {}),
 		'aria-invalid': field.invalid ? 'true' : 'false',
 		...(field.required ? { 'aria-required': 'true' as const } : {}),
-		...(field.disabled ? { 'aria-disabled': 'true' as const } : {}),
 	};
 }
 
@@ -57,7 +55,6 @@ export function fieldAriaBindings(selector: string): BindToTarget<FieldContextVa
 		'aria-describedby',
 		'aria-invalid',
 		'aria-required',
-		'aria-disabled',
 	] as const;
 	return attributes.map((attr) => ({ selector, attr, map: (field) => fieldAria(field)[attr] }));
 }

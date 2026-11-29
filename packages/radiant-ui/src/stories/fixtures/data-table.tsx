@@ -50,7 +50,7 @@ type DialogMode = 'create' | 'edit' | 'delete' | null;
 
 function DataTableSearchField() {
 	return (
-		<RuiField name="search" class="data-table__search-field">
+		<RuiField class="data-table__search-field">
 			<RuiLabel class="data-table__sr-only" htmlFor="data-table-search">
 				Search cheeses
 			</RuiLabel>
@@ -58,7 +58,13 @@ function DataTableSearchField() {
 				<RuiInputGroupAddon>
 					<RuiInputGroupText>Search</RuiInputGroupText>
 				</RuiInputGroupAddon>
-				<RuiInput id="data-table-search" data-table-search aria-label="Search cheeses" placeholder="Cheeses" />
+				<RuiInput
+					name="search"
+					id="data-table-search"
+					data-table-search
+					aria-label="Search cheeses"
+					placeholder="Cheeses"
+				/>
 			</RuiInputGroup>
 		</RuiField>
 	);
@@ -277,21 +283,21 @@ function DataTableEditorDialog({ defaults, mode, onSubmit, saving }: DataTableEd
 			<RuiDialogTitle>{editing ? 'Edit cheese' : 'Add cheese'}</RuiDialogTitle>
 			<RuiDialogBody>
 				<RuiForm defaultValues={defaults} onSubmit={onSubmit}>
-					<RuiField name="name" rules={{ required: 'Name is required' }}>
+					<RuiField rules={{ required: 'Name is required' }}>
 						<RuiLabel>Name</RuiLabel>
-						<RuiInput placeholder="Cheese name" />
+						<RuiInput name="name" placeholder="Cheese name" />
 					</RuiField>
-					<RuiField name="milk">
+					<RuiField>
 						<RuiLabel>Milk</RuiLabel>
-						<RuiSelect value={defaults.milk} options={milkOptions} />
+						<RuiSelect name="milk" value={defaults.milk} options={milkOptions} />
 					</RuiField>
-					<RuiField name="texture">
+					<RuiField>
 						<RuiLabel>Texture</RuiLabel>
-						<RuiSelect value={defaults.texture} options={textureOptions} />
+						<RuiSelect name="texture" value={defaults.texture} options={textureOptions} />
 					</RuiField>
-					<RuiField name="origin">
+					<RuiField>
 						<RuiLabel>Origin</RuiLabel>
-						<RuiSelect value={defaults.origin} options={originOptions} />
+						<RuiSelect name="origin" value={defaults.origin} options={originOptions} />
 					</RuiField>
 					<div class="rui-dialog__actions">
 						<RuiButton type="button" variant="ghost" data-dialog-dismiss disabled={saving}>

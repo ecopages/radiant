@@ -24,6 +24,8 @@ export type RuiComboboxTriggerKind = 'input' | 'focus' | 'manual';
 
 export type RuiComboboxProps = {
 	value?: ViewMultiValue;
+	/** Form field name. A `RuiField` registers the control with `RuiForm` under it. */
+	name?: string;
 	/** Accessible name when there is no visible `RuiLabel` associated with the input. */
 	label?: string;
 	placeholder?: string;
@@ -119,6 +121,7 @@ export class RuiCombobox extends RadiantElement {
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
 	value: string[];
+	@prop({ type: String, defaultValue: '' }) name: string;
 	@prop({ type: String, defaultValue: '' }) label: string;
 	@prop({ type: String, defaultValue: '' }) placeholder: string;
 	@prop({ type: Boolean, reflect: true, defaultValue: false })

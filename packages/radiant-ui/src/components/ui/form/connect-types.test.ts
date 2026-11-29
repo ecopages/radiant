@@ -64,9 +64,8 @@ describe('typed connect', () => {
 		const form = document.createElement('rui-form') as RuiForm;
 		const nativeForm = document.createElement('form');
 		nativeForm.setAttribute('data-ref', 'form');
-		const field = document.createElement('rui-field') as HTMLElement & { name: string };
-		field.name = 'x';
-		field.innerHTML = '<input data-rui-control /><p data-rui-field-error hidden></p>';
+		const field = document.createElement('rui-field');
+		field.innerHTML = '<input data-rui-control name="x" /><p data-rui-field-error hidden></p>';
 		nativeForm.append(field);
 		form.append(nativeForm);
 		document.body.append(form);

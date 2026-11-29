@@ -59,8 +59,8 @@ async function mountSlider(injected: boolean) {
 	const { store, written } = recordingStore();
 	root.render(
 		<RuiForm defaultValues={{ level: [20] }} ref={(form) => (form && injected ? form.connect(store) : undefined)}>
-			<RuiField name="level">
-				<RuiSlider value={20} min={0} max={100} step={1} />
+			<RuiField>
+				<RuiSlider name="level" value={20} min={0} max={100} step={1} />
 			</RuiField>
 		</RuiForm>,
 	);

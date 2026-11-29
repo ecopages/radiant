@@ -8,7 +8,7 @@ import {
 	readControlValue,
 	readControlValidity,
 	registerFieldControl,
-	wireFieldControlName,
+	readControlName,
 	writeControlValue,
 } from './control-protocol';
 
@@ -148,68 +148,22 @@ describe('field control protocol on the SSR DOM', () => {
 		expect(control?.getAttribute('hex')).toBe('00ffaa');
 	});
 
-	it('names a form-associated host and clears its inner input', () => {
-		if (!customElements.get('x-face-control')) {
-			customElements.define(
-				'x-face-control',
-				class extends HTMLElement {
-					static formAssociated = true;
-				},
-			);
-		}
-		registerFieldControl('x-face-control', {
-			submission: 'host',
-			read: (host) => host.getAttribute('value') ?? '',
-			write: (host, value) => {
-				host.setAttribute('value', value == null ? '' : String(value));
-			},
-		});
-		const host = document.createElement('x-face-control');
+	it('reads the name a control carries: property, attribute, then its first named member', () => {
+		const withProperty = document.createElement('x-named');
+		Reflect.set(withProperty, 'name', ' quantity ');
+		const withAttribute = document.createElement('rui-select');
+		withAttribute.setAttribute('name', 'country');
+		const group = document.createElement('rui-radio-group');
+		group.innerHTML = '<input type="radio" value="a" /><input type="radio" name="size" value="b" />';
 		const input = document.createElement('input');
-		input.setAttribute('name', 'stale');
-		host.append(input);
+		input.name = 'email';
 
-		wireFieldControlName(host, input, 'quantity');
-
-		expect(host.getAttribute('name')).toBe('quantity');
-		expect(input.hasAttribute('name')).toBe(false);
-	});
-
-	it('names a registered host through its native input by default', () => {
-		registerFieldControl('x-native-control', {
-			read: (host) => host.getAttribute('value') ?? '',
-			write: (host, value) => host.setAttribute('value', String(value)),
-		});
-		const host = document.createElement('x-native-control');
-		const input = document.createElement('input');
-		host.append(input);
-
-		wireFieldControlName(host, input, 'quantity');
-		expect(input.name).toBe('quantity');
-		wireFieldControlName(host, input, '');
-		expect(input.hasAttribute('name')).toBe(false);
-		expect(host.hasAttribute('name')).toBe(false);
-	});
-
-	it('does not name a store-only host inner textbox', () => {
-		const host = document.createElement('rui-combobox');
-		const input = document.createElement('input');
-
-		wireFieldControlName(host, input, 'country');
-
-		expect(input.hasAttribute('name')).toBe(false);
-		expect(host.getAttribute('name')).toBe('country');
-	});
-
-	it('names the inner input for a checkbox host', () => {
-		const host = document.createElement('rui-checkbox');
-		const input = document.createElement('input');
-		input.type = 'checkbox';
-
-		wireFieldControlName(host, input, 'tos');
-
-		expect(input.name).toBe('tos');
-		expect(host.getAttribute('name')).toBe('tos');
+		expect(readControlName(withProperty)).toBe('quantity');
+		expect(readControlName(withAttribute)).toBe('country');
+		expect(readControlName(group)).toBe('size');
+		expect(readControlName(input)).toBe('email');
+		expect(readControlName(document.createElement('rui-switch'))).toBe('');
+		expect(readControlName(null)).toBe('');
 	});
 
 	it('leaves validity undefined without ElementInternals', () => {

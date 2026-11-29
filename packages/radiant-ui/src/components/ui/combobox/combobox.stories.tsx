@@ -331,9 +331,10 @@ export const Clearable: Story = {
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="country" rules={{ required: 'Choose a country' }}>
+		<RuiField rules={{ required: 'Choose a country' }}>
 			<RuiLabel>Country</RuiLabel>
 			<RuiCombobox
+				name="country"
 				placeholder="Search countries"
 				options={[
 					{ value: 'de', label: 'Germany' },

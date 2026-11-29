@@ -45,12 +45,14 @@ export function RuiCheckboxGroupControl({
  * per option inside `<rui-checkbox-group>`.
  *
  * @remarks `RuiCheckboxGroupControl` stamps `[data-checkbox-group-root]`.
- * Each `RuiCheckbox` is a nested `rui-checkbox` host.
+ * Each `RuiCheckbox` is a nested `rui-checkbox` host. With `options` the view writes the group's `name` on each
+ * checkbox, since it renders them; composed checkboxes carry their own `name`.
  */
 export function RuiCheckboxGroup({
 	options,
 	children,
 	value,
+	name,
 	orientation = 'vertical',
 	...props
 }: JsxCustomElementAttributes<RuiCheckboxGroupElement, RuiCheckboxGroupProps & { options?: RuiCheckboxOption[] }>) {
@@ -58,13 +60,14 @@ export function RuiCheckboxGroup({
 	const selected = new Set(selectedValues);
 
 	return (
-		<RuiCheckboxGroupElement {...props} value={selectedValues} orientation={orientation}>
+		<RuiCheckboxGroupElement {...props} name={name} value={selectedValues} orientation={orientation}>
 			{options == null ? (
 				children
 			) : (
 				<RuiCheckboxGroupControl orientation={orientation}>
 					{options.map((option) => (
 						<RuiCheckbox
+							name={name}
 							value={option.value}
 							disabled={option.disabled}
 							checked={selected.has(option.value)}

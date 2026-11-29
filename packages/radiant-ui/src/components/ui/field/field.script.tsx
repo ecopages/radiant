@@ -7,7 +7,7 @@ import {
 	prop,
 	registerSsrPreparationCallback,
 } from '@ecopages/radiant';
-import { consumeContext, onContextUpdate, provideContext, resolveSsrContextValue } from '@ecopages/radiant/context';
+import { consumeContext, onContextUpdate, provideContext } from '@ecopages/radiant/context';
 import type { ContextProvider } from '@ecopages/radiant/context';
 import {
 	findFieldControl,
@@ -21,23 +21,22 @@ import {
 	getAriaControlTargets,
 	isNativeTextControl,
 	isFieldValueEvent,
-	isFormAssociatedHost,
 	paintsOwnFieldAria,
+	readControlName,
 	readControlValue,
 	readControlValidity,
 	RUI_CONTROL_CONNECT_EVENT,
 	RUI_FIELD_DEFAULT_VALUE_ATTR,
 	RUI_FIELD_MANAGED_ATTR,
 	writeControlValue,
-	wireFieldControlName,
 } from '@/lib/form/control-protocol';
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
-import { submissionContext, type SubmissionContextValue } from '@/lib/form/submission';
 import { fieldContext, type FieldContextValue } from './field-context';
 import type { FieldRegistration, FieldRegistrationHandle, FieldRules } from '@/lib/form/types';
 import { bindVisibleLabel } from '../shared/field-label';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
+import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
 
 /**
  * The JSON-safe subset of `FieldRules` for SSR hydration — a `validate` function can't
@@ -52,11 +51,9 @@ function stripValidate(rules: FieldRules | undefined): Omit<FieldRules, 'validat
 }
 
 export type RuiFieldProps = {
-	name: string;
 	rules?: FieldRules;
 	defaultValue?: unknown;
 	defaultValueData?: string;
-	disabled?: boolean;
 	/** Presentation only: `aria-required` and the required marker; validates nothing. */
 	required?: boolean;
 	/** Standalone error message when not using a form provider. */
@@ -71,10 +68,9 @@ export type RuiFieldProps = {
  * The custom element is a behavior host: it queries authored light-DOM children,
  * registers with the form via {@link formContext}, forwards control events, and
  * applies presentation (errors, ARIA) from the form-published `fields` map.
- * It is not a listed form control. Native `FormData` comes from the child: `name` on
- * a form-associated host (`rui-date-input`, `rui-number-field`, `rui-slider`,
- * `rui-knob`) or on an inner native input. Catalog control hosts take the field's name from `submissionContext`
- * during SSR. The field names directly authored inputs and keeps the name in sync on the client.
+ * It is not a listed form control. Native `FormData` comes from the child, which carries its own `name` and
+ * `disabled`: the field only reads the control's name (`readControlName`) and registers the control with the form
+ * under it, and writes no name or disabled state itself.
  *
  * ## Light-DOM contract
  *
@@ -99,7 +95,7 @@ export type RuiFieldProps = {
  * - `[data-ref="field"]` — column wrapping children; used to locate error regions.
  *
  * On each ARIA target the host writes `id` (when missing), `data-rui-field-managed`,
- * `aria-invalid`, `aria-required`, `aria-describedby`, and `aria-disabled` (when `disabled`).
+ * `aria-invalid`, `aria-required`, and `aria-describedby`.
  * `aria-required` is set when the `required` attribute is present or a `required` rule exists:
  * the attribute is presentation only and works in every mode, including with an injected store
  * that ignores `rules`. `fieldContext.required` carries the same flag for a required marker.
@@ -108,7 +104,7 @@ export type RuiFieldProps = {
  * A host registered with `registerFieldControl` that declares `data-rui-aria-target(s)` is the exception:
  * the field writes no `id`, `data-rui-field-managed` or ARIA for it, because its target usually renders after
  * the field connected. The field publishes that state on {@link fieldContext} (`controlId`, `labelId`, `describedBy`,
- * `invalid`, `required`, `disabled`) and the host binds it onto its target: `{...fieldAria(this.field)}` in a `render()`
+ * `invalid`, `required`) and the host binds it onto its target: `{...fieldAria(this.field)}` in a `render()`
  * tree, or `@bindTo(fieldAriaBindings(selector))` on the field holding the context for authored DOM. Both also set
  * `data-rui-field-managed` on the target, so a Radiant UI control nested in the host leaves the painted labelling
  * alone. If the host
@@ -119,10 +115,8 @@ export type RuiFieldProps = {
  *
  * @element rui-field
  *
- * @attr {string} name - Field name; registers with `RuiForm` and is copied onto the listed control. Default: `''`.
  * @attr {string} error - Standalone error message when not using a form provider. Default: `''`.
  * @attr {boolean} invalid - Standalone invalid flag when not using a form provider. Default: `false`.
- * @attr {boolean} disabled - Dims the field and disables nested controls. Default: `false`.
  * @attr {string} data-default-value - JSON-serialized default value for SSR hydration. Default: `undefined`.
  *
  * @remarks
@@ -137,11 +131,9 @@ export type RuiFieldProps = {
 export class RuiField extends RadiantElement {
 	declare readonly [JSX_PROPS]?: RuiFieldProps;
 
-	@prop({ type: String, reflect: true, defaultValue: '' }) name: string;
 	@prop({ type: Object, attribute: false }) rules?: FieldRules;
 	@prop({ type: Object, attribute: false }) defaultValue?: unknown;
 	@prop({ type: String, attribute: RUI_FIELD_DEFAULT_VALUE_ATTR }) defaultValueData?: string;
-	@prop({ type: Boolean, reflect: true, defaultValue: false }) disabled: boolean;
 	/**
 	 * Presentation only: marks the field required for `aria-required` and the required
 	 * marker. It validates nothing; with the built-in store a `required` rule validates
@@ -163,16 +155,11 @@ export class RuiField extends RadiantElement {
 			error: undefined,
 			invalid: false,
 			required: false,
-			disabled: false,
 		},
 		hydrate: Object,
 		serialize: (value) => ({ ...value, rules: stripValidate(value.rules) }),
 	})
 	fieldProvider: ContextProvider<typeof fieldContext>;
-
-	/** Names the controls in server markup: each reads its submission name from here while it serializes. */
-	@provideContext({ context: submissionContext, initialValue: { name: '', disabled: false } })
-	private submissionProvider: ContextProvider<typeof submissionContext>;
 
 	@consumeContext(formContext)
 	private formContextProvider?: ContextProvider<typeof formContext>;
@@ -180,43 +167,14 @@ export class RuiField extends RadiantElement {
 	private readonly uid = uniqueId('rui-field');
 	/** The `id` this field assigned to each target, as opposed to an authored one. */
 	private readonly assignedIds = new WeakMap<HTMLElement, string>();
-	/** Resolved field name from property or `name` attribute (Storybook can hydrate props after connect). */
 	/**
-	 * Copies the field's name onto its control once connected. An unnamed field leaves the name that a named
-	 * checkbox group gives its checkbox, instead of clearing it. Server markup is named while the controls serialize.
-	 */
-	private wireName(controlHost: HTMLElement | null, ariaTarget: HTMLElement | null, fieldName: string): void {
-		const group = controlHost?.closest('rui-checkbox-group');
-		const namedByGroup = fieldName === '' && group != null && Boolean(Reflect.get(group, 'name'));
-		if (this.isConnected && !namedByGroup) {
-			wireFieldControlName(controlHost, ariaTarget, fieldName);
-		}
-	}
-
-	private resolveFieldName(): string {
-		return (this.name || this.getAttribute('name') || '').trim();
-	}
-
-	private outerSubmission?: SubmissionContextValue;
-
-	/**
-	 * Publishes the name and disabled state the controls in this field take in server markup: its own, else those of
-	 * the field around it.
+	 * The name the form knows this field by: the name its control carries.
 	 *
-	 * @remarks It runs again after construction settles, because props set by `initialize` land after the first run.
-	 * The outer value is read only before the Authored Children are built, while this field's own provider is not
-	 * yet on the context stack, and again on each serialization.
+	 * @remarks The name lives on the control and the field only reads it. It is read again whenever the field syncs
+	 * and when a control connects, so a control that arrives or is renamed later is registered under its name.
 	 */
-	private publishSubmission(readOuter: boolean): SubmissionContextValue {
-		if (readOuter) {
-			this.outerSubmission = resolveSsrContextValue(submissionContext);
-		}
-		const submission = {
-			name: this.resolveFieldName() || this.outerSubmission?.name || '',
-			disabled: this.disabled || this.outerSubmission?.disabled === true,
-		};
-		this.submissionProvider.setContext(submission);
-		return submission;
+	private resolveFieldName(): string {
+		return readControlName(findFieldControl(this));
 	}
 
 	private registration?: FieldRegistrationHandle;
@@ -243,19 +201,9 @@ export class RuiField extends RadiantElement {
 	 */
 	constructor() {
 		super();
-		registerSsrPreparationCallback(this, () => this.publishSubmission(true), 'beforeAuthoredChildren');
 		registerSsrPreparationCallback(this, () => {
 			this.fieldProvider.setContext({ rules: this.readFieldRules() });
-			const { name, disabled } = this.publishSubmission(false);
-			const control = findFieldControl(this);
-			if (control && isNativeTextControl(control)) {
-				if (name) {
-					control.name = name;
-				}
-				if (disabled) {
-					control.disabled = true;
-				}
-			}
+			this.syncField();
 		});
 		createEventListenerController(this, {
 			getTarget: () => this,
@@ -383,20 +331,33 @@ export class RuiField extends RadiantElement {
 		};
 	}
 
+	/** A field in a form registers under its control's name, so a control with no name is never validated or submitted. */
+	private warnUnnamedControl(): void {
+		const control = findFieldControl(this);
+		if (control) {
+			warnOnceInDevelopment(`rui-field:unnamed:${this.uid}`, () => {
+				return `[@ecopages/radiant-ui] A <${control.localName}> inside rui-form has no name, so its field is not registered with the form. Set \`name\` on the control.`;
+			});
+		}
+	}
+
 	private connectToForm(): void {
 		const fieldName = this.resolveFieldName();
 		const ctx = this.currentFormContext;
 		const actions = ctx?.actions;
 		if (!ctx?.ready || !actions || !fieldName) {
+			if (ctx?.ready && !fieldName) {
+				this.warnUnnamedControl();
+			}
 			this.syncField();
 			return;
 		}
 
 		if (!this.registeredWithForm) {
 			this.registeredWithForm = true;
+			this.registeredName = fieldName;
 			this.unregisterPresentation?.();
 			this.unregisterPresentation = actions.subscribePresentation((ctx) => this.syncField(ctx));
-			this.registeredName = fieldName;
 			this.registration = actions.register(this.buildRegistration(fieldName));
 			this.syncField();
 			return;
@@ -422,16 +383,26 @@ export class RuiField extends RadiantElement {
 		this.syncField(ctx);
 	}
 
-	@onUpdated(['name'])
-	onNameUpdated(): void {
-		const nextName = this.resolveFieldName();
-		if (this.registeredWithForm && this.registeredName === nextName) {
+	/**
+	 * Registers, renames or releases the form registration to match the name the control carries now.
+	 *
+	 * @remarks A name that appears registers the field once the form is ready, a different name renames the
+	 * registration, and a cleared name releases it.
+	 */
+	private reconcileName(): void {
+		const next = this.resolveFieldName();
+		if (!this.registeredWithForm) {
+			if (next && this.currentFormContext?.ready) {
+				this.connectToForm();
+			}
 			return;
 		}
-		if (this.registeredWithForm && this.registration && nextName) {
-			this.registration.rename(nextName);
-			this.registeredName = nextName;
-			this.syncField();
+		if (this.registeredName === next) {
+			return;
+		}
+		if (this.registration && next) {
+			this.registeredName = next;
+			this.registration.rename(next);
 			return;
 		}
 		this.registration?.unregister();
@@ -441,7 +412,6 @@ export class RuiField extends RadiantElement {
 		this.registeredWithForm = false;
 		this.registeredName = undefined;
 		this.clearPendingControlWrite();
-		this.connectToForm();
 	}
 
 	@onUpdated(['rules', 'defaultValue', 'defaultValueData'])
@@ -449,7 +419,7 @@ export class RuiField extends RadiantElement {
 		this.connectToForm();
 	}
 
-	@onUpdated(['disabled', 'error', 'invalid', 'required'])
+	@onUpdated(['error', 'invalid', 'required'])
 	onPresentationUpdated(): void {
 		this.syncField();
 	}
@@ -469,6 +439,7 @@ export class RuiField extends RadiantElement {
 
 	@onEvent({ selector: '[data-rui-control], rui-knob, rui-slider', type: 'focusout' })
 	onControlFocusOut(): void {
+		this.reconcileName();
 		const fieldName = this.resolveFieldName();
 		if (fieldName) {
 			this.currentFormContext?.actions.handleFieldBlur(fieldName);
@@ -476,6 +447,7 @@ export class RuiField extends RadiantElement {
 	}
 
 	private syncField(formCtx?: FormContextValue): void {
+		this.reconcileName();
 		const controlHost = findFieldControl(this);
 		if (controlHost && this.pendingControlWrite) {
 			writeControlValue(controlHost, this.pendingControlWrite.value);
@@ -492,14 +464,12 @@ export class RuiField extends RadiantElement {
 		const required = this.isRequired();
 
 		const fieldName = this.resolveFieldName();
-		this.wireName(controlHost, ariaTarget, fieldName);
 
 		const describedBy = this.syncDescriptions(descriptionId, errorId, errorMessage);
 		if (paintedByHost) {
 			this.releaseHost(controlHost);
-			this.syncHostDisabled(controlHost);
 		} else {
-			this.syncAriaTargets(controlHost, ariaTargets, controlId, describedBy, invalid, required);
+			this.syncAriaTargets(ariaTargets, controlId, describedBy, invalid, required);
 		}
 		const labelId = this.syncLabel(ariaTargets, ariaTarget, paintedByHost, controlId);
 
@@ -516,12 +486,12 @@ export class RuiField extends RadiantElement {
 			error: errorMessage,
 			invalid,
 			required,
-			disabled: this.disabled,
 		};
 		this.publishFieldContext(nextFieldContext);
 	}
 
 	private syncControlToForm(): void {
+		this.reconcileName();
 		const fieldName = this.resolveFieldName();
 		if (fieldName) {
 			this.currentFormContext?.actions.handleFieldChange(fieldName);
@@ -598,7 +568,7 @@ export class RuiField extends RadiantElement {
 			return;
 		}
 		host.removeAttribute(RUI_FIELD_MANAGED_ATTR);
-		for (const name of ['aria-invalid', 'aria-required', 'aria-describedby', 'aria-disabled', 'aria-labelledby']) {
+		for (const name of ['aria-invalid', 'aria-required', 'aria-describedby', 'aria-labelledby']) {
 			host.removeAttribute(name);
 		}
 		const assigned = this.assignedIds.get(host);
@@ -608,14 +578,7 @@ export class RuiField extends RadiantElement {
 		}
 	}
 
-	private syncHostDisabled(controlHost: HTMLElement): void {
-		if (this.disabled && isFormAssociatedHost(controlHost)) {
-			Reflect.set(controlHost, 'disabled', true);
-		}
-	}
-
 	private syncAriaTargets(
-		controlHost: HTMLElement | null,
 		targets: HTMLElement[],
 		controlId: string,
 		describedBy: string[],
@@ -633,16 +596,7 @@ export class RuiField extends RadiantElement {
 			if (required) target.setAttribute('aria-required', 'true');
 			if (describedBy.length) target.setAttribute('aria-describedby', describedBy.join(' '));
 			else target.removeAttribute('aria-describedby');
-			if (this.disabled) this.disableAriaTarget(target);
 		}
-		if (this.disabled && controlHost && isFormAssociatedHost(controlHost)) {
-			Reflect.set(controlHost, 'disabled', true);
-		}
-	}
-
-	private disableAriaTarget(target: HTMLElement): void {
-		target.setAttribute('aria-disabled', 'true');
-		if (isNativeTextControl(target)) target.disabled = true;
 	}
 
 	private syncWarningPresentation(warning: string | undefined): void {
@@ -694,8 +648,7 @@ function isSameFieldContext(previous: FieldContextValue, next: FieldContextValue
 		previous.describedBy === next.describedBy &&
 		previous.error === next.error &&
 		previous.invalid === next.invalid &&
-		previous.required === next.required &&
-		previous.disabled === next.disabled
+		previous.required === next.required
 	);
 }
 

@@ -46,9 +46,10 @@ export const meta = {
 	render: (args) => {
 		if (args.variant === 'range') {
 			return (
-				<RuiField name="preview">
+				<RuiField>
 					<RuiLabel>Volume range</RuiLabel>
 					<RuiSlider
+						name="preview"
 						variant="range"
 						min={args.min}
 						max={args.max}
@@ -63,9 +64,10 @@ export const meta = {
 		}
 
 		return (
-			<RuiField name="preview">
+			<RuiField>
 				<RuiLabel>Volume</RuiLabel>
 				<RuiSlider
+					name="preview"
 					variant="single"
 					value={args.value}
 					min={args.min}

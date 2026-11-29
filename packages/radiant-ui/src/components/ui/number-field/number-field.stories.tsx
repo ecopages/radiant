@@ -131,9 +131,9 @@ export const StepGrid: Story = {
 export const AsField: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ quantity: 1 }} mode="onSubmit">
-			<RuiField name="quantity" rules={{ min: { value: 1, message: 'Minimum is 1' } }}>
+			<RuiField rules={{ min: { value: 1, message: 'Minimum is 1' } }}>
 				<RuiLabel>Quantity</RuiLabel>
-				<RuiNumberField minValue={1} maxValue={10} value={1} />
+				<RuiNumberField name="quantity" minValue={1} maxValue={10} value={1} />
 				<RuiFieldDescription>Choose how many items to add.</RuiFieldDescription>
 				<RuiFieldError />
 			</RuiField>

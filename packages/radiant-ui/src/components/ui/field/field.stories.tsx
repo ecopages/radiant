@@ -14,7 +14,6 @@ const meta = {
 	title: 'Components/Field',
 	component: RuiField,
 	parameters: { radiant: { element: RuiFieldElement, cssImports: ['./field.css', '../label/label.css'] } },
-	args: { name: 'email' },
 } satisfies Meta<typeof RuiField>;
 
 export default meta;
@@ -27,9 +26,9 @@ type Story = StoryObj<typeof meta>;
  */
 export const Standalone: Story = {
 	render: () => (
-		<RuiField name="email" error="Enter a valid email" invalid>
+		<RuiField error="Enter a valid email" invalid>
 			<RuiLabel>Email</RuiLabel>
-			<RuiInput type="email" />
+			<RuiInput name="email" type="email" />
 			<RuiFieldDescription>Standalone field without a form provider.</RuiFieldDescription>
 			<RuiFieldError />
 		</RuiField>
@@ -53,9 +52,9 @@ export const Standalone: Story = {
 export const InForm: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ email: '' }} mode="onSubmit">
-			<RuiField name="email" rules={{ required: 'Email is required' }}>
+			<RuiField rules={{ required: 'Email is required' }}>
 				<RuiLabel>Email</RuiLabel>
-				<RuiInput type="email" />
+				<RuiInput name="email" type="email" />
 				<RuiFieldDescription>Validated automatically by the ancestor form.</RuiFieldDescription>
 				<RuiFieldError />
 			</RuiField>
@@ -84,9 +83,9 @@ export const InForm: Story = {
 export const Required: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ email: '' }} mode="onSubmit">
-			<RuiField name="email" rules={{ required: 'Email is required' }}>
+			<RuiField rules={{ required: 'Email is required' }}>
 				<RuiLabel>Email</RuiLabel>
-				<RuiInput type="email" />
+				<RuiInput name="email" type="email" />
 				<RuiFieldError />
 			</RuiField>
 			<RuiButton type="submit">Save</RuiButton>
@@ -116,21 +115,20 @@ export const Required: Story = {
 	},
 };
 
-/** The `disabled` prop cascades to the control itself, not just the field's own ARIA state. */
+/** A control carries its own `disabled`; the field reads the control and writes no disabled state of its own. */
 export const Disabled: Story = {
 	render: () => (
-		<RuiField name="email" disabled>
+		<RuiField>
 			<RuiLabel>Email</RuiLabel>
-			<RuiInput type="email" />
-			<RuiFieldDescription>Disabled fields cascade to their control.</RuiFieldDescription>
+			<RuiInput name="email" disabled type="email" />
+			<RuiFieldDescription>A disabled control stays disabled inside a field.</RuiFieldDescription>
 		</RuiField>
 	),
 	play: async ({ canvasElement, step }) => {
 		const input = canvasElement.querySelector('input[data-rui-control]') as HTMLInputElement;
 
-		await step('disabled cascades to the native control', async () => {
+		await step('the disabled control stays disabled', async () => {
 			await expect(input).toBeDisabled();
-			await expect(input).toHaveAttribute('aria-disabled', 'true');
 		});
 	},
 };
@@ -138,9 +136,9 @@ export const Disabled: Story = {
 /** `RuiFieldDescription` is linked to the control via `aria-describedby`, not just proximity. */
 export const WithDescription: Story = {
 	render: () => (
-		<RuiField name="email">
+		<RuiField>
 			<RuiLabel>Email</RuiLabel>
-			<RuiInput type="email" />
+			<RuiInput name="email" type="email" />
 			<RuiFieldDescription>We'll only use this to send your receipt.</RuiFieldDescription>
 		</RuiField>
 	),
@@ -164,9 +162,10 @@ export const WithDescription: Story = {
 export const LibraryControls: Story = {
 	render: () => (
 		<div style={{ display: 'grid', gap: '1rem', maxWidth: '20rem' }}>
-			<RuiField name="plan">
+			<RuiField>
 				<RuiLabel>Plan</RuiLabel>
 				<RuiSelect
+					name="plan"
 					value="pro"
 					options={[
 						{ value: 'free', label: 'Free' },
@@ -174,8 +173,8 @@ export const LibraryControls: Story = {
 					]}
 				/>
 			</RuiField>
-			<RuiField name="notifications">
-				<RuiSwitch>Email notifications</RuiSwitch>
+			<RuiField>
+				<RuiSwitch name="notifications">Email notifications</RuiSwitch>
 			</RuiField>
 		</div>
 	),
@@ -195,9 +194,9 @@ export const LibraryControls: Story = {
 export const ClearsAfterFix: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ email: '' }} mode="onSubmit" reValidateMode="onChange">
-			<RuiField name="email" rules={{ required: 'Email is required' }}>
+			<RuiField rules={{ required: 'Email is required' }}>
 				<RuiLabel>Email</RuiLabel>
-				<RuiInput type="email" />
+				<RuiInput name="email" type="email" />
 				<RuiFieldError />
 			</RuiField>
 			<RuiButton type="submit">Save</RuiButton>

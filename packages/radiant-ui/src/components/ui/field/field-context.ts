@@ -13,7 +13,6 @@ export type FieldContextValue = {
 	error?: string;
 	invalid: boolean;
 	required: boolean;
-	disabled: boolean;
 	/**
 	 * The field's own rules, carried across a real SSR round-trip — `prop:rules` doesn't
 	 * survive that boundary, so `RuiField` republishes them on its own context, hydrated

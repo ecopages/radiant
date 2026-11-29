@@ -29,8 +29,8 @@ async function mount() {
 	const host = document.createElement('div');
 	document.body.append(host);
 	createRoot(host).render(
-		<RuiField name="choice">
-			<RuiCombobox options={OPTIONS} placeholder="Choice" />
+		<RuiField>
+			<RuiCombobox name="choice" options={OPTIONS} placeholder="Choice" />
 		</RuiField>,
 	);
 	await customElements.whenDefined('rui-field');

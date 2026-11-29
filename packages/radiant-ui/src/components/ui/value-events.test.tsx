@@ -108,10 +108,10 @@ function recordingStore(initial: Record<string, unknown>) {
 	return { store, writes };
 }
 
-async function mountInField(content: JsxRenderable, store: FormStateStore, name: string) {
+async function mountInField(content: JsxRenderable, store: FormStateStore) {
 	return mount(
 		<RuiForm ref={(form) => (form ? form.connect(store) : undefined)}>
-			<RuiField name={name}>{content}</RuiField>
+			<RuiField>{content}</RuiField>
 		</RuiForm>,
 	);
 }
@@ -366,7 +366,7 @@ describe('programmatic writes dispatch nothing', () => {
 describe('rui-field acts only on the control host events', () => {
 	it('writes one value for one native checkbox toggle, though it fires input then change', async () => {
 		const { store, writes } = recordingStore({ agree: false });
-		const container = await mountInField(<RuiCheckbox>Agree</RuiCheckbox>, store, 'agree');
+		const container = await mountInField(<RuiCheckbox name="agree">Agree</RuiCheckbox>, store);
 		writes.length = 0;
 
 		await userEvent.click(query<HTMLInputElement>(container, 'input[type="checkbox"]'));
@@ -385,7 +385,6 @@ describe('rui-field acts only on the control host events', () => {
 				</RuiCheckboxGroupControl>
 			</RuiCheckboxGroup>,
 			store,
-			'topics',
 		);
 		writes.length = 0;
 
@@ -405,7 +404,6 @@ describe('rui-field acts only on the control host events', () => {
 				</RuiRadioGroupControl>
 			</RuiRadioGroup>,
 			store,
-			'plan',
 		);
 		writes.length = 0;
 
@@ -417,7 +415,7 @@ describe('rui-field acts only on the control host events', () => {
 
 	it('writes a date field value once and ignores its nested date input events', async () => {
 		const { store, writes } = recordingStore({ when: '' });
-		const container = await mountInField(<RuiDateField locale="en-US" />, store, 'when');
+		const container = await mountInField(<RuiDateField name="when" locale="en-US" />, store);
 		writes.length = 0;
 
 		await userEvent.click(query<HTMLElement>(container, '[data-date-segment][data-type="month"]'));
@@ -437,11 +435,10 @@ describe('rui-field acts only on the control host events', () => {
 		});
 		const { store, writes } = recordingStore({ custom: '' });
 		const container = await mountInField(
-			<x-value-host>
+			<x-value-host name="custom">
 				<input data-part />
 			</x-value-host>,
 			store,
-			'custom',
 		);
 		const host = query<HTMLElement>(container, 'x-value-host');
 		writes.length = 0;
@@ -459,7 +456,7 @@ describe('rui-field acts only on the control host events', () => {
 	it('writes the store exactly once for one native toggle that fires input then change', async () => {
 		const { store } = recordingStore({ agree: false });
 		const setValue = vi.spyOn(store, 'setValue');
-		const container = await mountInField(<RuiCheckbox>Agree</RuiCheckbox>, store, 'agree');
+		const container = await mountInField(<RuiCheckbox name="agree">Agree</RuiCheckbox>, store);
 		await settle();
 		setValue.mockClear();
 
@@ -473,8 +470,8 @@ describe('rui-field acts only on the control host events', () => {
 		const validate = vi.fn(async () => ({ values: {}, errors: {} }));
 		const container = await mount(
 			<RuiForm mode="onChange" resolver={validate}>
-				<RuiField name="agree">
-					<RuiCheckbox>Agree</RuiCheckbox>
+				<RuiField>
+					<RuiCheckbox name="agree">Agree</RuiCheckbox>
 				</RuiField>
 			</RuiForm>,
 		);
@@ -491,11 +488,17 @@ describe('rui-field acts only on the control host events', () => {
 		const { store, writes } = recordingStore({ pets: [], tags: ['cat', 'dog'] });
 		const container = await mount(
 			<RuiForm ref={(form) => (form ? form.connect(store) : undefined)}>
-				<RuiField name="pets">
-					<RuiCombobox options={PET_OPTIONS} label="Pets" />
+				<RuiField>
+					<RuiCombobox name="pets" options={PET_OPTIONS} label="Pets" />
 				</RuiField>
-				<RuiField name="tags">
-					<RuiSelect options={PET_OPTIONS} label="Tags" selectionMode="multiple" value={['cat', 'dog']} />
+				<RuiField>
+					<RuiSelect
+						name="tags"
+						options={PET_OPTIONS}
+						label="Tags"
+						selectionMode="multiple"
+						value={['cat', 'dog']}
+					/>
 				</RuiField>
 			</RuiForm>,
 		);
@@ -609,28 +612,28 @@ describe('every value host stays silent for programmatic changes', () => {
 		});
 		const container = await mount(
 			<RuiForm ref={(form) => (form ? form.connect(store) : undefined)}>
-				<RuiField name="pet">
-					<RuiCombobox options={PET_OPTIONS} label="Pet" value={['cat']} />
+				<RuiField>
+					<RuiCombobox name="pet" options={PET_OPTIONS} label="Pet" value={['cat']} />
 				</RuiField>
-				<RuiField name="tags">
-					<RuiSelect options={PET_OPTIONS} label="Tags" value={['cat']} />
+				<RuiField>
+					<RuiSelect name="tags" options={PET_OPTIONS} label="Tags" value={['cat']} />
 				</RuiField>
-				<RuiField name="level">
-					<RuiSlider value={20} min={0} max={100} />
+				<RuiField>
+					<RuiSlider name="level" value={20} min={0} max={100} />
 				</RuiField>
-				<RuiField name="gain">
-					<RuiKnob value={40} min={0} max={100} />
+				<RuiField>
+					<RuiKnob name="gain" value={40} min={0} max={100} />
 				</RuiField>
-				<RuiField name="qty">
-					<RuiNumberField value={3} />
+				<RuiField>
+					<RuiNumberField name="qty" value={3} />
 				</RuiField>
-				<RuiField name="when">
-					<RuiDateInput value="2026-08-20" locale="en-US" />
+				<RuiField>
+					<RuiDateInput name="when" value="2026-08-20" locale="en-US" />
 				</RuiField>
-				<RuiField name="agree">
-					<RuiSwitch>Agree</RuiSwitch>
+				<RuiField>
+					<RuiSwitch name="agree">Agree</RuiSwitch>
 				</RuiField>
-				<RuiField name="plan">
+				<RuiField>
 					<RuiRadioGroup name="plan" value="a">
 						<RuiRadioGroupControl>
 							<RuiRadio value="a">A</RuiRadio>

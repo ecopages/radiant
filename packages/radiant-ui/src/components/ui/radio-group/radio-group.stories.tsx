@@ -111,9 +111,10 @@ export const Composed: Story = {
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="plan" rules={{ required: 'Select a plan' }}>
+		<RuiField rules={{ required: 'Select a plan' }}>
 			<RuiLabel>Plan</RuiLabel>
 			<RuiRadioGroup
+				name="plan"
 				options={[
 					{ value: 'free', label: 'Free' },
 					{ value: 'pro', label: 'Pro' },

@@ -12,6 +12,8 @@ export type RuiListboxSelectionMode = 'single' | 'multiple';
 
 export type RuiListboxProps = {
 	value?: ViewMultiValue;
+	/** Form field name. A `RuiField` registers the control with `RuiForm` under it. */
+	name?: string;
 	label?: string;
 	disabled?: boolean;
 	selectionMode?: RuiListboxSelectionMode;
@@ -86,6 +88,7 @@ export class RuiListbox extends RadiantElement {
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
 	value: string[];
+	@prop({ type: String, defaultValue: '' }) name: string;
 	@prop({ type: String, defaultValue: '' }) label: string;
 	@prop({ type: Boolean, reflect: true, defaultValue: false }) disabled: boolean;
 

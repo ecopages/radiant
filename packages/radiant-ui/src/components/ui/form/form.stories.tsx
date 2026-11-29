@@ -35,6 +35,7 @@ import { RuiTagGroup, RuiTagList } from '../tag-group';
 import { RuiTextarea } from '../textarea';
 import {
 	findFieldControl,
+	readControlName,
 	findFieldError,
 	getAriaControlTarget,
 	isNativeTextControl,
@@ -109,17 +110,10 @@ const setNativeInputValue = (element: HTMLInputElement | HTMLTextAreaElement, va
 	element.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
 };
 
-const getFieldHost = (root: HTMLElement, name: string): HTMLElement | null => {
-	const named = root.querySelector(`rui-field[name="${name}"]`);
-	if (named instanceof HTMLElement) {
-		return named;
-	}
-	return (
-		(Array.from(root.querySelectorAll('rui-field')).find(
-			(field) => (field as HTMLElement & { name?: string }).name === name,
-		) as HTMLElement | undefined) ?? null
-	);
-};
+const getFieldHost = (root: HTMLElement, name: string): HTMLElement | null =>
+	(Array.from(root.querySelectorAll('rui-field')).find(
+		(field) => readControlName(findFieldControl(field as HTMLElement)) === name,
+	) as HTMLElement | undefined) ?? null;
 
 const getFieldErrorMessage = (root: HTMLElement, fieldName: string): string | null => {
 	const field = getFieldHost(root, fieldName);
@@ -155,16 +149,16 @@ const getTextControl = (root: HTMLElement, index = 0) => {
 export const Validation: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ email: '', bio: '' }} mode="onSubmit" reValidateMode="onChange">
-			<RuiField name="email" rules={{ required: 'Email is required' }}>
+			<RuiField rules={{ required: 'Email is required' }}>
 				<RuiLabel>Email</RuiLabel>
-				<RuiInput type="email" placeholder="you@example.com" />
+				<RuiInput name="email" type="email" placeholder="you@example.com" />
 				<RuiFieldDescription>We never share your email.</RuiFieldDescription>
 				<RuiFieldError />
 			</RuiField>
 
-			<RuiField name="bio" rules={{ minLength: { value: 10, message: 'At least 10 characters' } }}>
+			<RuiField rules={{ minLength: { value: 10, message: 'At least 10 characters' } }}>
 				<RuiLabel>Bio</RuiLabel>
-				<RuiTextarea rows={3} placeholder="Tell us about yourself" />
+				<RuiTextarea name="bio" rows={3} placeholder="Tell us about yourself" />
 				<RuiFieldError />
 			</RuiField>
 
@@ -216,15 +210,15 @@ export const FormErrorSummary: Story = {
 				</RuiAlertDescription>
 			</rui-form-validation-alert>
 
-			<RuiField name="email" rules={{ required: 'Email is required' }}>
+			<RuiField rules={{ required: 'Email is required' }}>
 				<RuiLabel>Email</RuiLabel>
-				<RuiInput type="email" placeholder="you@example.com" />
+				<RuiInput name="email" type="email" placeholder="you@example.com" />
 				<RuiFieldError />
 			</RuiField>
 
-			<RuiField name="bio" rules={{ minLength: { value: 10, message: 'Enter at least 10 characters' } }}>
+			<RuiField rules={{ minLength: { value: 10, message: 'Enter at least 10 characters' } }}>
 				<RuiLabel>Bio</RuiLabel>
-				<RuiTextarea rows={3} placeholder="Tell us about yourself" />
+				<RuiTextarea name="bio" rows={3} placeholder="Tell us about yourself" />
 				<RuiFieldError />
 			</RuiField>
 
@@ -251,9 +245,9 @@ export const FormErrorSummary: Story = {
 export const ValidationOnBlur: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ email: '' }} mode="onBlur" reValidateMode="onChange">
-			<RuiField name="email" rules={{ required: 'Email is required' }}>
+			<RuiField rules={{ required: 'Email is required' }}>
 				<RuiLabel>Email</RuiLabel>
-				<RuiInput type="email" placeholder="you@example.com" />
+				<RuiInput name="email" type="email" placeholder="you@example.com" />
 				<RuiFieldError />
 			</RuiField>
 			<RuiButton type="submit">Save</RuiButton>
@@ -286,9 +280,9 @@ export const ValidationOnBlur: Story = {
 export const ValidationOnChange: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ email: '' }} mode="onChange" reValidateMode="onChange">
-			<RuiField name="email" rules={{ required: 'Email is required' }}>
+			<RuiField rules={{ required: 'Email is required' }}>
 				<RuiLabel>Email</RuiLabel>
-				<RuiInput type="email" placeholder="you@example.com" />
+				<RuiInput name="email" type="email" placeholder="you@example.com" />
 				<RuiFieldError />
 			</RuiField>
 			<RuiButton type="submit">Save</RuiButton>
@@ -311,9 +305,10 @@ export const ValidationOnChange: Story = {
 export const WithCombobox: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ country: [] }}>
-			<RuiField name="country" rules={{ required: 'Choose a country' }}>
+			<RuiField rules={{ required: 'Choose a country' }}>
 				<RuiLabel>Country</RuiLabel>
 				<RuiCombobox
+					name="country"
 					placeholder="Search countries"
 					options={[
 						{ value: 'de', label: 'Germany' },
@@ -343,8 +338,8 @@ export const WithCombobox: Story = {
 export const WithCheckbox: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ terms: false }}>
-			<RuiField name="terms" rules={{ required: 'You must accept the terms' }}>
-				<RuiCheckbox>Accept terms</RuiCheckbox>
+			<RuiField rules={{ required: 'You must accept the terms' }}>
+				<RuiCheckbox name="terms">Accept terms</RuiCheckbox>
 				<RuiFieldError />
 			</RuiField>
 			<RuiButton type="submit">Continue</RuiButton>
@@ -363,8 +358,8 @@ export const WithCheckbox: Story = {
 export const WithSwitch: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ notifications: false }}>
-			<RuiField name="notifications">
-				<RuiSwitch>Email notifications</RuiSwitch>
+			<RuiField>
+				<RuiSwitch name="notifications">Email notifications</RuiSwitch>
 				<RuiFieldDescription>Receive product updates by email.</RuiFieldDescription>
 			</RuiField>
 			<RuiButton type="submit">Save</RuiButton>
@@ -390,9 +385,10 @@ export const WithSwitch: Story = {
 export const WithRadioGroup: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ plan: 'free' }}>
-			<RuiField name="plan" rules={{ required: 'Select a plan' }}>
+			<RuiField rules={{ required: 'Select a plan' }}>
 				<RuiLabel>Plan</RuiLabel>
 				<RuiRadioGroup
+					name="plan"
 					options={[
 						{ value: 'free', label: 'Free' },
 						{ value: 'pro', label: 'Pro' },
@@ -418,9 +414,10 @@ export const WithRadioGroup: Story = {
 export const WithCheckboxGroup: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ topics: [] }}>
-			<RuiField name="topics" rules={{ required: 'Select at least one topic' }}>
+			<RuiField rules={{ required: 'Select at least one topic' }}>
 				<RuiLabel>Topics</RuiLabel>
 				<RuiCheckboxGroup
+					name="topics"
 					options={[
 						{ value: 'news', label: 'News' },
 						{ value: 'travel', label: 'Travel' },
@@ -456,9 +453,9 @@ export const WithCheckboxGroup: Story = {
 export const WithSlider: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ volume: [50] }}>
-			<RuiField name="volume">
+			<RuiField>
 				<RuiLabel>Volume</RuiLabel>
-				<RuiSlider min={0} max={100} value={50} />
+				<RuiSlider name="volume" min={0} max={100} value={50} />
 			</RuiField>
 			<RuiButton type="submit">Save</RuiButton>
 		</RuiForm>
@@ -478,9 +475,9 @@ export const WithSlider: Story = {
 export const WithNumberField: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ quantity: 1 }}>
-			<RuiField name="quantity" rules={{ min: { value: 1, message: 'Minimum is 1' } }}>
+			<RuiField rules={{ min: { value: 1, message: 'Minimum is 1' } }}>
 				<RuiLabel>Quantity</RuiLabel>
-				<RuiNumberField minValue={1} maxValue={10} value={1} />
+				<RuiNumberField name="quantity" minValue={1} maxValue={10} value={1} />
 				<RuiFieldError />
 			</RuiField>
 			<RuiButton type="submit">Add to cart</RuiButton>
@@ -501,9 +498,10 @@ export const WithNumberField: Story = {
 export const WithListbox: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ framework: [] }}>
-			<RuiField name="framework" rules={{ required: 'Pick a framework' }}>
+			<RuiField rules={{ required: 'Pick a framework' }}>
 				<RuiLabel>Framework</RuiLabel>
 				<RuiListbox
+					name="framework"
 					label="Framework"
 					options={[
 						{ value: 'radiant', label: 'Radiant' },
@@ -536,9 +534,9 @@ export const WithListbox: Story = {
 export const WithSelect: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ animal: [] }}>
-			<RuiField name="animal" rules={{ required: 'Choose an animal' }}>
+			<RuiField rules={{ required: 'Choose an animal' }}>
 				<RuiLabel>Animal</RuiLabel>
-				<RuiSelect placeholder="Select an animal" options={ANIMAL_OPTIONS} />
+				<RuiSelect name="animal" placeholder="Select an animal" options={ANIMAL_OPTIONS} />
 				<RuiFieldDescription>Used for your profile.</RuiFieldDescription>
 				<RuiFieldError />
 			</RuiField>
@@ -575,9 +573,9 @@ export const WithSelect: Story = {
 export const WithSelectTagGroup: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ states: [] }}>
-			<RuiField name="states" rules={{ required: 'Select at least one state' }}>
+			<RuiField rules={{ required: 'Select at least one state' }}>
 				<RuiLabel>States</RuiLabel>
-				<RuiSelect selectionMode="multiple" placeholder="Select states">
+				<RuiSelect name="states" selectionMode="multiple" placeholder="Select states">
 					<RuiSelectControl>
 						<RuiSelectTrigger>
 							<RuiSelectValue>
@@ -635,9 +633,9 @@ export const WithSelectTagGroup: Story = {
 export const WithTagGroup: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ categories: [] }}>
-			<RuiField name="categories" rules={{ required: 'Select at least one category' }}>
+			<RuiField rules={{ required: 'Select at least one category' }}>
 				<RuiLabel>Categories</RuiLabel>
-				<RuiTagGroup label="Categories" selectionMode="multiple" tags={CATEGORY_TAGS} />
+				<RuiTagGroup name="categories" label="Categories" selectionMode="multiple" tags={CATEGORY_TAGS} />
 				<RuiFieldDescription>Click tags to toggle your interests.</RuiFieldDescription>
 				<RuiFieldError />
 			</RuiField>
@@ -668,9 +666,9 @@ export const WithTagGroup: Story = {
 export const WithDateField: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ appointment: '' }} mode="onSubmit">
-			<RuiField name="appointment" rules={{ required: 'Pick a date' }}>
+			<RuiField rules={{ required: 'Pick a date' }}>
 				<RuiLabel>Appointment</RuiLabel>
-				<RuiDateField locale="en-US" />
+				<RuiDateField name="appointment" locale="en-US" />
 				<RuiFieldDescription>Type each date unit or use the calendar button.</RuiFieldDescription>
 				<RuiFieldError />
 			</RuiField>
@@ -700,9 +698,9 @@ export const WithDateField: Story = {
 export const WithDateRangePicker: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ trip: '' }} mode="onSubmit">
-			<RuiField name="trip" rules={{ required: 'Pick trip dates' }}>
+			<RuiField rules={{ required: 'Pick trip dates' }}>
 				<RuiLabel>Trip dates</RuiLabel>
-				<RuiDateRangePicker locale="en-US" />
+				<RuiDateRangePicker name="trip" locale="en-US" />
 				<RuiFieldError />
 			</RuiField>
 			<RuiButton type="submit">Book</RuiButton>

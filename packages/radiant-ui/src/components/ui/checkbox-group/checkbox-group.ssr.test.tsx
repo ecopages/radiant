@@ -73,42 +73,24 @@ describe('RuiCheckboxGroup SSR', () => {
 		expect(inputs[0]).toMatch(/\schecked(?=[\s=>])/);
 	});
 
-	it('names composed checkboxes after the group', () => {
+	it('leaves composed checkboxes to carry their own names', () => {
 		const html = withRadiantServerCustomElementRenderBridge(() =>
 			renderToString(
 				<RuiCheckboxGroup name="topics" value="travel">
 					<RuiCheckboxGroupControl>
-						<RuiCheckbox value="news">News</RuiCheckbox>
-						<RuiCheckbox value="travel">Travel</RuiCheckbox>
+						<RuiCheckbox name="news" value="news">
+							News
+						</RuiCheckbox>
+						<RuiCheckbox name="trip" value="travel">
+							Travel
+						</RuiCheckbox>
 					</RuiCheckboxGroupControl>
 				</RuiCheckboxGroup>,
 			),
 		);
 
 		const inputs = html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [];
-		expect(inputs.map((input) => input.match(/\sname="([^"]*)"/)?.[1])).toEqual(['topics', 'topics']);
-	});
-
-	it('disables the server-rendered checkboxes of a disabled group, so the form does not submit them', () => {
-		const html = withRadiantServerCustomElementRenderBridge(() =>
-			renderToString(
-				<RuiCheckboxGroup
-					name="topics"
-					value="news"
-					disabled
-					options={[
-						{ value: 'news', label: 'News' },
-						{ value: 'travel', label: 'Travel' },
-					]}
-				/>,
-			),
-		);
-
-		const inputs = html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [];
-		expect(inputs).toHaveLength(2);
-		for (const input of inputs) {
-			expect(input).toMatch(/\sdisabled(?=[\s=>])/);
-		}
+		expect(inputs.map((input) => input.match(/\sname="([^"]*)"/)?.[1])).toEqual(['news', 'trip']);
 	});
 
 	it('checks the composed checkboxes whose value the group holds, as the client does', () => {

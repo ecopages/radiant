@@ -15,7 +15,6 @@ async function flushRender(): Promise<void> {
 describe('RuiField rules hydration via fieldContext', () => {
 	it('publishes rules onto fieldProvider during SSR prep, stripping the validate function (simulates ensureReady; connectedCallback never runs during SSR)', () => {
 		const field = document.createElement('rui-field') as RuiFieldElement;
-		field.name = 'email';
 		field.rules = { required: 'Email is required', validate: () => true };
 
 		runSsrPreparationCallbacks(field);
@@ -30,11 +29,11 @@ describe('RuiField rules hydration via fieldContext', () => {
 
 	it('recovers rules from an SSR-authored hydration script, without any rules prop ever set client-side', async () => {
 		document.body.innerHTML =
-			'<rui-field name="email">' +
+			'<rui-field>' +
 			'<script type="application/json" data-hydration data-hydration-type="context" data-hydration-key="fieldProvider">' +
 			'{"name":"email","controlId":"","descriptionId":"","errorId":"","invalid":false,"required":false,"rules":{"required":"Email is required"}}' +
 			'</script>' +
-			'<input data-rui-control type="email" />' +
+			'<input name="email" data-rui-control type="email" />' +
 			'</rui-field>';
 
 		await customElements.whenDefined('rui-field');

@@ -437,9 +437,9 @@ export const WithTagGroup: Story = {
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="animal" rules={{ required: 'Choose an animal' }}>
+		<RuiField rules={{ required: 'Choose an animal' }}>
 			<RuiLabel>Animal</RuiLabel>
-			<RuiSelect placeholder="Select an animal" options={ANIMAL_OPTIONS} />
+			<RuiSelect name="animal" placeholder="Select an animal" options={ANIMAL_OPTIONS} />
 			<RuiFieldDescription>Used for your profile.</RuiFieldDescription>
 			<RuiFieldError />
 		</RuiField>

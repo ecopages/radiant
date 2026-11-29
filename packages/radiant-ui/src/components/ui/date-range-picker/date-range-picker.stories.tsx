@@ -210,9 +210,9 @@ export const NarrowLayoutCalendarOpen: Story = {
 export const AsField: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ trip: '' }} mode="onSubmit">
-			<RuiField name="trip" rules={{ required: 'Pick trip dates' }}>
+			<RuiField rules={{ required: 'Pick trip dates' }}>
 				<RuiLabel>Trip dates</RuiLabel>
-				<RuiDateRangePicker locale="en-US" />
+				<RuiDateRangePicker name="trip" locale="en-US" />
 				<RuiFieldError />
 			</RuiField>
 			<RuiButton type="submit">Book</RuiButton>

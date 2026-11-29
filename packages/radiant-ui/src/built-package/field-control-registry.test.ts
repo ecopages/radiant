@@ -21,11 +21,10 @@ describe('field control registry across built entries', () => {
 		registerFieldControl('x-region-control', {
 			read: (host) => host.getAttribute('value') ?? '',
 			write: (host, value) => host.setAttribute('value', String(value ?? '')),
-			submission: 'host',
 		});
 
 		const form = document.createElement('form');
-		form.innerHTML = `<rui-field name="region"><x-region-control value="emea"></x-region-control></rui-field>`;
+		form.innerHTML = `<rui-field><x-region-control name="region" value="emea"></x-region-control></rui-field>`;
 		document.body.append(form);
 		await customElements.whenDefined('rui-field');
 		await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));

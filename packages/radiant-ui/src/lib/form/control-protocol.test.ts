@@ -6,7 +6,6 @@ import {
 	readControlValidity,
 	readControlValue,
 	registerFieldControl,
-	wireFieldControlName,
 	writeControlValue,
 } from './control-protocol';
 
@@ -98,30 +97,6 @@ describe('field control protocol in the browser', () => {
 
 		expect(isFieldValueEvent(field, seenAtField(field, field.querySelector('x-value-host')!, 'input'))).toBe(true);
 		expect(isFieldValueEvent(field, seenAtField(field, field.querySelector('input')!, 'input'))).toBe(false);
-	});
-
-	it('does not name the inner input of a form-associated host', () => {
-		if (!customElements.get('x-face-default')) {
-			customElements.define(
-				'x-face-default',
-				class extends HTMLElement {
-					static formAssociated = true;
-				},
-			);
-		}
-		registerFieldControl('x-face-default', {
-			read: (host) => host.getAttribute('value') ?? '',
-			write: (host, value) => host.setAttribute('value', value == null ? '' : String(value)),
-		});
-		const host = document.createElement('x-face-default');
-		const input = document.createElement('input');
-		input.setAttribute('name', 'stale');
-		host.append(input);
-
-		wireFieldControlName(host, input, 'quantity');
-
-		expect(host.getAttribute('name')).toBe('quantity');
-		expect(input.hasAttribute('name')).toBe(false);
 	});
 
 	describe('native select', () => {

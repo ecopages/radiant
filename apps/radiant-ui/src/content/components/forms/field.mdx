@@ -29,16 +29,16 @@ export const config = {
 
 ## Usage
 
-Set `name` on `RuiField` to register with `RuiForm` and to copy onto the listed control. Place a Radiant control (`RuiInput`, `RuiSelect`, `RuiSwitch`, …) as the child; Field discovers controls via `data-rui-control` and known host tags, not bare `<input>` elements. Use `RuiFieldDescription` and `RuiFieldError` for helper and error text.
+The name and the disabled state live on the control: write `name` (and `disabled`) on the control, inside a field or outside one. The field only reads the control's name and registers it with `RuiForm` under it, and it uses the name as the key for errors, rules and the label and description wiring. Place a Radiant control (`RuiInput`, `RuiSelect`, `RuiSwitch`, …) as the child; Field discovers controls via `data-rui-control` and known host tags, not bare `<input>` elements. Use `RuiFieldDescription` and `RuiFieldError` for helper and error text.
 
 ```tsx
 import { RuiField, RuiFieldDescription, RuiFieldError } from '@ecopages/radiant-ui/field';
 import { RuiLabel } from '@ecopages/radiant-ui/label';
 import { RuiInput } from '@ecopages/radiant-ui/input';
 
-<RuiField name="email" invalid={!!errors.email} error={errors.email?.message}>
+<RuiField invalid={!!errors.email} error={errors.email?.message}>
   <RuiLabel>Email</RuiLabel>
-  <RuiInput type="email" placeholder="you@example.com" />
+  <RuiInput name="email" type="email" placeholder="you@example.com" />
   <RuiFieldDescription>We will never share your email.</RuiFieldDescription>
   <RuiFieldError />
 </RuiField>
@@ -52,10 +52,10 @@ import { RuiInput } from '@ecopages/radiant-ui/input';
 import '@ecopages/radiant-ui/field';
 import '@ecopages/radiant-ui/input';
 
-<rui-field name="email">
+<rui-field>
   <div class="rui-field" data-ref="field">
     <label class="rui-label" data-rui-field-label>Email</label>
-    <input type="email" data-rui-control class="rui-input" />
+    <input name="email" type="email" data-rui-control class="rui-input" />
     <p data-rui-field-description class="rui-field__description">We will never share your email.</p>
     <p data-rui-field-error class="rui-field__error" role="alert" hidden></p>
   </div>
@@ -64,7 +64,13 @@ import '@ecopages/radiant-ui/input';
 
 The field wires `aria-describedby`, `aria-invalid`, and error text on the control. Use a library control host or `[data-rui-control]` — bare native inputs without the marker are ignored.
 
-Set `name` on the field (or on a form-associated host) so a native `<form>` can submit. During server rendering, named controls read their name from the nearest `RuiField`. `RuiInput` / `RuiTextarea` / checkbox / switch / radio / checkbox-group / radio-group submit through their inner input. `rui-date-input`, `rui-number-field`, `rui-slider`, and `rui-knob` submit through `name` on the host. `RuiDateField` is not listed; it copies `name` onto the nested `rui-date-input`. `RuiDateRangePicker` is not listed; `start-name` / `end-name` land on the nested `rui-date-input` hosts. `RuiSelect` and similar hosts are not form-associated; their values are available to `RuiForm` `onSubmit`, not to `new FormData(form)`.
+Set `name` on the control so a native `<form>` can submit it, and so the field can register it. `RuiInput` / `RuiTextarea` / checkbox / switch / radio / checkbox-group / radio-group submit through their inner input, and a group's `name` goes on the group (`RuiCheckboxGroup` with `options` writes it on every checkbox it renders; composed checkboxes carry their own `name`, as native checkboxes do). `rui-date-input`, `rui-slider`, and `rui-knob` submit through `name` on the host, and `rui-number-field` submits through its native input. `RuiDateField` is not listed; it copies `name` onto the nested `rui-date-input`. `RuiDateRangePicker` is not listed; `start-name` / `end-name` land on the nested `rui-date-input` hosts, and its own `name` is the key the field registers. `RuiSelect`, `RuiCombobox`, `RuiListbox` and `RuiTagGroup` are not form-associated; their `name` is the key for `RuiForm`, and their values are available to `RuiForm` `onSubmit`, not to `new FormData(form)`.
+
+A control with no name is not registered, so it is never validated or written to the form. Inside a `rui-form` the field warns about it once, in development.
+
+A control that is renamed after the field connected is registered under its new name the next time the field syncs: on a form change, an event from the control, focus leaving it, or a `rui-control-connect` event.
+
+Disable a control by writing `disabled` on it. To disable a group of controls, wrap them in a native `<fieldset disabled>`, which works before the script loads; the form-associated hosts follow it through `formDisabledCallback`. Style a disabled field with `rui-field:has(:disabled)`.
 
 ## Use Radiant controls
 
@@ -96,8 +102,8 @@ A form store you inject can report warnings beside its errors. A warning is advi
 ```tsx
 import { RuiField, RuiFieldError, RuiFieldWarning } from '@ecopages/radiant-ui/field';
 
-<RuiField name="password">
-	<RuiInput type="password" />
+<RuiField>
+	<RuiInput name="password" type="password" />
 	<RuiFieldError />
 	<RuiFieldWarning />
 </RuiField>;
@@ -110,9 +116,9 @@ A field writes a native control (`<input>`, `<textarea>`, `<select>`) to its for
 `required` marks a field for `aria-required` and for a required marker (it is reflected as an attribute, so CSS can target `rui-field[required]`, and `fieldContext.required` carries it to a control). It validates nothing, so it is the way to mark a field required when a form store you inject owns validation and the form ignores `rules`. With the built-in store a `required` rule still validates as before and also implies the flag.
 
 ```tsx
-<RuiField name="email" required>
+<RuiField required>
 	<RuiLabel>Email</RuiLabel>
-	<RuiInput type="email" />
+	<RuiInput name="email" type="email" />
 </RuiField>
 ```
 
@@ -122,7 +128,7 @@ A field finds its control when it connects. A Radiant control host, or a custom 
 
 ## Disabled fields
 
-<p>Set `disabled` on the field to dim the label and prevent interaction with nested controls.</p>
+The field has no `disabled` prop: the control carries it, or a native `<fieldset disabled>` around the field does. Style a disabled field with `rui-field:has(:disabled)`.
 
 ## Theming
 
@@ -145,10 +151,8 @@ The nested control keeps its own control tokens (`--size-control-*`, `--radius-c
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | `''` | Field name; registers with `RuiForm` and is copied onto the listed control. |
 | `error` | `string` | `''` | Standalone error message when not using a form provider. |
 | `invalid` | `boolean` | `false` | Standalone invalid flag when not using a form provider. |
-| `disabled` | `boolean` | `false` | Dims the field and disables nested controls. |
 | `required` | `boolean` | `false` | Presentation only: sets `aria-required` on the control and `fieldContext.required` for a required marker, in every mode. It validates nothing. A `required` rule still validates with the built-in store and also implies it. |
 | `data-default-value` | `string` | | JSON-serialized default value for SSR hydration. |
 
@@ -164,7 +168,7 @@ The nested control keeps its own control tokens (`--size-control-*`, `--radius-c
 
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
-| `[data-rui-control]` or control host tag | yes | `id`, `data-rui-field-managed`, `aria-invalid`, `aria-required`, `aria-describedby`, `aria-disabled` on ARIA targets | control element; see each host's inner contract |
+| `[data-rui-control]` or control host tag | yes | `id`, `data-rui-field-managed`, `aria-invalid`, `aria-required`, `aria-describedby` on ARIA targets | control element; see each host's inner contract |
 | `[data-rui-field-label]` | no | `htmlFor`; `id` when the control is a registered custom host | label text |
 | `[data-rui-field-description]` | no | `id` | description content |
 | `[data-rui-field-error]` | no | `id`, `textContent`, `hidden` (skipped when `data-rui-field-error-controlled`; only a missing `id` is written) | error region presence |
@@ -175,9 +179,9 @@ Nested hosts: registered control hosts inside the field (`rui-switch`, `rui-slid
 
 ### Custom control hosts
 
-In server markup the field names a directly authored native text control, and the catalog hosts take the field's name from `submissionContext` while they serialize. A control host registered with `registerFieldControl` that submits natively does the same by calling `registerSubmissionForSsr(this)` from `@ecopages/radiant-ui/form` in its constructor. The host needs a `name` property, bound to the input it submits through. A custom store-only host that wraps a control which submits natively provides a blank `submissionContext` (`{ name: '', disabled: false }`), so the field does not name or disable that control.
+A host registered with `registerFieldControl` carries its own `name`, which the field reads and registers it under. Give it a `name` attribute or property; the field reads it again the next time it syncs.
 
-A host registered with `registerFieldControl` that declares `data-rui-aria-target` or `data-rui-aria-targets` renders its target on its own schedule, often after the field connected. The field therefore writes no `id`, `data-rui-field-managed` or `aria-*` for it. It publishes the state on `fieldContext` (`controlId`, `labelId`, `describedBy`, `invalid`, `required`, `disabled`) and the host binds it onto its target declaratively. Read the context into a `@state` field with `@contextSelector`, then:
+A host registered with `registerFieldControl` that declares `data-rui-aria-target` or `data-rui-aria-targets` renders its target on its own schedule, often after the field connected. The field therefore writes no `id`, `data-rui-field-managed` or `aria-*` for it. It publishes the state on `fieldContext` (`controlId`, `labelId`, `describedBy`, `invalid`, `required`) and the host binds it onto its target declaratively. Read the context into a `@state` field with `@contextSelector`, then:
 
 A host that owns a `render()` tree spreads `fieldAria(field)` on the target, so the attributes are repainted whenever the target renders or the field changes:
 
@@ -227,11 +231,11 @@ A host that keeps authored DOM (no `render()`) decorates the same field with `@b
 field?: FieldContextValue = undefined;
 ```
 
-`@bindTo` copies on connect and when the field changes; it does not repaint a target inserted afterwards. A target the host creates after connecting must come from `render()`. Both forms bind `id` (the `controlId` the label's `htmlFor` points at, so clicking the label focuses the target) along with `aria-labelledby`, `aria-describedby`, `aria-invalid`, `aria-required` and `aria-disabled`, and set `data-rui-field-managed` on the target.
+`@bindTo` copies on connect and when the field changes; it does not repaint a target inserted afterwards. A target the host creates after connecting must come from `render()`. Both forms bind `id` (the `controlId` the label's `htmlFor` points at, so clicking the label focuses the target) along with `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`, and set `data-rui-field-managed` on the target.
 
 `data-rui-field-managed` marks a target whose ARIA comes from the field; Radiant UI controls never relabel it; a control drops its own `aria-label` fallback once the target has `aria-labelledby`. The field and both helpers set it; never set it yourself. It is what lets a host wrap a Radiant UI control (a `rui-select`, `rui-combobox`, `rui-number-field`, `rui-date-field` or `rui-listbox` inside your host) and keep the painted `aria-labelledby`: left unmarked, the control looks for a label beside itself, finds none, and strips it. A control whose target no field or field host paints keeps labelling itself.
 
-Native `disabled` stays with the author: bind it yourself, for example `<input disabled={this.field?.disabled} {...fieldAria(this.field)} />`. Painted hosts support a single ARIA target, since both helpers yield one `id`; a host with several targets (`data-rui-aria-targets`) must assign its own ids. A host that declares its target only when it connects is switched over on the field's next sync, which removes what the field wrote on the host before (an authored `id` stays); the view needs no declaration helper. Catalog hosts and native inputs keep the field's direct writes.
+Native `disabled` stays with the author. Painted hosts support a single ARIA target, since both helpers yield one `id`; a host with several targets (`data-rui-aria-targets`) must assign its own ids. A host that declares its target only when it connects is switched over on the field's next sync, which removes what the field wrote on the host before (an authored `id` stays); the view needs no declaration helper. Catalog hosts and native inputs keep the field's direct writes.
 
 A form-associated host that reports invalid through `setValidity` also makes its field invalid; see the custom form-associated hosts section of Form.
 

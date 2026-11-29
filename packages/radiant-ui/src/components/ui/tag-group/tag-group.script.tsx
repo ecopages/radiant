@@ -14,6 +14,8 @@ export type RuiTagGroupItem = { value: string; label: string };
 
 export type RuiTagGroupProps = {
 	value?: ViewMultiValue;
+	/** Form field name. A `RuiField` registers the control with `RuiForm` under it. */
+	name?: string;
 	label?: string;
 	disabled?: boolean;
 	selectionMode?: RuiTagGroupSelectionMode;
@@ -94,6 +96,7 @@ export class RuiTagGroup extends RadiantElement {
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
 	value: string[];
+	@prop({ type: String, defaultValue: '' }) name: string;
 	@prop({ type: String, defaultValue: '' }) label: string;
 	@prop({ type: Boolean, reflect: true, defaultValue: false }) disabled: boolean;
 	@prop({ type: String, attribute: 'selection-mode', defaultValue: 'multiple' })

@@ -92,7 +92,7 @@ function hostStore(initial: Record<string, unknown>) {
 
 async function mountEmptyField(connect: (form: RuiFormElement) => void) {
 	const host = document.createElement('div');
-	host.innerHTML = '<rui-form><form data-ref="form"><rui-field name="x"></rui-field></form></rui-form>';
+	host.innerHTML = '<rui-form><form data-ref="form"><rui-field></rui-field></form></rui-form>';
 	document.body.append(host);
 	cleanup.push(() => host.remove());
 	const form = host.querySelector('rui-form') as RuiFormElement;
@@ -127,6 +127,7 @@ describe('control connect event', () => {
 		reportNative.mockClear();
 
 		const late = document.createElement('x-late-host') as LateHost;
+		late.setAttribute('name', 'x');
 		field.append(late);
 		await settle();
 
@@ -145,6 +146,7 @@ describe('control connect event', () => {
 		store.setValue('x', 'first');
 		const input = document.createElement('input');
 		input.setAttribute('data-rui-control', '');
+		input.setAttribute('name', 'x');
 		field.append(input);
 		await settle();
 		expect(input.value).toBe('');

@@ -147,7 +147,7 @@ export class DefaultThemeTunerElement extends RadiantElement {
 				<div class="default-theme-tuner__controls">
 					{tuningControls.map((control) => (
 						<div class="default-theme-tuner__control">
-							<RuiField name={control.key}>
+							<RuiField>
 								<span class="default-theme-tuner__control-heading">
 									<RuiLabel>{control.label}</RuiLabel>
 									<output data-default-tuning-value={control.key}>
@@ -155,6 +155,7 @@ export class DefaultThemeTunerElement extends RadiantElement {
 									</output>
 								</span>
 								<RuiSlider
+									name={control.key}
 									data-default-tuning={control.key}
 									valuePrecision={tuningValueDigits(control.key)}
 									min={control.min}

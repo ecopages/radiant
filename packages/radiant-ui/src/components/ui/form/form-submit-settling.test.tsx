@@ -56,11 +56,10 @@ async function mount(options: { store?: FormStateStore; rules?: Record<string, u
 	nativeForm.setAttribute('data-ref', 'form');
 	nativeForm.noValidate = true;
 	const field = document.createElement('rui-field') as RuiFieldElement;
-	field.name = 'title';
 	if (options.rules) {
 		field.rules = options.rules;
 	}
-	field.innerHTML = '<input data-rui-control type="text" />';
+	field.innerHTML = '<input data-rui-control type="text" name="title" />';
 	nativeForm.append(field);
 	form.append(nativeForm);
 	document.body.append(form);

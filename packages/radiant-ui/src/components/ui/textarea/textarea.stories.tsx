@@ -20,9 +20,9 @@ export const Default: Story = {};
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="bio" rules={{ minLength: { value: 10, message: 'At least 10 characters' } }}>
+		<RuiField rules={{ minLength: { value: 10, message: 'At least 10 characters' } }}>
 			<RuiLabel>Bio</RuiLabel>
-			<RuiTextarea rows={4} placeholder="Tell us about yourself" />
+			<RuiTextarea name="bio" rows={4} placeholder="Tell us about yourself" />
 			<RuiFieldDescription>A short introduction for your profile.</RuiFieldDescription>
 			<RuiFieldError />
 		</RuiField>

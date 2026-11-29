@@ -29,14 +29,14 @@ export const meta = {
 	},
 	render: (args) => (
 		<RuiForm mode={args.mode}>
-			<RuiField name="email" rules={{ required: 'Email is required' }}>
+			<RuiField rules={{ required: 'Email is required' }}>
 				<RuiLabel>Email</RuiLabel>
-				<RuiInput type="email" placeholder="you@example.com" />
+				<RuiInput name="email" type="email" placeholder="you@example.com" />
 				<RuiFieldError />
 			</RuiField>
-			<RuiField name="bio" rules={{ minLength: { value: 10, message: 'At least 10 characters' } }}>
+			<RuiField rules={{ minLength: { value: 10, message: 'At least 10 characters' } }}>
 				<RuiLabel>Bio</RuiLabel>
-				<RuiTextarea placeholder="Tell us about yourself" />
+				<RuiTextarea name="bio" placeholder="Tell us about yourself" />
 				<RuiFieldError />
 			</RuiField>
 			<RuiButton type="submit">Create account</RuiButton>
@@ -60,14 +60,14 @@ export const injectedMeta = {
 		});
 		return (
 			<RuiForm ref={(form) => (form && typeof form.connect === 'function' ? form.connect(store) : undefined)}>
-				<RuiField name="profile.name">
+				<RuiField>
 					<RuiLabel>Name</RuiLabel>
-					<RuiInput placeholder="Ada Lovelace" />
+					<RuiInput name="profile.name" placeholder="Ada Lovelace" />
 					<RuiFieldError />
 				</RuiField>
-				<RuiField name="profile.email">
+				<RuiField>
 					<RuiLabel>Email</RuiLabel>
-					<RuiInput type="email" required placeholder="you@example.com" />
+					<RuiInput name="profile.email" type="email" required placeholder="you@example.com" />
 					<RuiFieldError />
 				</RuiField>
 				<RuiButton type="submit">Save</RuiButton>

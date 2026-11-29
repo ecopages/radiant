@@ -36,9 +36,9 @@ describe('RuiField labeling', () => {
 
 	it('associates a native input with htmlFor only', async () => {
 		const { host, cleanup } = mount(
-			<RuiField name="email">
+			<RuiField>
 				<RuiLabel>Email</RuiLabel>
-				<input data-rui-control type="email" />
+				<input name="email" data-rui-control type="email" />
 			</RuiField>,
 		);
 		await settled();
@@ -53,9 +53,10 @@ describe('RuiField labeling', () => {
 
 	it('associates a listbox with aria-labelledby', async () => {
 		const { host, cleanup } = mount(
-			<RuiField name="framework">
+			<RuiField>
 				<RuiLabel>Framework</RuiLabel>
 				<RuiListbox
+					name="framework"
 					label="Framework"
 					options={[
 						{ value: 'radiant', label: 'Radiant' },

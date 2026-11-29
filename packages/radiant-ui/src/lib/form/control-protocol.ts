@@ -97,8 +97,6 @@ export type FieldControlAdapter = ControlValueAdapter & {
 	 * and `validationMessage` properties; a host without them reports `undefined`.
 	 */
 	validity?: (host: HTMLElement) => FieldControlValidity | undefined;
-	/** Where a native text target gets its submission name. Defaults to `native`. */
-	submission?: 'host' | 'native' | 'none';
 	/**
 	 * Which element dispatches the value events the field listens to. `host` (the default) is a
 	 * control that dispatches `input` and `change` on itself after updating `value`. `members` is a
@@ -181,17 +179,17 @@ const sliderValueAdapter: ControlValueAdapter = {
 const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
 	['rui-checkbox', { ...booleanValueAdapter, events: 'members' }],
 	['rui-switch', { ...booleanValueAdapter, events: 'members' }],
-	['rui-combobox', { ...stringArrayValueAdapter, submission: 'none' }],
+	['rui-combobox', stringArrayValueAdapter],
 	['rui-date-field', stringValueAdapter],
-	['rui-date-input', { ...stringValueAdapter, submission: 'host' }],
+	['rui-date-input', stringValueAdapter],
 	['rui-date-range-picker', stringValueAdapter],
-	['rui-select', { ...stringArrayValueAdapter, submission: 'none' }],
+	['rui-select', stringArrayValueAdapter],
 	['rui-radio-group', { ...stringValueAdapter, events: 'members' }],
 	['rui-checkbox-group', { ...stringArrayValueAdapter, events: 'members' }],
 	['rui-listbox', stringArrayValueAdapter],
 	['rui-tag-group', stringArrayValueAdapter],
-	['rui-slider', { ...sliderValueAdapter, submission: 'host' }],
-	['rui-knob', { ...numberValueAdapter, submission: 'host' }],
+	['rui-slider', sliderValueAdapter],
+	['rui-knob', numberValueAdapter],
 	['rui-number-field', { ...numberValueAdapter, events: 'members' }],
 ]);
 
@@ -311,13 +309,10 @@ export function findFieldControl(root: HTMLElement): HTMLElement | null {
 const REGISTERED_CONTROL_TAGS = new Set<string>();
 
 /**
- * Register a custom host for `RuiField` discovery, value access, and name wiring.
+ * Register a custom host for `RuiField` discovery and value access. The host carries its own `name`, which the field
+ * registers it under.
  *
  * @remarks Call `setValidity` before dispatching `input` and `change`, so change-time validation sees the new state.
- * `submission` chooses where a native text target gets its name. A host
- * with `submission: 'host'` must implement FACE itself; registration only connects
- * it to the `RuiForm` store.
- *
  * A registered host that declares `data-rui-aria-target` or `data-rui-aria-targets` paints the field's ARIA
  * state onto its own target (`fieldAria` in a `render()` tree, `fieldAriaBindings` with `@bindTo`); the field no longer writes it (see {@link paintsOwnFieldAria}).
  * Both helpers also set {@link RUI_FIELD_MANAGED_ATTR} on the target, so a catalog control nested in the host never
@@ -630,35 +625,27 @@ function collectFieldErrorRegions(root: HTMLElement): HTMLElement[] {
 }
 
 /**
- * Copies `name` onto the listed node.
+ * The name a control submits under, which is the key its field registers with the form.
  *
- * Form-associated hosts submit themselves — inner inputs stay unnamed.
- * Checkbox, switch, and radio groups list through inner natives.
- * Store-only hosts (select, combobox) do not name an inner textbox.
+ * @remarks The name lives on the control and a field only reads it: the control's own `name`, then its `name`
+ * attribute, then, for a group of native members, the name of the first named member input (a radio group's radios,
+ * a checkbox group's checkboxes). `''` when the control has none or there is no control.
  */
-export function wireFieldControlName(
-	controlHost: HTMLElement | null,
-	ariaTarget: HTMLElement | null,
-	name: string,
-): void {
-	if (ariaTarget && isNativeTextControl(ariaTarget)) {
-		const submission = controlHost && CONTROL_VALUE_ADAPTERS.get(controlHost.localName)?.submission;
-		const namesInner =
-			controlHost == null ||
-			controlHost === ariaTarget ||
-			(!isFormAssociatedHost(controlHost) && submission !== 'host' && submission !== 'none');
-		if (namesInner && name) {
-			ariaTarget.name = name;
-		} else {
-			ariaTarget.removeAttribute('name');
+export function readControlName(control: HTMLElement | null): string {
+	if (!control) {
+		return '';
+	}
+	const own = Reflect.get(control, 'name');
+	const named = (typeof own === 'string' && own) || control.getAttribute('name') || '';
+	if (named.trim()) {
+		return named.trim();
+	}
+	for (const member of control.querySelectorAll<HTMLInputElement>('input[name], textarea[name], select[name]')) {
+		if (member.name.trim()) {
+			return member.name.trim();
 		}
 	}
-
-	if (controlHost && CONTROL_VALUE_ADAPTERS.has(controlHost.localName)) {
-		Reflect.set(controlHost, 'name', name);
-		if (name) controlHost.setAttribute('name', name);
-		else controlHost.removeAttribute('name');
-	}
+	return '';
 }
 
 /**

@@ -198,6 +198,10 @@
 			"types": "./dist/decorators/debounce.d.ts",
 			"import": "./dist/decorators/debounce.js"
 		},
+		"./helpers/dev-warnings": {
+			"types": "./dist/helpers/dev-warnings.d.ts",
+			"import": "./dist/helpers/dev-warnings.js"
+		},
 		"./helpers/debounce": {
 			"types": "./dist/helpers/debounce.d.ts",
 			"import": "./dist/helpers/debounce.js"

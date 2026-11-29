@@ -84,8 +84,8 @@ export const Keyboard: Story = {
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="notifications">
-			<RuiSwitch>Email notifications</RuiSwitch>
+		<RuiField>
+			<RuiSwitch name="notifications">Email notifications</RuiSwitch>
 			<RuiFieldDescription>Receive product updates by email.</RuiFieldDescription>
 			<RuiFieldError />
 		</RuiField>

@@ -36,9 +36,9 @@ import { RuiCheckbox } from '@ecopages/radiant-ui/checkbox';
 import { RuiField } from '@ecopages/radiant-ui/field';
 import { RuiLabel } from '@ecopages/radiant-ui/label';
 
-<RuiField name="newsletter">
+<RuiField>
   <RuiLabel>Email me product updates</RuiLabel>
-  <RuiCheckbox checked={subscribed} value="yes" />
+  <RuiCheckbox name="newsletter" checked={subscribed} value="yes" />
 </RuiField>
 ```
 
