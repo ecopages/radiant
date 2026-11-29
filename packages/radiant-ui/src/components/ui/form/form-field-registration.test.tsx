@@ -165,15 +165,20 @@ describe('rui-field registration', () => {
 			).formProvider.getContext().actions;
 			const original = actions.register;
 			actions.register = (registration) => {
-				registers(registration.name);
+				registers(registration.getName());
 				const handle = original(registration);
 				return {
-					rename: (name) => handle.rename(name),
+					get name() {
+						return handle.name;
+					},
+					change: () => handle.change(),
+					blur: () => handle.blur(),
+					updateOptions: (options) => handle.updateOptions(options),
+					refresh: () => handle.refresh(),
 					unregister: () => {
-						unregisters(registration.name);
+						unregisters(registration.getName());
 						handle.unregister();
 					},
-					refresh: () => handle.refresh(),
 				};
 			};
 			await customElements.whenDefined('rui-field');
@@ -282,6 +287,48 @@ describe('rui-field registration', () => {
 		expect(invalid).toEqual([['renamed']]);
 	});
 
+	it('stops validating a control that lost its name at the next submission, with no sync from its field', async () => {
+		const { form, field, input } = await mountRenamable(undefined);
+		field.rules = { required: 'Required' };
+		await settle();
+		const outcomes: string[] = [];
+		form.addEventListener('rui-submit', () => outcomes.push('submit'));
+		form.addEventListener('rui-invalid', (event) =>
+			outcomes.push(`invalid:${Object.keys((event as CustomEvent).detail.errors)}`),
+		);
+
+		input.removeAttribute('name');
+		(form.querySelector('form') as HTMLFormElement).requestSubmit();
+		await settle();
+
+		expect(outcomes).toEqual(['submit']);
+	});
+
+	it('keys a registration through its handle by the name the field reads, with no rename from the field', async () => {
+		const { form } = await mountRenamable(undefined);
+		const context = form.formProvider.getContext();
+		const store = context.store as FormStore;
+		let current = 'a';
+		const handle = context.actions.register({
+			element: document.createElement('div'),
+			getName: () => current,
+			getValue: () => 'v',
+			setValue: () => {},
+		});
+
+		current = 'b';
+		handle.updateOptions({ defaultValue: 'x' });
+		expect([handle.name, store.getRegisteredFieldNames().includes('b')]).toEqual(['b', true]);
+
+		current = 'c';
+		handle.change();
+		expect([handle.name, store.getRegisteredFieldNames().includes('c')]).toEqual(['c', true]);
+
+		current = '';
+		handle.blur();
+		expect([handle.name, store.getRegisteredFieldNames().includes('b')]).toEqual(['', false]);
+	});
+
 	it('resets to a default set after a rerender renamed the native input', async () => {
 		const { form, field, input } = await mountRenamable(undefined);
 		const store = form.formProvider.getContext().store as FormStore;
@@ -307,6 +354,22 @@ describe('rui-field registration', () => {
 
 		expect(input.value).toBe('there');
 		expect(host.values.old).toBe('was');
+	});
+
+	it('keeps a keystroke typed after a store change that followed an unannounced rename', async () => {
+		const host = createHostStore();
+		host.values.old = 'was';
+		host.values.renamed = 'there';
+		const { input } = await mountRenamable(host.store);
+
+		input.setAttribute('name', 'renamed');
+		host.store.setValue('other', 'x');
+		await settle();
+		input.value = 'typed';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await settle();
+
+		expect([input.value, host.values.renamed]).toEqual(['typed', 'typed']);
 	});
 
 	it('binds a native input to the path it names before a submit handler runs', async () => {

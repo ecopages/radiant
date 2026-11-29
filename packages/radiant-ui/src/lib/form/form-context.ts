@@ -1,6 +1,6 @@
 import { createContext } from '@ecopages/radiant/context';
 import type { FormStateStore } from './form-state-store';
-import type { FieldError, FieldRegistration, FieldRegistrationHandle, RegisterOptions } from './types';
+import type { FieldError, FormFieldHandle, FormFieldRegistration } from './types';
 
 /** UI slice for one field, computed by `<rui-form>` from the store. */
 export type FormFieldPresentation = {
@@ -11,10 +11,8 @@ export type FormFieldPresentation = {
 };
 
 export type FormContextActions = {
-	register: (registration: FieldRegistration) => FieldRegistrationHandle;
-	updateFieldOptions: (name: string, options: RegisterOptions) => void;
-	handleFieldChange: (name: string) => void;
-	handleFieldBlur: (name: string) => void;
+	/** Registers a field; its value changes, blurs and option updates go through the returned handle. */
+	register: (registration: FormFieldRegistration) => FormFieldHandle;
 	/** Notified whenever the form publishes a new presentation snapshot. */
 	subscribePresentation: (listener: (value: FormContextValue) => void) => () => void;
 };

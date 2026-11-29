@@ -32,7 +32,7 @@ import {
 } from '@/lib/form/control-protocol';
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
 import { fieldContext, type FieldContextValue } from './field-context';
-import type { FieldRegistration, FieldRegistrationHandle, FieldRules } from '@/lib/form/types';
+import type { FieldRules, FormFieldHandle, FormFieldRegistration } from '@/lib/form/types';
 import { bindVisibleLabel } from '../shared/field-label';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
@@ -167,18 +167,28 @@ export class RuiField extends RadiantElement {
 	/** The `id` this field assigned to each target, as opposed to an authored one. */
 	private readonly assignedIds = new WeakMap<HTMLElement, string>();
 	/**
-	 * The name the form knows this field by: the name its control carries.
+	 * The name its control carries, which the field registers with and the form reads through `getName` whenever it
+	 * needs the key.
 	 *
-	 * @remarks The name lives on the control and the field only reads it. It is read again whenever the field syncs
-	 * and when a control connects, so a control that arrives or is renamed later is registered under its name.
+	 * @remarks The name lives on the control. Before the field is registered, it reads the name when the form becomes
+	 * ready, when a control connects and on the control's events, so a control named later is registered then.
 	 */
 	private resolveFieldName(): string {
 		return readControlName(findFieldControl(this));
 	}
 
-	private registration?: FieldRegistrationHandle;
+	private registration?: FormFieldHandle;
 	private unregisterPresentation?: () => void;
-	private registeredWithForm = false;
+	/**
+	 * @remarks Set while `register` runs: registering publishes the form context synchronously, and this field must not
+	 * register again inside that publish before the handle is returned.
+	 */
+	private registering = false;
+
+	/** Whether the form holds a registration for this field; the form releases it when the control loses its name. */
+	private get registeredWithForm(): boolean {
+		return this.registering || Boolean(this.registration?.name);
+	}
 	/**
 	 * Last form write that landed before `findFieldControl` could see a host. A custom control
 	 * that connects later announces itself with `rui-control-connect` and is seeded then; a
@@ -234,7 +244,6 @@ export class RuiField extends RadiantElement {
 		const unsubscribe = this.unregisterPresentation;
 		this.registration = undefined;
 		this.unregisterPresentation = undefined;
-		this.registeredWithForm = false;
 		this.clearPendingControlWrite();
 		unsubscribe?.();
 		registration?.unregister();
@@ -303,9 +312,8 @@ export class RuiField extends RadiantElement {
 		return ctx && Object.hasOwn(ctx.fields, fieldName) ? (ctx.fields[fieldName]?.invalid ?? false) : false;
 	}
 
-	private buildRegistration(name: string): FieldRegistration {
+	private buildRegistration(): FormFieldRegistration {
 		return {
-			name,
 			element: this,
 			getName: () => this.resolveFieldName(),
 			rules: this.readFieldRules(),
@@ -347,33 +355,47 @@ export class RuiField extends RadiantElement {
 		}
 	}
 
+	/**
+	 * Registers the field with a ready form when its control carries a name, or hands a registered field's rules and
+	 * default to the form. The form owns the key: it reads the control's name through the registration.
+	 */
 	private connectToForm(): void {
-		const fieldName = this.resolveFieldName();
 		const ctx = this.currentFormContext;
 		const actions = ctx?.actions;
-		if (!ctx?.ready || !actions || !fieldName) {
-			if (ctx?.ready && !fieldName) {
-				this.warnUnnamedControl();
-			}
+		if (!ctx?.ready || !actions) {
 			this.syncField();
 			return;
 		}
 
-		if (!this.registeredWithForm) {
-			this.registeredWithForm = true;
-			this.unregisterPresentation?.();
-			this.unregisterPresentation = actions.subscribePresentation((ctx) => this.syncField(ctx));
-			this.registration = actions.register(this.buildRegistration(fieldName));
+		if (this.registeredWithForm) {
+			this.registration?.updateOptions({
+				rules: this.readFieldRules(),
+				defaultValue: this.readDefaultValue(),
+			});
 			this.syncField();
 			return;
 		}
 
-		this.reconcileName(fieldName);
-		actions.updateFieldOptions(fieldName, {
-			rules: this.readFieldRules(),
-			defaultValue: this.readDefaultValue(),
-		});
+		if (!this.resolveFieldName()) {
+			this.warnUnnamedControl();
+			this.syncField();
+			return;
+		}
+		this.unregisterPresentation ??= actions.subscribePresentation((ctx) => this.syncField(ctx));
+		this.registering = true;
+		try {
+			this.registration = actions.register(this.buildRegistration());
+		} finally {
+			this.registering = false;
+		}
 		this.syncField();
+	}
+
+	/** Registers the field with a ready form first when its control has gained a name since. */
+	private registerIfNamed(): void {
+		if (!this.registeredWithForm && this.isConnected && this.currentFormContext?.ready) {
+			this.connectToForm();
+		}
 	}
 
 	@onContextUpdate({ context: formContext, requestUpdate: false })
@@ -387,27 +409,6 @@ export class RuiField extends RadiantElement {
 			return;
 		}
 		this.syncField(ctx);
-	}
-
-	/**
-	 * Registers, renames or releases the form registration to match the name the control carries now.
-	 *
-	 * @remarks A name that appears registers the field once the form is ready, and a cleared name releases it. The
-	 * form owns the key it holds the registration under, so the field hands it the name it reads and the form renames
-	 * only when that differs.
-	 */
-	private reconcileName(next: string): void {
-		if (!this.registeredWithForm) {
-			if (next && this.isConnected && this.currentFormContext?.ready) {
-				this.connectToForm();
-			}
-			return;
-		}
-		if (next) {
-			this.registration?.rename(next);
-			return;
-		}
-		this.releaseRegistration();
 	}
 
 	@onUpdated(['rules', 'defaultValue', 'defaultValueData'])
@@ -429,23 +430,32 @@ export class RuiField extends RadiantElement {
 		if (event.target !== findFieldControl(this)) {
 			return;
 		}
-		this.syncField();
+		if (this.registeredWithForm) {
+			this.syncField();
+		} else {
+			this.registerIfNamed();
+		}
 		this.registration?.refresh();
 	}
 
 	@onEvent({ selector: '[data-rui-control], rui-knob, rui-slider', type: 'focusout' })
 	onControlFocusOut(): void {
-		const fieldName = this.resolveFieldName();
-		this.reconcileName(fieldName);
-		if (fieldName) {
-			this.currentFormContext?.actions.handleFieldBlur(fieldName);
-		}
+		this.registerIfNamed();
+		this.registration?.blur();
 	}
 
+	/**
+	 * The key the field reads its presentation under: the one the form holds its registration under, and the control's
+	 * name while there is none, as during server rendering.
+	 */
+	private presentationKey(controlHost: HTMLElement | null): string {
+		return this.registration?.name || readControlName(controlHost);
+	}
+
+	/** Paints the field from the form's presentation and its own props, and changes no registration. */
 	private syncField(published?: FormContextValue): void {
 		const controlHost = findFieldControl(this);
-		const fieldName = readControlName(controlHost);
-		this.reconcileName(fieldName);
+		const fieldName = this.presentationKey(controlHost);
 		const formCtx = this.currentFormContext ?? published;
 		if (controlHost && this.pendingControlWrite) {
 			writeControlValue(controlHost, this.pendingControlWrite.value);
@@ -486,11 +496,8 @@ export class RuiField extends RadiantElement {
 	}
 
 	private syncControlToForm(): void {
-		const fieldName = this.resolveFieldName();
-		this.reconcileName(fieldName);
-		if (fieldName) {
-			this.currentFormContext?.actions.handleFieldChange(fieldName);
-		}
+		this.registerIfNamed();
+		this.registration?.change();
 	}
 
 	private clearPendingControlWrite(): void {

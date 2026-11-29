@@ -22,6 +22,7 @@ import type {
 	FieldRegistration,
 	FieldRegistrationHandle,
 	FieldValues,
+	FormFieldHandle,
 	RegisterOptions,
 	Resolver,
 	ValidationMode,
@@ -70,20 +71,26 @@ export type RuiFormInvalidDetail<_T extends FieldValues = FieldValues> = {
 
 /** A field's registration as the form tracks it across driver switches and renames. */
 type RegistrationEntry = {
-	/** The registration with its current name, so a driver switch re-registers it as it stands. */
+	/** The registration under its current key, so a driver switch re-registers it as it stands. */
 	registration: FieldRegistration;
+	/** The name the control carries now, which the form reads whenever it needs the key. */
+	getName: () => string;
 	handle: FieldRegistrationHandle;
 };
 
 const noopUnregister = () => {};
 
-const noopHandle: FieldRegistrationHandle = { rename: () => {}, unregister: noopUnregister, refresh: () => {} };
+const noopHandle: FormFieldHandle = {
+	name: '',
+	change: () => {},
+	blur: () => {},
+	updateOptions: () => {},
+	refresh: () => {},
+	unregister: noopUnregister,
+};
 
 const initialFormActions: FormContextActions = {
 	register: () => noopHandle,
-	updateFieldOptions: () => {},
-	handleFieldChange: () => {},
-	handleFieldBlur: () => {},
 	subscribePresentation: () => noopUnregister,
 };
 
@@ -215,35 +222,40 @@ export class RuiForm extends RadiantElement {
 	private lastPublishedContext: FormContextValue | undefined;
 	private readonly presentationListeners = new Set<(value: FormContextValue) => void>();
 	private readonly formActions: FormContextActions = {
-		register: (registration) => {
-			const entry: RegistrationEntry = { registration, handle: this.ensureDriver().register(registration) };
+		register: ({ getName, ...rest }) => {
+			const name = getName();
+			if (!name) {
+				return noopHandle;
+			}
+			const registration: FieldRegistration = { ...rest, name };
+			const entry: RegistrationEntry = {
+				registration,
+				getName,
+				handle: this.ensureDriver().register(registration),
+			};
 			this.registrations.add(entry);
 			this.publishFormContext({ force: true });
+			const registrations = this.registrations;
 			return {
-				rename: (name) => this.renameEntry(entry, name),
-				unregister: () => {
-					this.registrations.delete(entry);
-					entry.handle.unregister();
-					this.publishFormContext({ force: true });
+				get name() {
+					return registrations.has(entry) ? entry.registration.name : '';
 				},
-				refresh: () => entry.handle.refresh(),
+				change: () => this.runFieldTrigger(entry, (driver, key) => driver.handleFieldChange(key)),
+				blur: () => this.runFieldTrigger(entry, (driver, key) => driver.handleFieldBlur(key)),
+				updateOptions: (options) => {
+					const key = this.resolveKey(entry);
+					if (key) {
+						this.ensureDriver().updateFieldOptions(key, options);
+						this.rememberFieldOptions(entry, options);
+					}
+				},
+				refresh: () => {
+					if (this.resolveKey(entry)) {
+						entry.handle.refresh();
+					}
+				},
+				unregister: () => this.releaseEntry(entry),
 			};
-		},
-		updateFieldOptions: (name, options) => {
-			this.ensureDriver().updateFieldOptions(name, options);
-			this.rememberFieldOptions(name, options);
-		},
-		handleFieldChange: (name) => {
-			this.ensureDriver()
-				.handleFieldChange(name)
-				.then(() => this.publishFormContext({ force: true }))
-				.catch((error: unknown) => reportError(error));
-		},
-		handleFieldBlur: (name) => {
-			this.ensureDriver()
-				.handleFieldBlur(name)
-				.then(() => this.publishFormContext({ force: true }))
-				.catch((error: unknown) => reportError(error));
 		},
 		subscribePresentation: (listener) => {
 			this.presentationListeners.add(listener);
@@ -288,7 +300,7 @@ export class RuiForm extends RadiantElement {
 	 * `focus`, so the element keeps `HTMLElement.focus`.
 	 */
 	focusField(paths: readonly string[]): void {
-		this.syncRegisteredNames();
+		this.resolveKeys();
 		let first: FieldRegistration | undefined;
 		for (const { registration } of this.registrations) {
 			if (
@@ -331,29 +343,61 @@ export class RuiForm extends RadiantElement {
 	}
 
 	/**
-	 * Moves each registration to the name its control carries now.
+	 * Moves every registration to the name its control carries now, before the form reads values, errors or rules by
+	 * name.
 	 *
-	 * @remarks The form keys values, errors and rules by name, so a submission reads the names from the controls first:
-	 * a native input renamed by a rerender announces nothing, and a field that was not asked to sync still holds the
-	 * old key. A control with no name keeps its registration until its field syncs and releases it.
+	 * @remarks A native input renamed by a rerender announces nothing, so a submission and `focusField` resolve the keys
+	 * first, as a store change and every handle call but `unregister()` do.
 	 */
-	private syncRegisteredNames(): void {
+	private resolveKeys(): void {
 		for (const entry of [...this.registrations]) {
-			const next = entry.registration.getName?.();
-			if (next) {
-				this.renameEntry(entry, next);
-			}
+			this.resolveKey(entry);
 		}
 	}
 
-	/** Moves a registration to `name`, which publishes only when the name changed. */
-	private renameEntry(entry: RegistrationEntry, name: string): void {
-		if (name === entry.registration.name) {
+	/**
+	 * The key a registration is held under, after moving it to the name its control carries now.
+	 *
+	 * @remarks The form is the one owner of the key. A changed name moves the registration with its state, and a control
+	 * that lost its name releases it, so `''` comes back once the registration is gone.
+	 */
+	private resolveKey(entry: RegistrationEntry): string {
+		if (!this.registrations.has(entry)) {
+			return '';
+		}
+		const name = entry.getName();
+		if (!name) {
+			this.releaseEntry(entry);
+			return '';
+		}
+		if (name !== entry.registration.name) {
+			entry.registration = { ...entry.registration, name };
+			entry.handle.rename(name);
+			this.publishFormContext({ force: true });
+		}
+		return name;
+	}
+
+	private releaseEntry(entry: RegistrationEntry): void {
+		if (!this.registrations.delete(entry)) {
 			return;
 		}
-		entry.registration = { ...entry.registration, name };
-		entry.handle.rename(name);
+		entry.handle.unregister();
 		this.publishFormContext({ force: true });
+	}
+
+	/** Runs a change or blur trigger under the registration's resolved key, then publishes what it changed. */
+	private runFieldTrigger(
+		entry: RegistrationEntry,
+		trigger: (driver: FormDriver, key: string) => Promise<void>,
+	): void {
+		const key = this.resolveKey(entry);
+		if (!key) {
+			return;
+		}
+		trigger(this.ensureDriver(), key)
+			.then(() => this.publishFormContext({ force: true }))
+			.catch((error: unknown) => reportError(error));
 	}
 
 	/**
@@ -372,7 +416,7 @@ export class RuiForm extends RadiantElement {
 	 * busy.
 	 */
 	private runFormSubmit(): void {
-		this.syncRegisteredNames();
+		this.resolveKeys();
 		const driver = this.ensureDriver();
 		const binding = this.binding();
 		if (driver instanceof InjectedFormDriver && binding?.hasSubmitHandler) {
@@ -532,25 +576,27 @@ export class RuiForm extends RadiantElement {
 		return this.driver;
 	}
 
+	/**
+	 * @remarks A store change resolves every key before it publishes: a rerender that renamed a control announces
+	 * nothing, and resolving the rename at the visitor's next keystroke would seed the control over that keystroke.
+	 */
 	private bindDriver(driver: FormDriver): void {
 		if (!this.isConnected) {
 			return;
 		}
-		this.unsubscribeDriver ??= driver.subscribe(() => this.publishFormContext());
+		this.unsubscribeDriver ??= driver.subscribe(() => {
+			this.resolveKeys();
+			this.publishFormContext();
+		});
 	}
 
 	/** Keep what a driver switch re-registers current with later `rui-field` updates. */
-	private rememberFieldOptions(name: string, options: RegisterOptions): void {
-		for (const entry of this.registrations) {
-			if (entry.registration.name !== name) {
-				continue;
-			}
-			entry.registration = {
-				...entry.registration,
-				...(options.rules !== undefined ? { rules: options.rules } : {}),
-				...('defaultValue' in options ? { defaultValue: options.defaultValue } : {}),
-			};
-		}
+	private rememberFieldOptions(entry: RegistrationEntry, options: RegisterOptions): void {
+		entry.registration = {
+			...entry.registration,
+			...(options.rules !== undefined ? { rules: options.rules } : {}),
+			...('defaultValue' in options ? { defaultValue: options.defaultValue } : {}),
+		};
 	}
 
 	/** The binding in use: the connected store's, else the form's own store with `formatError`. */

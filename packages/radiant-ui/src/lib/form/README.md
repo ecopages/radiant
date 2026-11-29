@@ -14,7 +14,7 @@ The element side stays in [`src/components/ui/form`](../../components/ui/form) (
 | `control-protocol.ts`                                             | How a field finds, reads, writes and focuses a control, reads the name it registers under (`readControlName`), reads its validity, and which attributes mark the regions. Holds the control adapter registry.                               |
 | `value-path.ts`                                                   | `getPath`, `setPath`, `deletePath` over dotted paths (`rows.0.title`).                                                                                                                                                                      |
 | `resolvers.ts`                                                    | The rules resolver behind field `rules`.                                                                                                                                                                                                    |
-| `types.ts`                                                        | `FieldError`, `FieldRules`, `FieldRegistration`, `FieldRegistrationHandle`, resolver and validation types.                                                                                                                                  |
+| `types.ts`                                                        | `FieldError`, `FieldRules`, `FieldRegistration`, `FieldRegistrationHandle`, `FormFieldRegistration`, `FormFieldHandle`, resolver and validation types.                                                                                      |
 
 ## Boundary with the element
 
