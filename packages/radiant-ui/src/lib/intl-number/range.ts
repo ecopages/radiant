@@ -1,5 +1,3 @@
-import { fractionDigitsFromStep } from '../numeric-range';
-
 /**
  * Snap `value` to the nearest step within `[min, max]`.
  *
@@ -28,18 +26,34 @@ export function snapToStep(value: number, min: number, max: number, step: number
 	}
 
 	const origin = Number.isFinite(min) ? min : 0;
-	const digits = Math.max(fractionDigitsFromStep(step), fractionDigitsFromStep(origin));
+	const digits = Math.min(MAX_DECIMALS, Math.max(decimalPlaces(step), decimalPlaces(origin)));
 	const gridPoint = (index: number) => Number((index * step + origin).toFixed(digits));
 
 	const stepped = gridPoint(Math.round((value - origin) / step));
 	if (Number.isFinite(max) && stepped > max) {
 		let index = Math.floor((max - origin) / step);
-		if (gridPoint(index + 1) <= max) {
+		while (gridPoint(index + 1) <= max) {
 			index += 1;
+		}
+		while (gridPoint(index) > max) {
+			index -= 1;
 		}
 		return clampToRange(gridPoint(index), min, max);
 	}
 	return clampToRange(stepped, min, max);
+}
+
+/** The most decimals `toFixed` accepts. */
+const MAX_DECIMALS = 100;
+
+/** Decimal places in the shortest representation of `n`, so `0.25` has 2 and `1e-16` has 16. */
+function decimalPlaces(n: number): number {
+	const match = Math.abs(n)
+		.toString()
+		.match(/(?:\.(\d+))?(?:e([+-]?\d+))?$/);
+	const decimals = match?.[1]?.length ?? 0;
+	const exponent = match?.[2] ? Number(match[2]) : 0;
+	return Math.max(0, decimals - exponent);
 }
 
 function clampToRange(value: number, min: number, max: number): number {

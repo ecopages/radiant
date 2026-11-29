@@ -50,4 +50,13 @@ describe('snapToStep', () => {
 	test('does not round a grid point above a fractional maximum', () => {
 		expect(snapToStep(1_000_000_000, 0, 999_999_999.5, 1_000_000_000)).toBe(0);
 	});
+
+	test('keeps the decimals of a negative minimum and of a tiny step', () => {
+		expect(snapToStep(0.9, -0.25, 2, 1)).toBe(0.75);
+		expect(snapToStep(1e-16, 0, 1, 1e-16)).toBe(1e-16);
+	});
+
+	test('returns the highest grid point when the quotient of the maximum rounds up', () => {
+		expect(snapToStep(0.9, 0, 0.8999999999999999, 0.3)).toBe(0.6);
+	});
 });
