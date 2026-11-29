@@ -36,23 +36,32 @@ describe('resolveSwipeDirection', () => {
 		const flick = { minVelocity: 0.5 };
 
 		it('counts a short fast flick that the threshold alone would reject', () => {
-			expect(resolveSwipeDirection(-24, 2, { ...flick, elapsedMs: 40 })).toBe('left');
-			expect(resolveSwipeDirection(-24, 2, { elapsedMs: 40 })).toBeNull();
+			expect(resolveSwipeDirection(-24, 2, { ...flick, velocity: { x: -0.6, y: 0 } })).toBe('left');
+			expect(resolveSwipeDirection(-24, 2, { velocity: { x: -0.6, y: 0 } })).toBeNull();
 		});
 
 		it('rejects a short slow gesture and still accepts a slow long drag', () => {
-			expect(resolveSwipeDirection(24, 2, { ...flick, elapsedMs: 200 })).toBeNull();
-			expect(resolveSwipeDirection(80, 2, { ...flick, elapsedMs: 2000 })).toBe('right');
+			expect(resolveSwipeDirection(24, 2, { ...flick, velocity: { x: 0.1, y: 0 } })).toBeNull();
+			expect(resolveSwipeDirection(24, 2, flick)).toBeNull();
+			expect(resolveSwipeDirection(80, 2, { ...flick, velocity: { x: 0, y: 0 } })).toBe('right');
 		});
 
 		it('needs the minimum flick travel however fast', () => {
-			expect(resolveSwipeDirection(MIN_FLICK_TRAVEL_PX - 1, 0, { ...flick, elapsedMs: 1 })).toBeNull();
-			expect(resolveSwipeDirection(MIN_FLICK_TRAVEL_PX, 0, { ...flick, elapsedMs: 1 })).toBe('right');
+			expect(
+				resolveSwipeDirection(MIN_FLICK_TRAVEL_PX - 1, 0, { ...flick, velocity: { x: 5, y: 0 } }),
+			).toBeNull();
+			expect(resolveSwipeDirection(MIN_FLICK_TRAVEL_PX, 0, { ...flick, velocity: { x: 5, y: 0 } })).toBe('right');
+		});
+
+		it('needs the release velocity to point the way of the travel', () => {
+			expect(resolveSwipeDirection(-24, 0, { ...flick, velocity: { x: 0.6, y: 0 } })).toBeNull();
+			expect(resolveSwipeDirection(24, 0, { ...flick, velocity: { x: -0.6, y: 0 } })).toBeNull();
 		});
 
 		it('measures speed along the axis, on the vertical axis too', () => {
-			expect(resolveSwipeDirection(2, -24, { ...flick, axis: 'y', elapsedMs: 40 })).toBe('up');
-			expect(resolveSwipeDirection(2, 24, { ...flick, axis: 'x', elapsedMs: 40 })).toBeNull();
+			expect(resolveSwipeDirection(2, -24, { ...flick, axis: 'y', velocity: { x: 0, y: -0.6 } })).toBe('up');
+			expect(resolveSwipeDirection(2, 24, { ...flick, axis: 'x', velocity: { x: 0, y: 0.6 } })).toBeNull();
+			expect(resolveSwipeDirection(2, -24, { ...flick, axis: 'y', velocity: { x: 0.6, y: 0 } })).toBeNull();
 		});
 	});
 
@@ -65,8 +74,9 @@ describe('resolveSwipeDirection', () => {
 		});
 
 		it('applies to a flick as well', () => {
-			expect(resolveSwipeDirection(30, 20, { minVelocity: 0.5, dominance: 2, elapsedMs: 20 })).toBeNull();
-			expect(resolveSwipeDirection(30, 10, { minVelocity: 0.5, dominance: 2, elapsedMs: 20 })).toBe('right');
+			const fast = { x: 1.5, y: 0 };
+			expect(resolveSwipeDirection(30, 20, { minVelocity: 0.5, dominance: 2, velocity: fast })).toBeNull();
+			expect(resolveSwipeDirection(30, 10, { minVelocity: 0.5, dominance: 2, velocity: fast })).toBe('right');
 		});
 	});
 });

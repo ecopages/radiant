@@ -56,7 +56,15 @@ export {
 	type SwipeDecisionOptions,
 	type SwipeDirection,
 	type SwipeOptions,
+	type SwipeVelocity,
 } from './controllers/swipe-direction';
+export {
+	createVelocityTracker,
+	projectDistance,
+	rubberBand,
+	type VelocityTracker,
+	type VelocityTrackerOptions,
+} from './controllers/momentum';
 export {
 	bufferedEnd,
 	clampSeek,

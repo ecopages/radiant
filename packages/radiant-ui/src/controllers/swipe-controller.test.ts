@@ -90,7 +90,7 @@ describe('SwipeController on plain elements', () => {
 		expect(onSwipe).toHaveBeenCalledTimes(1);
 	});
 
-	it('counts a short flick with minVelocity, measured from the press to the release timeStamps', () => {
+	it('counts a short flick with minVelocity, measured from the pointer timeStamps', () => {
 		const { element, onSwipe, controller } = mount({ minVelocity: 0.5 });
 		controller.attach();
 
@@ -101,6 +101,41 @@ describe('SwipeController on plain elements', () => {
 		pointer(element, 'pointerdown', { x: 200, y: 0, t: 2000 });
 		pointer(element, 'pointerup', { x: 170, y: 0, t: 2300 });
 		expect(onSwipe).toHaveBeenCalledTimes(1);
+	});
+
+	it('counts a flick after a pause by its speed just before the release', () => {
+		const { element, onSwipe, controller } = mount({ minVelocity: 0.5 });
+		controller.attach();
+
+		pointer(element, 'pointerdown', { x: 200, y: 0, t: 1000 });
+		pointer(element, 'pointermove', { x: 190, y: 0, t: 1410 });
+		pointer(element, 'pointermove', { x: 180, y: 0, t: 1420 });
+		pointer(element, 'pointerup', { x: 170, y: 0, t: 1430 });
+
+		expect(onSwipe).toHaveBeenCalledWith('left', expect.any(PointerEvent));
+	});
+
+	it('does not count a short drag that stopped before the release', () => {
+		const { element, onSwipe, controller } = mount({ minVelocity: 0.5 });
+		controller.attach();
+
+		pointer(element, 'pointerdown', { x: 200, y: 0, t: 1000 });
+		pointer(element, 'pointermove', { x: 170, y: 0, t: 1030 });
+		pointer(element, 'pointerup', { x: 170, y: 0, t: 1300 });
+
+		expect(onSwipe).not.toHaveBeenCalled();
+	});
+
+	it('does not count a flick whose release moves against its travel', () => {
+		const { element, onSwipe, controller } = mount({ minVelocity: 0.5 });
+		controller.attach();
+
+		pointer(element, 'pointerdown', { x: 200, y: 0, t: 1000 });
+		pointer(element, 'pointermove', { x: 160, y: 0, t: 1400 });
+		pointer(element, 'pointermove', { x: 170, y: 0, t: 1410 });
+		pointer(element, 'pointerup', { x: 180, y: 0, t: 1420 });
+
+		expect(onSwipe).not.toHaveBeenCalled();
 	});
 
 	it('does not count a short flick without minVelocity', () => {

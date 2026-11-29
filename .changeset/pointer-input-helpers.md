@@ -1,0 +1,10 @@
+---
+'@ecopages/radiant-ui': patch
+---
+
+Measure a swipe's speed at release, so a flick after a pause counts, and add momentum helpers.
+
+- `SwipeController` with `minVelocity` reads the pointer's speed over the moves just before the release instead of the average since the press. A press held still for 400 ms and then flicked 30 px in 30 ms now swipes.
+- New `createVelocityTracker({ horizon, staleAfter, maxSpeed })`, `projectDistance(velocity, decay)` and `rubberBand(distance, dimension, constant)` in `@ecopages/radiant-ui/helpers`: the speed of one coordinate over its last samples, the distance a release at that speed coasts, and the damped overscroll past an edge.
+
+Breaking: `resolveSwipeDirection` takes `velocity` (`{ x, y }` in px per ms, the new `SwipeVelocity` type) instead of `elapsedMs`, and a flick needs that velocity to point the way of the travel. `SwipeController.resolveDirection(dx, dy, velocity)` receives the release velocity instead of the elapsed ms.

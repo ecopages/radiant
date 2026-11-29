@@ -7,7 +7,7 @@ import type { RovingNavResult } from './roving-tabindex';
 import { RovingController } from './roving-controller';
 import { SortableController, type SortableChange } from './sortable-controller';
 import { SwipeController } from './swipe-controller';
-import type { SwipeDirection } from './swipe-direction';
+import type { SwipeDirection, SwipeVelocity } from './swipe-direction';
 
 /** A host that runs the registered callbacks on demand, like a connecting and disconnecting element. */
 function createHost() {
@@ -41,10 +41,14 @@ describe('extending a controller through its protected hooks', () => {
 	});
 
 	it('SwipeController.resolveDirection changes what counts as a swipe, with lifecycle binding intact', () => {
-		const elapsed: number[] = [];
+		const velocities: SwipeVelocity[] = [];
 		class EagerSwipe extends SwipeController {
-			protected override resolveDirection(dx: number, _dy: number, elapsedMs: number): SwipeDirection | null {
-				elapsed.push(elapsedMs);
+			protected override resolveDirection(
+				dx: number,
+				_dy: number,
+				velocity: SwipeVelocity,
+			): SwipeDirection | null {
+				velocities.push(velocity);
 				return dx > 10 ? 'right' : null;
 			}
 		}
@@ -66,8 +70,9 @@ describe('extending a controller through its protected hooks', () => {
 		pointer(element, 'pointerdown', { x: 0 });
 		pointer(element, 'pointerup', { x: 20 });
 		expect(onSwipe).toHaveBeenCalledWith('right', expect.any(PointerEvent));
-		expect(elapsed).toHaveLength(1);
-		expect(elapsed[0]).toBeGreaterThanOrEqual(0);
+		expect(velocities).toHaveLength(1);
+		expect(velocities[0]?.x).toBeGreaterThanOrEqual(0);
+		expect(velocities[0]?.y).toBe(0);
 
 		disconnect();
 		pointer(element, 'pointerdown', { x: 0 });

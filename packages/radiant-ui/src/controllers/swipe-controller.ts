@@ -1,6 +1,7 @@
 import { bindController, type Controller, type ControllerHost } from './controller';
-import { PointerDragController } from './pointer-drag-controller';
-import { resolveSwipeDirection, type SwipeDirection, type SwipeOptions } from './swipe-direction';
+import { createVelocityTracker } from './momentum';
+import { PointerDragController, type PointerDragInfo } from './pointer-drag-controller';
+import { resolveSwipeDirection, type SwipeDirection, type SwipeOptions, type SwipeVelocity } from './swipe-direction';
 
 /** The target, thresholds and callback of a `SwipeController`. */
 export type SwipeControllerConfig = SwipeOptions & {
@@ -21,11 +22,15 @@ export type SwipeControllerConfig = SwipeOptions & {
  * Built on `PointerDragController` with capture off: the press, the single followed pointer and the end are its,
  * and its listeners sit on `document`, so a release outside the element still ends the gesture. Reports once, on
  * release; it does not follow the pointer. A surface that moves with the pointer (the toast)
- * needs a `PointerDragController`. `minVelocity` lets a short fast flick count; the speed uses the drag's `elapsedMs`, press to release. A pointer cancel or `destroy()` drops the gesture. Touch pointers are captured
- * implicitly by the browser.
+ * needs a `PointerDragController`. `minVelocity` lets a short fast flick count; the speed is the release velocity
+ * from a `createVelocityTracker` per axis fed on press, every move and release, so a pause before the flick does not
+ * slow it down. A pointer cancel or `destroy()` drops the gesture. Touch pointers are captured implicitly by the
+ * browser.
  */
 export class SwipeController implements Controller {
 	private readonly drag: PointerDragController;
+	private readonly trackX = createVelocityTracker();
+	private readonly trackY = createVelocityTracker();
 
 	constructor(private readonly config: SwipeControllerConfig) {
 		this.drag = new PointerDragController({
@@ -33,10 +38,22 @@ export class SwipeController implements Controller {
 			getHandle: config.getHandle,
 			capture: false,
 			canStart: (event) => !config.exclude?.(event.target),
-			onEnd: ({ reason, dx, dy, elapsedMs, event }) => {
-				const direction = reason === 'release' ? this.resolveDirection(dx, dy, elapsedMs) : null;
+			onStart: (info) => {
+				this.trackX.reset();
+				this.trackY.reset();
+				this.sample(info);
+			},
+			onMove: (info) => this.sample(info),
+			onEnd: (info) => {
+				if (info.reason !== 'release') {
+					return;
+				}
+				this.sample(info);
+				const time = info.event.timeStamp;
+				const velocity = { x: this.trackX.velocity(time), y: this.trackY.velocity(time) };
+				const direction = this.resolveDirection(info.dx, info.dy, velocity);
 				if (direction) {
-					config.onSwipe(direction, event);
+					config.onSwipe(direction, info.event);
 				}
 			},
 		});
@@ -51,18 +68,23 @@ export class SwipeController implements Controller {
 	}
 
 	/**
-	 * Decides which swipe, if any, a gesture was. Runs on the pointer-up of the followed pointer, with the travel from the press point and the milliseconds since the press.
+	 * Decides which swipe, if any, a gesture was. Runs on the pointer-up of the followed pointer, with the travel from the press point and the release velocity in px per ms.
 	 *
-	 * @remarks Override to change what counts as a swipe. Return `null` for no swipe; the default is `resolveSwipeDirection` with the configured `axis`, `threshold`, `minVelocity` and `dominance`. `elapsedMs` is the drag's, press to release.
+	 * @remarks Override to change what counts as a swipe. Return `null` for no swipe; the default is `resolveSwipeDirection` with the configured `axis`, `threshold`, `minVelocity` and `dominance`. `velocity` is measured over the moves just before the release, `0` on an axis where the pointer had stopped.
 	 */
-	protected resolveDirection(dx: number, dy: number, elapsedMs: number): SwipeDirection | null {
+	protected resolveDirection(dx: number, dy: number, velocity: SwipeVelocity): SwipeDirection | null {
 		return resolveSwipeDirection(dx, dy, {
 			axis: this.config.axis,
 			threshold: this.config.threshold,
 			minVelocity: this.config.minVelocity,
 			dominance: this.config.dominance,
-			elapsedMs,
+			velocity,
 		});
+	}
+
+	private sample({ event, x, y }: PointerDragInfo): void {
+		this.trackX.add(event.timeStamp, x);
+		this.trackY.add(event.timeStamp, y);
 	}
 }
 
