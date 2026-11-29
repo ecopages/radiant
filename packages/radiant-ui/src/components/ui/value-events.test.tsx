@@ -293,8 +293,8 @@ describe('form value events: the native input and change, in one sequence per in
 
 	it('number field: a stepper click fires input then change on the input', async () => {
 		const container = await mount(
-			<RuiNumberField name="qty" value={3}>
-				<RuiNumberFieldInput />
+			<RuiNumberField name="qty">
+				<RuiNumberFieldInput value={3} />
 				<RuiNumberFieldIncrementButton />
 			</RuiNumberField>,
 		);

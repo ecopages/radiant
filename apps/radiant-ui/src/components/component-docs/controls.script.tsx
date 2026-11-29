@@ -63,7 +63,7 @@ export class DocsControlsElement extends RadiantElement {
 
 	@onEvent({ selector: 'rui-number-field[data-docs-arg]', type: 'change' })
 	onNumberChange(event: Event): void {
-		const target = event.target;
+		const target = this.resolveControl(event, 'rui-number-field[data-docs-arg]');
 		if (!(target instanceof RuiNumberFieldElement)) return;
 		const value = target.value;
 		const propName = target.dataset.docsArg;

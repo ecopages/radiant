@@ -31,8 +31,8 @@ async function mountHtml(html: string) {
 describe('RuiNumberField on a native number input', () => {
 	it('binds its props to the native input in the browser', async () => {
 		const { input } = await mountHtml(`
-			<rui-number-field name="qty" value="4" min-value="1" max-value="9" step="2" disabled read-only>
-				<input data-number-field-input type="number" />
+			<rui-number-field name="qty" min-value="1" max-value="9" step="2" disabled read-only>
+				<input data-number-field-input type="number" value="4" />
 			</rui-number-field>
 		`);
 
@@ -76,7 +76,7 @@ describe('RuiNumberField on a native number input', () => {
 
 	it('takes the number the visitor types, and nothing while the input holds none', async () => {
 		const { host, input } = await mountHtml(`
-			<rui-number-field name="qty" value="3"><input data-number-field-input type="number" /></rui-number-field>
+			<rui-number-field name="qty"><input data-number-field-input type="number" value="3" /></rui-number-field>
 		`);
 
 		input.value = '7.5';
@@ -86,6 +86,41 @@ describe('RuiNumberField on a native number input', () => {
 		input.value = '';
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		expect(host.value).toBeUndefined();
+	});
+
+	it('reads the number its input holds, with no event in between', async () => {
+		const { host, input } = await mountHtml(`
+			<rui-number-field name="qty"><input data-number-field-input type="number" value="3" /></rui-number-field>
+		`);
+
+		expect(host.value).toBe(3);
+		input.value = '7';
+		expect(host.value).toBe(7);
+		input.value = '';
+		expect(host.value).toBeUndefined();
+	});
+
+	it('writes a value straight into its input', async () => {
+		const { host, input } = await mountHtml(`
+			<rui-number-field name="qty"><input data-number-field-input type="number" value="3" /></rui-number-field>
+		`);
+
+		host.value = 5;
+		expect(input.value).toBe('5');
+		host.value = undefined;
+		expect(input.value).toBe('');
+	});
+
+	it('reads the reset value as soon as a native reset completes', async () => {
+		const { host, input } = await mountHtml(`
+			<form><rui-number-field name="qty"><input data-number-field-input type="number" value="3" /></rui-number-field></form>
+		`);
+		input.value = '9';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+
+		(input.form as HTMLFormElement).reset();
+
+		expect(host.value).toBe(3);
 	});
 
 	it('has taken the typed number when a listener on the host itself runs', async () => {
@@ -105,38 +140,18 @@ describe('RuiNumberField on a native number input', () => {
 
 	it('reports the validity of its number input, not of another input in its markup', async () => {
 		const { host } = await mountHtml(`
-			<rui-number-field name="n" value="1" min-value="5">
+			<rui-number-field name="n" min-value="5">
 				<input type="hidden" name="other" />
-				<input data-number-field-input type="number" />
+				<input data-number-field-input type="number" value="1" />
 			</rui-number-field>
 		`);
 
 		expect(readControlValidity(host)).toMatchObject({ valid: false, type: 'rangeUnderflow' });
 	});
 
-	it('writes a programmatic value to the input and leaves what the visitor typed alone', async () => {
-		const { host, input } = await mountHtml(`
-			<rui-number-field name="qty" value="3"><input data-number-field-input type="number" /></rui-number-field>
-		`);
-
-		host.value = 8;
-		await settled();
-		expect(input.value).toBe('8');
-
-		input.value = '1.50';
-		input.dispatchEvent(new Event('input', { bubbles: true }));
-		await settled();
-		expect(input.value).toBe('1.50');
-		expect(host.value).toBe(1.5);
-
-		host.value = 6;
-		await settled();
-		expect(input.value).toBe('6');
-	});
-
 	it('adopts a number typed into server markup before the script loaded', async () => {
 		document.body.innerHTML = `
-			<rui-number-field-late name="qty" value="3"><input data-number-field-input type="number" value="3" /></rui-number-field-late>
+			<rui-number-field-late name="qty"><input data-number-field-input type="number" value="3" /></rui-number-field-late>
 		`;
 		const input = document.querySelector<HTMLInputElement>('[data-number-field-input]') as HTMLInputElement;
 		input.value = '7';
@@ -148,18 +163,9 @@ describe('RuiNumberField on a native number input', () => {
 		expect(input.value).toBe('7');
 	});
 
-	it('keeps the number of the host when the input carries none', async () => {
-		const { host, input } = await mountHtml(`
-			<rui-number-field name="qty" value="3"><input data-number-field-input type="number" /></rui-number-field>
-		`);
-
-		expect(host.value).toBe(3);
-		expect(input.value).toBe('3');
-	});
-
 	it('takes an input the visitor cleared before the script loaded', async () => {
 		document.body.innerHTML = `
-			<rui-number-field-cleared name="qty" value="3"><input data-number-field-input type="number" value="3" /></rui-number-field-cleared>
+			<rui-number-field-cleared name="qty"><input data-number-field-input type="number" value="3" /></rui-number-field-cleared>
 		`;
 		const input = document.querySelector<HTMLInputElement>('[data-number-field-input]') as HTMLInputElement;
 		input.value = '';
@@ -173,7 +179,7 @@ describe('RuiNumberField on a native number input', () => {
 
 	it('leaves the value attribute as the default, so typing does not move the step base or the reset value', async () => {
 		const { input } = await mountHtml(`
-			<form><rui-number-field name="n" value="2" step="2"><input data-number-field-input type="number" value="2" /></rui-number-field></form>
+			<form><rui-number-field name="n" step="2"><input data-number-field-input type="number" value="2" /></rui-number-field></form>
 		`);
 
 		input.value = '3';
@@ -187,7 +193,7 @@ describe('RuiNumberField on a native number input', () => {
 
 	it('submits the number with its form through the input', async () => {
 		await mountHtml(`
-			<form><rui-number-field name="qty" value="3"><input data-number-field-input type="number" /></rui-number-field></form>
+			<form><rui-number-field name="qty"><input data-number-field-input type="number" value="3" /></rui-number-field></form>
 		`);
 		const form = document.querySelector('form') as HTMLFormElement;
 
@@ -196,7 +202,7 @@ describe('RuiNumberField on a native number input', () => {
 
 	it('leaves validation to the browser: step grid, bounds and a bad entry', async () => {
 		const { input } = await mountHtml(`
-			<rui-number-field name="n" value="9" min-value="0" max-value="10" step="3"><input data-number-field-input type="number" /></rui-number-field>
+			<rui-number-field name="n" min-value="0" max-value="10" step="3"><input data-number-field-input type="number" value="9" /></rui-number-field>
 		`);
 
 		expect(input.validity.valid).toBe(true);
@@ -218,8 +224,8 @@ describe('RuiNumberField on a native number input', () => {
 
 describe('RuiNumberField steppers', () => {
 	const markup = (value = '3', attributes = '') => `
-		<rui-number-field name="n" value="${value}" min-value="0" max-value="10" step="1" ${attributes}>
-			<input data-number-field-input type="number" />
+		<rui-number-field name="n" min-value="0" max-value="10" step="1" ${attributes}>
+			<input data-number-field-input type="number" value="${value}" />
 			<button type="button" data-number-field-action="decrement"></button>
 			<button type="button" data-number-field-action="increment"></button>
 		</rui-number-field>
@@ -273,9 +279,9 @@ describe('RuiNumberField steppers', () => {
 		const container = document.createElement('div');
 		document.body.append(container);
 		createRoot(container).render(
-			<RuiNumberField name="qty" value={3}>
+			<RuiNumberField name="qty">
 				<RuiNumberFieldGroup>
-					<RuiNumberFieldInput />
+					<RuiNumberFieldInput value={3} />
 					<RuiNumberFieldSteppers>
 						<RuiNumberFieldDecrementButton />
 						<RuiNumberFieldIncrementButton />

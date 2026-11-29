@@ -376,6 +376,32 @@ describe('rui-field composed content discovery', () => {
 		host.remove();
 	});
 
+	it('writes a field default into the number input, keeps no copy on the host and reads a cleared input as empty', async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		createRoot(host).render(
+			<RuiForm defaultValues={{ qty: 5 }}>
+				<RuiField>
+					<RuiNumberField name="qty" />
+				</RuiField>
+			</RuiForm>,
+		);
+		await customElements.whenDefined('rui-number-field');
+		await flushRender();
+		await flushFirstConnect();
+		const form = host.querySelector('rui-form') as RuiFormElement;
+		const number = host.querySelector('rui-number-field') as RuiNumberFieldScript;
+		const input = host.querySelector('[data-number-field-input]') as HTMLInputElement;
+		expect([input.value, number.hasAttribute('value')]).toEqual(['5', false]);
+
+		input.value = '';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await flushRender();
+
+		expect(form.formProvider.getContext().store?.getValue('qty')).toBe('');
+		host.remove();
+	});
+
 	it('restores the authored number on form reset after the visitor typed another', async () => {
 		const host = document.createElement('div');
 		document.body.append(host);
@@ -396,10 +422,8 @@ describe('rui-field composed content discovery', () => {
 		await flushRender();
 		const attr = input.getAttribute('value');
 		nativeForm.reset();
-		const afterReset = input.value;
 
-		await vi.waitFor(() => expect(number.value).toBe(3));
-		expect([attr, input.getAttribute('value'), afterReset, input.value]).toEqual(['3', '3', '3', '3']);
+		expect([attr, input.getAttribute('value'), input.value, number.value]).toEqual(['3', '3', '3', 3]);
 		host.remove();
 	});
 

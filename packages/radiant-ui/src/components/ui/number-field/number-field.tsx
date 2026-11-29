@@ -28,9 +28,9 @@ export type RuiNumberFieldInputProps = NativeInputProps & {
 /**
  * Native number input. Stamps `[data-number-field-input]`.
  *
- * @remarks The host owns `name`, `min`, `max`, `step`, `disabled` and `readonly`: set them on the host. Pass the
- * initial `value` to the input, as `RuiNumberField` does for its default one: it is the input's default and its step
- * base when there is no `min`.
+ * @remarks The host owns `name`, `min`, `max`, `step`, `disabled` and `readonly`: set them on the host. The input owns
+ * the value: pass `value` here, as `RuiNumberField` does for its default one. It is the server value, the input's
+ * default and reset value, and its step base when there is no `min`.
  *
  * @cssclass rui-number-field__input - Borderless input inside the group.
  */
@@ -129,19 +129,21 @@ function NumberFieldDefaultGroup({ value }: { value?: number }) {
 }
 
 /**
+ * `value` writes the default view's input, so it only goes without `children`: a composed input takes its own.
+ */
+export type RuiNumberFieldViewProps = JsxCustomElementAttributes<RuiNumberFieldElement, RuiNumberFieldProps> &
+	({ children?: undefined; value?: number } | { value?: never });
+
+/**
  * Number field on a native number input. When `children` is omitted, renders the default group with
- * `[data-number-field-input]`; compose `RuiNumberFieldSteppers` beside it for stepper buttons, and hide the native
- * spin buttons in your own CSS if you do.
+ * `[data-number-field-input]` holding `value`; compose `RuiNumberFieldSteppers` beside it for stepper buttons, and hide
+ * the native spin buttons in your own CSS if you do. Composed children write `value` on their own input.
  *
  * @cssclass rui-number-field - Root field wrapper (`data-ref="root"` is presentation only).
  */
-export function RuiNumberField({
-	children,
-	value,
-	...props
-}: JsxCustomElementAttributes<RuiNumberFieldElement, RuiNumberFieldProps>) {
+export function RuiNumberField({ children, value, ...props }: RuiNumberFieldViewProps) {
 	return (
-		<RuiNumberFieldElement {...props} value={value}>
+		<RuiNumberFieldElement {...props}>
 			<div class="rui-number-field" data-ref="root">
 				{children ?? <NumberFieldDefaultGroup value={value} />}
 			</div>

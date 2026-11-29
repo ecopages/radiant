@@ -34,7 +34,7 @@ const getInput = (canvas: HTMLElement) => canvas.querySelector('[data-number-fie
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
-		const host = canvasElement.querySelector('rui-number-field') as HTMLElement;
+		const host = canvasElement.querySelector('rui-number-field') as RuiNumberFieldElement;
 		const input = getInput(canvasElement);
 
 		await step('is a native number input that keeps its constraints', async () => {
@@ -45,19 +45,19 @@ export const Default: Story = {
 			await expect(input).toHaveValue(3);
 		});
 
-		await step('typing updates the host value', async () => {
+		await step('the host reads what the visitor types', async () => {
 			await userEvent.clear(input);
 			await userEvent.type(input, '7');
-			await expect(host).toHaveAttribute('value', '7');
+			await expect(host.value).toBe(7);
 		});
 	},
 };
 
 export const Composed: Story = {
-	render: (args) => (
+	render: ({ value, ...args }) => (
 		<RuiNumberField {...args}>
 			<RuiNumberFieldGroup>
-				<RuiNumberFieldInput />
+				<RuiNumberFieldInput value={value} />
 				<RuiNumberFieldSteppers>
 					<RuiNumberFieldDecrementButton />
 					<RuiNumberFieldIncrementButton />
@@ -66,13 +66,13 @@ export const Composed: Story = {
 		</RuiNumberField>
 	),
 	play: async ({ canvasElement, step }) => {
-		const host = canvasElement.querySelector('rui-number-field') as HTMLElement;
+		const host = canvasElement.querySelector('rui-number-field') as RuiNumberFieldElement;
 		const input = getInput(canvasElement);
 
 		await step('the steppers step the native input', async () => {
 			await userEvent.click(getIncreaseButton(canvasElement));
 			await expect(input).toHaveValue(4);
-			await expect(host).toHaveAttribute('value', '4');
+			await expect(host.value).toBe(4);
 			await userEvent.click(getDecreaseButton(canvasElement));
 			await userEvent.click(getDecreaseButton(canvasElement));
 			await expect(input).toHaveValue(2);
@@ -95,10 +95,10 @@ export const CustomSteppers: Story = {
 		step: 1,
 		label: 'Guests',
 	},
-	render: (args) => (
+	render: ({ value, ...args }) => (
 		<RuiNumberField {...args}>
 			<RuiNumberFieldGroup>
-				<RuiNumberFieldInput />
+				<RuiNumberFieldInput value={value} />
 				<RuiNumberFieldSteppers>
 					<RuiNumberFieldDecrementButton aria-label="Remove guest">Remove</RuiNumberFieldDecrementButton>
 					<RuiNumberFieldIncrementButton aria-label="Add guest">Add</RuiNumberFieldIncrementButton>

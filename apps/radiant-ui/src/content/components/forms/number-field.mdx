@@ -29,7 +29,7 @@ export const config = {
 
 ## Usage
 
-`<rui-number-field>` is a thin host around a native `<input type="number">`. The input keeps its `name`, `value`, `min`, `max` and `step` on the server and in the browser, and submits itself with its form. The browser validates the step grid (it starts at `min`), the range and a bad entry, shows the spin buttons and formats the number for the visitor's locale.
+`<rui-number-field>` is a thin host around a native `<input type="number">`. The input owns the value, as a `RuiInput`'s native input does: its `value` attribute is the server value, the default and reset value, and the step base when there is no `min`. The input keeps its `name`, `min`, `max` and `step` on the server and in the browser, and submits itself with its form. The browser validates the step grid (it starts at `min`), the range and a bad entry, shows the spin buttons and formats the number for the visitor's locale.
 
 ```tsx
 import { RuiNumberField } from '@ecopages/radiant-ui/number-field';
@@ -37,11 +37,11 @@ import { RuiNumberField } from '@ecopages/radiant-ui/number-field';
 <RuiNumberField name="quantity" value={3} minValue={0} maxValue={10} step={1} label="Quantity" />
 ```
 
-Set the props on the host, not on the input: the host writes them to the input, and `value` follows what the visitor types or steps to. A number the visitor typed before the script loaded is kept.
+Set `name`, the bounds, `step`, `disabled` and `readOnly` on the host: it writes them to the input. The view writes `value` on its default input. The host keeps no copy of the value: `host.value` reads the input's number and writing it writes the input, so a number typed before the script loaded, a native reset and a stepper click all read back as they are.
 
 ## Stepper buttons
 
-Compose `RuiNumberFieldSteppers` beside the input for styled buttons. A click calls `stepUp()` or `stepDown()` on the input and dispatches `input` and `change` on it, so the buttons behave exactly like the spin buttons. The native spin buttons stay visible; hide them in your own CSS if you use the buttons.
+Compose `RuiNumberFieldSteppers` beside the input for styled buttons, and write `value` on the composed input. A click calls `stepUp()` or `stepDown()` on the input and dispatches `input` and `change` on it, so the buttons behave exactly like the spin buttons. The native spin buttons stay visible; hide them in your own CSS if you use the buttons.
 
 ```tsx
 import {
@@ -53,9 +53,9 @@ import {
   RuiNumberFieldSteppers,
 } from '@ecopages/radiant-ui/number-field';
 
-<RuiNumberField name="quantity" value={3} minValue={0} maxValue={10}>
+<RuiNumberField name="quantity" minValue={0} maxValue={10}>
   <RuiNumberFieldGroup>
-    <RuiNumberFieldInput />
+    <RuiNumberFieldInput value={3} />
     <RuiNumberFieldSteppers>
       <RuiNumberFieldDecrementButton />
       <RuiNumberFieldIncrementButton />
@@ -69,9 +69,9 @@ import {
 `<rui-number-field>` coordinates any light-DOM tree that matches its query contract. The `RuiNumberField` helpers stamp these targets; they are not required.
 
 ```html
-<rui-number-field name="quantity" value="3" min-value="0" max-value="10">
+<rui-number-field name="quantity" min-value="0" max-value="10">
   <div class="rui-number-field__group" data-number-field-group>
-    <input type="number" data-number-field-input data-rui-control data-rui-control-type="number" class="rui-number-field__input" />
+    <input type="number" value="3" data-number-field-input data-rui-control data-rui-control-type="number" class="rui-number-field__input" />
     <button type="button" data-number-field-action="decrement" class="rui-number-field__stepper">−</button>
     <button type="button" data-number-field-action="increment" class="rui-number-field__stepper">+</button>
   </div>
@@ -106,7 +106,6 @@ Geometry shares control tokens (`--size-control-sm`, `--space-control-*`, `--rad
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
-| `value` | `number` | | Current value, written to the input and kept in step with what the visitor types. |
 | `min-value` | `number` | `-Infinity` | The input's `min`, and the step base. |
 | `max-value` | `number` | `Infinity` | The input's `max`. |
 | `step` | `number` | `1` | The input's `step`. |
@@ -117,11 +116,13 @@ Geometry shares control tokens (`--size-control-sm`, `--space-control-*`, `--rad
 | `increment-aria-label` | `string` | `Increment` | Accessible name for the increment stepper. |
 | `decrement-aria-label` | `string` | `Decrement` | Accessible name for the decrement stepper. |
 
+The `value` property is not an attribute: it reads the input's number, `undefined` while the input holds none, and writing it writes the input. `RuiNumberField` takes a `value` prop for its default input.
+
 ### Light-DOM contract
 
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
-| `[data-number-field-input]` | yes | `id`, `name`, `value`, `min`, `max`, `step`, `disabled`, `readonly` | `type="number"`; stamp `data-rui-control` on the input for field wiring. |
+| `[data-number-field-input]` | yes | `id`, `name`, `min`, `max`, `step`, `disabled`, `readonly` | `type="number"` and `value`; stamp `data-rui-control` on the input for field wiring. |
 | `[data-number-field-action="decrement"]` | no | `disabled`, `aria-label` | decrement button |
 | `[data-number-field-action="increment"]` | no | `disabled`, `aria-label` | increment button |
 | `[data-number-field-group]` | no | none | presentation wrapper only |
@@ -130,13 +131,13 @@ Nested hosts: none.
 
 ### Events
 
-The input's own `input` and `change` bubble through the host, which takes the new value in a capture listener first, so a listener on the host or above it reads the new `host.value`; the events carry no `detail`. A stepper click dispatches both on the input after it steps the value. A programmatic write to `value` dispatches nothing.
+The input's own `input` and `change` bubble through the host, and `host.value` reads the input, so any listener reads the new number; the events carry no `detail`. A stepper click dispatches both on the input after it steps the value. A programmatic write to `value` dispatches nothing.
 
 ### View helpers
 
 | Component | Target stamped | Notes |
 | --- | --- | --- |
-| `RuiNumberField` | default group when `children` omitted | The input alone; add `RuiNumberFieldSteppers` for buttons. |
+| `RuiNumberField` | default group when `children` omitted | The input alone, holding `value`; add `RuiNumberFieldSteppers` for buttons. |
 | `RuiNumberFieldGroup` | `[data-number-field-group]` | Presentation only; not queried. |
 | `RuiNumberFieldInput` | `[data-number-field-input]` | Always stamps `data-rui-control`. |
 | `RuiNumberFieldIncrementButton` | `[data-number-field-action="increment"]` | Default label "Increment". |

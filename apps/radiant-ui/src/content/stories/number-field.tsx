@@ -32,15 +32,9 @@ export const meta = {
 		disabled: { control: { type: 'boolean' } },
 	},
 	render: (args) => (
-		<RuiNumberField
-			value={args.value}
-			minValue={args.minValue}
-			maxValue={args.maxValue}
-			step={args.step}
-			disabled={args.disabled}
-		>
+		<RuiNumberField minValue={args.minValue} maxValue={args.maxValue} step={args.step} disabled={args.disabled}>
 			<RuiNumberFieldGroup>
-				<RuiNumberFieldInput />
+				<RuiNumberFieldInput value={args.value} />
 				<RuiNumberFieldSteppers>
 					<RuiNumberFieldDecrementButton />
 					<RuiNumberFieldIncrementButton />

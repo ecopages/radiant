@@ -2,7 +2,7 @@ import '@ecopages/radiant/server/install-ssr-runtime';
 import { renderToString } from '@ecopages/jsx/server';
 import { withRadiantServerCustomElementRenderBridge } from '@ecopages/radiant/server/radiant-element-ssr';
 import { describe, expect, it } from 'vitest';
-import { RuiNumberField, RuiNumberFieldInput } from './number-field';
+import { RuiNumberField, RuiNumberFieldGroup, RuiNumberFieldInput } from './number-field';
 
 describe('RuiNumberFieldInput SSR', () => {
 	it('forwards native input attributes', () => {
@@ -41,6 +41,26 @@ describe('RuiNumberField SSR', () => {
 		expect(input).toContain('min="0"');
 		expect(input).toContain('max="10"');
 		expect(input).toContain('step="3"');
+	});
+
+	it('keeps the value on the input, not on the host', () => {
+		const html = render(<RuiNumberField name="quantity" value={9} />);
+
+		expect(html.match(/<rui-number-field[^>]*>/)?.[0]).not.toMatch(/\svalue=/);
+		expect(innerInput(html)).toContain('value="9"');
+	});
+
+	it('renders the value the author writes on a composed input', () => {
+		const html = render(
+			<RuiNumberField name="quantity" minValue={0}>
+				<RuiNumberFieldGroup>
+					<RuiNumberFieldInput value={4} />
+				</RuiNumberFieldGroup>
+			</RuiNumberField>,
+		);
+
+		expect(innerInput(html)).toContain('value="4"');
+		expect(innerInput(html)).toContain('name="quantity"');
 	});
 
 	it('writes a fractional value as the browser reads it', () => {

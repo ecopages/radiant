@@ -17,9 +17,9 @@ async function mount(): Promise<HTMLElement> {
 	container.style.width = '16rem';
 	document.body.append(container);
 	createRoot(container).render(
-		<RuiNumberField name="width" value={256}>
+		<RuiNumberField name="width">
 			<RuiNumberFieldGroup>
-				<RuiNumberFieldInput />
+				<RuiNumberFieldInput value={256} />
 				<RuiNumberFieldSteppers>
 					<RuiNumberFieldDecrementButton />
 					<RuiNumberFieldIncrementButton />

@@ -21,21 +21,14 @@ function toDocsNumberValue(raw: unknown): number {
 /**
  * Number controls for static SSR docs markup.
  *
- * @remarks
- * Plain `value={n}` on the `RuiNumberField` view is a server property binding and is
- * omitted from HTML. Docs controls are not JSX-hydrated, so the client would upgrade
- * with `value === undefined` and steppers would snap to 0. The CE host accepts
- * `attr:value`, which keeps the number in the serialized host attribute.
+ * @remarks Docs controls are not JSX-hydrated, so the number lives in the default input's `value` attribute, which the
+ * view writes in server markup.
  */
 function renderNumberControl(name: string, raw: unknown): JsxRenderable {
 	return (
 		<>
 			<RuiLabel class="docs-story-controls__label">{name}</RuiLabel>
-			<RuiNumberField
-				class="docs-story-controls__number"
-				data-docs-arg={name}
-				attr:value={toDocsNumberValue(raw)}
-			/>
+			<RuiNumberField class="docs-story-controls__number" data-docs-arg={name} value={toDocsNumberValue(raw)} />
 		</>
 	);
 }

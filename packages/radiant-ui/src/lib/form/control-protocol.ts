@@ -137,6 +137,24 @@ const numberValueAdapter: ControlValueAdapter = {
 	},
 };
 
+/**
+ * The number field's input owns the value, so the field reads and writes the input, upgraded host or not, and nothing
+ * is copied onto the host.
+ */
+const numberFieldValueAdapter: ControlValueAdapter = {
+	read: (host) => {
+		const number = numberInput(host)?.valueAsNumber;
+		return number === undefined || Number.isNaN(number) ? '' : number;
+	},
+	write: (host, value) => {
+		const input = numberInput(host);
+		const number = value == null || value === '' ? Number.NaN : Number(value);
+		if (input) {
+			input.value = Number.isFinite(number) ? String(number) : '';
+		}
+	},
+};
+
 const booleanValueAdapter: ControlValueAdapter = {
 	read: (host) => {
 		const input = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
@@ -190,7 +208,7 @@ const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
 	['rui-tag-group', stringArrayValueAdapter],
 	['rui-slider', sliderValueAdapter],
 	['rui-knob', numberValueAdapter],
-	['rui-number-field', { ...numberValueAdapter, events: 'members', validity: readNumberInputValidity }],
+	['rui-number-field', { ...numberFieldValueAdapter, events: 'members', validity: readNumberInputValidity }],
 ]);
 
 /** Whether no field nested inside `field` sits around `element`, which `field` then owns. */
@@ -199,9 +217,13 @@ function isOwnedBy(field: HTMLElement, element: Element): boolean {
 	return nearest === null || nearest === field;
 }
 
+function numberInput(host: HTMLElement): HTMLInputElement | null {
+	return host.querySelector<HTMLInputElement>('[data-number-field-input]');
+}
+
 /** The number field is not form-associated: the validity is its native number input's. */
 function readNumberInputValidity(host: HTMLElement): FieldControlValidity | undefined {
-	const input = host.querySelector<HTMLInputElement>('[data-number-field-input]');
+	const input = numberInput(host);
 	return input ? readValidity(input) : undefined;
 }
 
