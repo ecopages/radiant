@@ -107,8 +107,8 @@ export type SortableControllerConfig = {
 	/** The name announced for an item. Default: its trimmed `textContent`. */
 	getLabel?: (item: HTMLElement) => string;
 	/**
-	 * Receives each announcement; point it at a live region, such as `AnnouncerController.announce`, which announces a
-	 * repeated message again. Without it nothing is announced.
+	 * Receives each announcement; point it at a live region, such as `(message) => announcer.announce(message)` with an
+	 * `AnnouncerController`, which announces a repeated message again. Without it nothing is announced.
 	 */
 	announce?: (message: string) => void;
 	/** Replaces any of the announcements; see `DEFAULT_SORTABLE_MESSAGES`. */

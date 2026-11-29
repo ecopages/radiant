@@ -59,8 +59,8 @@ const VISUALLY_HIDDEN: Partial<CSSStyleDeclaration> = {
  * in a live region twice.
  *
  * `attach()` creates nothing, because a host's attributes and rendered children are not settled when it runs: call
- * `prepare()` from `onConnected`, or when the owner starts needing announcements. `announce()` also prepares, for a
- * container that appeared or was re-rendered since. `destroy()` cancels pending messages and removes both regions.
+ * `prepare()` from `onConnected`, or when the owner starts needing announcements. `announce()` also prepares, and so does
+ * the write after the gap, for a container that appeared or replaced its children since. `destroy()` cancels pending messages and removes both regions.
  */
 export class AnnouncerController implements Controller {
 	private readonly regions: Record<Politeness, Region> = {
@@ -109,6 +109,7 @@ export class AnnouncerController implements Controller {
 		node.textContent = '';
 		region.timer = setTimeout(() => {
 			region.timer = null;
+			this.prepare();
 			node.textContent = joinSentences(region.pending);
 			region.pending = [];
 		}, this.config.gap ?? DEFAULT_ANNOUNCER_GAP_MS);

@@ -93,6 +93,17 @@ describe('AnnouncerController', () => {
 		expect(container.querySelector('[aria-live]')).toBeNull();
 	});
 
+	it('writes into the container again when its children were replaced during the gap', () => {
+		const announcer = new AnnouncerController({ getContainer: () => container });
+		announcer.announce('3 results');
+		container.replaceChildren();
+
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+
+		expect(polite()?.textContent).toBe('3 results');
+		announcer.destroy();
+	});
+
 	it('announces nothing once getContainer returns null, even with regions in place', () => {
 		let current: HTMLElement | null = container;
 		const announcer = new AnnouncerController({ getContainer: () => current });
