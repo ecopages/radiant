@@ -10,6 +10,9 @@ export const RUI_FIELD_DESCRIPTION_ATTR = 'data-rui-field-description';
 export const RUI_FIELD_ERROR_ATTR = 'data-rui-field-error';
 export const RUI_FIELD_WARNING_ATTR = 'data-rui-field-warning';
 
+/** Requests the registered field's value after the owning native form resets. */
+export const RUI_CONTROL_RESET_EVENT = 'rui-control-reset';
+
 /**
  * Bubbling, composed event a control host dispatches on itself when it connects.
  *

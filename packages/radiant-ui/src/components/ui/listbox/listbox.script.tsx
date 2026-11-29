@@ -1,19 +1,21 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
-import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
+import { bindTo, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { syncFieldLabel } from '../shared/field-label';
 import { getListboxOptionValue } from '../shared/listbox-option';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import { announceControlConnect } from '@/lib/form/control-protocol';
-import { emitValueEvents } from '@/lib/form/value-events';
+import { MultiValueFormControl } from '../shared/multi-value-form-control';
 
 export type RuiListboxSelectionMode = 'single' | 'multiple';
 
 export type RuiListboxProps = {
 	value?: ViewMultiValue;
-	/** Form field name. A `RuiField` registers the control with `RuiForm` under it. */
+	/** Name used for native submission and field registration. */
 	name?: string;
+	/** Requires at least one selected value for form validation. */
+	required?: boolean;
 	label?: string;
 	disabled?: boolean;
 	selectionMode?: RuiListboxSelectionMode;
@@ -40,7 +42,7 @@ export type RuiListboxProps = {
  * ## Light-DOM contract
  *
  * Required:
- * - `[role="listbox"]` — option list surface. Host sets `id` (if missing), `aria-multiselectable` (multiple mode).
+ * - `[role="listbox"]` — option list surface. Host sets `id` (if missing), `aria-multiselectable` (multiple mode) and `aria-disabled`.
  *
  * Per option (inside the listbox):
  * - `[role="option"]` — selectable item. Host sets `aria-selected`, roving `tabIndex`.
@@ -60,8 +62,9 @@ export type RuiListboxProps = {
  * @element rui-listbox
  *
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
- * @attr {string} name - Form field name, which a `RuiField` registers the control under. Default: `''`.
+ * @attr {string} name - Name used for native submission and field registration. Default: `''`.
  * @attr {string} label - Accessible name for the list. Default: `''`.
+ * @attr {boolean} required - Requires at least one selected value. Default: `false`.
  * @attr {boolean} disabled - Disable all selection. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Single or multiple selection. Default: `single`.
  * @attr {boolean} embedded - Parent-owned listbox: selection handled by the parent. Default: `false`.
@@ -81,16 +84,15 @@ export type RuiListboxProps = {
  * ```
  *
  * BEM classes are presentation-only; see view `@cssclass`.
- * Not form-associated. An `embedded` listbox is the parent's option surface, not a field control.
+ * A named standalone listbox submits one entry per selected value and supports native reset and restore. An `embedded` listbox leaves selection and form lifecycle to its parent.
  */
 @customElement('rui-listbox')
-export class RuiListbox extends RadiantElement {
+export class RuiListbox extends MultiValueFormControl {
 	declare readonly [JSX_PROPS]?: RuiListboxProps;
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
 	value: string[];
 	@prop({ type: String, defaultValue: '' }) label: string;
-	@prop({ type: Boolean, reflect: true, defaultValue: false }) disabled: boolean;
 
 	@prop({ type: String, attribute: 'selection-mode', defaultValue: 'single' })
 	@bindTo({
@@ -108,11 +110,15 @@ export class RuiListbox extends RadiantElement {
 		getItems: () => this.getOptions(),
 		getTarget: (): HTMLElement => this,
 		orientation: 'vertical',
-		getEnabled: () => !this.embedded && !this.disabled,
+		getEnabled: () => !this.embedded && !this.effectiveDisabled,
 		onMove: (option) => {
 			if (this.selectionMode !== 'multiple') this.select(option);
 		},
 	});
+
+	protected override get participatesInForm(): boolean {
+		return !this.embedded;
+	}
 
 	protected override onConnected(): void {
 		this.syncLabel();
@@ -120,7 +126,7 @@ export class RuiListbox extends RadiantElement {
 		announceControlConnect(this);
 	}
 
-	@onUpdated(['value', 'label', 'disabled', 'embedded', 'selectionMode'])
+	@onUpdated(['value', 'label', 'effectiveDisabled', 'embedded', 'selectionMode'])
 	onPropsUpdated(): void {
 		this.syncLabel();
 		this.sync();
@@ -151,6 +157,14 @@ export class RuiListbox extends RadiantElement {
 	}
 
 	private sync(): void {
+		const list = this.querySelector<HTMLElement>('[role="listbox"]');
+		if (!this.embedded) {
+			if (this.effectiveDisabled) {
+				list?.setAttribute('aria-disabled', 'true');
+			} else {
+				list?.removeAttribute('aria-disabled');
+			}
+		}
 		const options = this.getOptions();
 		const selected = new Set(this.getSelectedValues());
 		const tabStop = options.find((option) => selected.has(getListboxOptionValue(option))) ?? options[0];
@@ -158,7 +172,7 @@ export class RuiListbox extends RadiantElement {
 			const isSelected = selected.has(getListboxOptionValue(option));
 			option.setAttribute('aria-selected', String(isSelected));
 		}
-		if (this.embedded) {
+		if (this.embedded || this.effectiveDisabled) {
 			for (const option of options) option.tabIndex = -1;
 			return;
 		}
@@ -166,7 +180,7 @@ export class RuiListbox extends RadiantElement {
 	}
 
 	private select(option: HTMLElement): void {
-		if (this.disabled || option.getAttribute('aria-disabled') === 'true') return;
+		if (this.effectiveDisabled || option.getAttribute('aria-disabled') === 'true') return;
 		const value = getListboxOptionValue(option);
 		if (this.selectionMode === 'multiple') {
 			const selected = new Set(this.getSelectedValues());
@@ -177,7 +191,7 @@ export class RuiListbox extends RadiantElement {
 			this.setSelectedValues([value]);
 		}
 		this.sync();
-		emitValueEvents(this, { commit: true });
+		this.commitSelection();
 		option.focus();
 	}
 

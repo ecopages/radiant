@@ -1,6 +1,6 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
-import { isResetBy } from '../shared/form-owner';
-import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
+import type { FormValue } from '@ecopages/radiant/form-associated-element';
+import { customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import { textContains } from '@/lib/text-filter';
 import { uniqueId } from '@/lib/unique-id';
 import type { RuiAutocomplete } from '../autocomplete/autocomplete.script';
@@ -17,15 +17,18 @@ import {
 	type RuiPortalContainer,
 } from '../shared/portal-container';
 import { announceControlConnect } from '@/lib/form/control-protocol';
-import { emitValueEvents, stopInnerValueEvents } from '@/lib/form/value-events';
+import { stopInnerValueEvents } from '@/lib/form/value-events';
+import { MultiValueFormControl } from '../shared/multi-value-form-control';
 
 export type RuiComboboxSelectionMode = 'single' | 'multiple';
 export type RuiComboboxTriggerKind = 'input' | 'focus' | 'manual';
 
 export type RuiComboboxProps = {
 	value?: ViewMultiValue;
-	/** Form field name. A `RuiField` registers the control with `RuiForm` under it. */
+	/** Name used for native submission and field registration. */
 	name?: string;
+	/** Requires at least one selected value for form validation. */
+	required?: boolean;
 	/** Accessible name when there is no visible `RuiLabel` associated with the input. */
 	label?: string;
 	placeholder?: string;
@@ -91,9 +94,10 @@ export type RuiComboboxProps = {
  *
  * @element rui-combobox
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
- * @attr {string} name - Form field name, which a `RuiField` registers the control under. Default: `''`.
+ * @attr {string} name - Name used for native submission and field registration. Default: `''`.
  * @attr {string} label - Accessible name when there is no visible `RuiLabel`. Default: `''`.
  * @attr {string} placeholder - Placeholder text for the input. Default: `''`.
+ * @attr {boolean} required - Requires at least one selected value. Default: `false`.
  * @attr {boolean} disabled - Disable the input and trigger. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Single or multi-select. Default: `single`.
  * @attr {boolean} should-close-on-select - Whether selection closes the popup. Defaults to `true` for single and `false` for multiple.
@@ -108,11 +112,11 @@ export type RuiComboboxProps = {
  * directly instead of through the host.
  * Options added to the popup after the visitor typed, such as typeahead suggestions that arrive from a fetch, open the listbox when typing had left nothing to show.
  * Text typed before the script loads stays in the input, and the host filters and opens the listbox for it when the input has focus.
- * Not form-associated: wrap in `rui-field` and read `RuiForm` `onSubmit`.
+ * Named controls submit one entry per selected value. They follow disabled fieldsets and support native reset and restore.
  * Typed filter text is not a form value and is not listed in native `FormData`.
  */
 @customElement('rui-combobox')
-export class RuiCombobox extends RadiantElement {
+export class RuiCombobox extends MultiValueFormControl {
 	declare readonly [JSX_PROPS]?: RuiComboboxProps;
 
 	constructor() {
@@ -124,9 +128,6 @@ export class RuiCombobox extends RadiantElement {
 	value: string[];
 	@prop({ type: String, defaultValue: '' }) label: string;
 	@prop({ type: String, defaultValue: '' }) placeholder: string;
-	@prop({ type: Boolean, reflect: true, defaultValue: false })
-	@bindTo({ selector: '[data-combobox-clear]', prop: 'disabled' })
-	disabled: boolean;
 	@prop({ type: String, attribute: 'selection-mode', defaultValue: 'single' })
 	selectionMode: RuiComboboxSelectionMode;
 	@prop({ type: Boolean, attribute: 'should-close-on-select' }) shouldCloseOnSelect: boolean | undefined;
@@ -270,9 +271,7 @@ export class RuiCombobox extends RadiantElement {
 		trigger.setAttribute('aria-controls', listbox.id || this.listboxId);
 		trigger.tabIndex = -1;
 
-		if (this.disabled) {
-			trigger.disabled = true;
-		}
+		trigger.disabled = this.effectiveDisabled;
 	}
 
 	private syncInput(): void {
@@ -308,9 +307,7 @@ export class RuiCombobox extends RadiantElement {
 			input.placeholder = this.isMultiple() && this.collection.getSelectedValues().length ? '' : this.placeholder;
 		}
 
-		if (this.disabled) {
-			input.disabled = true;
-		}
+		input.disabled = this.effectiveDisabled;
 
 		this.syncClear();
 		this.syncTrigger();
@@ -320,6 +317,7 @@ export class RuiCombobox extends RadiantElement {
 		const clear = this.getClear();
 		if (!clear) return;
 
+		clear.disabled = this.effectiveDisabled;
 		clear.hidden = this.collection.getSelectedValues().length === 0 && !(this.getInput()?.value ?? '');
 	}
 
@@ -329,6 +327,7 @@ export class RuiCombobox extends RadiantElement {
 	}
 
 	private setOpen(next: boolean, options: { activate?: 'first' | 'last' | 'none' } = {}): void {
+		if (next && this.effectiveDisabled) return;
 		const activate = options.activate ?? 'none';
 		this.awaitingOptions = false;
 		this.open = next;
@@ -405,7 +404,7 @@ export class RuiCombobox extends RadiantElement {
 	}
 
 	private select(option: HTMLElement): void {
-		if (!this.collection.isSelectableOption(option)) {
+		if (this.effectiveDisabled || !this.collection.isSelectableOption(option)) {
 			return;
 		}
 
@@ -421,7 +420,7 @@ export class RuiCombobox extends RadiantElement {
 		this.collection.syncTagGroup();
 		this.syncInput();
 		this.collection.syncOptionSelection();
-		emitValueEvents(this, { commit: true });
+		this.commitSelection();
 		if (this.closesOnSelect()) {
 			this.setOpen(false);
 		}
@@ -452,15 +451,16 @@ export class RuiCombobox extends RadiantElement {
 	}
 
 	private removeSelectedValue(value: string): void {
-		if (!this.collection.removeValue(value)) return;
+		if (this.effectiveDisabled || !this.collection.removeValue(value)) return;
 		this.collection.syncTagGroup();
 		this.syncInput();
 		this.collection.syncOptionSelection();
-		emitValueEvents(this, { commit: true });
+		this.commitSelection();
 		this.getInput()?.focus();
 	}
 
 	private clearSelection(): void {
+		if (this.effectiveDisabled) return;
 		const input = this.getInput();
 		const hadValue = this.value.length > 0;
 		const hadInput = Boolean(input?.value);
@@ -470,7 +470,7 @@ export class RuiCombobox extends RadiantElement {
 		this.syncInput();
 		this.collection.syncTagGroup();
 		this.collection.syncOptionSelection();
-		if (hadValue) emitValueEvents(this, { commit: true });
+		if (hadValue) this.commitSelection();
 		if (hadInput || hadValue) input?.focus();
 	}
 
@@ -526,13 +526,14 @@ export class RuiCombobox extends RadiantElement {
 		'value',
 		'label',
 		'placeholder',
-		'disabled',
+		'effectiveDisabled',
 		'triggerKind',
 		'selectionMode',
 		'shouldCloseOnSelect',
 		'portal',
 	])
 	onPropsUpdated(): void {
+		if (this.effectiveDisabled && this.open) this.setOpen(false);
 		this.syncPortal();
 		this.syncLabel();
 		this.syncInput();
@@ -543,16 +544,11 @@ export class RuiCombobox extends RadiantElement {
 		this.collection.syncTagGroup();
 	}
 
-	/**
-	 * @remarks A native reset writes the input text without an `input` event, so the
-	 * filter is re-run once the form has finished resetting. The reset event fires
-	 * before the controls are restored, hence the timeout.
-	 */
-	@onEvent({ document: true, type: 'reset' })
-	onFormReset(event: Event): void {
-		if (event.target instanceof HTMLFormElement && isResetBy(event.target, this, this.getInput())) {
-			setTimeout(() => this.syncFilterWhenCleared(), 0);
-		}
+	protected override restoreFormState(state: FormValue): void {
+		super.restoreFormState(state);
+		this.syncFromValue();
+		this.syncFilter();
+		this.setOpen(false);
 	}
 
 	/**
@@ -591,7 +587,7 @@ export class RuiCombobox extends RadiantElement {
 	/** @remarks Typing returns visual focus to the textbox. */
 	@onEvent({ ref: 'root', type: 'input' })
 	onRootInput(event: Event): void {
-		if (!this.isComboboxInput(event.target)) {
+		if (this.effectiveDisabled || !this.isComboboxInput(event.target)) {
 			return;
 		}
 
@@ -613,7 +609,7 @@ export class RuiCombobox extends RadiantElement {
 
 	@onEvent({ ref: 'root', type: 'keydown', options: { capture: true } })
 	onRootKeydown(event: KeyboardEvent): void {
-		if (!this.isComboboxInput(event.target)) {
+		if (this.effectiveDisabled || !this.isComboboxInput(event.target)) {
 			return;
 		}
 
@@ -677,7 +673,7 @@ export class RuiCombobox extends RadiantElement {
 				input.value = '';
 				this.value = [];
 				if (hadValue) {
-					emitValueEvents(this, { commit: true });
+					this.commitSelection();
 				}
 				this.syncFilter();
 				return true;
@@ -689,7 +685,7 @@ export class RuiCombobox extends RadiantElement {
 	onTriggerClick(event: Event): void {
 		event.preventDefault();
 		const input = this.getInput();
-		if (!input || input.disabled) {
+		if (!input || this.effectiveDisabled || input.disabled) {
 			return;
 		}
 

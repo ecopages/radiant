@@ -64,13 +64,13 @@ import '@ecopages/radiant-ui/input';
 
 The field wires `aria-describedby`, `aria-invalid`, and error text on the control. Use a library control host or `[data-rui-control]` — bare native inputs without the marker are ignored.
 
-Set `name` on the control so it can submit natively and the field can register it. Checkbox and radio groups supply their name to their members. Number Field submits through its native number input. Date Field copies `name` to its nested Date Input. Date Range Picker uses `start-name` and `end-name` on its two nested Date Inputs and registers under its own `name`.
+Set `name` on the control so it can submit natively and the field can register it. Checkbox and radio groups supply their name to their members. Number Field submits through its native number input. Date Field copies `name` to its nested Date Input. Date Range Picker uses `start-name` and `end-name` on its two nested Date Inputs and registers under its own `name`. Select, Combobox, standalone Listbox and standalone Tag Group submit one entry per selected value.
 
 A control with no name is not registered, so it is never validated or written to the form. Inside a `rui-form` the field warns about it once, in development.
 
 A control that is renamed after the field connected is registered under its new name when the form needs the name: at submission, in `focusField`, and on the next event from the control or focus leaving it. A control that lost its `name` is released then. Moving focus between parts of the same control keeps the field untouched. Focus leaving the control, including when it moves into a portaled popup, reports blur.
 
-Disable a control by writing `disabled` on it. To disable a group of controls, wrap them in a native `<fieldset disabled>`, which works before the script loads; the form-associated hosts follow it through `formDisabledCallback`. The store-only hosts (`RuiSelect`, `RuiCombobox`, `RuiListbox`, `RuiTagGroup`) are not form controls, so a fieldset does not disable them: set `disabled` on each. Style a disabled field with `rui-field:has(:disabled)`, which also matches a read-only Number Field with stepper buttons, since it disables them.
+Disable a control with its `disabled` prop. Use a native `<fieldset disabled>` around a group of controls. Native inputs follow the fieldset before JavaScript loads, and form-associated hosts follow it once they upgrade. The built-in form store skips disabled controls during validation and omits their values on submit. Style a disabled field with `rui-field:has(:disabled)`. This selector also matches a read-only Number Field with disabled stepper buttons.
 
 ## Use Radiant controls
 

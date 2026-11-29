@@ -27,6 +27,7 @@ import {
 	readControlValue,
 	readControlValidity,
 	RUI_CONTROL_CONNECT_EVENT,
+	RUI_CONTROL_RESET_EVENT,
 	RUI_FIELD_DEFAULT_VALUE_ATTR,
 	RUI_FIELD_MANAGED_ATTR,
 	writeControlValue,
@@ -426,6 +427,14 @@ export class RuiField extends RadiantElement {
 			this.registerIfNamed();
 		}
 		this.registration?.refresh();
+	}
+
+	/** Keeps a registered control on the store's defaults when its native form also resets it. */
+	@onEvent({ selector: '*', type: RUI_CONTROL_RESET_EVENT })
+	onControlReset(event: CustomEvent<HTMLFormElement>): void {
+		if (event.detail === this.closest('form') && event.target === findFieldControl(this)) {
+			this.registration?.refresh();
+		}
 	}
 
 	/** @remarks Focus moving into a portaled popup leaves the control's DOM and counts as blur. */
