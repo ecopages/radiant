@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import type { ContextProvider } from '@ecopages/radiant/context';
 import Controls from './controls';
 import { DocsControlsElement } from './controls.script';
@@ -10,6 +11,10 @@ function story(): DocsStoryAny {
 }
 
 describe('component docs controls', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
 	it('omits the controls component when the story has no control definitions', () => {
 		const result = Controls({ of: story(), meta: {} as DocsMetaAny });
 
@@ -40,10 +45,10 @@ describe('component docs controls', () => {
 		await customElements.whenDefined('rui-number-field');
 		const input = controls.querySelector('input') as HTMLInputElement;
 
-		input.value = '5';
-		input.dispatchEvent(new Event('change', { bubbles: true }));
+		await userEvent.clear(input);
+		await userEvent.type(input, '5');
+		await userEvent.tab();
 
 		expect(context.args.step).toBe(5);
-		controls.remove();
 	});
 });

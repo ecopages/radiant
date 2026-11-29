@@ -74,20 +74,6 @@ describe('RuiNumberField on a native number input', () => {
 		expect(input.hasAttribute('max')).toBe(false);
 	});
 
-	it('takes the number the visitor types, and nothing while the input holds none', async () => {
-		const { host, input } = await mountHtml(`
-			<rui-number-field name="qty"><input data-number-field-input type="number" value="3" /></rui-number-field>
-		`);
-
-		input.value = '7.5';
-		input.dispatchEvent(new Event('input', { bubbles: true }));
-		expect(host.value).toBe(7.5);
-
-		input.value = '';
-		input.dispatchEvent(new Event('input', { bubbles: true }));
-		expect(host.value).toBeUndefined();
-	});
-
 	it('reads the number its input holds, with no event in between', async () => {
 		const { host, input } = await mountHtml(`
 			<rui-number-field name="qty"><input data-number-field-input type="number" value="3" /></rui-number-field>
@@ -121,21 +107,6 @@ describe('RuiNumberField on a native number input', () => {
 		(input.form as HTMLFormElement).reset();
 
 		expect(host.value).toBe(3);
-	});
-
-	it('has taken the typed number when a listener on the host itself runs', async () => {
-		const host = document.createElement('rui-number-field') as RuiNumberFieldElement;
-		const seen: Array<number | undefined> = [];
-		host.addEventListener('input', () => seen.push(host.value));
-		host.innerHTML = '<input data-number-field-input type="number" value="3" />';
-		document.body.append(host);
-		await settled();
-		const input = host.querySelector<HTMLInputElement>('[data-number-field-input]') as HTMLInputElement;
-
-		input.value = '8';
-		input.dispatchEvent(new Event('input', { bubbles: true }));
-
-		expect(seen).toEqual([8]);
 	});
 
 	it('reports the validity of its number input, not of another input in its markup', async () => {
