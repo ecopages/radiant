@@ -2,23 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { applyMaskEdit } from './mask-edit';
 
 describe('applyMaskEdit with an existing display', () => {
-	it('rejects a character inserted inside fixed text without changing the slots or caret', () => {
-		expect(
-			applyMaskEdit(
-				{ raw: '+3x4(12', caret: 3, insertion: true, before: { value: '+34(12', start: 2, end: 2 } },
-				'+{34}(00',
-			),
-		).toEqual({ value: '+34(12', caret: 2 });
-	});
-
-	it('keeps fixed text when typing replaces a selection within it', () => {
-		expect(
-			applyMaskEdit(
-				{ raw: '+x4(12', caret: 2, insertion: true, before: { value: '+34(12', start: 1, end: 2 } },
-				'+{34}(00',
-			),
-		).toEqual({ value: '+34(12', caret: 1 });
-	});
+	it.each([
+		{ mask: '+{34}(00', value: '+34(12', start: 2, end: 2, typed: 'x', shown: '+34(12', caret: 4 },
+		{ mask: '+{34}(00', value: '+34(12', start: 1, end: 2, typed: 'x', shown: '+34(12', caret: 4 },
+		{ mask: '+{34}(000', value: '+34(7', start: 2, end: 2, typed: '0', shown: '+34(07', caret: 5 },
+		{ mask: '+{34}(000', value: '+34(12', start: 1, end: 3, typed: '5', shown: '+34(512', caret: 5 },
+		{ mask: '{AB}-00', value: 'AB-1', start: 1, end: 1, typed: '5', shown: 'AB-51', caret: 4 },
+		{ mask: '{AB}-00', value: 'AB', start: 1, end: 1, typed: '5', shown: 'AB-5', caret: 4 },
+	])(
+		'reads $typed typed at $start-$end inside the fixed text of $value as typed after it',
+		({ mask, value, start, end, typed, shown, caret }) => {
+			expect(
+				applyMaskEdit(
+					{
+						raw: `${value.slice(0, start)}${typed}${value.slice(end)}`,
+						caret: start + typed.length,
+						insertion: true,
+						before: { value, start, end },
+					},
+					mask,
+				),
+			).toEqual({ value: shown, caret });
+		},
+	);
 
 	it.each([
 		{ start: 4, end: 5, shown: 'AB-1', caret: 4 },

@@ -286,6 +286,17 @@ describe('RuiInput mask with fixed text', () => {
 		expect(input.value).toBe('+34(1');
 		expect(input.selectionStart).toBe('+34('.length);
 	});
+
+	it.each([
+		{ typed: '0', shown: '+34(07', caret: '+34(0'.length },
+		{ typed: 'x', shown: '+34(7', caret: '+34('.length },
+	])('reads $typed typed inside the fixed text as typed after it', async ({ typed, shown, caret }) => {
+		const input = mount({ mask: '+{34}(000', value: '+34(7' });
+		await focusAt(input, '+3'.length);
+		await userEvent.keyboard(typed);
+		expect(input.value).toBe(shown);
+		expect(input.selectionStart).toBe(caret);
+	});
 });
 
 describe('RuiInput mask with an optional section', () => {

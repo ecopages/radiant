@@ -73,6 +73,39 @@ function insertionOrigins(
 }
 
 /**
+ * Moves an insertion made inside fixed text, at a caret or over a selection within it, to the end of that text.
+ *
+ * @remarks As IMask does, typing neither splits nor replaces fixed text: the text is read as if typed after it,
+ * so `0` typed between `3` and `4` of `+34(7` for `+{34}(000` gives `+34(07`, and a character no slot takes
+ * leaves the value as it is with the caret at the next slot. A selection of the whole value is replaced as usual.
+ */
+function afterFixedText(edit: MaskEdit, previous: MaskSelection, parts: MaskDisplayPart[]): MaskEdit {
+	const { value, start, end } = previous;
+	if (start === 0 && end === value.length) return edit;
+	const fixed = parts.find(
+		(part) =>
+			part.token.type === 'fixed' && start >= part.start && end <= part.end && start < part.end && end > part.start,
+	);
+	const prefix = value.slice(0, start);
+	const suffix = value.slice(end);
+	if (
+		!fixed ||
+		edit.raw.length < prefix.length + suffix.length ||
+		!edit.raw.startsWith(prefix) ||
+		!edit.raw.endsWith(suffix)
+	) {
+		return edit;
+	}
+	const inserted = edit.raw.slice(start, edit.raw.length - suffix.length);
+	return {
+		...edit,
+		raw: `${value.slice(0, fixed.end)}${inserted}${value.slice(fixed.end)}`,
+		caret: fixed.end + inserted.length,
+		before: { value, start: fixed.end, end: fixed.end },
+	};
+}
+
+/**
  * Replays the retained slots with their original literals. Even when the selection covered a
  * literal, it still marks the boundary between the slots, such as the skipped optional slot and
  * the digits after `AB-` in `[0]{AB}-00`.
@@ -162,28 +195,16 @@ export function applyMaskEdit(edit: MaskEdit, pattern: string, definitions?: Mas
 	}
 
 	let origins: ReadonlyMap<number, MaskToken> | undefined;
+	let current = edit;
 	if (edit.insertion && edit.before) {
-		const { value, start, end } = edit.before;
-		const parts = maskDisplayParts(value, tokens);
-		if (
-			(start > 0 || end < value.length) &&
-			parts.some(
-				(part) =>
-					part.token.type === 'fixed' &&
-					start >= part.start &&
-					end <= part.end &&
-					start < part.end &&
-					end > part.start,
-			)
-		) {
-			return { value, caret: start };
-		}
-		origins = insertionOrigins(edit, edit.before, parts);
+		const parts = maskDisplayParts(edit.before.value, tokens);
+		current = afterFixedText(edit, edit.before, parts);
+		if (current.before) origins = insertionOrigins(current, current.before, parts);
 	}
-	const read = readMask(edit.raw, tokens, origins);
-	if (!read.value && edit.insertion && read.prefix) {
+	const read = readMask(current.raw, tokens, origins);
+	if (!read.value && current.insertion && read.prefix) {
 		return { value: read.prefix, caret: read.prefix.length };
 	}
-	const before = Array.from(readMask(edit.raw.slice(0, edit.caret), tokens, origins).input).length;
+	const before = Array.from(readMask(current.raw.slice(0, current.caret), tokens, origins).input).length;
 	return { value: read.value, caret: caretAfterSlots(read.value, tokens, before) };
 }
