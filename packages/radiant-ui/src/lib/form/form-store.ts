@@ -179,8 +179,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		if (outcomes.includes('overtaken')) {
 			return { outcome: 'overtaken' };
 		}
-		const scope = paths ?? Object.keys(this.mergedErrors);
-		return outcomes.includes('invalid') || scope.some((path) => this.ownRead(this.mergedErrors, path))
+		return outcomes.includes('invalid') || this.hasEnabledErrors(paths)
 			? { outcome: 'invalid' }
 			: { outcome: 'passed' };
 	}
@@ -354,12 +353,29 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		}
 	}
 
+	/** @remarks Omit disabled paths after reading live values so an enabled parent cannot put a disabled leaf back. */
 	getValues(): FieldValues {
 		let next = this.values;
+		const disabled: string[] = [];
 		for (const [name, field] of this.fields) {
-			next = setPath(next, name, field.getValue());
+			if (field.getDisabled?.()) {
+				disabled.push(name);
+			} else {
+				next = setPath(next, name, field.getValue());
+			}
+		}
+		for (const name of disabled) {
+			next = deletePath(next, name);
 		}
 		return next;
+	}
+
+	private isDisabled(name: string): boolean {
+		return this.fields.get(name)?.getDisabled?.() ?? false;
+	}
+
+	private hasEnabledErrors(paths = Object.keys(this.mergedErrors)): boolean {
+		return paths.some((path) => !this.isDisabled(path) && Object.hasOwn(this.mergedErrors, path));
 	}
 
 	/**
@@ -445,7 +461,6 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 
 	getState(): FormState<T> {
 		const values = this.getValues();
-		const errorCount = Object.keys(this.errors).length;
 		return {
 			values,
 			errors: this.errors,
@@ -453,7 +468,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			dirty: this.dirty,
 			isSubmitting: this.isSubmitting,
 			isSubmitted: this.isSubmitted,
-			isValid: errorCount === 0,
+			isValid: !this.hasEnabledErrors(),
 		};
 	}
 
@@ -468,6 +483,12 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	 * instead of starting another.
 	 */
 	private validatePath(name: string): Promise<FormStateValidateResult> {
+		if (this.isDisabled(name)) {
+			this.validationRuns.delete(name);
+			this.setOwnErrors(withKey(this.ownErrors, name, undefined));
+			this.notify();
+			return Promise.resolve({ outcome: 'passed' });
+		}
 		const id = ++this.lastValidationId;
 		const promise = this.runFieldValidation(name, id);
 		this.validationRuns.set(name, { id, promise });
@@ -484,12 +505,12 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		this.validatedPaths.add(name);
 		const values = this.getValues();
 		const result = await this.resolver(values, { fields: this.buildResolverFields() }, { names: [name] });
-		const resolverError: FieldError | undefined = this.ownRead(result.errors, name);
-		const nativeError = resolverError?.message ? undefined : this.readNativeError(name);
-		const error = nativeError ?? resolverError;
 		if (this.validationRuns.get(name)?.id !== id) {
 			return { outcome: 'overtaken' };
 		}
+		const resolverError = this.isDisabled(name) ? undefined : this.ownRead(result.errors, name);
+		const nativeError = resolverError?.message ? undefined : this.readNativeError(name);
+		const error = nativeError ?? resolverError;
 		this.validatedNative.set(name, nativeError?.type ?? null);
 		this.setOwnErrors(withKey(this.ownErrors, name, error ? (nativeError ?? resolverError ?? {}) : undefined));
 		this.notify();
@@ -497,18 +518,21 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	}
 
 	async validateAll(): Promise<boolean> {
-		for (const name of new Set([...this.fields.keys(), ...Object.keys(this.reportedNative)])) {
-			this.validatedPaths.add(name);
+		const names = new Set([...this.fields.keys(), ...Object.keys(this.reportedNative)]);
+		for (const name of names) {
+			if (!this.isDisabled(name)) {
+				this.validatedPaths.add(name);
+			}
 		}
 		const values = this.getValues();
 		const result = await this.resolver(values, { fields: this.buildResolverFields() }, {});
 		const found = new Map<string, FieldError>();
 		for (const [path, error] of Object.entries(result.errors)) {
-			if (error) {
+			if (error && !this.isDisabled(path)) {
 				found.set(path, error);
 			}
 		}
-		for (const name of new Set([...this.fields.keys(), ...Object.keys(this.reportedNative)])) {
+		for (const name of names) {
 			const native = found.get(name)?.message ? undefined : this.readNativeError(name);
 			this.validatedNative.set(name, native?.type ?? null);
 			if (native) {
@@ -517,7 +541,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		}
 		this.setOwnErrors(Object.fromEntries(found));
 		this.notify();
-		return Object.keys(this.mergedErrors).length === 0;
+		return !this.hasEnabledErrors();
 	}
 
 	/**
@@ -563,6 +587,9 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	 * calls `checkValidity()`, which fires an `invalid` event.
 	 */
 	private readNativeError(name: string): FieldError | undefined {
+		if (this.isDisabled(name)) {
+			return undefined;
+		}
 		const reported = this.fields.has(name) ? undefined : this.ownRead(this.reportedNative, name);
 		if (reported) {
 			return { type: reported.type, params: reported.params, message: reported.message || undefined };
@@ -571,6 +598,9 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	}
 
 	shouldValidate(name: string, trigger: 'change' | 'blur'): boolean {
+		if (this.isDisabled(name)) {
+			return false;
+		}
 		const mode = this.isSubmitted ? this.reValidateMode : this.mode;
 
 		switch (mode) {
@@ -646,7 +676,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 
 	/** Whether a field's validation message should be shown in the UI (RHF-style). */
 	shouldDisplayFieldError(name: string): boolean {
-		if (!this.ownRead(this.errors, name)) {
+		if (this.isDisabled(name) || !this.ownRead(this.errors, name)) {
 			return false;
 		}
 		if (this.isSubmitted) {
@@ -684,7 +714,9 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		this.isSubmitted = true;
 
 		for (const name of this.fields.keys()) {
-			this.touched = { ...this.touched, [name]: true };
+			if (!this.isDisabled(name)) {
+				this.touched = { ...this.touched, [name]: true };
+			}
 		}
 		this.notify();
 
@@ -742,8 +774,9 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	private buildResolverFields(): Record<string, { rules?: FieldRules }> {
 		const fields: Record<string, { rules?: FieldRules }> = Object.create(null);
 		for (const [name, field] of this.fields) {
-			const rules = field.getRules?.() ?? field.rules;
-			fields[name] = { rules };
+			if (!field.getDisabled?.()) {
+				fields[name] = { rules: field.getRules?.() ?? field.rules };
+			}
 		}
 		return fields;
 	}

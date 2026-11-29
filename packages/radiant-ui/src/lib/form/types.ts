@@ -113,6 +113,8 @@ export type FieldRegistration = RegisterOptions & {
 	getValue: () => unknown;
 	setValue: (value: unknown) => void;
 	getRules?: () => FieldRules | undefined;
+	/** Whether the built-in store should skip this control during validation and submission. */
+	getDisabled?: () => boolean;
 	/** Read at validation time. Returns the failing native fact or `null` when valid. */
 	getValidity?: () => NativeValidity | null;
 	/** Move focus to this field's control. */

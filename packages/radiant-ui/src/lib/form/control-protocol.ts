@@ -93,6 +93,8 @@ type ControlValueAdapter = {
 };
 
 export type FieldControlAdapter = ControlValueAdapter & {
+	/** Effective disability when the host delegates it to members or uses custom state. */
+	disabled?: (host: HTMLElement) => boolean;
 	/**
 	 * The control's own validity. Defaults, for a form-associated host, to its `validity.valid`
 	 * and `validationMessage` properties; a host without them reports `undefined`.
@@ -195,21 +197,41 @@ const sliderValueAdapter: ControlValueAdapter = {
 	write: writeHostValue,
 };
 
+function disabledMembers(selector: string): NonNullable<FieldControlAdapter['disabled']> {
+	return (host) => {
+		const members = Array.from(host.querySelectorAll<HTMLElement>(selector));
+		return members.length > 0 && members.every(isDisabledElement);
+	};
+}
+
+const checkboxDisabled = disabledMembers('input[type="checkbox"]');
+
 const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
-	['rui-checkbox', { ...booleanValueAdapter, events: 'members' }],
-	['rui-switch', { ...booleanValueAdapter, events: 'members' }],
+	['rui-checkbox', { ...booleanValueAdapter, events: 'members', disabled: checkboxDisabled }],
+	['rui-switch', { ...booleanValueAdapter, events: 'members', disabled: checkboxDisabled }],
 	['rui-combobox', stringArrayValueAdapter],
-	['rui-date-field', stringValueAdapter],
+	['rui-date-field', { ...stringValueAdapter, disabled: disabledMembers('[data-date-field-input]') }],
 	['rui-date-input', stringValueAdapter],
-	['rui-date-range-picker', stringValueAdapter],
+	[
+		'rui-date-range-picker',
+		{ ...stringValueAdapter, disabled: disabledMembers('[data-range-start], [data-range-end]') },
+	],
 	['rui-select', stringArrayValueAdapter],
-	['rui-radio-group', { ...stringValueAdapter, events: 'members' }],
-	['rui-checkbox-group', { ...stringArrayValueAdapter, events: 'members' }],
+	['rui-radio-group', { ...stringValueAdapter, events: 'members', disabled: disabledMembers('input[type="radio"]') }],
+	['rui-checkbox-group', { ...stringArrayValueAdapter, events: 'members', disabled: checkboxDisabled }],
 	['rui-listbox', stringArrayValueAdapter],
 	['rui-tag-group', stringArrayValueAdapter],
 	['rui-slider', sliderValueAdapter],
 	['rui-knob', numberValueAdapter],
-	['rui-number-field', { ...numberFieldValueAdapter, events: 'members', validity: readNumberInputValidity }],
+	[
+		'rui-number-field',
+		{
+			...numberFieldValueAdapter,
+			events: 'members',
+			validity: readNumberInputValidity,
+			disabled: disabledMembers('[data-number-field-input]'),
+		},
+	],
 ]);
 
 /** Whether no field nested inside `field` sits around `element`, which `field` then owns. */
@@ -430,6 +452,17 @@ export function readControlValue(control: HTMLElement): unknown {
 
 	const host = resolveControlHost(control);
 	return CONTROL_VALUE_ADAPTERS.get(host.localName)?.read(host) ?? host.getAttribute('value') ?? '';
+}
+
+/** @remarks The SSR DOM has no `:disabled` pseudo-class and its elements are disconnected. */
+function isDisabledElement(host: HTMLElement): boolean {
+	return Reflect.get(host, 'disabled') === true || (host.isConnected && host.matches(':disabled'));
+}
+
+/** Reads disability using the same host the field registers for its value. */
+export function readControlDisabled(control: HTMLElement): boolean {
+	const host = resolveControlHost(control);
+	return isDisabledElement(host) || (CONTROL_VALUE_ADAPTERS.get(host.localName)?.disabled?.(host) ?? false);
 }
 
 /**

@@ -22,6 +22,7 @@ import {
 	isNativeTextControl,
 	isFieldValueEvent,
 	paintsOwnFieldAria,
+	readControlDisabled,
 	readControlName,
 	readControlValue,
 	readControlValidity,
@@ -311,6 +312,10 @@ export class RuiField extends RadiantElement {
 			getValue: () => {
 				const control = findFieldControl(this);
 				return control ? readControlValue(control) : undefined;
+			},
+			getDisabled: () => {
+				const control = findFieldControl(this);
+				return control ? readControlDisabled(control) : false;
 			},
 			getValidity: () => {
 				const control = findFieldControl(this);

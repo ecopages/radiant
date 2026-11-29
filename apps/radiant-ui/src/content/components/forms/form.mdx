@@ -93,7 +93,7 @@ Load `@ecopages/radiant-ui/styles.css` once in your app to style the form and ev
 
 `RuiForm` always contains a native `<form>`. These are two channels:
 
-- **Store** (`onSubmit` / `rui-submit`): the value of every named field
+- **Store** (`onSubmit` / `rui-submit`): named field values from the active store. The built-in store omits disabled controls.
 - **Listed controls** (`new FormData(form)` and `action` / `method` navigation): only what the browser lists
 
 `onSubmit` skips native navigation. `action` / `method` without `onSubmit` POSTs listed controls only.
@@ -110,7 +110,7 @@ Store-only (not in `FormData`): `RuiSelect`, `RuiCombobox`, `RuiListbox`, `RuiTa
 
 ### Custom form-associated hosts
 
-`RuiField` connects a control to the `RuiForm` store. Native forms use a separate channel: the browser lists a control in `FormData` only when a native form control has a name or a form-associated custom element supplies a value through `ElementInternals`. Register a third-party host before its field connects. Registration supplies store value access; the host carries its own `name`, which the field registers it under. It does not make the host form-associated.
+`RuiField` connects a control to the `RuiForm` store. Native forms use a separate channel: the browser lists a control in `FormData` only when a native form control has a name or a form-associated custom element supplies a value through `ElementInternals`. Register a third-party host before its field connects. Registration supplies store value access. The built-in store reads disability through `:disabled`, the host's `disabled` property, or an optional `disabled(host)` adapter reader. A supplied store continues to receive values and native validity and decides how to handle disability. In either case, the host carries its own `name`, which the field registers it under. It does not make the host form-associated.
 
 ```ts
 import { customElement, prop } from '@ecopages/radiant';
@@ -167,7 +167,7 @@ Set `data-rui-aria-target` on the host when a native input is inside it. A regis
 
 Native validity is evidence, not configuration. The browser computes `element.validity` from the element's attributes and its value, and `rui-form` reads it and forwards the result: the failing `ValidityState` flag as the error `type`, the constraint behind it as `params`, and the control's own `validationMessage` as a fallback `message`. Nobody edits a native verdict and there is no switch for it; a control with no constraint attributes contributes nothing.
 
-Sources: native `input`, `textarea` and `select` controls (`required`, `type="email"`, `minlength`, `maxlength`, `min`, `max`, `step`, `pattern`), and form-associated hosts. A form-associated host that calls `this.internals?.setValidity(flags, message)` reports the same way, and a host that does not extend `FormAssociatedElement` passes a `validity: (host) => ({ valid, type?, params?, message? })` function to `registerFieldControl`. Call `setValidity` before dispatching `input`, so change-time validation sees the new state. A control barred from constraint validation (disabled, for one) reports valid, and a control without validity (or without `ElementInternals`, as on the server) contributes nothing. Only controls marked `data-rui-control`, and Radiant's own controls, are bridged; a bare `<input>` inside a `RuiField` is neither read nor written.
+Sources: native `input`, `textarea` and `select` controls (`required`, `type="email"`, `minlength`, `maxlength`, `min`, `max`, `step`, `pattern`), and form-associated hosts. A form-associated host that calls `this.internals?.setValidity(flags, message)` reports the same way, and a host that does not extend `FormAssociatedElement` passes a `validity: (host) => ({ valid, type?, params?, message? })` function to `registerFieldControl`. Call `setValidity` before dispatching `input`, so change-time validation sees the new state. Native controls barred from constraint validation and controls that expose no validity contribute no fact. The built-in store skips disabled registrations, including their rules and native validity. Only controls marked `data-rui-control`, and Radiant's own controls, are bridged; a bare `<input>` inside a `RuiField` is neither read nor written.
 
 | Flag | `params` | Constraint attribute |
 | --- | --- | --- |
