@@ -82,9 +82,18 @@ export class SwipeController implements Controller {
 		});
 	}
 
-	private sample({ event, x, y }: PointerDragInfo): void {
-		this.trackX.add(event.timeStamp, x);
-		this.trackY.add(event.timeStamp, y);
+	/**
+	 * @remarks
+	 * Feeds the coalesced samples of a move: a browser sends one `pointermove` per frame, and a quick flick after a
+	 * pause can fit in one, so only its raw samples carry the speed. A browser without `getCoalescedEvents`, and a
+	 * synthetic event, give the event itself.
+	 */
+	private sample({ event }: PointerDragInfo): void {
+		const coalesced = 'getCoalescedEvents' in event ? event.getCoalescedEvents() : [];
+		for (const sample of coalesced.length > 0 ? coalesced : [event]) {
+			this.trackX.add(sample.timeStamp, sample.clientX);
+			this.trackY.add(sample.timeStamp, sample.clientY);
+		}
 	}
 }
 

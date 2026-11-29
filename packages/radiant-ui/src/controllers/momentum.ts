@@ -98,7 +98,7 @@ export function projectDistance(velocity: number, decay = 0.998): number {
  * @remarks
  * Pure. The rubber band of a native scroll view: `(1 - 1 / (|distance| * constant / dimension + 1)) * dimension`,
  * with the sign of `distance`. `dimension` is the size of the scrolling surface along the drag and `constant`
- * (default `0.55`) its stiffness: lower resists more.
+ * (default `0.55`) its stiffness: lower resists more. A surface of size `0` has no room to stretch and gives `0`.
  *
  * @example
  * ```ts
@@ -107,6 +107,9 @@ export function projectDistance(velocity: number, decay = 0.998): number {
  * ```
  */
 export function rubberBand(distance: number, dimension: number, constant = 0.55): number {
+	if (dimension === 0) {
+		return 0;
+	}
 	const stretched = (1 - 1 / ((Math.abs(distance) * constant) / dimension + 1)) * dimension;
 	return Math.sign(distance) * stretched;
 }

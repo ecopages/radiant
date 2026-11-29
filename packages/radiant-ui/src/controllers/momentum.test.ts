@@ -92,6 +92,11 @@ describe('rubberBand', () => {
 		expect(rubberBand(1e9, 400)).toBeLessThan(400);
 	});
 
+	it('gives 0 on a surface of size 0', () => {
+		expect(rubberBand(0, 0)).toBe(0);
+		expect(rubberBand(30, 0)).toBe(0);
+	});
+
 	it('resists more with a lower constant', () => {
 		expect(rubberBand(100, 400, 0.2)).toBeLessThan(rubberBand(100, 400));
 	});
