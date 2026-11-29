@@ -15,7 +15,6 @@ async function mount(value = 'system'): Promise<ThemeToggle> {
 		</button>
 	</theme-toggle>`;
 	await Promise.resolve();
-	await new Promise((resolve) => setTimeout(resolve));
 	return document.querySelector<ThemeToggle>('theme-toggle')!;
 }
 

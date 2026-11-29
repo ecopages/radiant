@@ -55,7 +55,9 @@ export type ColorSchemeControllerConfig = ColorSchemeMarkers & {
  *
  * While `system` is chosen the page follows the system: the classes, the attribute and `apply` are updated when
  * `prefers-color-scheme` changes. Pair it with `colorSchemeBootScript` in `<head>` so the saved scheme applies before
- * first paint, with the same options.
+ * first paint, with the same options. The boot script's `queryKey` has no counterpart here: a link's override shows
+ * for the visit through `set(value, { reason: 'restore', save: false })`, since `attach()` rewrites the page from the
+ * saved value.
  *
  * @example
  * ```ts

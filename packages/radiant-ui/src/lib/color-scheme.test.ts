@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ColorSchemeController } from '../controllers/color-scheme-controller';
 import {
 	COLOR_SCHEME_PREFERENCES,
@@ -54,6 +54,12 @@ describe('colorSchemeBootScript', () => {
 	});
 
 	it('treats missing, unknown and blocked storage as system', () => {
+		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+			throw new DOMException('blocked', 'SecurityError');
+		});
+		run();
+		expect(root.getAttribute('data-color-scheme')).toBe('system');
+		vi.restoreAllMocks();
 		run();
 		expect(root.getAttribute('data-color-scheme')).toBe('system');
 		expect(root.style.colorScheme).toBe('light dark');
