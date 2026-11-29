@@ -178,7 +178,6 @@ export class RuiField extends RadiantElement {
 	}
 
 	private registration?: FormFieldHandle;
-	private unregisterPresentation?: () => void;
 	/**
 	 * @remarks Set while `register` runs: registering publishes the form context synchronously, and this field must not
 	 * register again inside that publish before the handle is returned.
@@ -234,18 +233,15 @@ export class RuiField extends RadiantElement {
 	}
 
 	/**
-	 * Drops the form registration and the presentation subscription.
+	 * Drops the form registration.
 	 *
 	 * @remarks The state is cleared before the form is told, because unregistering publishes the form context
 	 * synchronously and this field syncs again inside that publish.
 	 */
 	private releaseRegistration(): void {
 		const registration = this.registration;
-		const unsubscribe = this.unregisterPresentation;
 		this.registration = undefined;
-		this.unregisterPresentation = undefined;
 		this.clearPendingControlWrite();
-		unsubscribe?.();
 		registration?.unregister();
 	}
 
@@ -381,7 +377,6 @@ export class RuiField extends RadiantElement {
 			this.syncField();
 			return;
 		}
-		this.unregisterPresentation ??= actions.subscribePresentation((ctx) => this.syncField(ctx));
 		this.registering = true;
 		try {
 			this.registration = actions.register(this.buildRegistration());
@@ -404,11 +399,11 @@ export class RuiField extends RadiantElement {
 			if (ctx.ready && this.isConnected) {
 				this.connectToForm();
 			} else {
-				this.syncField(ctx);
+				this.syncField();
 			}
 			return;
 		}
-		this.syncField(ctx);
+		this.syncField();
 	}
 
 	@onUpdated(['rules', 'defaultValue', 'defaultValueData'])
@@ -453,10 +448,10 @@ export class RuiField extends RadiantElement {
 	}
 
 	/** Paints the field from the form's presentation and its own props, and changes no registration. */
-	private syncField(published?: FormContextValue): void {
+	private syncField(): void {
 		const controlHost = findFieldControl(this);
 		const fieldName = this.presentationKey(controlHost);
-		const formCtx = this.currentFormContext ?? published;
+		const formCtx = this.currentFormContext;
 		if (controlHost && this.pendingControlWrite) {
 			writeControlValue(controlHost, this.pendingControlWrite.value);
 			this.clearPendingControlWrite();

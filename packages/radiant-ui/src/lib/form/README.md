@@ -18,7 +18,7 @@ The element side stays in [`src/components/ui/form`](../../components/ui/form) (
 
 ## Boundary with the element
 
-- The element owns the DOM, lifecycle, events and presentation: `rui-form` builds the driver and bindings, publishes `formContext`, handles `submit` and `reset`, and `rui-field` writes ARIA and error regions.
+- The element owns the DOM, lifecycle, events and presentation: `rui-form` builds the driver and bindings, publishes `formContext`, handles `submit` and `reset`, and `rui-field` writes ARIA and error regions from each context publish. `FormContextActions` exposes `register`. Use the context subscription for presentation.
 - This directory owns what to store, when to validate, what a control reports, and how a store and its controls stay in step. It never reaches into `rui-form` or `rui-field`; the element passes it registrations, controls and callbacks.
 - The control protocol is shared by field, label, input, textarea and form, so it lives here, not under any one component. Module state like the `registerFieldControl` registry must stay on one copy: the library build emits shared modules once into `dist/chunks/`.
 
