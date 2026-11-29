@@ -4,7 +4,7 @@ import { resolveSsrContextValue } from '@ecopages/radiant/context';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { nonEmpty } from '@/lib/non-empty';
 import { announceControlConnect } from '@/lib/form/control-protocol';
-import { checkboxGroupContext } from './checkbox-group-context';
+import { checkboxGroupContext, groupCheckboxState } from './checkbox-group-context';
 
 export type RuiCheckboxProps = {
 	/** Whether the checkbox is checked. Default: `false`. */
@@ -149,11 +149,10 @@ export class RuiCheckbox extends RadiantElement {
 		if (!group) {
 			return;
 		}
-		this.checked = group.selected.includes(this.value);
-		this.getRef<HTMLInputElement>('input')?.toggleAttribute('checked', this.checked);
-		if (group.disabled || this.hasAttribute('data-disabled')) {
-			this.disabled = true;
-		}
+		const state = groupCheckboxState(group, this.value, this.hasAttribute('data-disabled'));
+		this.checked = state.checked;
+		this.getRef<HTMLInputElement>('input')?.toggleAttribute('checked', state.checked);
+		this.disabled = state.disabled;
 	}
 
 	protected override onConnected(): void {

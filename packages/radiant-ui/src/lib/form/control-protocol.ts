@@ -195,8 +195,7 @@ const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
 
 /** Whether no field nested inside `field` sits around `element`, which `field` then owns. */
 function isOwnedBy(field: HTMLElement, element: Element): boolean {
-	const subclass = field.localName.includes('-') ? `, ${field.localName}` : '';
-	const nearest = element.closest(`rui-field${subclass}`);
+	const nearest = element.closest('rui-field');
 	return nearest === null || nearest === field;
 }
 

@@ -14,7 +14,7 @@ import { nonEmpty } from '@/lib/non-empty';
 import { RuiCheckbox } from '../checkbox/checkbox.script';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import { announceControlConnect } from '@/lib/form/control-protocol';
-import { checkboxGroupContext } from '../checkbox/checkbox-group-context';
+import { checkboxGroupContext, groupCheckboxState } from '../checkbox/checkbox-group-context';
 
 export type RuiCheckboxGroupOrientation = 'horizontal' | 'vertical';
 
@@ -150,11 +150,12 @@ export class RuiCheckboxGroup extends RadiantElement {
 
 	@onUpdated(['value', 'disabled'])
 	syncCheckboxes(): void {
-		const selected = new Set(this.value);
+		const group = { selected: this.value, disabled: this.disabled };
 
 		for (const checkbox of this.getCheckboxes()) {
-			checkbox.checked = selected.has(checkbox.value);
-			checkbox.disabled = this.disabled || checkbox.hasAttribute('data-disabled');
+			const state = groupCheckboxState(group, checkbox.value, checkbox.hasAttribute('data-disabled'));
+			checkbox.checked = state.checked;
+			checkbox.disabled = state.disabled;
 		}
 	}
 
