@@ -69,11 +69,8 @@ describe('registerSsrPreparationCallback with beforeAuthoredChildren', () => {
 			constructor() {
 				super();
 				for (const flag of [true, false]) {
-					Reflect.apply(registerSsrPreparationCallback, undefined, [
-						this,
-						() => ran.push(String(flag)),
-						flag,
-					]);
+					// @ts-expect-error A boolean is no longer a phase.
+					registerSsrPreparationCallback(this, () => ran.push(String(flag)), flag);
 				}
 			}
 		}
