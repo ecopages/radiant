@@ -188,12 +188,6 @@ export class RuiField extends RadiantElement {
 	private get registeredWithForm(): boolean {
 		return this.registering || Boolean(this.registration?.name);
 	}
-	/**
-	 * Last form write that landed before `findFieldControl` could see a host. A custom control
-	 * that connects later announces itself with `rui-control-connect` and is seeded then; a
-	 * native control inserted later is written on the field's next sync.
-	 */
-	private pendingControlWrite?: { value: unknown };
 
 	/**
 	 * Registers SSR-prep rules on `fieldProvider` so hydrated fields recover them after a real SSR
@@ -241,7 +235,6 @@ export class RuiField extends RadiantElement {
 	private releaseRegistration(): void {
 		const registration = this.registration;
 		this.registration = undefined;
-		this.clearPendingControlWrite();
 		registration?.unregister();
 	}
 
@@ -333,10 +326,7 @@ export class RuiField extends RadiantElement {
 				const control = findFieldControl(this);
 				if (control) {
 					writeControlValue(control, value);
-					this.clearPendingControlWrite();
-					return;
 				}
-				this.pendingControlWrite = { value };
 			},
 		};
 	}
@@ -452,10 +442,6 @@ export class RuiField extends RadiantElement {
 		const controlHost = findFieldControl(this);
 		const fieldName = this.presentationKey(controlHost);
 		const formCtx = this.currentFormContext;
-		if (controlHost && this.pendingControlWrite) {
-			writeControlValue(controlHost, this.pendingControlWrite.value);
-			this.clearPendingControlWrite();
-		}
 		const ariaTargets = controlHost ? getAriaControlTargets(controlHost) : [];
 		const ariaTarget = ariaTargets[0] ?? null;
 		const paintedByHost = controlHost != null && paintsOwnFieldAria(controlHost);
@@ -493,10 +479,6 @@ export class RuiField extends RadiantElement {
 	private syncControlToForm(): void {
 		this.registerIfNamed();
 		this.registration?.change();
-	}
-
-	private clearPendingControlWrite(): void {
-		this.pendingControlWrite = undefined;
 	}
 
 	private syncDescriptions(descriptionId: string, errorId: string, errorMessage: string | undefined): string[] {
