@@ -79,7 +79,7 @@ describe('RuiCheckboxGroup submission names', () => {
 		document.body.innerHTML = '';
 	});
 
-	it('leaves composed checkboxes their own names after it connects', async () => {
+	it('gives composed checkboxes the group name after it connects', async () => {
 		const host = document.createElement('form');
 		document.body.append(host);
 		createRoot(host).render(
@@ -97,8 +97,8 @@ describe('RuiCheckboxGroup submission names', () => {
 		await settled();
 
 		expect([...new FormData(host).entries()]).toEqual([
-			['news', 'news'],
-			['trip', 'travel'],
+			['topics', 'news'],
+			['topics', 'travel'],
 		]);
 	});
 

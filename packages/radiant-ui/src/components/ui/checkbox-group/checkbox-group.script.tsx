@@ -21,7 +21,7 @@ export type RuiCheckboxGroupOrientation = 'horizontal' | 'vertical';
 export type RuiCheckboxGroupProps = {
 	/** Selected checkbox values. The attribute is comma-separated. */
 	value?: ViewMultiValue;
-	/** Form field name of the group. With `options` the view writes it on every checkbox it renders. */
+	/** Form field name shared by the group and its checkboxes. */
 	name?: string;
 	/** Accessible name for the group when no visible legend is composed. */
 	label?: string;
@@ -44,14 +44,13 @@ export type RuiCheckboxGroupProps = {
  *
  * Required:
  * - `[data-checkbox-group-root]` — group container. Host sets `aria-label`, `aria-disabled`, `data-orientation`.
- * - `rui-checkbox` — one per option (nested host). Host sets `checked` and `disabled`; each carries its own `name`.
+ * - `rui-checkbox` — one per option (nested host). Host sets `name`, `checked` and `disabled`.
  *
  * Per checkbox (`rui-checkbox`):
  * - `value` — selection identity.
  * - `data-disabled` — per-item disabled flag preserved when the group is enabled.
  *
- * Do not set `checked` or `disabled` on `rui-checkbox` children — the host owns those. Composed checkboxes carry their
- * own `name`, as native checkboxes do.
+ * The group owns `name`, `checked` and `disabled` on its `rui-checkbox` children.
  * In server markup and after connect, group `value` wins over per-item `checked`.
  * Group `value` follows user toggles only: a programmatic `checked` write on a child does not update it, and the next sync overwrites that write; set the group `value` instead.
  *
@@ -66,7 +65,7 @@ export type RuiCheckboxGroupProps = {
  * @element rui-checkbox-group
  *
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
- * @attr {string} name - Name of the group, which a field registers it under. The `RuiCheckboxGroup` view writes it on the checkboxes it renders from `options`; composed checkboxes carry their own. Default: `''`.
+ * @attr {string} name - The shared name used for field registration and native submission. Default: `''`.
  * @attr {string} label - Accessible name when no visible legend is composed. Default: `''`.
  * @attr {boolean} disabled - Disables every checkbox in the group. Default: `false`.
  * @attr {('horizontal'|'vertical')} orientation - Layout axis for checkbox items. Default: `vertical`.
@@ -77,8 +76,8 @@ export type RuiCheckboxGroupProps = {
  * ```html
  * <rui-checkbox-group value="news" name="topics" label="Topics">
  *   <div data-checkbox-group-root role="group">
- *     <rui-checkbox name="topics" value="news">News</rui-checkbox>
- *     <rui-checkbox name="topics" value="travel">Travel</rui-checkbox>
+ *     <rui-checkbox value="news">News</rui-checkbox>
+ *     <rui-checkbox value="travel">Travel</rui-checkbox>
  *   </div>
  * </rui-checkbox-group>
  * ```
@@ -114,19 +113,19 @@ export class RuiCheckboxGroup extends RadiantElement {
 	orientation: RuiCheckboxGroupOrientation;
 
 	/**
-	 * Hands the group's value and disabled state to its checkboxes, which serialize before the group can.
+	 * Hands the group's name, value and disabled state to its checkboxes, which serialize before the group can.
 	 *
-	 * @remarks Server rendering only: the browser group writes `checked` and `disabled` on its checkboxes itself, so the
+	 * @remarks Server rendering only: the browser group writes `name`, `checked` and `disabled` on its checkboxes itself, so the
 	 * context keeps its initial value there and nothing consumes it.
 	 */
-	@provideContext({ context: checkboxGroupContext, initialValue: { selected: [], disabled: false } })
+	@provideContext({ context: checkboxGroupContext, initialValue: { name: '', selected: [], disabled: false } })
 	private groupProvider: ContextProvider<typeof checkboxGroupContext>;
 
 	constructor() {
 		super();
 		registerSsrPreparationCallback(
 			this,
-			() => this.groupProvider.setContext({ selected: this.value, disabled: this.disabled }),
+			() => this.groupProvider.setContext({ name: this.name, selected: this.value, disabled: this.disabled }),
 			'beforeAuthoredChildren',
 		);
 		createEventListenerController(this, {
@@ -148,12 +147,13 @@ export class RuiCheckboxGroup extends RadiantElement {
 		announceControlConnect(this);
 	}
 
-	@onUpdated(['value', 'disabled'])
+	@onUpdated(['name', 'value', 'disabled'])
 	syncCheckboxes(): void {
-		const group = { selected: this.value, disabled: this.disabled };
+		const group = { name: this.name, selected: this.value, disabled: this.disabled };
 
 		for (const checkbox of this.getCheckboxes()) {
 			const state = groupCheckboxState(group, checkbox.value, checkbox.hasAttribute('data-disabled'));
+			checkbox.name = state.name;
 			checkbox.checked = state.checked;
 			checkbox.disabled = state.disabled;
 		}

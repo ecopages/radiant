@@ -23,7 +23,7 @@ Without a `submitHandler`, with the built-in store or an injected one, the form 
 
 `new FormData(form)` and native `action` / `method` submission see only listed controls:
 
-- `RuiInput`, `RuiTextarea`, checkbox, switch, radio, number field, checkbox group and radio group submit through their inner native input; each checkbox of a group carries its own `name`.
+- `RuiInput`, `RuiTextarea`, checkbox, switch, radio, number field, checkbox group and radio group submit through their inner native inputs. The group supplies the name to each member.
 - `rui-date-input`, `rui-slider` and `rui-knob` are form-associated and submit through `name` on the host; a range slider also submits `{name}-max`. `RuiDateField` copies `name` to its nested `rui-date-input`; `RuiDateRangePicker` puts `start-name` / `end-name` on its two inputs.
 - `RuiSelect`, `RuiCombobox`, `RuiListbox` and `RuiTagGroup` are store-only: read them from `RuiForm` `onSubmit`, not from `FormData`.
 

@@ -665,7 +665,7 @@ function collectFieldErrorRegions(root: HTMLElement): HTMLElement[] {
  * The name a control carries, which is the key its field registers it under.
  *
  * @remarks The name lives on the control and a field only reads it: the control's own `name` property, then its
- * `name` attribute. A group host carries the name of the group; the names its members submit under are their own.
+ * `name` attribute. A group host carries the name of the group; the group supplies that name to its members.
  * `''` when the control has none or there is no control.
  */
 export function readControlName(control: HTMLElement | null): string {

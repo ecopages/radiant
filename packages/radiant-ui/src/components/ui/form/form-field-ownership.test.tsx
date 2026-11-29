@@ -1,6 +1,8 @@
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { afterEach, expect, it } from 'vitest';
 import { FormStore } from '@/lib/form/form-store';
+import { RuiCheckbox } from '../checkbox';
+import { RuiCheckboxGroup, RuiCheckboxGroupControl } from '../checkbox-group';
 import { RuiDateInput } from '../date-input';
 import { RuiField, RuiFieldError } from '../field';
 import { RuiNumberField } from '../number-field';
@@ -115,4 +117,41 @@ it('keeps an authored accessible name when a managed target has no label prop', 
 		</RuiField>,
 	);
 	expect(host.querySelector('[data-select-trigger]')?.getAttribute('aria-label')).toBe('Topic');
+});
+
+it('submits composed checkboxes under the group name both natively and through the store', async () => {
+	const submitted: unknown[] = [];
+	const host = await mount(
+		<RuiForm
+			defaultValues={{ topics: ['news', 'travel'] }}
+			onSubmit={(values) => {
+				submitted.push(values);
+			}}
+		>
+			<RuiField>
+				<RuiCheckboxGroup name="topics">
+					<RuiCheckboxGroupControl>
+						<RuiCheckbox value="news">News</RuiCheckbox>
+						<RuiCheckbox value="travel" name="interests">
+							Travel
+						</RuiCheckbox>
+					</RuiCheckboxGroupControl>
+				</RuiCheckboxGroup>
+			</RuiField>
+		</RuiForm>,
+	);
+	const form = host.querySelector('form')!;
+	form.requestSubmit();
+	await expect.poll(() => submitted).toEqual([{ topics: ['news', 'travel'] }]);
+	expect(Array.from(new FormData(form))).toEqual([
+		['topics', 'news'],
+		['topics', 'travel'],
+	]);
+
+	host.querySelector('rui-checkbox-group')!.name = 'interests';
+	await new Promise(requestAnimationFrame);
+	expect(Array.from(new FormData(form))).toEqual([
+		['interests', 'news'],
+		['interests', 'travel'],
+	]);
 });

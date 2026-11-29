@@ -64,7 +64,7 @@ import '@ecopages/radiant-ui/input';
 
 The field wires `aria-describedby`, `aria-invalid`, and error text on the control. Use a library control host or `[data-rui-control]` — bare native inputs without the marker are ignored.
 
-Set `name` on the control so a native `<form>` can submit it, and so the field can register it. `RuiInput` / `RuiTextarea` / checkbox / switch / radio / checkbox-group / radio-group submit through their inner input, and a group's `name` goes on the group (`RuiCheckboxGroup` with `options` writes it on every checkbox it renders; composed checkboxes carry their own `name`, as native checkboxes do). `rui-date-input`, `rui-slider`, and `rui-knob` submit through `name` on the host, and `rui-number-field` submits through its native input. `RuiDateField` is not listed; it copies `name` onto the nested `rui-date-input`. `RuiDateRangePicker` is not listed; `start-name` / `end-name` land on the nested `rui-date-input` hosts, and its own `name` is the key the field registers. `RuiSelect`, `RuiCombobox`, `RuiListbox` and `RuiTagGroup` are not form-associated; their `name` is the key for `RuiForm`, and their values are available to `RuiForm` `onSubmit`, not to `new FormData(form)`.
+Set `name` on the control so it can submit natively and the field can register it. Checkbox and radio groups supply their name to their members. Number Field submits through its native number input. Date Field copies `name` to its nested Date Input. Date Range Picker uses `start-name` and `end-name` on its two nested Date Inputs and registers under its own `name`.
 
 A control with no name is not registered, so it is never validated or written to the form. Inside a `rui-form` the field warns about it once, in development.
 
