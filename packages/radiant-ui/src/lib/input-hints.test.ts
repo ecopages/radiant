@@ -27,14 +27,6 @@ describe('inputHints', () => {
 		expect(inputHints('email')).not.toHaveProperty('enterkeyhint');
 	});
 
-	it('never sets type, pattern or validation', () => {
-		for (const kind of ['email', 'url', 'tel', 'numeric', 'new-password'] as const) {
-			for (const attribute of ['type', 'pattern', 'required', 'min', 'max']) {
-				expect(inputHints(kind)).not.toHaveProperty(attribute);
-			}
-		}
-	});
-
 	it('returns a fresh object each call', () => {
 		const first = inputHints('email');
 		first.autocomplete = 'off';

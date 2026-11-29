@@ -42,8 +42,8 @@ export type InputHintsOptions = {
  * keep the default text keyboard. Every kind turns off auto-capitalization (except `name`, by word, and
  * `postal-code`, by character), autocorrect and spell checking, which only get in the way of such values. It never
  * sets `type`, `pattern` or any validation: a `numeric` field still accepts any text unless the owner says otherwise.
- * Spread the result on the input; an attribute written after the spread wins. The table is built per call so a
- * bundle that does not import it drops it.
+ * Spread the result on the input; an attribute written after the spread wins. The table is built per call: a
+ * module-level object built with spreads stays in a bundle that imports only another helper from the entry.
  *
  * @example
  * ```ts
