@@ -209,9 +209,10 @@ describe('RuiSlider in a right-to-left layout', () => {
 		document.body.innerHTML = '';
 	});
 
-	async function mountRtl(value: number) {
+	async function mountRtl(value: number, by: 'attribute' | 'style' = 'attribute') {
 		const mounted = mount(<RuiSlider value={value} min={0} max={100} step={2} />);
-		mounted.host.dir = 'rtl';
+		if (by === 'attribute') mounted.host.dir = 'rtl';
+		else mounted.host.style.direction = 'rtl';
 		await settled();
 		const slider = mounted.host.querySelector('rui-slider') as RuiSliderElement;
 		const thumb = mounted.host.querySelector('[data-thumb]') as HTMLElement;
@@ -230,20 +231,23 @@ describe('RuiSlider in a right-to-left layout', () => {
 		cleanup();
 	});
 
-	it('places the thumb from the right edge and reads a drag from it', async () => {
-		const { slider, thumb, track, cleanup } = await mountRtl(20);
-		const rect = track.getBoundingClientRect();
-		const thumbRect = thumb.getBoundingClientRect();
-		expect(rect.right - (thumbRect.left + thumbRect.width / 2)).toBeCloseTo(rect.width * 0.2, 0);
+	it.each(['attribute', 'style'] as const)(
+		'places the thumb from the right edge and reads a drag from it, with direction set by %s',
+		async (by) => {
+			const { slider, thumb, track, cleanup } = await mountRtl(20, by);
+			const rect = track.getBoundingClientRect();
+			const thumbRect = thumb.getBoundingClientRect();
+			expect(rect.right - (thumbRect.left + thumbRect.width / 2)).toBeCloseTo(rect.width * 0.2, 0);
 
-		const y = rect.top + rect.height / 2;
-		await userEvent.pointer([
-			{ keys: '[MouseLeft>]', target: thumb, coords: { clientX: rect.right - rect.width * 0.2, clientY: y } },
-			{ coords: { clientX: rect.right - rect.width * 0.8, clientY: y } },
-			{ keys: '[/MouseLeft]' },
-		]);
+			const y = rect.top + rect.height / 2;
+			await userEvent.pointer([
+				{ keys: '[MouseLeft>]', target: thumb, coords: { clientX: rect.right - rect.width * 0.2, clientY: y } },
+				{ coords: { clientX: rect.right - rect.width * 0.8, clientY: y } },
+				{ keys: '[/MouseLeft]' },
+			]);
 
-		expect(slider.value[0]).toBeGreaterThan(70);
-		cleanup();
-	});
+			expect(slider.value[0]).toBeGreaterThan(70);
+			cleanup();
+		},
+	);
 });
