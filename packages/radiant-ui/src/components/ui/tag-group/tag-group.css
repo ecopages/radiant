@@ -58,10 +58,6 @@ rui-tag-group {
 		@apply ring-2 ring-focus-ring opacity-100 outline-none;
 	}
 
-	.rui-tag-group__announcer {
-		@apply sr-only;
-	}
-
 	rui-tag-group[reorderable] .rui-tag {
 		@apply cursor-grab touch-none select-none;
 	}
