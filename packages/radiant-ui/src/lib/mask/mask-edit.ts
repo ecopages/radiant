@@ -112,7 +112,9 @@ function afterFixedText(edit: MaskEdit, previous: MaskSelection, parts: MaskDisp
 /**
  * Replays the retained slots with their original literals. Even when the selection covered a
  * literal, it still marks the boundary between the slots, such as the skipped optional slot and
- * the digits after `AB-` in `[0]{AB}-00`.
+ * the digits after `AB-` in `[0]{AB}-00`. A covered literal of an optional section goes with the selection,
+ * as in IMask, so it shows again only while a later slot holds a character: deleting `-4` from `123-4` for
+ * `000[-00]` leaves `123`.
  */
 function readAfterCut(
 	previous: string,
@@ -123,7 +125,11 @@ function readAfterCut(
 	const origins = new Map<number, MaskToken>();
 	let text = '';
 	for (const { token, start, end } of parts) {
-		if (token.type === 'input' && start < cut.end && end > cut.start) continue;
+		const removed =
+			token.type === 'input'
+				? start < cut.end && end > cut.start
+				: token.optional === true && start >= cut.start && end <= cut.end;
+		if (removed) continue;
 		origins.set(text.length, token);
 		text += previous.slice(start, end);
 	}

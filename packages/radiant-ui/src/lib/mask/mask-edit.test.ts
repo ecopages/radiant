@@ -239,6 +239,27 @@ describe('applyMaskEdit inserting where an optional section meets a later token'
 		).toEqual({ value: '123', caret: 3 });
 	});
 
+	it.each([
+		{ previous: '123-4', start: 3, end: 5, shown: '123' },
+		{ previous: '123-45', start: 3, end: 6, shown: '123' },
+		{ previous: '123-45', start: 3, end: 5, shown: '123-5' },
+	])(
+		'deletes the separator a selection covers from $previous when it empties the section',
+		({ previous, start, end, shown }) => {
+			expect(
+				applyMaskEdit(
+					{
+						raw: `${previous.slice(0, start)}${previous.slice(end)}`,
+						caret: start,
+						deletion: { direction: 'backward', previous },
+						before: { value: previous, start, end },
+					},
+					'000[-00]',
+				),
+			).toEqual({ value: shown, caret: 3 });
+		},
+	);
+
 	it('drops a character an optional slot would take from the end of a full value', () => {
 		expect(applyMaskEdit({ raw: '12a', caret: 3, insertion: true }, '0[a]0')).toEqual({ value: '12', caret: 2 });
 	});
