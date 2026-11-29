@@ -2,8 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cdp } from 'vitest/browser';
 import './radiant-ui.css';
 
-const TOKENS = ['--primary', '--surface', '--background', '--on-background', '--border', '--color-primary'];
-
 function probeStyle(host: HTMLElement): CSSStyleDeclaration {
 	const probe = host.appendChild(document.createElement('i'));
 	probe.dataset.probe = '';
@@ -99,7 +97,7 @@ describe('Radiant Default switches colors on color-scheme', () => {
 
 	it('keeps the tokens as plain custom properties so each scope resolves its own value', () => {
 		const host = mount('<div class="dark"></div>');
-		const value = getComputedStyle(host).getPropertyValue(TOKENS[0]);
+		const value = getComputedStyle(host).getPropertyValue('--primary');
 		expect(value).toContain('light-dark(');
 	});
 });

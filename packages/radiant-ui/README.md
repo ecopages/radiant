@@ -83,7 +83,7 @@ overriding `--rui-primary`, `--rui-secondary`, and `--rui-neutral` after importi
 shape, spacing, typography, and component details. The default responds to reduced-motion, increased-contrast, and
 forced-colors preferences. Its colors are `light-dark()` pairs, so it follows the `color-scheme` of the element a
 component sits in: the page follows the system by default, `.dark` and `.light` pin it, and any other dark-mode marker
-works by setting `color-scheme` (see [Dark mode](../radiant-themes/README.md#dark-mode)).
+works by setting `color-scheme` (see Dark mode in the `@ecopages/radiant-themes` README).
 
 Or register every custom element from the root entry (still load theme + styles separately):
 
