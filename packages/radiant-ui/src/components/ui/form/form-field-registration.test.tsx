@@ -282,6 +282,18 @@ describe('rui-field registration', () => {
 		expect(invalid).toEqual([['renamed']]);
 	});
 
+	it('resets to a default set after a rerender renamed the native input', async () => {
+		const { form, field, input } = await mountRenamable(undefined);
+		const store = form.formProvider.getContext().store as FormStore;
+
+		input.setAttribute('name', 'renamed');
+		field.defaultValue = 'fresh';
+		await settle();
+		store.reset();
+
+		expect(store.getValue('renamed')).toBe('fresh');
+	});
+
 	it('binds a native input to the store path it names when the form submits an injected store', async () => {
 		const host = createHostStore();
 		host.values.old = 'was';

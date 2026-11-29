@@ -368,6 +368,7 @@ export class RuiField extends RadiantElement {
 			return;
 		}
 
+		this.reconcileName(fieldName);
 		actions.updateFieldOptions(fieldName, {
 			rules: this.readFieldRules(),
 			defaultValue: this.readDefaultValue(),
