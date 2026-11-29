@@ -16,6 +16,8 @@ export type RuiListboxProps = {
 	name?: string;
 	/** Requires at least one selected value for form validation. */
 	required?: boolean;
+	/** Message of the validation error for an empty required selection. Default: `Select at least one option.` */
+	requiredMessage?: string;
 	label?: string;
 	disabled?: boolean;
 	selectionMode?: RuiListboxSelectionMode;
@@ -65,6 +67,7 @@ export type RuiListboxProps = {
  * @attr {string} name - Name used for native submission and field registration. Default: `''`.
  * @attr {string} label - Accessible name for the list. Default: `''`.
  * @attr {boolean} required - Requires at least one selected value. Default: `false`.
+ * @attr {string} required-message - Validation message for an empty required selection. Default: `Select at least one option.`
  * @attr {boolean} disabled - Disable all selection. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Single or multiple selection. Default: `single`.
  * @attr {boolean} embedded - Parent-owned listbox: selection handled by the parent. Default: `false`.
@@ -118,6 +121,11 @@ export class RuiListbox extends MultiValueFormControl {
 
 	protected override get participatesInForm(): boolean {
 		return !this.embedded;
+	}
+
+	protected override validationAnchor(): HTMLElement {
+		const options = this.getOptions();
+		return options.find((option) => option.tabIndex === 0) ?? options[0] ?? super.validationAnchor();
 	}
 
 	protected override onConnected(): void {

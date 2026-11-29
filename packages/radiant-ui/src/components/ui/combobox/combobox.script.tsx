@@ -29,6 +29,8 @@ export type RuiComboboxProps = {
 	name?: string;
 	/** Requires at least one selected value for form validation. */
 	required?: boolean;
+	/** Message of the validation error for an empty required selection. Default: `Select at least one option.` */
+	requiredMessage?: string;
 	/** Accessible name when there is no visible `RuiLabel` associated with the input. */
 	label?: string;
 	placeholder?: string;
@@ -98,6 +100,7 @@ export type RuiComboboxProps = {
  * @attr {string} label - Accessible name when there is no visible `RuiLabel`. Default: `''`.
  * @attr {string} placeholder - Placeholder text for the input. Default: `''`.
  * @attr {boolean} required - Requires at least one selected value. Default: `false`.
+ * @attr {string} required-message - Validation message for an empty required selection. Default: `Select at least one option.`
  * @attr {boolean} disabled - Disable the input and trigger. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Single or multi-select. Default: `single`.
  * @attr {boolean} should-close-on-select - Whether selection closes the popup. Defaults to `true` for single and `false` for multiple.

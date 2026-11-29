@@ -64,7 +64,7 @@ import '@ecopages/radiant-ui/checkbox';
 </rui-checkbox-group>
 ```
 
-The group owns `name`, `checked` and `disabled` on its checkbox children in server markup and after connect.
+The group owns `name`, `checked` and `disabled` on its checkbox children in server markup and after connect, including a checkbox inserted later. A disabled option is left out of the form data and of the values a `RuiForm` submits, though it can stay in `value`.
 
 ## Independent choices
 

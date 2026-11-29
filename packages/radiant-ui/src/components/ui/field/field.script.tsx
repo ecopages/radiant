@@ -27,7 +27,6 @@ import {
 	readControlValue,
 	readControlValidity,
 	RUI_CONTROL_CONNECT_EVENT,
-	RUI_CONTROL_RESET_EVENT,
 	RUI_FIELD_DEFAULT_VALUE_ATTR,
 	RUI_FIELD_MANAGED_ATTR,
 	writeControlValue,
@@ -35,7 +34,7 @@ import {
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
 import { fieldContext, type FieldContextValue } from './field-context';
 import type { FieldRules, FormFieldHandle, FormFieldRegistration } from '@/lib/form/types';
-import { bindVisibleLabel } from '../shared/field-label';
+import { bindVisibleLabel, releaseVisibleLabel } from '../shared/field-label';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
@@ -166,6 +165,8 @@ export class RuiField extends RadiantElement {
 	private formContextProvider?: ContextProvider<typeof formContext>;
 
 	private readonly uid = uniqueId('rui-field');
+	/** The id of the visible label this field bound to each target with `aria-labelledby`. */
+	private readonly boundLabels = new WeakMap<HTMLElement, string>();
 	/** The `id` this field assigned to each target, as opposed to an authored one. */
 	private readonly assignedIds = new WeakMap<HTMLElement, string>();
 	/**
@@ -429,14 +430,6 @@ export class RuiField extends RadiantElement {
 		this.registration?.refresh();
 	}
 
-	/** Keeps a registered control on the store's defaults when its native form also resets it. */
-	@onEvent({ selector: '*', type: RUI_CONTROL_RESET_EVENT })
-	onControlReset(event: CustomEvent<HTMLFormElement>): void {
-		if (event.detail === this.closest('form') && event.target === findFieldControl(this)) {
-			this.registration?.refresh();
-		}
-	}
-
 	/** @remarks Focus moving into a portaled popup leaves the control's DOM and counts as blur. */
 	@onEvent({ selector: '*', type: 'focusout' })
 	onControlFocusOut(event: FocusEvent): void {
@@ -534,6 +527,7 @@ export class RuiField extends RadiantElement {
 	): string {
 		const label = findFieldLabel(this);
 		if (!label) {
+			this.releaseBoundLabels(targets);
 			return '';
 		}
 		if (paintedByHost) {
@@ -553,8 +547,25 @@ export class RuiField extends RadiantElement {
 		const labelId = label.id || `${this.uid}-label`;
 		for (const target of targets) {
 			bindVisibleLabel(label, target, { controlId: target.id, labelId });
+			this.boundLabels.set(target, label.id);
 		}
 		return label.id;
+	}
+
+	/**
+	 * Takes back the `aria-labelledby` this field wrote for a visible label that has been removed, so the control's
+	 * `label` fallback names the target again.
+	 */
+	private releaseBoundLabels(targets: HTMLElement[]): void {
+		const control = findFieldControl(this);
+		const fallback = control ? Reflect.get(control, 'label') : undefined;
+		for (const target of targets) {
+			const bound = this.boundLabels.get(target);
+			if (bound !== undefined && target.getAttribute('aria-labelledby') === bound) {
+				releaseVisibleLabel(target, typeof fallback === 'string' ? fallback : '');
+			}
+			this.boundLabels.delete(target);
+		}
 	}
 
 	/**

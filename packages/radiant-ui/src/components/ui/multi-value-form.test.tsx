@@ -134,6 +134,93 @@ it('checks required selection, resets the default, and restores native state', a
 	expect(form.checkValidity()).toBe(true);
 });
 
+it('resets to the markup selection when the browser restores another before the first update', async () => {
+	const host = document.createElement('div');
+	document.body.append(host);
+	const root = createRoot(host);
+	cleanup = () => {
+		root.unmount();
+		host.remove();
+	};
+	root.render(
+		<form>
+			<RuiSelect name="topics" options={options} value="news" />
+		</form>,
+	);
+	const select = host.querySelector('rui-select')!;
+	const saved = new FormData();
+	saved.append('value', 'travel');
+
+	select.formStateRestoreCallback(saved, 'restore');
+	await new Promise(requestAnimationFrame);
+	const form = host.querySelector('form')!;
+	expect(Array.from(new FormData(form))).toEqual([['topics', 'travel']]);
+
+	form.reset();
+	expect(Array.from(new FormData(form))).toEqual([['topics', 'news']]);
+});
+
+it('moves focus into a required standalone listbox or tag group when the browser reports it invalid', async () => {
+	const form = await mount(
+		<>
+			<RuiListbox id="empty-list" name="list" options={options} required />
+			<RuiTagGroup id="empty-tags" name="tags" tags={options} required />
+		</>,
+	);
+	const list = form.querySelector<HTMLElement>('#empty-list')!;
+	const tags = form.querySelector<HTMLElement>('#empty-tags')!;
+
+	for (const [control, part] of [
+		[list, '[role="option"]'],
+		[tags, '[data-tag]'],
+	] as const) {
+		const others = [list, tags].filter((other) => other !== control);
+		for (const other of others) other.setAttribute('disabled', '');
+		(document.activeElement as HTMLElement | null)?.blur();
+		expect(form.reportValidity()).toBe(false);
+		expect(control.contains(document.activeElement) && document.activeElement?.matches(part)).toBe(true);
+		for (const other of others) other.removeAttribute('disabled');
+	}
+});
+
+it('reports the required message the page supplies and the English default otherwise', async () => {
+	const form = await mount(
+		<>
+			<RuiSelect name="select" options={options} required />
+			<RuiCombobox name="combo" options={options} required requiredMessage="Choisissez au moins une option." />
+			<RuiListbox id="message-list" name="list" options={options} required requiredMessage="Bitte wählen." />
+			<RuiTagGroup id="message-tags" name="tags" tags={options} required requiredMessage="Elige una." />
+		</>,
+	);
+	const [select, combobox, list, tags] = ['rui-select', 'rui-combobox', '#message-list', '#message-tags'].map(
+		(selector) =>
+			form.querySelector(selector) as HTMLElement & { validationMessage: string; requiredMessage: string },
+	);
+
+	expect([select, combobox, list, tags].map((control) => control.validationMessage)).toEqual([
+		'Select at least one option.',
+		'Choisissez au moins une option.',
+		'Bitte wählen.',
+		'Elige una.',
+	]);
+
+	select.setAttribute('required-message', 'Seleccione una opción.');
+	await new Promise(requestAnimationFrame);
+	expect(select.requiredMessage).toBe('Seleccione una opción.');
+	expect(select.validationMessage).toBe('Seleccione una opción.');
+});
+
+it('updates the form value before a tag group announces a removed tag', async () => {
+	const form = await mount(<RuiTagGroup id="removable-tags" name="tags" tags={options} value={['news', 'travel']} />);
+	const tags = form.querySelector<HTMLElement>('#removable-tags')!;
+	const seen: FormDataEntryValue[][] = [];
+	tags.addEventListener('rui-remove', () => seen.push(new FormData(form).getAll('tags')));
+
+	tags.querySelector<HTMLElement>('[data-tag][data-value="news"] [data-tag-remove]')!.click();
+
+	expect(seen).toEqual([['travel']]);
+});
+
 it('keeps embedded controls from submitting or validating and resets a later-named standalone control', async () => {
 	const form = await mount(
 		<>
@@ -173,6 +260,7 @@ it('keeps the current store defaults on native reset inside a RuiForm', async ()
 	await new Promise(requestAnimationFrame);
 	const form = host.querySelector('form')!;
 	form.reset();
+	await new Promise((resolve) => setTimeout(resolve, 0));
 	expect(form.querySelector('rui-select')?.value).toEqual(['travel']);
 	expect(Array.from(new FormData(form))).toEqual([['topics', 'travel']]);
 });

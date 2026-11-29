@@ -713,17 +713,10 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		this.isSubmitting = true;
 		this.isSubmitted = true;
 
-		for (const name of this.fields.keys()) {
-			if (!this.isDisabled(name)) {
-				this.touched = { ...this.touched, [name]: true };
-			}
-		}
-		this.notify();
-
 		try {
 			let valid: boolean;
 			try {
-				valid = await this.validateAll();
+				valid = await this.validateEnabledFields();
 			} catch (error) {
 				onInvalid?.(this.errors, error);
 				return;
@@ -737,6 +730,39 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			this.isSubmitting = false;
 			this.notify();
 		}
+	}
+
+	/**
+	 * Touch and validate the enabled fields, again when a field was enabled or disabled while the
+	 * resolver was pending.
+	 *
+	 * @remarks The submitted values are read after the last pass, so they hold exactly the fields it validated.
+	 */
+	private async validateEnabledFields(): Promise<boolean> {
+		for (;;) {
+			const disabled = this.disabledNames();
+			for (const name of this.fields.keys()) {
+				if (!disabled.has(name)) {
+					this.touched = { ...this.touched, [name]: true };
+				}
+			}
+			this.notify();
+			const valid = await this.validateAll();
+			const after = this.disabledNames();
+			if (after.size === disabled.size && [...after].every((name) => disabled.has(name))) {
+				return valid;
+			}
+		}
+	}
+
+	private disabledNames(): Set<string> {
+		const names = new Set<string>();
+		for (const name of this.fields.keys()) {
+			if (this.isDisabled(name)) {
+				names.add(name);
+			}
+		}
+		return names;
 	}
 
 	reset(values?: Partial<T>): void {

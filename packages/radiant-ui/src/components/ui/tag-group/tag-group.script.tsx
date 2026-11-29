@@ -18,6 +18,8 @@ export type RuiTagGroupProps = {
 	name?: string;
 	/** Requires at least one selected value for form validation. */
 	required?: boolean;
+	/** Message of the validation error for an empty required selection. Default: `Select at least one option.` */
+	requiredMessage?: string;
 	label?: string;
 	disabled?: boolean;
 	selectionMode?: RuiTagGroupSelectionMode;
@@ -71,6 +73,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * @attr {string} name - Name used for native submission and field registration. Default: `''`.
  * @attr {string} label - Accessible name for the tag list.
  * @attr {boolean} required - Requires at least one selected value. Default: `false`.
+ * @attr {string} required-message - Validation message for an empty required selection. Default: `Select at least one option.`
  * @attr {boolean} disabled - Disable selection and removal. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Allow one or many selected tags. Default: `multiple`.
  * @attr {boolean} embedded - Disables selection when the parent component owns the selected values. Default: `false`.
@@ -325,6 +328,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		selected.delete(tagValue);
 		this.setSelectedValues([...selected]);
 		this.syncTags();
+		this.syncFormValue();
 		this.removeEvent.emit({ value: tagValue });
 		this.commitSelection();
 	}
@@ -341,6 +345,11 @@ export class RuiTagGroup extends MultiValueFormControl {
 
 	protected override get participatesInForm(): boolean {
 		return !this.embedded;
+	}
+
+	protected override validationAnchor(): HTMLElement {
+		const tags = this.getVisibleTags();
+		return tags.find((tag) => tag.tabIndex === 0) ?? tags[0] ?? super.validationAnchor();
 	}
 
 	protected override onConnected(): void {

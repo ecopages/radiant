@@ -10,9 +10,6 @@ export const RUI_FIELD_DESCRIPTION_ATTR = 'data-rui-field-description';
 export const RUI_FIELD_ERROR_ATTR = 'data-rui-field-error';
 export const RUI_FIELD_WARNING_ATTR = 'data-rui-field-warning';
 
-/** Requests the registered field's value after the owning native form resets. */
-export const RUI_CONTROL_RESET_EVENT = 'rui-control-reset';
-
 /**
  * Bubbling, composed event a control host dispatches on itself when it connects.
  *
@@ -209,6 +206,31 @@ function disabledMembers(selector: string): NonNullable<FieldControlAdapter['dis
 
 const checkboxDisabled = disabledMembers('input[type="checkbox"]');
 
+/**
+ * The selection a checkbox group submits: its value without the options whose checkbox is disabled, which a native
+ * form leaves out of its form data.
+ *
+ * @remarks A group that is disabled as a whole keeps its full value, so the form and a supplied store decide
+ * what to do with a disabled control.
+ */
+const checkboxGroupValueAdapter: ControlValueAdapter = {
+	...stringArrayValueAdapter,
+	read: (host) => {
+		const selected = stringArrayValueAdapter.read(host) as string[];
+		if (Reflect.get(host, 'disabled') === true) {
+			return selected;
+		}
+		const unavailable = new Set<unknown>();
+		for (const checkbox of host.querySelectorAll('rui-checkbox')) {
+			const input = checkbox.querySelector<HTMLInputElement>('input[type="checkbox"]');
+			if (input && isDisabledElement(input)) {
+				unavailable.add(Reflect.get(checkbox, 'value'));
+			}
+		}
+		return selected.filter((value) => !unavailable.has(value));
+	},
+};
+
 const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
 	['rui-checkbox', { ...booleanValueAdapter, events: 'members', disabled: checkboxDisabled }],
 	['rui-switch', { ...booleanValueAdapter, events: 'members', disabled: checkboxDisabled }],
@@ -221,7 +243,7 @@ const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
 	],
 	['rui-select', stringArrayValueAdapter],
 	['rui-radio-group', { ...stringValueAdapter, events: 'members', disabled: disabledMembers('input[type="radio"]') }],
-	['rui-checkbox-group', { ...stringArrayValueAdapter, events: 'members', disabled: checkboxDisabled }],
+	['rui-checkbox-group', { ...checkboxGroupValueAdapter, events: 'members', disabled: checkboxDisabled }],
 	['rui-listbox', stringArrayValueAdapter],
 	['rui-tag-group', stringArrayValueAdapter],
 	['rui-slider', sliderValueAdapter],

@@ -2,6 +2,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { FormContextValue } from './form-context';
 import type { FormStateStore, NativeValidity } from './form-state-store';
 import { FormStore } from './form-store';
+import { createRulesResolver } from './resolvers';
 import type { FieldError, Resolver } from './types';
 
 describe('FormStore', () => {
@@ -1045,6 +1046,83 @@ describe('FormStore', () => {
 			await first;
 
 			expect(store.errors.a?.message).toBe('second');
+		});
+	});
+	describe('disabled controls at submit', () => {
+		function register(
+			store: FormStore,
+			name: string,
+			getValue: () => unknown,
+			extra: Partial<Parameters<FormStore['register']>[0]> = {},
+		) {
+			return store.register({
+				element: document.createElement('div'),
+				name,
+				getValue,
+				setValue: () => {},
+				...extra,
+			});
+		}
+
+		it('validates and submits the same fields when a field is enabled while the resolver is pending', async () => {
+			let release: () => void = () => {};
+			const gates: Array<Promise<void>> = [new Promise<void>((resolve) => (release = resolve))];
+			const rulesResolver = createRulesResolver();
+			const resolver: Resolver = async (values, context, options) => {
+				await (gates.shift() ?? Promise.resolve());
+				return rulesResolver(values, context, options);
+			};
+			const store = new FormStore({ resolver, defaultValues: { name: 'Ada', nickname: '' } });
+			let nicknameDisabled = true;
+			register(store, 'name', () => 'Ada');
+			register(store, 'nickname', () => '', {
+				rules: { required: 'Nickname is required' },
+				getDisabled: () => nicknameDisabled,
+			});
+			const onValid = vi.fn();
+			const onInvalid = vi.fn();
+
+			const submitted = store.handleSubmit(onValid, onInvalid);
+			nicknameDisabled = false;
+			release();
+			await submitted;
+
+			expect(onValid).not.toHaveBeenCalled();
+			expect(onInvalid).toHaveBeenCalledTimes(1);
+			expect(onInvalid.mock.calls[0]?.[0].nickname?.message).toBe('Nickname is required');
+		});
+
+		it('settles a submission whose disabled reader throws', async () => {
+			const store = new FormStore();
+			const failure = new Error('disabled reader failed');
+			register(store, 'a', () => 'x', {
+				getDisabled: () => {
+					throw failure;
+				},
+			});
+			const onValid = vi.fn();
+			const onInvalid = vi.fn();
+
+			await store.handleSubmit(onValid, onInvalid);
+
+			expect(onValid).not.toHaveBeenCalled();
+			expect(onInvalid).toHaveBeenCalledWith(expect.anything(), failure);
+			expect(store.isSubmitting).toBe(false);
+		});
+
+		it('omits several disabled array rows and keeps the others at their index', () => {
+			const store = new FormStore({ defaultValues: { rows: ['a', 'b', 'c'] } });
+			const disabled = new Set(['rows.0', 'rows.1']);
+			for (const [index, value] of ['a', 'b', 'c'].entries()) {
+				const name = `rows.${index}`;
+				register(store, name, () => value, { getDisabled: () => disabled.has(name) });
+			}
+
+			const rows = store.getValues().rows as unknown[];
+
+			expect(Object.keys(rows)).toEqual(['2']);
+			expect(rows[2]).toBe('c');
+			expect(rows.length).toBe(3);
 		});
 	});
 });

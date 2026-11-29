@@ -120,4 +120,31 @@ describe('RuiCheckboxGroup submission names', () => {
 
 		expect([...new FormData(host).entries()]).toEqual([['topics', 'travel']]);
 	});
+	it('gives a checkbox inserted into a connected group its name and selection', async () => {
+		const host = document.createElement('form');
+		document.body.append(host);
+		createRoot(host).render(
+			<RuiCheckboxGroup value={['news', 'food']} name="topics" label="Topics">
+				<RuiCheckboxGroupControl>
+					<RuiCheckbox value="news">News</RuiCheckbox>
+				</RuiCheckboxGroupControl>
+			</RuiCheckboxGroup>,
+		);
+		await settled();
+		const staging = document.createElement('div');
+		createRoot(staging).render(<RuiCheckbox value="food">Food</RuiCheckbox>);
+		await settled();
+
+		host.querySelector('rui-checkbox-group [role="group"], rui-checkbox-group')!.append(staging.firstElementChild!);
+		await settled();
+
+		const food = [...host.querySelectorAll<RuiCheckboxElement>('rui-checkbox')].find(
+			(box) => box.value === 'food',
+		)!;
+		expect([food.name, food.checked]).toEqual(['topics', true]);
+		expect([...new FormData(host).entries()]).toEqual([
+			['topics', 'news'],
+			['topics', 'food'],
+		]);
+	});
 });

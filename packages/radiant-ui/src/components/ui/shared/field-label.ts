@@ -83,6 +83,32 @@ export function bindVisibleLabel(
 	control.removeAttribute('aria-label');
 }
 
+function applyManagedFallback(control: HTMLElement, label: string, hasVisibleLabel: boolean): void {
+	if (label && !hasVisibleLabel) {
+		control.setAttribute('aria-label', label);
+		managedFallbacks.set(control, label);
+		return;
+	}
+	if (hasVisibleLabel || managedFallbacks.get(control) === control.getAttribute('aria-label')) {
+		control.removeAttribute('aria-label');
+	}
+	managedFallbacks.delete(control);
+}
+
+/**
+ * Removes the `aria-labelledby` a field wrote for a visible label that has since gone, and applies the control's
+ * `label` fallback in its place.
+ *
+ * @remarks A native text control is named by its `<label for>`, so it is left alone.
+ */
+export function releaseVisibleLabel(control: HTMLElement, label: string): void {
+	if (isNativeTextControl(control)) {
+		return;
+	}
+	control.removeAttribute('aria-labelledby');
+	applyManagedFallback(control, label, false);
+}
+
 /**
  * Binds a visible label or applies the control's `label` fallback.
  *
@@ -101,15 +127,7 @@ export function syncFieldLabel(owner: LabelledHost, control: HTMLElement | null,
 		const hasVisibleLabel =
 			control.hasAttribute('aria-labelledby') ||
 			(isNativeTextControl(control) && Boolean(control.labels?.length));
-		if (options.label && !hasVisibleLabel) {
-			control.setAttribute('aria-label', options.label);
-			managedFallbacks.set(control, options.label);
-		} else {
-			if (hasVisibleLabel || managedFallbacks.get(control) === control.getAttribute('aria-label')) {
-				control.removeAttribute('aria-label');
-			}
-			managedFallbacks.delete(control);
-		}
+		applyManagedFallback(control, options.label, hasVisibleLabel);
 		return;
 	}
 

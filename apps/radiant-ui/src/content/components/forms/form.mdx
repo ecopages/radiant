@@ -93,7 +93,7 @@ Load `@ecopages/radiant-ui/styles.css` once in your app to style the form and ev
 
 `RuiForm` always contains a native `<form>`. These are two channels:
 
-- **Store** (`onSubmit` / `rui-submit`): named field values from the active store. The built-in store omits disabled controls.
+- **Store** (`onSubmit` / `rui-submit`): named field values from the active store. The built-in store omits disabled controls, and the disabled options of a checkbox group, as `FormData` does. Disabled elements of an array leave holes, so the others keep their index.
 - **Listed controls** (`new FormData(form)` and `action` / `method` navigation): only what the browser lists
 
 `onSubmit` skips native navigation. `action` / `method` without `onSubmit` POSTs listed controls only.
@@ -107,7 +107,7 @@ Listed:
 - `RuiDateRangePicker` is not listed; `start-name` / `end-name` land on the nested `rui-date-input` hosts
 - `RuiField` writes no name: the control carries its own, and the field registers the control under it. The field element itself is not listed
 
-These four selection hosts follow disabled fieldsets, including the first legend exception. `required` checks for at least one selected value. Native reset restores the initial selection in a plain form and the current store defaults in `RuiForm`. Browser restoration recovers the saved selection. An embedded listbox or tag group leaves submission, validation and selection reset to its parent.
+These four selection hosts follow disabled fieldsets, including the first legend exception. `required` checks for at least one selected value. Native reset restores the initial selection in a plain form and the current store defaults in `RuiForm`, which writes them into every control once the browser has reset the form's controls, so a control that is reset to its markup default ends on the store default too. Browser restoration recovers the saved selection. An embedded listbox or tag group leaves submission, validation and selection reset to its parent.
 
 ### Custom form-associated hosts
 

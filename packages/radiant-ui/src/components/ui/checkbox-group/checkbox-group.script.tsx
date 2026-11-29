@@ -3,6 +3,7 @@ import {
 	RadiantElement,
 	bindTo,
 	customElement,
+	onEvent,
 	onUpdated,
 	prop,
 	registerSsrPreparationCallback,
@@ -13,7 +14,7 @@ import { createEventListenerController } from '../../../controllers/event-listen
 import { nonEmpty } from '@/lib/non-empty';
 import { RuiCheckbox } from '../checkbox/checkbox.script';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, RUI_CONTROL_CONNECT_EVENT } from '@/lib/form/control-protocol';
 import { checkboxGroupContext, groupCheckboxState } from '../checkbox/checkbox-group-context';
 
 export type RuiCheckboxGroupOrientation = 'horizontal' | 'vertical';
@@ -149,14 +150,28 @@ export class RuiCheckboxGroup extends RadiantElement {
 
 	@onUpdated(['name', 'value', 'disabled'])
 	syncCheckboxes(): void {
-		const group = { name: this.name, selected: this.value, disabled: this.disabled };
-
 		for (const checkbox of this.getCheckboxes()) {
-			const state = groupCheckboxState(group, checkbox.value, checkbox.hasAttribute('data-disabled'));
-			checkbox.name = state.name;
-			checkbox.checked = state.checked;
-			checkbox.disabled = state.disabled;
+			this.syncCheckbox(checkbox);
 		}
+	}
+
+	/** A checkbox inserted after the group connected takes the group's name and selection when it connects. */
+	@onEvent({ selector: '*', type: RUI_CONTROL_CONNECT_EVENT })
+	onCheckboxConnect(event: Event): void {
+		if (event.target instanceof RuiCheckbox && event.target.closest('rui-checkbox-group') === this) {
+			this.syncCheckbox(event.target);
+		}
+	}
+
+	private syncCheckbox(checkbox: RuiCheckbox): void {
+		const state = groupCheckboxState(
+			{ name: this.name, selected: this.value, disabled: this.disabled },
+			checkbox.value,
+			checkbox.hasAttribute('data-disabled'),
+		);
+		checkbox.name = state.name;
+		checkbox.checked = state.checked;
+		checkbox.disabled = state.disabled;
 	}
 
 	private getCheckboxes(): RuiCheckbox[] {

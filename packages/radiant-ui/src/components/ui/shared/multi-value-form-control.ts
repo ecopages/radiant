@@ -1,21 +1,25 @@
 import { FormAssociatedElement, type FormValue } from '@ecopages/radiant/form-associated-element';
-import { getAriaControlTarget, RUI_CONTROL_RESET_EVENT } from '@/lib/form/control-protocol';
+import { getAriaControlTarget } from '@/lib/form/control-protocol';
 import { emitValueEvents } from '@/lib/form/value-events';
 
 const STATE_KEY = 'value';
+const DEFAULT_REQUIRED_MESSAGE = 'Select at least one option.';
 
 /** Native form lifecycle shared by catalog controls whose selection is a list of strings. */
 export abstract class MultiValueFormControl extends FormAssociatedElement {
 	static override get observedAttributes(): string[] {
-		return [...super.observedAttributes, 'required'];
+		return [...super.observedAttributes, 'required', 'required-message'];
 	}
 
 	abstract value: string[];
 	declare required: boolean;
+	/** The validation message of an empty required selection. Empty means `Select at least one option.` */
+	declare requiredMessage: string;
 
 	constructor() {
 		super();
 		this.createReactiveProp('required', { type: Boolean, reflect: true, defaultValue: false });
+		this.createReactiveProp('requiredMessage', { type: String, defaultValue: '' });
 	}
 
 	protected get participatesInForm(): boolean {
@@ -56,18 +60,25 @@ export abstract class MultiValueFormControl extends FormAssociatedElement {
 	override formResetCallback(): void {
 		if (!this.participatesInForm) return;
 		super.formResetCallback();
-		const form = this.internals?.form;
-		if (form) {
-			const nativeDefault = this.value;
-			this.dispatchEvent(new CustomEvent(RUI_CONTROL_RESET_EVENT, { bubbles: true, detail: form }));
-			if (this.value !== nativeDefault) this.syncFormValue();
-		}
+	}
+
+	/**
+	 * The part the browser focuses to show a validation message.
+	 *
+	 * @remarks Browsers focus this element, so a host whose ARIA target cannot take focus overrides it with
+	 * a focusable part.
+	 */
+	protected validationAnchor(): HTMLElement {
+		return getAriaControlTarget(this);
 	}
 
 	protected override syncFormValue(): void {
 		if (this.internals && this.participatesInForm && this.required && this.value.length === 0) {
-			const target = getAriaControlTarget(this);
-			this.internals.setValidity({ valueMissing: true }, 'Select at least one option.', target);
+			this.internals.setValidity(
+				{ valueMissing: true },
+				this.requiredMessage || DEFAULT_REQUIRED_MESSAGE,
+				this.validationAnchor(),
+			);
 		} else {
 			this.internals?.setValidity({});
 		}

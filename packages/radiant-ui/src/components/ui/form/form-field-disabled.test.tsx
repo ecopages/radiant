@@ -2,6 +2,8 @@ import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { afterEach, expect, it } from 'vitest';
 import { FormStore } from '@/lib/form/form-store';
 import { announceControlConnect, registerFieldControl } from '@/lib/form/control-protocol';
+import { RuiCheckbox } from '../checkbox';
+import { RuiCheckboxGroup, RuiCheckboxGroupControl } from '../checkbox-group';
 import { RuiField } from '../field';
 import { RuiForm } from './form';
 
@@ -135,4 +137,31 @@ it('leaves values and native validity to a supplied store even for disabled host
 	expect(store.getValue('locked')).toBe('bad');
 	expect(await store.validate(['locked'])).toEqual({ outcome: 'invalid' });
 	expect(store.errors.locked).toMatchObject({ type: 'customError', message: 'Invalid selection' });
+});
+
+it('leaves a disabled option of a checkbox group out of both the submitted values and the form data', async () => {
+	const submitted: unknown[] = [];
+	const form = await mount(
+		<RuiForm
+			defaultValues={{ topics: ['news', 'travel'] }}
+			onSubmit={(values) => {
+				submitted.push(values);
+			}}
+		>
+			<RuiField>
+				<RuiCheckboxGroup name="topics" label="Topics" value={['news', 'travel']}>
+					<RuiCheckboxGroupControl>
+						<RuiCheckbox value="news">News</RuiCheckbox>
+						<RuiCheckbox value="travel" disabled>
+							Travel
+						</RuiCheckbox>
+					</RuiCheckboxGroupControl>
+				</RuiCheckboxGroup>
+			</RuiField>
+		</RuiForm>,
+	);
+
+	form.requestSubmit();
+	await expect.poll(() => submitted).toEqual([{ topics: ['news'] }]);
+	expect(new FormData(form).getAll('topics')).toEqual(['news']);
 });

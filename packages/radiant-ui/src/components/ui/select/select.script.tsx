@@ -25,6 +25,8 @@ export type RuiSelectProps = {
 	name?: string;
 	/** Requires at least one selected value for form validation. */
 	required?: boolean;
+	/** Message of the validation error for an empty required selection. Default: `Select at least one option.` */
+	requiredMessage?: string;
 	/** Accessible name when there is no visible `RuiLabel` associated with the trigger. */
 	label?: string;
 	placeholder?: string;
@@ -98,6 +100,7 @@ export type RuiSelectProps = {
  * @attr {string} label - Accessible name when there is no associated `RuiLabel`.
  * @attr {string} placeholder - Shown when nothing is selected.
  * @attr {boolean} required - Requires at least one selected value. Default: `false`.
+ * @attr {string} required-message - Validation message for an empty required selection. Default: `Select at least one option.`
  * @attr {boolean} disabled - Disable the trigger and popup. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Single or multi-select. Default: `single`.
  * @attr {boolean} should-close-on-select - Whether selecting closes the popup (defaults to `true` for single, `false` for multiple).
