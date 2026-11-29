@@ -115,29 +115,35 @@ describe('RuiInput mask editing', () => {
 		expect(input.selectionStart).toBe(2);
 	});
 
-	it('publishes a composition once when the input event follows compositionend, as in Safari', async () => {
-		const edits: string[] = [];
-		const input = mount({ mask: 'aa-aa', 'on:input': () => edits.push(input.value) });
-		await focusAt(input, 0);
-		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
-		input.setRangeText('ni', 0, 0, 'end');
-		input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'ni' }));
-		input.dispatchEvent(
-			new InputEvent('input', {
-				bubbles: true,
-				data: 'ni',
-				isComposing: false,
-				inputType: 'insertFromComposition',
-			}),
-		);
+	it.each([
+		{ mask: 'aa-aa', composed: 'ni', shown: 'ni-', edited: 'ni-x' },
+		{ mask: '0[0]5*', composed: '1', shown: '15', edited: '15x' },
+	])(
+		'publishes a composition once when Safari fires a trailing input for $mask',
+		async ({ mask, composed, shown, edited }) => {
+			const edits: string[] = [];
+			const input = mount({ mask, 'on:input': () => edits.push(input.value) });
+			await focusAt(input, 0);
+			input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+			input.setRangeText(composed, 0, 0, 'end');
+			input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: composed }));
+			input.dispatchEvent(
+				new InputEvent('input', {
+					bubbles: true,
+					data: composed,
+					isComposing: false,
+					inputType: 'insertFromComposition',
+				}),
+			);
 
-		expect(input.value).toBe('ni-');
-		expect(edits).toEqual(['ni-']);
+			expect(input.value).toBe(shown);
+			expect(edits).toEqual([shown]);
 
-		await userEvent.keyboard('x');
+			await userEvent.keyboard('x');
 
-		expect(edits).toEqual(['ni-', 'ni-x']);
-	});
+			expect(edits).toEqual([shown, edited]);
+		},
+	);
 
 	const phone = '(000) 000-0000';
 	const shown = '(555) 123-4567';
@@ -221,11 +227,12 @@ describe('RuiInput mask with fixed text', () => {
 		expect(input.selectionStart).toBe('+7 1'.length);
 	});
 
-	it('shows the fixed text of a prefix that is not a slot character as typed', async () => {
+	it('shows only the typed part of a fixed prefix until a slot is filled', async () => {
 		const input = mount({ mask: '{AB}-00' });
 		await focusAt(input, 0);
 		await userEvent.keyboard('A');
-		expect(input.value).toBe('AB');
+		expect(input.value).toBe('A');
+		expect(input.selectionStart).toBe(1);
 		await userEvent.keyboard('12');
 		expect(input.value).toBe('AB-12');
 		expect(input.selectionStart).toBe('AB-12'.length);
@@ -282,6 +289,16 @@ describe('RuiInput mask with fixed text', () => {
 });
 
 describe('RuiInput mask with an optional section', () => {
+	it('shows the optional literal as soon as it is typed', async () => {
+		const input = mount({ mask: '000[-00]' });
+		await focusAt(input, 0);
+		await userEvent.keyboard('123-');
+		expect(input.value).toBe('123-');
+		expect(input.selectionStart).toBe(4);
+		await userEvent.keyboard('45');
+		expect(input.value).toBe('123-45');
+	});
+
 	it('drops a character an optional slot would take from the end of a full value', async () => {
 		const input = mount({ mask: '0[a]0', value: '12' });
 		await focusAt(input, 2);
