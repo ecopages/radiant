@@ -386,3 +386,50 @@ describe('applyMaskEdit Backspace over a separator of several literals', () => {
 		).toEqual({ value: '123', caret: 3 });
 	});
 });
+
+describe('applyMaskEdit completing partly typed optional fixed text', () => {
+	it('keeps the typed part and reads the rest of the fixed text after a paste', () => {
+		const mask = '0[{AB}]-00';
+		const pasted = applyMaskEdit(
+			{ raw: '1A', caret: 2, insertion: true, before: { value: '', start: 0, end: 0 } },
+			mask,
+		);
+		expect(pasted).toEqual({ value: '1A', caret: 2 });
+		expect(
+			applyMaskEdit(
+				{ raw: '1AB', caret: 3, insertion: true, before: { value: pasted.value, start: 2, end: 2 } },
+				mask,
+			),
+		).toEqual({ value: '1AB-', caret: 4 });
+	});
+});
+
+describe('applyMaskEdit deleting one of two adjacent optional separators', () => {
+	it('keeps the separator of the preceding optional section', () => {
+		expect(
+			applyMaskEdit(
+				{
+					raw: '123--',
+					caret: 5,
+					deletion: { direction: 'forward', previous: '123--++' },
+					before: { value: '123--++', start: 5, end: 7 },
+				},
+				'000[--00][++00]',
+			),
+		).toEqual({ value: '123--', caret: 5 });
+	});
+
+	it('still closes the section whose separator is deleted, and the ones after it', () => {
+		expect(
+			applyMaskEdit(
+				{
+					raw: '123++',
+					caret: 3,
+					deletion: { direction: 'forward', previous: '123--++' },
+					before: { value: '123--++', start: 3, end: 5 },
+				},
+				'000[--00][++00]',
+			),
+		).toEqual({ value: '123', caret: 3 });
+	});
+});

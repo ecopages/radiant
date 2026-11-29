@@ -142,16 +142,24 @@ function readAfterCut(
 }
 
 /**
- * Where the optional literals that end the display start, when the removed range lies within them. Removing any of
- * a separator that spans several literals closes the section it opens.
+ * Where the optional section whose separator the removed range touches starts, when the range lies within the
+ * optional literals that end the display. Removing any of a separator that spans several literals closes the
+ * section it opens, and the sections after it; the sections before it keep their separators.
  */
 function trailingOptionalLiteralsStart(parts: MaskDisplayPart[], start: number, end: number): number | undefined {
 	let first = parts.length;
 	while (first > 0 && parts[first - 1].token.type === 'literal' && parts[first - 1].token.optional === true) {
 		first -= 1;
 	}
-	const run = parts[first];
-	return run && start >= run.start && end <= parts[parts.length - 1].end ? run.start : undefined;
+	const run = parts.slice(first);
+	if (run.length === 0 || start < run[0].start || end > run[run.length - 1].end) return undefined;
+	const touched = run.find((part) => start >= part.start && start < part.end);
+	const section = touched && sectionOf(touched.token);
+	return run.find((part) => sectionOf(part.token) === section)?.start;
+}
+
+function sectionOf(token: MaskToken): number | undefined {
+	return token.type === 'input' ? undefined : token.section;
 }
 
 /**

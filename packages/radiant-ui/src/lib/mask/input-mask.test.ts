@@ -197,3 +197,51 @@ describe('a long optional section', () => {
 		expect(extractMaskInput(`1${'2'.repeat(9_999)}`, tokens)).toBe(`1${'2'.repeat(9_999)}`);
 	});
 });
+
+describe('formatUnmaskedValue with partly typed optional fixed text', () => {
+	it('keeps the typed part after a filled slot', () => {
+		const tokens = parseMaskPattern('0[{AB}]00');
+		expect(extractUnmaskedValue('1A', tokens)).toBe('1A');
+		expect(formatUnmaskedValue('1A', tokens)).toBe('1A');
+	});
+});
+
+/** A digit definition that counts the characters it is asked about. */
+function countingDigit(): { definitions: { '0': RegExp }; calls: () => number } {
+	const digit = /\d/;
+	let count = 0;
+	const test = digit.test.bind(digit);
+	digit.test = (value: string) => {
+		count += 1;
+		return test(value);
+	};
+	return { definitions: { '0': digit }, calls: () => count };
+}
+
+describe('matching a display value with a separator the pattern does not know', () => {
+	it('does not search every alignment of the optional slots for it', () => {
+		const { definitions, calls } = countingDigit();
+		const digits = 300;
+		const tokens = parseMaskPattern(`0[${'0'.repeat(600)}]/00`, definitions);
+		const masked = `${'1'.repeat(digits)}-34`;
+		const before = calls();
+		expect(extractMaskInput(masked, tokens)).toBe(`${'1'.repeat(digits)}34`);
+		expect(calls() - before).toBeLessThan(masked.length * 20);
+	});
+});
+
+describe('matching a fixed-width display value', () => {
+	it('visits each token once', () => {
+		const slots = 2_000;
+		const tokens = parseMaskPattern('0'.repeat(slots));
+		let reads = 0;
+		const counted = new Proxy(tokens, {
+			get(target, key, receiver) {
+				if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
+				return Reflect.get(target, key, receiver);
+			},
+		});
+		expect(extractMaskInput('1'.repeat(slots), counted)).toBe('1'.repeat(slots));
+		expect(reads).toBeLessThan(slots * 10);
+	});
+});

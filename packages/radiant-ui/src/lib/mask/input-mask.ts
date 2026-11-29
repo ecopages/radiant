@@ -24,11 +24,12 @@ export type MaskInputKind = 'digit' | 'letter' | 'any';
 
 /**
  * One element of a parsed mask: an input slot, a fixed text or a literal. `optional` is set on every token inside
- * an optional section, so a literal there is shown only once the section is entered.
+ * an optional section, so a literal there is shown only once the section is entered. A literal or fixed text in
+ * an optional section also carries the `section` it belongs to, which tells adjacent sections apart.
  */
 export type MaskToken =
-	| { type: 'literal'; value: string; optional?: boolean }
-	| { type: 'fixed'; value: string; optional?: boolean }
+	| { type: 'literal'; value: string; optional?: boolean; section?: number }
+	| { type: 'fixed'; value: string; optional?: boolean; section?: number }
 	| { type: 'input'; definition: string; kind: MaskInputKind; pattern?: RegExp; optional?: boolean };
 
 /**
@@ -88,11 +89,18 @@ function characterAt(text: string, offset: number): string {
 	return codePoint === undefined ? '' : String.fromCodePoint(codePoint);
 }
 
-function textToken(type: 'literal' | 'fixed', value: string, optional: boolean): MaskToken {
-	return optional ? { type, value, optional } : { type, value };
+function textToken(type: 'literal' | 'fixed', value: string, section: number | undefined): MaskToken {
+	return section === undefined ? { type, value } : { type, value, optional: true, section };
 }
 
-function parseMaskPatternInternal(pattern: string, definitions?: MaskDefinitions, optional = false): MaskToken[] {
+/** Parses one level of the pattern; `section` is the optional section being parsed, numbered from `sections`. */
+function parseMaskPatternInternal(
+	pattern: string,
+	definitions?: MaskDefinitions,
+	section?: number,
+	sections = { next: 0 },
+): MaskToken[] {
+	const optional = section !== undefined;
 	const tokens: MaskToken[] = [];
 	let index = 0;
 
@@ -102,7 +110,7 @@ function parseMaskPatternInternal(pattern: string, definitions?: MaskDefinitions
 		if (char === '\\') {
 			const next = characterAt(pattern, index + 1);
 			if (next) {
-				tokens.push(textToken('literal', next, optional));
+				tokens.push(textToken('literal', next, section));
 			}
 			index += 1 + next.length;
 			continue;
@@ -111,11 +119,11 @@ function parseMaskPatternInternal(pattern: string, definitions?: MaskDefinitions
 		if (char === '{') {
 			const end = pattern.indexOf('}', index + 1);
 			if (end < 0) {
-				tokens.push(textToken('literal', '{', optional));
+				tokens.push(textToken('literal', '{', section));
 				index += 1;
 				continue;
 			}
-			tokens.push(textToken('fixed', pattern.slice(index + 1, end), optional));
+			tokens.push(textToken('fixed', pattern.slice(index + 1, end), section));
 			index = end + 1;
 			continue;
 		}
@@ -123,11 +131,11 @@ function parseMaskPatternInternal(pattern: string, definitions?: MaskDefinitions
 		if (char === '[') {
 			const end = findClosingBracket(pattern, index + 1);
 			if (end < 0) {
-				tokens.push(textToken('literal', '[', optional));
+				tokens.push(textToken('literal', '[', section));
 				index += 1;
 				continue;
 			}
-			const inner = parseMaskPatternInternal(pattern.slice(index + 1, end), definitions, true);
+			const inner = parseMaskPatternInternal(pattern.slice(index + 1, end), definitions, sections.next++, sections);
 			tokens.push(...inner);
 			index = end + 1;
 			continue;
@@ -150,7 +158,7 @@ function parseMaskPatternInternal(pattern: string, definitions?: MaskDefinitions
 			continue;
 		}
 
-		tokens.push(textToken('literal', char, optional));
+		tokens.push(textToken('literal', char, section));
 		index += char.length;
 	}
 
@@ -241,6 +249,7 @@ interface MatchFrame {
  * literal, since filling the optional slot would leave the required literal missing.
  */
 function matchDisplay(masked: string, tokens: MaskToken[]): MaskDisplayPart[] | undefined {
+	if (hasForeignCharacter(masked, tokens)) return undefined;
 	const parts: MaskDisplayPart[] = [];
 	const failed = new Set<string>();
 	const stack: MatchFrame[] = [matchFrame(0, 0, false)];
@@ -285,6 +294,30 @@ function matchDisplay(masked: string, tokens: MaskToken[]): MaskDisplayPart[] | 
 	return undefined;
 }
 
+/**
+ * Whether the display holds a character that no token of the pattern can take.
+ *
+ * @remarks The search of {@link matchDisplay} consumes every character, so such a character fails it. Finding
+ * it first spares the search from trying every alignment of the optional slots, which grows with the product of
+ * the display length and the token count. Each distinct character is checked once.
+ */
+function hasForeignCharacter(masked: string, tokens: MaskToken[]): boolean {
+	const taken = new Map<string, boolean>();
+	for (let at = 0; at < masked.length; ) {
+		const char = characterAt(masked, at);
+		let known = taken.get(char);
+		if (known === undefined) {
+			known = tokens.some((token) =>
+				token.type === 'input' ? matchesInput(char, token.kind, token.pattern) : token.value.includes(char),
+			);
+			taken.set(char, known);
+		}
+		if (!known) return true;
+		at += char.length;
+	}
+	return false;
+}
+
 function matchFrame(index: number, start: number, hasInput: boolean): MatchFrame {
 	return { index, start, hasInput, stage: 'enter', pushed: false };
 }
@@ -311,12 +344,13 @@ export function maskDisplayParts(masked: string, tokens: MaskToken[]): MaskDispl
 	let start = 0;
 	let next = 0;
 	while (start < masked.length && next < tokens.length) {
-		const index = tokens.findIndex((token, at) => at >= next && displayedLength(masked, start, token) > 0);
-		if (index < 0) {
+		let index = next;
+		let length = 0;
+		while (index < tokens.length && (length = displayedLength(masked, start, tokens[index])) === 0) index += 1;
+		if (index >= tokens.length) {
 			start += characterAt(masked, start).length;
 			continue;
 		}
-		const length = displayedLength(masked, start, tokens[index]);
 		parts.push({ token: tokens[index], start, end: start + length });
 		start += length;
 		next = index + 1;
@@ -374,6 +408,16 @@ function unmaskedFixedLength(input: string, offset: number, token: TextToken): n
 	return token.type === 'fixed' ? standingLength(input, offset, token) : 0;
 }
 
+/**
+ * Whether the input ends inside the fixed text, so that only its typed part is shown.
+ *
+ * @remarks Before the first slot the typed part is a prefix. After a slot only an optional fixed text keeps its
+ * typed part; a required one is shown whole.
+ */
+function endsInsideFixedText(token: TextToken, matched: number, atEnd: boolean, hasInput: boolean): boolean {
+	return atEnd && matched > 0 && (!hasInput || (token.optional === true && matched < token.value.length));
+}
+
 function formatTokens(input: string, tokens: MaskToken[], fixedInInput: boolean): string {
 	if (!input) {
 		return '';
@@ -386,7 +430,7 @@ function formatTokens(input: string, tokens: MaskToken[], fixedInInput: boolean)
 	for (const [index, token] of tokens.entries()) {
 		if (token.type !== 'input') {
 			const matched = fixedInInput ? unmaskedFixedLength(input, inputIndex, token) : 0;
-			if (!hasInput && matched > 0 && inputIndex + matched === input.length) {
+			if (endsInsideFixedText(token, matched, inputIndex + matched === input.length, hasInput)) {
 				return `${result}${input.slice(inputIndex)}`;
 			}
 			if (token.optional && !matched && !nextInputAccepts(tokens, index + 1, input, inputIndex)) {
@@ -564,7 +608,8 @@ function renderPrefix(tokens: MaskToken[], matchedText: ReadonlyMap<number, stri
 /**
  * Renders the text up to the first empty required slot. Optional literals appear when matched in the
  * raw text or when a later slot is filled. A fixed text that only partly matched, and no slot follows, shows
- * the part that matched.
+ * the part that matched. It ends the value, so what follows it
+ * appears once the fixed text is complete.
  */
 function renderPlaced(
 	tokens: MaskToken[],
@@ -581,7 +626,9 @@ function renderPlaced(
 			if (!token.optional || index < last) {
 				value += token.value;
 			} else if (matchedText.has(index)) {
-				value += matchedText.get(index);
+				const shown = matchedText.get(index) as string;
+				value += shown;
+				if (shown.length < token.value.length) break;
 			}
 			continue;
 		}
