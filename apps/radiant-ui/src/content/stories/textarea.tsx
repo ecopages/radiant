@@ -21,9 +21,9 @@ export const meta = {
 		placeholder: { control: { type: 'text' } },
 	},
 	render: (args) => (
-		<RuiField name="preview">
+		<RuiField>
 			<RuiLabel>Bio</RuiLabel>
-			<RuiTextarea rows={args.rows} disabled={args.disabled} placeholder={args.placeholder} />
+			<RuiTextarea name="preview" rows={args.rows} disabled={args.disabled} placeholder={args.placeholder} />
 		</RuiField>
 	),
 } satisfies DocsMeta<TextareaArgs>;

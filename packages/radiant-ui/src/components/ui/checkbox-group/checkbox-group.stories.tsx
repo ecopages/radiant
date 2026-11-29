@@ -122,9 +122,10 @@ export const Composed: Story = {
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="topics" rules={{ required: 'Select at least one topic' }}>
+		<RuiField rules={{ required: 'Select at least one topic' }}>
 			<RuiLabel>Topics</RuiLabel>
 			<RuiCheckboxGroup
+				name="topics"
 				options={[
 					{ value: 'news', label: 'News' },
 					{ value: 'travel', label: 'Travel' },

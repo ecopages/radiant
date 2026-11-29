@@ -37,7 +37,7 @@ Tab with an active option in a single combobox picks that option and moves focus
 
 **Important:** typing does not create a custom value. Enter with no active option closes the popup. Escape while closed clears the committed value and the input. If only predefined options are valid, that is already the runtime contract — do not expect free-text to be stored on `value`.
 
-Not form-associated. Wrap in `RuiField` and read the selected tokens from `RuiForm` `onSubmit`. The filter textbox is not listed in `new FormData(form)`.
+Not form-associated. Set `name` on it, wrap it in `RuiField` and read the selected tokens from `RuiForm` `onSubmit`. The filter textbox is not listed in `new FormData(form)`.
 
 ## Usage
 
@@ -140,7 +140,7 @@ When the script loads after the page, for example on first interaction, the elem
 
 ## Suggestions that load later
 
-A typeahead renders its options after the `input` event that opens the listbox. When typing left a query with nothing to show, options added to the popup open the listbox once one of them matches the typed text, while the input has focus and unless `triggerKind` is `manual`. The filter runs again for every option that arrives. A list the visitor selected from or dismissed with Escape stays closed, and a list that is cleared and refilled does not close in between. Call `refreshOptions()` on the host to open it for the current options regardless, or after the popup itself was replaced.
+A typeahead renders its options after the `input` event that opens the listbox. When typing left a query with nothing to show, options added to the popup open the listbox once one of them matches the typed text, while the input has focus and unless `triggerKind` is `manual`. The filter runs again for every option that arrives. A list the visitor selected from or dismissed with Escape stays closed, and a list that is cleared and refilled does not close in between. Add late options to the existing listbox: options in a replaced popup are not observed.
 
 ## Portal
 
@@ -171,6 +171,7 @@ Icon swaps are Composition Helper children, not CSS variables.
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
+| `name` | `string` | `''` | Key in `RuiForm`, which a surrounding `RuiField` registers the control under; not listed on `FormData`. |
 | `label` | `string` | `''` | Accessible name when there is no visible `RuiLabel`. |
 | `placeholder` | `string` | `''` | Placeholder text for the input. |
 | `disabled` | `boolean` | `false` | Disable the input and trigger. |
@@ -193,12 +194,6 @@ Icon swaps are Composition Helper children, not CSS variables.
 | `[data-combobox-value]` | no | — | chip region before input |
 
 Nested hosts: `rui-listbox` (`embedded`), `rui-tag-group` in `[data-combobox-value]`, optional `rui-autocomplete`.
-
-### Methods
-
-| Method | Description |
-| --- | --- |
-| `refreshOptions()` | Gives the options their ids and selection state, applies the filter for the typed text, and opens the listbox when the input has focus and text and an option matches. It attaches the host to a replaced popup and never closes the listbox, and `manual` stays closed. |
 
 ### Events
 

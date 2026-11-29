@@ -1,112 +1,135 @@
+import '@ecopages/radiant/server/install-ssr-runtime';
 import { renderToString } from '@ecopages/jsx/server';
 import { withRadiantServerCustomElementRenderBridge } from '@ecopages/radiant/server/radiant-element-ssr';
 import { describe, expect, it } from 'vitest';
 import { RuiField } from './field';
+import { RuiFieldElement } from './index';
+import { RuiFieldError } from './field-error';
+import { RuiRadioGroup } from '../radio-group';
+import { RuiInput } from '../input';
+import { RuiSwitch } from '../switch';
+import { RuiCheckbox } from '../checkbox';
+import { RuiSlider } from '../slider';
+import { RuiKnob } from '../knob';
 import { RuiNumberField } from '../number-field';
-import { RuiRadio, RuiRadioGroup, RuiRadioGroupControl } from '../radio-group';
+import { RuiDateInput } from '../date-input';
+import { RuiDateField } from '../date-field';
+import { RuiDateRangePicker } from '../date-range-picker';
 
 const render = (node: Parameters<typeof renderToString>[0]) =>
 	withRadiantServerCustomElementRenderBridge(() => renderToString(node));
 
-function radios(html: string) {
-	return (html.match(/<input[^>]*type="radio"[^>]*>/g) ?? []).map((tag) => ({
-		name: tag.match(/\sname="([^"]*)"/)?.[1],
-		value: tag.match(/\svalue="([^"]*)"/)?.[1],
-		checked: /\schecked(?=[\s=>])/.test(tag),
-	}));
-}
+const nameOf = (tag: string | undefined) => tag?.match(/\sname="([^"]*)"/)?.[1];
 
-describe('RuiField name in server markup', () => {
-	it('names the radios of a radio group by the field and checks the matching one', () => {
+describe('a control in a RuiField carries its own name and disabled state in server markup', () => {
+	it.each([
+		['native input', <RuiInput name="topic" disabled />, /<input[^>]*>/],
+		['switch', <RuiSwitch name="topic" disabled />, /<input[^>]*\stype="checkbox"[^>]*>/],
+		['checkbox', <RuiCheckbox name="topic" value="a" disabled />, /<input[^>]*\stype="checkbox"[^>]*>/],
+		[
+			'number field',
+			<RuiNumberField name="topic" value={2} disabled />,
+			/<input[^>]*data-number-field-input[^>]*>/,
+		],
+		['slider', <RuiSlider name="topic" value={3} disabled />, /<rui-slider[^>]*>/],
+		['knob', <RuiKnob name="topic" value={3} disabled />, /<rui-knob[^>]*>/],
+		['date input', <RuiDateInput name="topic" disabled />, /<rui-date-input[^>]*>/],
+	])('%s', (_label, control, submitter) => {
+		const html = render(<RuiField>{control}</RuiField>);
+		const tag = html.match(submitter)?.[0];
+
+		expect(nameOf(tag)).toBe('topic');
+		expect(tag).toMatch(/\sdisabled(?=[\s=>])/);
+	});
+
+	it('date field: names its host', () => {
+		const tag = render(
+			<RuiField>
+				<RuiDateField name="topic" />
+			</RuiField>,
+		).match(/<rui-date-field[^>]*>/)?.[0];
+
+		expect(nameOf(tag)).toBe('topic');
+	});
+
+	it('does not name or disable a control that has neither', () => {
+		const tag = render(
+			<RuiField>
+				<RuiInput />
+			</RuiField>,
+		).match(/<input[^>]*>/)?.[0];
+
+		expect(tag).not.toMatch(/\sname=/);
+		expect(tag).not.toMatch(/\sdisabled/);
+	});
+
+	it('keeps the names of each input of a date range picker', () => {
+		const html = render(
+			<RuiField>
+				<RuiDateRangePicker name="trip" startName="arrival" endName="departure" />
+			</RuiField>,
+		);
+
+		expect(html).toMatch(/<rui-date-input[^>]*\sname="arrival"[^>]*\sdata-range-start/);
+		expect(html).toMatch(/<rui-date-input[^>]*\sname="departure"[^>]*\sdata-range-end/);
+	});
+
+	it('names the radios of a radio group by the group and checks the matching one', () => {
+		const html = render(
+			<RuiField>
+				<RuiRadioGroup
+					name="size"
+					value="m"
+					options={[
+						{ value: 's', label: 'S' },
+						{ value: 'm', label: 'M' },
+					]}
+				/>
+			</RuiField>,
+		);
+
+		const radios = (html.match(/<input[^>]*type="radio"[^>]*>/g) ?? []).map((tag) => [
+			nameOf(tag),
+			/\schecked(?=[\s=>])/.test(tag),
+		]);
+		expect(radios).toEqual([
+			['size', false],
+			['size', true],
+		]);
+	});
+
+	it('gives two radio groups in one form their own names', () => {
 		const html = render(
 			<form method="get">
-				<RuiField name="size">
-					<RuiRadioGroup
-						value="m"
-						options={[
-							{ value: 's', label: 'S' },
-							{ value: 'm', label: 'M' },
-						]}
-					/>
+				<RuiField>
+					<RuiRadioGroup name="size" value="m" options={[{ value: 'm', label: 'M' }]} />
+				</RuiField>
+				<RuiField>
+					<RuiRadioGroup name="color" value="red" options={[{ value: 'red', label: 'Red' }]} />
 				</RuiField>
 			</form>,
 		);
 
-		expect(radios(html)).toEqual([
-			{ name: 'size', value: 's', checked: false },
-			{ name: 'size', value: 'm', checked: true },
-		]);
+		expect((html.match(/<input[^>]*type="radio"[^>]*>/g) ?? []).map(nameOf)).toEqual(['size', 'color']);
 	});
+});
 
-	it('gives two field-named radio groups in one form distinct names', () => {
+describe('RuiField with a nested field', () => {
+	it('keeps the error regions of a nested field out of the description of an outer headless field', () => {
 		const html = render(
-			<form method="get">
-				<RuiField name="size">
-					<RuiRadioGroup
-						value="m"
-						options={[
-							{ value: 's', label: 'S' },
-							{ value: 'm', label: 'M' },
-						]}
-					/>
+			<RuiFieldElement>
+				<RuiField>
+					<RuiInput name="inner" />
+					<RuiFieldError error="Inner problem" />
 				</RuiField>
-				<RuiField name="color">
-					<RuiRadioGroup
-						value="red"
-						options={[
-							{ value: 'red', label: 'Red' },
-							{ value: 'blue', label: 'Blue' },
-						]}
-					/>
-				</RuiField>
-			</form>,
+				<div>
+					<input data-rui-control type="text" name="outer" />
+				</div>
+			</RuiFieldElement>,
 		);
 
-		expect(radios(html).map((radio) => radio.name)).toEqual(['size', 'size', 'color', 'color']);
-		expect(
-			radios(html)
-				.filter((radio) => radio.checked)
-				.map((radio) => `${radio.name}=${radio.value}`),
-		).toEqual(['size=m', 'color=red']);
-	});
-
-	it('names the composed radios of a radio group by the field', () => {
-		const html = render(
-			<RuiField name="plan">
-				<RuiRadioGroup value="pro">
-					<RuiRadioGroupControl>
-						<RuiRadio value="free">Free</RuiRadio>
-						<RuiRadio value="pro">Pro</RuiRadio>
-					</RuiRadioGroupControl>
-				</RuiRadioGroup>
-			</RuiField>,
-		);
-
-		expect(radios(html).map((radio) => [radio.name, radio.checked])).toEqual([
-			['plan', false],
-			['plan', true],
-		]);
-	});
-
-	it('names the inner input of a number field by the field and gives it the value', () => {
-		const html = render(
-			<RuiField name="quantity">
-				<RuiNumberField value={2} />
-			</RuiField>,
-		);
-
-		const input = html.match(/<input[^>]*data-number-field-input[^>]*>/)?.[0] ?? '';
-		expect(input).toContain('name="quantity"');
-		expect(input).toContain('value="2"');
-	});
-
-	it('replaces the control name with the field name, as on the client', () => {
-		const html = render(
-			<RuiField name="outer">
-				<RuiNumberField name="inner" value={2} />
-			</RuiField>,
-		);
-
-		expect(html.match(/<input[^>]*data-number-field-input[^>]*>/)?.[0]).toContain('name="outer"');
+		const [inner, outer] = html.match(/<input[^>]*>/g) ?? [];
+		expect(inner).toMatch(/aria-describedby="[^"]*controlled-error/);
+		expect(outer).not.toMatch(/aria-describedby="[^"]*controlled-error/);
 	});
 });

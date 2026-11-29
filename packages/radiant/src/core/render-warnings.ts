@@ -1,4 +1,4 @@
-import { warnOnceInDevelopment } from '../helpers/dev-warnings';
+import { warnOnceInDevelopment } from '../helpers/dev-warnings-internal';
 import type { ReactiveState } from './reactivity-contract';
 
 const HOT_RENDER_COUNT = 30;

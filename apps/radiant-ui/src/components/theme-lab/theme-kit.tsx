@@ -99,9 +99,9 @@ export const ThemeKit = eco.component<{}, JsxRenderable>({
 						Save
 					</h3>
 					<form class="theme-kit__save" data-kit-save="">
-						<RuiField name="theme-name">
+						<RuiField>
 							<RuiLabel class="sr-only">Theme name</RuiLabel>
-							<RuiInput data-kit-name="" placeholder="Name this theme" maxlength={40} />
+							<RuiInput name="theme-name" data-kit-name="" placeholder="Name this theme" maxlength={40} />
 							<RuiFieldDescription class="sr-only">
 								Saved themes stay in this browser and appear in the sidebar.
 							</RuiFieldDescription>

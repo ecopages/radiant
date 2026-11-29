@@ -25,9 +25,9 @@ export const meta = {
 		placeholder: { control: { type: 'text' } },
 	},
 	render: (args) => (
-		<RuiField name="preview">
+		<RuiField>
 			<RuiLabel>Email</RuiLabel>
-			<RuiInput type={args.type} disabled={args.disabled} placeholder={args.placeholder} />
+			<RuiInput name="preview" type={args.type} disabled={args.disabled} placeholder={args.placeholder} />
 		</RuiField>
 	),
 } satisfies DocsMeta<InputArgs>;
@@ -40,13 +40,13 @@ export const WithInputGroup: DocsStory<Record<string, never>> = docsStory(
 	{
 		args: {},
 		render: () => (
-			<RuiField name="url">
+			<RuiField>
 				<RuiLabel>Website URL</RuiLabel>
 				<RuiInputGroup>
 					<RuiInputGroupAddon>
 						<RuiInputGroupText>https://</RuiInputGroupText>
 					</RuiInputGroupAddon>
-					<RuiInput placeholder="example.com" />
+					<RuiInput name="url" placeholder="example.com" />
 				</RuiInputGroup>
 			</RuiField>
 		),

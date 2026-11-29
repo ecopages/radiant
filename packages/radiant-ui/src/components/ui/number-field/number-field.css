@@ -41,7 +41,6 @@ rui-number-field {
 		font-variant-numeric: tabular-nums;
 	}
 
-	.rui-number-field__input[data-readonly],
 	.rui-number-field__input:read-only {
 		@apply cursor-default;
 	}

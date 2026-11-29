@@ -115,14 +115,14 @@ const CASES = [
 		name: 'rui-select (render host, fieldAria)',
 		targetSelector: '[data-select-trigger]',
 		inner: 'rui-select',
-		view: () => <NestedSelect data-rui-aria-target="[data-select-trigger]" />,
+		view: () => <NestedSelect name="country" data-rui-aria-target="[data-select-trigger]" />,
 	},
 	{
 		name: 'rui-combobox (authored DOM, fieldAriaBindings)',
 		targetSelector: '[data-combobox-input]',
 		inner: 'rui-combobox',
 		view: () => (
-			<NestedCombobox data-rui-aria-target="[data-combobox-input]">
+			<NestedCombobox name="country" data-rui-aria-target="[data-combobox-input]">
 				<RuiCombobox options={OPTIONS} label="Fallback" />
 			</NestedCombobox>
 		),
@@ -132,7 +132,7 @@ const CASES = [
 		targetSelector: '[data-number-field-input]',
 		inner: 'rui-number-field',
 		view: () => (
-			<NestedNumberField data-rui-aria-target="[data-number-field-input]">
+			<NestedNumberField name="country" data-rui-aria-target="[data-number-field-input]">
 				<RuiNumberField label="Fallback" />
 			</NestedNumberField>
 		),
@@ -142,7 +142,7 @@ const CASES = [
 		targetSelector: '[data-date-field-input]',
 		inner: 'rui-date-field',
 		view: () => (
-			<NestedDateField data-rui-aria-target="[data-date-field-input]">
+			<NestedDateField name="country" data-rui-aria-target="[data-date-field-input]">
 				<RuiDateField label="Fallback" />
 			</NestedDateField>
 		),
@@ -152,7 +152,7 @@ const CASES = [
 		targetSelector: '[role="listbox"]',
 		inner: 'rui-listbox',
 		view: () => (
-			<NestedListbox data-rui-aria-target='[role="listbox"]'>
+			<NestedListbox name="country" data-rui-aria-target='[role="listbox"]'>
 				<RuiListbox options={OPTIONS} label="Fallback" />
 			</NestedListbox>
 		),
@@ -197,7 +197,7 @@ describe.each(CASES)('a registered host wrapping $name', ({ targetSelector, inne
 
 	function mountField() {
 		return mount(
-			<RuiField name="country">
+			<RuiField>
 				<label data-rui-field-label>Country</label>
 				{view()}
 				<p data-rui-field-error />

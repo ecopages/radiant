@@ -141,16 +141,14 @@ describe.each(['x-aria-code', 'x-aria-render'])('a custom control host (%s) pain
 		expect(document.activeElement).toBe(input);
 	});
 
-	it('paints required and disabled state onto the target', async () => {
+	it('paints required state onto the target', async () => {
 		const { field, host } = buildField({ tag, ready: true });
 		(field as RuiFieldElement).rules = { required: 'Required' };
-		field.toggleAttribute('disabled', true);
 		document.body.append(field);
 		await flush();
 
 		const input = host.querySelector('input')!;
 		expect(input.getAttribute('aria-required')).toBe('true');
-		expect(input.getAttribute('aria-disabled')).toBe('true');
 	});
 
 	it('leaves the host itself without field-written attributes', async () => {

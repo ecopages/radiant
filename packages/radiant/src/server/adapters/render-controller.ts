@@ -8,7 +8,7 @@ import { REACTIVE_HOST } from '../../core/reactive-host';
 import { runSsrPreparationCallbacks } from '../../core/ssr-preparation';
 import { CONTROLLER_ATTRIBUTE } from '../../controller-registry';
 import { ensureLegacyHostReady } from '../../decorators/legacy/host-readiness';
-import { isSkippedFunction } from '../../helpers/dev-warnings';
+import { isSkippedFunction } from '../../helpers/dev-warnings-internal';
 import { assertValidHtmlAttributeName, assertValidHtmlTagName } from '../../utils/html-names';
 import { toKebabCaseAttributeName } from '../../utils/attribute-utils';
 import { serializeHtmlAttribute } from '../../utils/serialize-html-attribute';
@@ -163,7 +163,7 @@ async function renderResolvedController<TController extends RadiantController>(
 			ensureLegacyHostReady(controller, 'ssr');
 
 			try {
-				controller.runWithSsrLifecycle(() => runSsrPreparationCallbacks(controller, true));
+				controller.runWithSsrLifecycle(() => runSsrPreparationCallbacks(controller, 'beforeOnUpdated'));
 				options.initialize?.(controller);
 				controller.runWithSsrLifecycle(() => controller.connect());
 				const markup = renderRenderedControllerHost(controller, tagName, renderOptions);

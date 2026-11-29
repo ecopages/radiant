@@ -14,6 +14,8 @@ export type RuiTagGroupItem = { value: string; label: string };
 
 export type RuiTagGroupProps = {
 	value?: ViewMultiValue;
+	/** Form field name. A `RuiField` registers the control with `RuiForm` under it. */
+	name?: string;
 	label?: string;
 	disabled?: boolean;
 	selectionMode?: RuiTagGroupSelectionMode;
@@ -64,6 +66,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * @see https://react-aria.adobe.com/TagGroup
  * @element rui-tag-group
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
+ * @attr {string} name - Form field name, which a `RuiField` registers the control under. Default: `''`.
  * @attr {string} label - Accessible name for the tag list.
  * @attr {boolean} disabled - Disable selection and removal. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Allow one or many selected tags. Default: `multiple`.

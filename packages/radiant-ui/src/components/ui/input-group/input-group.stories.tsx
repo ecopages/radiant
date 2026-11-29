@@ -27,13 +27,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
 	render: () => (
-		<RuiField name="url">
+		<RuiField>
 			<RuiLabel>Website URL</RuiLabel>
 			<RuiInputGroup>
 				<RuiInputGroupAddon>
 					<RuiInputGroupText>https://</RuiInputGroupText>
 				</RuiInputGroupAddon>
-				<RuiInput id="input-group-url" placeholder="example.com" />
+				<RuiInput name="url" id="input-group-url" placeholder="example.com" />
 				<RuiInputGroupAddon align="end">
 					<RuiButton variant="ghost" size="sm" square aria-label="More info">
 						i

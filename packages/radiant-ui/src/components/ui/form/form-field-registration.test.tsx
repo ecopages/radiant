@@ -33,10 +33,26 @@ async function settle(): Promise<void> {
 
 const cleanup: Array<() => void> = [];
 
+/** The control carries the name, so a rename is the control's alone: it writes the name and tells nobody. */
+function renameControl(field: HTMLElement, name: string): void {
+	(field.querySelector('input') as HTMLInputElement).name = name;
+}
+
+/** Focus leaving the control, the moment a field reads the name its control carries. */
+function focusOut(field: HTMLElement): void {
+	(field.querySelector('input') as HTMLInputElement).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+}
+
+/** Submits the form, the moment the form reads the names the controls carry. */
+function submitForm(form: HTMLElement): void {
+	(form.querySelector('form') as HTMLFormElement).requestSubmit();
+}
+
 afterEach(() => {
 	for (const dispose of cleanup.splice(0)) {
 		dispose();
 	}
+	vi.restoreAllMocks();
 });
 
 /** A host store that keeps every value, so only registration churn can make a value disappear. */
@@ -78,15 +94,15 @@ function renderForm(store: FormStateStore | undefined) {
 			ref={(form) => (form && store ? form.connect(store) : undefined)}
 			defaultValues={{ n: '', accepted: false, tags: [] }}
 		>
-			<RuiField name="n" rules={{ required: 'Required' }}>
-				<RuiInput />
+			<RuiField rules={{ required: 'Required' }}>
+				<RuiInput name="n" />
 				<RuiFieldError />
 			</RuiField>
-			<RuiField name="accepted">
-				<RuiCheckbox />
+			<RuiField>
+				<RuiCheckbox name="accepted" />
 			</RuiField>
-			<RuiField name="tags">
-				<RuiCheckboxGroup>
+			<RuiField>
+				<RuiCheckboxGroup name="tags">
 					<RuiCheckboxGroupControl>
 						<RuiCheckbox value="a" />
 						<RuiCheckbox value="b" />
@@ -124,8 +140,7 @@ describe('rui-field registration', () => {
 
 		for (const name of ['n', 'accepted']) {
 			const field = document.createElement('rui-field') as RuiFieldElement;
-			field.name = name;
-			field.innerHTML = '<input data-rui-control type="text" />';
+			field.innerHTML = `<input data-rui-control type="text" name="${name}" />`;
 			nativeForm.append(field);
 		}
 		await settle();
@@ -150,15 +165,20 @@ describe('rui-field registration', () => {
 			).formProvider.getContext().actions;
 			const original = actions.register;
 			actions.register = (registration) => {
-				registers(registration.name);
+				registers(registration.getName());
 				const handle = original(registration);
 				return {
-					rename: (name) => handle.rename(name),
+					get name() {
+						return handle.name;
+					},
+					change: () => handle.change(),
+					blur: () => handle.blur(),
+					updateOptions: (options) => handle.updateOptions(options),
+					refresh: () => handle.refresh(),
 					unregister: () => {
-						unregisters(registration.name);
+						unregisters(registration.getName());
 						handle.unregister();
 					},
-					refresh: () => handle.refresh(),
 				};
 			};
 			await customElements.whenDefined('rui-field');
@@ -192,6 +212,200 @@ describe('rui-field registration', () => {
 		}
 	});
 
+	it('registers a control that gets its name later, and warns once about a control that has none', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const host = document.createElement('div');
+		document.body.append(host);
+		const form = document.createElement('rui-form') as RuiFormElement;
+		const nativeForm = document.createElement('form');
+		nativeForm.setAttribute('data-ref', 'form');
+		const field = document.createElement('rui-field') as RuiFieldElement;
+		field.innerHTML = '<input data-rui-control type="text" />';
+		nativeForm.append(field);
+		form.append(nativeForm);
+		host.append(form);
+		cleanup.push(() => host.remove());
+		await customElements.whenDefined('rui-field');
+		await settle();
+		const store = (
+			form as unknown as { formProvider: { getContext(): FormContextValue } }
+		).formProvider.getContext().store as FormStore;
+
+		expect(store.getRegisteredFieldNames()).toEqual([]);
+		expect(warn.mock.calls.filter(([text]) => String(text).includes('has no name'))).toHaveLength(1);
+
+		renameControl(field, 'late');
+		focusOut(field);
+		await settle();
+
+		expect(store.getRegisteredFieldNames()).toEqual(['late']);
+	});
+
+	it('does not warn about an unnamed control in a field outside a form', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const host = document.createElement('div');
+		document.body.append(host);
+		const field = document.createElement('rui-field') as RuiFieldElement;
+		field.innerHTML = '<input data-rui-control type="text" />';
+		host.append(field);
+		cleanup.push(() => host.remove());
+		await customElements.whenDefined('rui-field');
+		await settle();
+
+		expect(warn.mock.calls.filter(([text]) => String(text).includes('has no name'))).toHaveLength(0);
+	});
+
+	it('submits the values under the name a native input carries when the form submits, with nothing announced', async () => {
+		const { form, field, input } = await mountRenamable(undefined);
+		input.value = 'kept';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await settle();
+		const submitted: unknown[] = [];
+		form.addEventListener('rui-submit', (event) => submitted.push((event as CustomEvent).detail.values));
+
+		input.setAttribute('name', 'renamed');
+		(form.querySelector('form') as HTMLFormElement).requestSubmit();
+		await settle();
+
+		expect(field.querySelector('input')).toBe(input);
+		expect(submitted).toEqual([{ renamed: 'kept' }]);
+	});
+
+	it('validates a native input under the name it carries when the form submits', async () => {
+		const { form, field, input } = await mountRenamable(undefined);
+		field.rules = { required: 'Required' };
+		await settle();
+		const invalid: unknown[] = [];
+		form.addEventListener('rui-invalid', (event) =>
+			invalid.push(Object.keys((event as CustomEvent).detail.errors)),
+		);
+
+		input.setAttribute('name', 'renamed');
+		(form.querySelector('form') as HTMLFormElement).requestSubmit();
+		await settle();
+
+		expect(invalid).toEqual([['renamed']]);
+	});
+
+	it('stops validating a control that lost its name at the next submission, with no sync from its field', async () => {
+		const { form, field, input } = await mountRenamable(undefined);
+		field.rules = { required: 'Required' };
+		await settle();
+		const outcomes: string[] = [];
+		form.addEventListener('rui-submit', () => outcomes.push('submit'));
+		form.addEventListener('rui-invalid', (event) =>
+			outcomes.push(`invalid:${Object.keys((event as CustomEvent).detail.errors)}`),
+		);
+
+		input.removeAttribute('name');
+		(form.querySelector('form') as HTMLFormElement).requestSubmit();
+		await settle();
+
+		expect(outcomes).toEqual(['submit']);
+	});
+
+	it('keys a registration through its handle by the name the field reads, with no rename from the field', async () => {
+		const { form } = await mountRenamable(undefined);
+		const context = form.formProvider.getContext();
+		const store = context.store as FormStore;
+		let current = 'a';
+		const handle = context.actions.register({
+			element: document.createElement('div'),
+			getName: () => current,
+			getValue: () => 'v',
+			setValue: () => {},
+		});
+
+		current = 'b';
+		handle.updateOptions({ defaultValue: 'x' });
+		expect([handle.name, store.getRegisteredFieldNames().includes('b')]).toEqual(['b', true]);
+
+		current = 'c';
+		handle.change();
+		expect([handle.name, store.getRegisteredFieldNames().includes('c')]).toEqual(['c', true]);
+
+		current = '';
+		handle.blur();
+		expect([handle.name, store.getRegisteredFieldNames().includes('b')]).toEqual(['', false]);
+	});
+
+	it('resets to a default set after a rerender renamed the native input', async () => {
+		const { form, field, input } = await mountRenamable(undefined);
+		const store = form.formProvider.getContext().store as FormStore;
+
+		input.setAttribute('name', 'renamed');
+		field.defaultValue = 'fresh';
+		await settle();
+		store.reset();
+
+		expect(store.getValue('renamed')).toBe('fresh');
+	});
+
+	it('binds a native input to the store path it names when the form submits an injected store', async () => {
+		const host = createHostStore();
+		host.values.old = 'was';
+		host.values.renamed = 'there';
+		const { form, input } = await mountRenamable(host.store);
+		expect(input.value).toBe('was');
+
+		input.setAttribute('name', 'renamed');
+		(form.querySelector('form') as HTMLFormElement).requestSubmit();
+		await settle();
+
+		expect(input.value).toBe('there');
+		expect(host.values.old).toBe('was');
+	});
+
+	it('keeps a keystroke typed after a store change that followed an unannounced rename', async () => {
+		const host = createHostStore();
+		host.values.old = 'was';
+		host.values.renamed = 'there';
+		const { input } = await mountRenamable(host.store);
+
+		input.setAttribute('name', 'renamed');
+		host.store.setValue('other', 'x');
+		await settle();
+		input.value = 'typed';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await settle();
+
+		expect([input.value, host.values.renamed]).toEqual(['typed', 'typed']);
+	});
+
+	it('binds a native input to the path it names before a submit handler runs', async () => {
+		const host = createHostStore();
+		host.values.old = 'was';
+		host.values.renamed = 'there';
+		const { form, input } = await mountRenamable(undefined);
+		const seen: string[] = [];
+		form.connect(host.store, { submitHandler: () => void seen.push(input.value) });
+		await settle();
+
+		input.setAttribute('name', 'renamed');
+		submitForm(form);
+		await settle();
+
+		expect(seen).toEqual(['there']);
+	});
+
+	it('releases the registration when the control loses its name, and registers it again with a new one', async () => {
+		const { form, field } = await mountRenamable(undefined);
+		const store = (
+			form as unknown as { formProvider: { getContext(): FormContextValue } }
+		).formProvider.getContext().store as FormStore;
+		expect(store.getRegisteredFieldNames()).toEqual(['old']);
+
+		renameControl(field, '');
+		focusOut(field);
+		await settle();
+		expect(store.getRegisteredFieldNames()).toEqual([]);
+
+		renameControl(field, 'again');
+		focusOut(field);
+		await settle();
+		expect(store.getRegisteredFieldNames()).toEqual(['again']);
+	});
+
 	it('moves a renamed field atomically in the built-in store', async () => {
 		const host = document.createElement('div');
 		document.body.append(host);
@@ -199,8 +413,7 @@ describe('rui-field registration', () => {
 		const nativeForm = document.createElement('form');
 		nativeForm.setAttribute('data-ref', 'form');
 		const field = document.createElement('rui-field') as RuiFieldElement;
-		field.name = 'old';
-		field.innerHTML = '<input data-rui-control type="text" />';
+		field.innerHTML = '<input data-rui-control type="text" name="old" />';
 		nativeForm.append(field);
 		form.append(nativeForm);
 		host.append(form);
@@ -217,11 +430,14 @@ describe('rui-field registration', () => {
 		const seen: Array<Record<string, unknown>> = [];
 		store.subscribe(() => seen.push(store.getValues()));
 
-		field.name = 'renamed';
+		renameControl(field, 'renamed');
+		submitForm(form);
 		await settle();
 
-		expect(seen.length).toBe(1);
-		expect(seen[0]).toEqual({ renamed: 'kept' });
+		expect(seen.length).toBeGreaterThan(0);
+		for (const values of seen) {
+			expect(values).toEqual({ renamed: 'kept' });
+		}
 		expect(input.value).toBe('kept');
 		expect(store.getRegisteredFieldNames()).toEqual(['renamed']);
 	});
@@ -232,7 +448,8 @@ describe('rui-field registration', () => {
 			form as unknown as { formProvider: { getContext(): FormContextValue } }
 		).formProvider.getContext().store as FormStore;
 
-		field.name = 'renamed';
+		renameControl(field, 'renamed');
+		submitForm(form);
 		await settle();
 		field.remove();
 		await settle();
@@ -251,7 +468,8 @@ describe('rui-field registration', () => {
 			}
 		});
 
-		field.name = 'renamed';
+		renameControl(field, 'renamed');
+		submitForm(form);
 		await settle();
 
 		expect(store.getRegisteredFieldNames()).toEqual([]);
@@ -261,10 +479,11 @@ describe('rui-field registration', () => {
 		const host = createHostStore();
 		host.values.old = 'kept';
 		host.values.renamed = 'there';
-		const { field, input } = await mountRenamable(host.store);
+		const { form, field, input } = await mountRenamable(host.store);
 		expect(input.value).toBe('kept');
 
-		field.name = 'renamed';
+		renameControl(field, 'renamed');
+		submitForm(form);
 		await settle();
 
 		expect(input.value).toBe('there');
@@ -291,11 +510,11 @@ describe('built-in store with dotted field names', () => {
 		const root = createRoot(host);
 		root.render(
 			<RuiForm defaultValues={{ profile: { name: 'Ada' }, rows: [{ title: 'T' }] }}>
-				<RuiField name="profile.name">
-					<RuiInput />
+				<RuiField>
+					<RuiInput name="profile.name" />
 				</RuiField>
-				<RuiField name="rows.0.title">
-					<RuiInput />
+				<RuiField>
+					<RuiInput name="rows.0.title" />
 				</RuiField>
 			</RuiForm>,
 		);
@@ -327,7 +546,7 @@ describe('object-valued props on form elements', () => {
 		document.body.append(host);
 		const form = document.createElement('rui-form') as RuiFormElement;
 		const field = document.createElement('rui-field') as RuiFieldElement;
-		field.name = 'a';
+		field.innerHTML = '<input data-rui-control type="text" name="a" />';
 		field.rules = { required: 'Required' };
 		field.defaultValue = { nested: true };
 		form.defaultValues = { a: { nested: true } };
@@ -364,8 +583,8 @@ describe('presentational required', () => {
 		const root = createRoot(host);
 		root.render(
 			<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-				<RuiField name="n" required={field.required} rules={field.rules ? { required: 'Required' } : undefined}>
-					<RuiInput />
+				<RuiField required={field.required} rules={field.rules ? { required: 'Required' } : undefined}>
+					<RuiInput name="n" />
 					<RuiFieldError />
 				</RuiField>
 			</RuiForm>,
@@ -432,8 +651,7 @@ async function mountRenamable(store: FormStateStore | undefined) {
 	const nativeForm = document.createElement('form');
 	nativeForm.setAttribute('data-ref', 'form');
 	const field = document.createElement('rui-field') as RuiFieldElement;
-	field.name = 'old';
-	field.innerHTML = '<input data-rui-control type="text" />';
+	field.innerHTML = '<input data-rui-control type="text" name="old" />';
 	nativeForm.append(field);
 	form.append(nativeForm);
 	host.append(form);
@@ -442,3 +660,27 @@ async function mountRenamable(store: FormStateStore | undefined) {
 	await settle();
 	return { form, field, input: field.querySelector('input') as HTMLInputElement };
 }
+
+describe('rui-field label wiring with a nested field', () => {
+	it('points the label of a nested field at its own control, not at the control of an outer headless field', async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		cleanup.push(() => host.remove());
+		const outer = document.createElement('rui-field') as RuiFieldElement;
+		outer.innerHTML = `
+			<rui-field>
+				<label data-rui-field-label>Inner</label>
+				<input data-rui-control type="text" name="inner" />
+			</rui-field>
+			<div><input data-rui-control type="text" name="outer" /></div>
+		`;
+		host.append(outer);
+		await customElements.whenDefined('rui-field');
+		await settle();
+
+		const label = outer.querySelector('label') as HTMLLabelElement;
+		const [inner] = Array.from(outer.querySelectorAll('input'));
+		expect(inner?.id).toBeTruthy();
+		expect(label.htmlFor).toBe(inner?.id);
+	});
+});

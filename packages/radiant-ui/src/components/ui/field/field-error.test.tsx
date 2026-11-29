@@ -52,8 +52,8 @@ describe('RuiFieldError controlled mode', () => {
 
 	it('keeps a controlled error when the enclosing field syncs without a message', async () => {
 		const { host, cleanup } = mount(
-			<RuiField name="items">
-				<input data-rui-control />
+			<RuiField>
+				<input name="items" data-rui-control />
 				<RuiFieldError error="Add at least one item" />
 			</RuiField>,
 		);
@@ -67,8 +67,8 @@ describe('RuiFieldError controlled mode', () => {
 
 	it('lists a controlled error in the control description with an id', async () => {
 		const { host, cleanup } = mount(
-			<RuiField name="items">
-				<input data-rui-control />
+			<RuiField>
+				<input name="items" data-rui-control />
 				<RuiFieldError error="Add at least one item" />
 			</RuiField>,
 		);
@@ -83,8 +83,8 @@ describe('RuiFieldError controlled mode', () => {
 
 	it('still lets the field own an uncontrolled error', async () => {
 		const { host, cleanup } = mount(
-			<RuiField name="email" error="Required">
-				<input data-rui-control />
+			<RuiField error="Required">
+				<input name="email" data-rui-control />
 				<RuiFieldError />
 			</RuiField>,
 		);
@@ -102,8 +102,8 @@ describe('RuiFieldError controlled mode', () => {
 		document.body.appendChild(host);
 		const root = createRoot(host);
 		const view = (error: string) => (
-			<RuiField name="items">
-				<input data-rui-control />
+			<RuiField>
+				<input name="items" data-rui-control />
 				<RuiFieldError id="items-error" error={error} />
 			</RuiField>
 		);

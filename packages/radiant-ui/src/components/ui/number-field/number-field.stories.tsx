@@ -34,44 +34,30 @@ const getInput = (canvas: HTMLElement) => canvas.querySelector('[data-number-fie
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
-		const host = canvasElement.querySelector('rui-number-field') as HTMLElement;
+		const host = canvasElement.querySelector('rui-number-field') as RuiNumberFieldElement;
 		const input = getInput(canvasElement);
 
-		await step('increment button raises the value', async () => {
-			await userEvent.click(getIncreaseButton(canvasElement));
-			await expect(input).toHaveValue('4');
-			await expect(host).toHaveAttribute('value', '4');
+		await step('is a native number input that keeps its constraints', async () => {
+			await expect(input).toHaveAttribute('type', 'number');
+			await expect(input).toHaveAttribute('min', '0');
+			await expect(input).toHaveAttribute('max', '10');
+			await expect(input).toHaveAttribute('step', '1');
+			await expect(input).toHaveValue(3);
 		});
 
-		await step('decrease is disabled at the minimum', async () => {
-			for (let index = 0; index < 5; index += 1) {
-				const decrease = getDecreaseButton(canvasElement);
-				if (!decrease.disabled) {
-					await userEvent.click(decrease);
-				}
-			}
-			await expect(input).toHaveValue('0');
-			await expect(getDecreaseButton(canvasElement)).toBeDisabled();
-		});
-
-		await step('increase is disabled at the maximum', async () => {
-			for (let index = 0; index < 15; index += 1) {
-				const increase = getIncreaseButton(canvasElement);
-				if (!increase.disabled) {
-					await userEvent.click(increase);
-				}
-			}
-			await expect(input).toHaveValue('10');
-			await expect(getIncreaseButton(canvasElement)).toBeDisabled();
+		await step('the host reads what the visitor types', async () => {
+			await userEvent.clear(input);
+			await userEvent.type(input, '7');
+			await expect(host.value).toBe(7);
 		});
 	},
 };
 
 export const Composed: Story = {
-	render: (args) => (
+	render: ({ value, ...args }) => (
 		<RuiNumberField {...args}>
 			<RuiNumberFieldGroup>
-				<RuiNumberFieldInput />
+				<RuiNumberFieldInput value={value} />
 				<RuiNumberFieldSteppers>
 					<RuiNumberFieldDecrementButton />
 					<RuiNumberFieldIncrementButton />
@@ -79,6 +65,26 @@ export const Composed: Story = {
 			</RuiNumberFieldGroup>
 		</RuiNumberField>
 	),
+	play: async ({ canvasElement, step }) => {
+		const host = canvasElement.querySelector('rui-number-field') as RuiNumberFieldElement;
+		const input = getInput(canvasElement);
+
+		await step('the steppers step the native input', async () => {
+			await userEvent.click(getIncreaseButton(canvasElement));
+			await expect(input).toHaveValue(4);
+			await expect(host.value).toBe(4);
+			await userEvent.click(getDecreaseButton(canvasElement));
+			await userEvent.click(getDecreaseButton(canvasElement));
+			await expect(input).toHaveValue(2);
+		});
+
+		await step('the input stops at its bounds', async () => {
+			for (let index = 0; index < 5; index += 1) {
+				await userEvent.click(getDecreaseButton(canvasElement));
+			}
+			await expect(input).toHaveValue(0);
+		});
+	},
 };
 
 export const CustomSteppers: Story = {
@@ -89,10 +95,10 @@ export const CustomSteppers: Story = {
 		step: 1,
 		label: 'Guests',
 	},
-	render: (args) => (
+	render: ({ value, ...args }) => (
 		<RuiNumberField {...args}>
 			<RuiNumberFieldGroup>
-				<RuiNumberFieldInput />
+				<RuiNumberFieldInput value={value} />
 				<RuiNumberFieldSteppers>
 					<RuiNumberFieldDecrementButton aria-label="Remove guest">Remove</RuiNumberFieldDecrementButton>
 					<RuiNumberFieldIncrementButton aria-label="Add guest">Add</RuiNumberFieldIncrementButton>
@@ -100,60 +106,34 @@ export const CustomSteppers: Story = {
 			</RuiNumberFieldGroup>
 		</RuiNumberField>
 	),
-	play: async ({ canvasElement, step }) => {
+	play: async ({ canvasElement }) => {
 		const input = getInput(canvasElement);
 
-		await step('custom steppers change the value', async () => {
-			await expect(getDecreaseButton(canvasElement)).toHaveTextContent('Remove');
-			await expect(getIncreaseButton(canvasElement)).toHaveTextContent('Add');
-			await userEvent.click(getIncreaseButton(canvasElement));
-			await expect(input).toHaveValue('6');
-		});
-
-		await step('custom steppers disable at the range limits', async () => {
-			await userEvent.click(getIncreaseButton(canvasElement));
-			await userEvent.click(getIncreaseButton(canvasElement));
-			await expect(input).toHaveValue('8');
-			await expect(getIncreaseButton(canvasElement)).toBeDisabled();
-
-			while (!getDecreaseButton(canvasElement).disabled) {
-				await userEvent.click(getDecreaseButton(canvasElement));
-			}
-			await expect(input).toHaveValue('0');
-			await expect(getDecreaseButton(canvasElement)).toBeDisabled();
-		});
+		await expect(getDecreaseButton(canvasElement)).toHaveTextContent('Remove');
+		await expect(getIncreaseButton(canvasElement)).toHaveTextContent('Add');
+		await userEvent.click(getIncreaseButton(canvasElement));
+		await expect(input).toHaveValue(6);
 	},
 };
 
-export const CurrencyFormat: Story = {
-	args: {
-		value: 25,
-		minValue: 0,
-		maxValue: 1000,
-		step: 0.01,
-		formatOptions: JSON.stringify({ style: 'currency', currency: 'USD' }),
-		label: 'Price',
-	},
-	play: async ({ canvasElement, step }) => {
+export const StepGrid: Story = {
+	args: { value: 9, minValue: 0, maxValue: 10, step: 3, label: 'Multiples of three' },
+	play: async ({ canvasElement }) => {
 		const input = getInput(canvasElement);
 
-		await step('displays formatted currency', async () => {
-			await expect(input).toHaveValue('$25.00');
-		});
-
-		await step('increment updates formatted display', async () => {
-			await userEvent.click(getIncreaseButton(canvasElement));
-			await expect(input).toHaveValue('$25.01');
-		});
+		await expect(input.checkValidity()).toBe(true);
+		await userEvent.clear(input);
+		await userEvent.type(input, '10');
+		await expect(input.validity.stepMismatch).toBe(true);
 	},
 };
 
 export const AsField: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ quantity: 1 }} mode="onSubmit">
-			<RuiField name="quantity" rules={{ min: { value: 1, message: 'Minimum is 1' } }}>
+			<RuiField rules={{ min: { value: 1, message: 'Minimum is 1' } }}>
 				<RuiLabel>Quantity</RuiLabel>
-				<RuiNumberField minValue={1} maxValue={10} value={1} />
+				<RuiNumberField name="quantity" minValue={1} maxValue={10} value={1} />
 				<RuiFieldDescription>Choose how many items to add.</RuiFieldDescription>
 				<RuiFieldError />
 			</RuiField>

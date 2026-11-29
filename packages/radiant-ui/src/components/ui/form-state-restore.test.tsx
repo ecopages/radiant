@@ -4,8 +4,6 @@ import { RuiDateInput } from './date-input';
 import { RuiDateInput as RuiDateInputElement } from './date-input/date-input.script';
 import { RuiKnob } from './knob';
 import { RuiKnob as RuiKnobElement } from './knob/knob.script';
-import { RuiNumberField } from './number-field';
-import { RuiNumberField as RuiNumberFieldElement } from './number-field/number-field.script';
 import { RuiSlider } from './slider';
 import { RuiSlider as RuiSliderElement } from './slider/slider.script';
 
@@ -45,17 +43,6 @@ describe('form state restore of the form-associated controls', () => {
 
 		expect(element.value).toBe('2026-08-20');
 		expect(new FormData(form).get('when')).toBe('2026-08-20');
-	});
-
-	it('restores a number field from its saved number', async () => {
-		const { form, element } = await mountForm('rui-number-field', <RuiNumberField name="quantity" value={3} />);
-		if (!(element instanceof RuiNumberFieldElement)) throw new Error('missing number field');
-		element.value = 9;
-
-		element.formStateRestoreCallback('3', 'restore');
-
-		expect(element.value).toBe(3);
-		expect(new FormData(form).get('quantity')).toBe('3');
 	});
 
 	it('restores a knob from its saved number', async () => {

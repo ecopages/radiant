@@ -42,7 +42,7 @@ async function mount(defaultValue: string) {
 	const root = createRoot(host);
 	root.render(
 		<RuiForm defaultValues={{ title: defaultValue }}>
-			<RuiField name="title">
+			<RuiField>
 				<RuiInput name="title" />
 			</RuiField>
 			<output data-ref="consumer" />
@@ -85,12 +85,12 @@ describe('public form store context', () => {
 		const root = createRoot(host);
 		root.render(
 			<RuiForm defaultValues={{ title: 'First' }}>
-				<RuiField name="title">
+				<RuiField>
 					<RuiInput name="title" />
 				</RuiField>
 				<output data-ref="outer-consumer" />
 				<RuiForm defaultValues={{ title: 'Second' }}>
-					<RuiField name="title">
+					<RuiField>
 						<RuiInput name="title" />
 					</RuiField>
 					<output data-ref="inner-consumer" />

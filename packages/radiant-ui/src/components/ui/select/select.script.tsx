@@ -20,6 +20,8 @@ export type RuiSelectTriggerKind = 'focus' | 'manual';
 
 export type RuiSelectProps = {
 	value?: ViewMultiValue;
+	/** Form field name. A `RuiField` registers the control with `RuiForm` under it. */
+	name?: string;
 	/** Accessible name when there is no visible `RuiLabel` associated with the trigger. */
 	label?: string;
 	placeholder?: string;
@@ -89,6 +91,7 @@ export type RuiSelectProps = {
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/
  * @element rui-select
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
+ * @attr {string} name - Form field name, which a `RuiField` registers the control under. Default: `''`.
  * @attr {string} label - Accessible name when there is no associated `RuiLabel`.
  * @attr {string} placeholder - Shown when nothing is selected.
  * @attr {boolean} disabled - Disable the trigger and popup. Default: `false`.

@@ -89,9 +89,10 @@ export const CustomIndicator: Story = {
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="framework" rules={{ required: 'Pick a framework' }}>
+		<RuiField rules={{ required: 'Pick a framework' }}>
 			<RuiLabel>Framework</RuiLabel>
 			<RuiListbox
+				name="framework"
 				options={[
 					{ value: 'radiant', label: 'Radiant' },
 					{ value: 'react', label: 'React' },

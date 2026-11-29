@@ -43,9 +43,9 @@ describe('RuiDateRangePicker view', () => {
 	it('does not leak a field wrapper closing tag as text', () => {
 		const html = withRadiantServerCustomElementRenderBridge(() =>
 			renderToString(
-				<RuiField name="trip">
+				<RuiField>
 					<RuiLabel>Trip dates</RuiLabel>
-					<RuiDateRangePicker value="2026-08-01/2026-08-14" locale="en-US" />
+					<RuiDateRangePicker name="trip" value="2026-08-01/2026-08-14" locale="en-US" />
 				</RuiField>,
 			),
 		);

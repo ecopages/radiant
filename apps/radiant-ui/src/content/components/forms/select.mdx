@@ -35,7 +35,7 @@ The live `value` property is always a `string[]` (`[]` when nothing is selected)
 
 Tab in an open popup with an active option picks that option in a single select, whatever `should-close-on-select` says, and closes the popup as focus moves on. In `selection-mode="multiple"` Tab only closes the popup and keeps the selection; Enter, Space or a click toggles an option.
 
-Not form-associated. Wrap in `RuiField` and read the value from `RuiForm` `onSubmit`. It does not appear in `new FormData(form)`.
+Not form-associated. Set `name` on it, wrap it in `RuiField` and read the value from `RuiForm` `onSubmit`. It does not appear in `new FormData(form)`.
 
 ## Usage
 
@@ -195,6 +195,7 @@ Customization of icons is through Composition Helper **children**, not CSS varia
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
+| `name` | `string` | `''` | Key in `RuiForm`, which a surrounding `RuiField` registers the control under; not listed on `FormData`. |
 | `label` | `string` | `''` | Accessible name when there is no associated `RuiLabel`. |
 | `placeholder` | `string` | `''` | Shown when nothing is selected. |
 | `disabled` | `boolean` | `false` | Disabled state. |

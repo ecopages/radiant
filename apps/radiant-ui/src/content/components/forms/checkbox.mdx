@@ -36,9 +36,9 @@ import { RuiCheckbox } from '@ecopages/radiant-ui/checkbox';
 import { RuiField } from '@ecopages/radiant-ui/field';
 import { RuiLabel } from '@ecopages/radiant-ui/label';
 
-<RuiField name="newsletter">
+<RuiField>
   <RuiLabel>Email me product updates</RuiLabel>
-  <RuiCheckbox checked={subscribed} value="yes" />
+  <RuiCheckbox name="newsletter" checked={subscribed} value="yes" />
 </RuiField>
 ```
 
@@ -76,7 +76,7 @@ BEM classes are presentation-only. The host syncs `checked`, `indeterminate`, `d
 
 ## Wire through RuiField
 
-<p>Pass `name` on `RuiField` so the checkbox participates in `RuiForm` validation and submission.</p>
+<p>Set `name` on the checkbox so it participates in `RuiForm` validation and submission.</p>
 
 ## Theming
 

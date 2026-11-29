@@ -1,7 +1,7 @@
 import type { ReactiveHostLike } from '../../core/reactive-host';
 import { HAS_PRE_UPGRADE_VALUE } from '../../core/pre-upgrade-value';
 import { getReactivePropDefinitions } from '../../core/reactive-prop-metadata';
-import { areJsxDevWarningsEnabled, warnOnceInDevelopment } from '../../helpers/dev-warnings';
+import { areJsxDevWarningsEnabled, warnOnceInDevelopment } from '../../helpers/dev-warnings-internal';
 
 /**
  * Warns in development that a value assigned to a host before upgrade was discarded by an internal member.

@@ -118,3 +118,37 @@ export type FieldRegistration = RegisterOptions & {
 	onBlur?: () => void;
 	onChange?: () => void;
 };
+
+/**
+ * What a field hands `RuiForm` to register: a {@link FieldRegistration} whose key the form reads from the control.
+ */
+export type FormFieldRegistration = Omit<FieldRegistration, 'name'> & {
+	/**
+	 * The name the control carries now. The form reads it whenever it needs the key: on `change()`, `blur()`,
+	 * `updateOptions()` and `refresh()`, on every store change, at submission and in `focusField`. A name that changed
+	 * moves the registration; `''` releases it.
+	 */
+	getName: () => string;
+};
+
+/**
+ * What `FormContextActions.register` returns: the field's channel to the form. The form resolves the key from
+ * {@link FormFieldRegistration.getName} itself, so it is the one owner of the key.
+ *
+ * @remarks Registering a control that has no name yet returns a handle whose `name` is `''` and whose calls do nothing:
+ * register again once the control has a name.
+ */
+export type FormFieldHandle = {
+	/** The name the form holds this registration under, `''` once it is released or when it never registered. */
+	readonly name: string;
+	/** Report a value change of the control. */
+	change(): void;
+	/** Report that focus left the control. */
+	blur(): void;
+	/** Update the rules and default the form keeps for this registration. */
+	updateOptions(options: RegisterOptions): void;
+	/** Write the form's value into the control again and report its validity, for a control that appeared late. */
+	refresh(): void;
+	/** Remove this registration; a no-op once released. */
+	unregister(): void;
+};

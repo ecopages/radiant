@@ -23,27 +23,26 @@ export function RuiNumberFieldGroup({ children, class: className, ...props }: Ru
 
 export type RuiNumberFieldInputProps = NativeInputProps & {
 	placeholder?: string;
-	disabled?: boolean;
-	readOnly?: boolean;
 };
 
 /**
- * Text input for the number field. Stamps `[data-number-field-input]`.
- * Formatting is handled by `<rui-number-field>`.
+ * Native number input. Stamps `[data-number-field-input]`.
  *
- * @cssclass rui-number-field__input - Borderless text input inside the group.
+ * @remarks The host owns `name`, `min`, `max`, `step`, `disabled` and `readonly`: set them on the host. The input owns
+ * the value: pass `value` here, as `RuiNumberField` does for its default one. It is the server value, the input's
+ * default and reset value, and its step base when there is no `min`.
+ *
+ * @cssclass rui-number-field__input - Borderless input inside the group.
  */
-export function RuiNumberFieldInput({ class: className, disabled, readOnly, ...props }: RuiNumberFieldInputProps) {
+export function RuiNumberFieldInput({ class: className, ...props }: RuiNumberFieldInputProps) {
 	return (
 		<input
 			{...props}
-			type="text"
+			type="number"
 			data-number-field-input
 			data-rui-control
 			data-rui-control-type="number"
 			class={cx('rui-number-field__input', className)}
-			disabled={disabled}
-			readOnly={readOnly}
 		/>
 	);
 }
@@ -121,32 +120,32 @@ export function RuiNumberFieldDecrementButton({
 	);
 }
 
-function NumberFieldDefaultGroup() {
+function NumberFieldDefaultGroup({ value }: { value?: number }) {
 	return (
 		<RuiNumberFieldGroup>
-			<RuiNumberFieldInput />
-			<RuiNumberFieldSteppers>
-				<RuiNumberFieldDecrementButton />
-				<RuiNumberFieldIncrementButton />
-			</RuiNumberFieldSteppers>
+			<RuiNumberFieldInput value={value} />
 		</RuiNumberFieldGroup>
 	);
 }
 
 /**
- * Locale-aware number field. When `children` is omitted, renders the default group with
- * `[data-number-field-input]`, and stepper buttons.
+ * `value` writes the default view's input, so it only goes without `children`: a composed input takes its own.
+ */
+export type RuiNumberFieldViewProps = JsxCustomElementAttributes<RuiNumberFieldElement, RuiNumberFieldProps> &
+	({ children?: undefined; value?: number } | { value?: never });
+
+/**
+ * Number field on a native number input. When `children` is omitted, renders the default group with
+ * `[data-number-field-input]` holding `value`; compose `RuiNumberFieldSteppers` beside it for stepper buttons, and hide
+ * the native spin buttons in your own CSS if you do. Composed children write `value` on their own input.
  *
  * @cssclass rui-number-field - Root field wrapper (`data-ref="root"` is presentation only).
  */
-export function RuiNumberField({
-	children,
-	...props
-}: JsxCustomElementAttributes<RuiNumberFieldElement, RuiNumberFieldProps>) {
+export function RuiNumberField({ children, value, ...props }: RuiNumberFieldViewProps) {
 	return (
 		<RuiNumberFieldElement {...props}>
 			<div class="rui-number-field" data-ref="root">
-				{children ?? <NumberFieldDefaultGroup />}
+				{children ?? <NumberFieldDefaultGroup value={value} />}
 			</div>
 		</RuiNumberFieldElement>
 	);

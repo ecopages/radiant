@@ -41,9 +41,9 @@ import { RuiInput } from '@ecopages/radiant-ui/input';
 import { RuiButton } from '@ecopages/radiant-ui/button';
 
 <RuiForm mode="onSubmit" onSubmit={handleSubmit}>
-	<RuiField name="name" rules={{ required: 'Name is required' }}>
+	<RuiField rules={{ required: 'Name is required' }}>
 		<RuiLabel>Full name</RuiLabel>
-		<RuiInput />
+		<RuiInput name="name" />
 	</RuiField>
 	<RuiButton type="submit">Create account</RuiButton>
 </RuiForm>;
@@ -58,12 +58,12 @@ import '@ecopages/radiant-ui/form';
 
 <rui-form mode="onSubmit">
 	<form class="rui-form" data-ref="form" noValidate>
-		<rui-field name="name">
+		<rui-field>
 			<div class="rui-field">
 				<label class="rui-label" data-rui-field-label>
 					Name
 				</label>
-				<input type="text" data-rui-control class="rui-input" />
+				<input name="name" type="text" data-rui-control class="rui-input" />
 			</div>
 		</rui-field>
 		<button type="submit">Submit</button>
@@ -93,24 +93,24 @@ Load `@ecopages/radiant-ui/styles.css` once in your app to style the form and ev
 
 `RuiForm` always contains a native `<form>`. These are two channels:
 
-- **Store** (`onSubmit` / `rui-submit`): every `RuiField` value
+- **Store** (`onSubmit` / `rui-submit`): the value of every named field
 - **Listed controls** (`new FormData(form)` and `action` / `method` navigation): only what the browser lists
 
 `onSubmit` skips native navigation. `action` / `method` without `onSubmit` POSTs listed controls only.
 
 Listed:
 
-- Inner native controls: `RuiInput`, `RuiTextarea`, `RuiCheckbox`, `RuiSwitch`, `RuiRadioGroup`, `RuiCheckboxGroup`
-- Form-associated hosts (`name` on the host): `rui-date-input`, `rui-number-field`, `rui-slider`, `rui-knob`. An empty named date submits `''`. A range slider also submits `{name}-max`. Number-field submits the raw number, not the formatted display
+- Inner native controls: `RuiInput`, `RuiTextarea`, `RuiCheckbox`, `RuiSwitch`, `RuiRadioGroup`, `RuiNumberField` (through its native number input), and the checkboxes of a `RuiCheckboxGroup`, each of which carries a `name`
+- Form-associated hosts (`name` on the host): `rui-date-input`, `rui-slider`, `rui-knob`. An empty named date submits `''`. A range slider also submits `{name}-max`
 - `RuiDateField` is not listed; it copies `name` onto the nested `rui-date-input`
 - `RuiDateRangePicker` is not listed; `start-name` / `end-name` land on the nested `rui-date-input` hosts
-- `RuiField` copies its `name` onto that control. The field element itself is not listed
+- `RuiField` writes no name: the control carries its own, and the field registers the control under it. The field element itself is not listed
 
 Store-only (not in `FormData`): `RuiSelect`, `RuiCombobox`, `RuiListbox`, `RuiTagGroup`.
 
 ### Custom form-associated hosts
 
-`RuiField` connects a control to the `RuiForm` store. Native forms use a separate channel: the browser lists a control in `FormData` only when a native form control has a name or a form-associated custom element supplies a value through `ElementInternals`. Register a third-party host before its field connects. Registration supplies store value access and name wiring; it does not make the host form-associated.
+`RuiField` connects a control to the `RuiForm` store. Native forms use a separate channel: the browser lists a control in `FormData` only when a native form control has a name or a form-associated custom element supplies a value through `ElementInternals`. Register a third-party host before its field connects. Registration supplies store value access; the host carries its own `name`, which the field registers it under. It does not make the host form-associated.
 
 ```ts
 import { customElement, prop } from '@ecopages/radiant';
@@ -146,7 +146,6 @@ registerFieldControl('x-tone', {
 	write: (host, value) => {
 		(host as ToneControl).value = String(value ?? '');
 	},
-	submission: 'host',
 });
 ```
 
@@ -158,7 +157,7 @@ The first form value sync records the reset state, normally during the first con
 
 The control's own validity is read as described in [Native validity](#native-validity).
 
-For other hosts, `submission` is `native` by default (name the native ARIA target), or `none` for a store-only control. Set `data-rui-aria-target` on the host when that native input is inside it. A registered host with a declared target binds the field's ARIA state onto it from `fieldContext` (`fieldAria` or `fieldAriaBindings`); see Field, which also covers the `data-rui-field-managed` marker the helpers set.
+Set `data-rui-aria-target` on the host when a native input is inside it. A registered host with a declared target binds the field's ARIA state onto it from `fieldContext` (`fieldAria` or `fieldAriaBindings`); see Field, which also covers the `data-rui-field-managed` marker the helpers set.
 
 ## Default values
 
@@ -194,8 +193,8 @@ A host that already owns form state, such as a schema-driven forms layer, hands 
 
 ```tsx
 <RuiForm ref={(form) => (form ? form.connect(store, { formatError, submitHandler, resetHandler }) : undefined)}>
-	<RuiField name="profile.name">
-		<RuiInput />
+	<RuiField>
+		<RuiInput name="profile.name" />
 		<RuiFieldError />
 	</RuiField>
 </RuiForm>
@@ -203,7 +202,7 @@ A host that already owns form state, such as a schema-driven forms layer, hands 
 
 `connect` returns a disposer, and a `ref` callback may return it as its cleanup, or keep it: `const disconnect = form.connect(store, { formatError, submitHandler, resetHandler })`. Calling `connect` again with the same store replaces only the handlers; with another store it also re-registers every control and writes the new store's values into them. The disposer returns the form to its own store in the state it left: its earlier values, errors, touched fields and submitted flag, or a fresh store built from `defaultValues` if it never had one. It does nothing once another `connect` replaced its binding. The `formatError` property applies to the form's own store only, and a form that is disconnected from the document holds no subscription to the host store.
 
-The store implements `FormStateStore`. Paths are the dotted `name` of each `RuiField`, and the store reads and writes a nested tree by them: `profile.name` is `values.profile.name`, and `rows.0.title` is `values.rows[0].title`. The built-in `FormStore` does the same, so `getValues()`, `getSnapshot().values`, `rui-submit` values, `defaultValues`, rules and resolvers all see the nested tree, while the HTML `name` attributes and the keys of `errors`, `touched` and `dirty` stay dotted. An entry in an errors record marks its field invalid even when its `message` is missing or empty. How an injected store combines errors from different origins is its own decision; the built-in `FormStore` lets an error from `setErrors(source, errors)` replace its own at the same path, clears it when the user edits that field, and borrows no message between them. `FormStore.errors` is read-only and returns the merged errors: add a source's errors with `setErrors`, replace them by calling it again with the same `source`, and remove them with `setErrors(source, {})` or `clearErrors(path?)`.
+The store implements `FormStateStore`. Paths are the dotted `name` of each field's control, and the store reads and writes a nested tree by them: `profile.name` is `values.profile.name`, and `rows.0.title` is `values.rows[0].title`. The built-in `FormStore` does the same, so `getValues()`, `getSnapshot().values`, `rui-submit` values, `defaultValues`, rules and resolvers all see the nested tree, while the HTML `name` attributes and the keys of `errors`, `touched` and `dirty` stay dotted. An entry in an errors record marks its field invalid even when its `message` is missing or empty. How an injected store combines errors from different origins is its own decision; the built-in `FormStore` lets an error from `setErrors(source, errors)` replace its own at the same path, clears it when the user edits that field, and borrows no message between them. `FormStore.errors` is read-only and returns the merged errors: add a source's errors with `setErrors`, replace them by calling it again with the same `source`, and remove them with `setErrors(source, {})` or `clearErrors(path?)`.
 
 | Control event | The form does |
 | --- | --- |
@@ -278,7 +277,7 @@ Nested hosts: `rui-field` and each field's control host.
 
 ### Context
 
-`formContext` exposes `ready`, `revision`, `fields`, `errors`, `actions`, and the live `store` once the form is ready (the injected `FormStateStore`, or the form's own `FormStore`). Scoped consumers resolve the nearest provider (`@consumeContext` / `ContextSubscriptionRequestEvent`) and use `context.store` for `getValue` / `setValue`, `reset`, `subscribe`, and `validate`; narrow with `instanceof FormStore` for the rest of `FormStore`. Nested forms still resolve the nearest provider. Without a `submitHandler`, a submission ends in `rui-submit` or `rui-invalid` unless it was abandoned: the store resolved `overtaken`, the store was replaced by `connect` or its disposer before validation settled, or the form is not connected when validation settles, as a native form that left the document does not submit. An abandoned submission emits nothing and does not call `onSubmit`, and a form removed and inserted again in the same task keeps its submission. The form runs one submission at a time per store: a submit while one is pending, through validation and an awaited `onSubmit`, is ignored, with no second validation and no event. A new submit is accepted once the pending one settles, even when it threw. With the built-in store, `FormStore.isSubmitting` stays true until the submission settles, including an awaited `onSubmit`, and is always cleared. A validator that throws ends the submission with `rui-invalid` and `detail.error` set. A rejection from `onSubmit` clears `isSubmitting` and is reported with `reportError`, so `window` sees an `error` event and there is no unhandled rejection. An injected store has no submission state of its own in the form; the driver applies the same outcomes. A `RuiField` registers once and keeps that registration while its `name` is unchanged. `actions.register` returns a handle, `{ rename(name), unregister(), refresh() }`, that identifies the registration rather than its name. Changing `name` calls `handle.rename`, which moves the field's value, errors, touched and dirty state to the new name with one notification and no moment where the value is missing, and two keyed rows can swap names in two calls without either registration being lost. With an injected store a rename never writes a value: the control is rebound to the new path and seeded from the store there, even when the store holds nothing, and deleting the old path is the host's decision. Hydration payloads contain presentation only (`ready`, `revision`, `fields`, `errors`); they never include the store or its actions. `RuiField` reads the matching field state and applies it to its control as `aria-invalid`; use `fieldContext` for a control's local `error` and `invalid` values.
+`formContext` exposes `ready`, `revision`, `fields`, `errors`, `actions`, and the live `store` once the form is ready (the injected `FormStateStore`, or the form's own `FormStore`). Scoped consumers resolve the nearest provider (`@consumeContext` / `ContextSubscriptionRequestEvent`) and use `context.store` for `getValue` / `setValue`, `reset`, `subscribe`, and `validate`; narrow with `instanceof FormStore` for the rest of `FormStore`. Nested forms still resolve the nearest provider. Without a `submitHandler`, a submission ends in `rui-submit` or `rui-invalid` unless it was abandoned: the store resolved `overtaken`, the store was replaced by `connect` or its disposer before validation settled, or the form is not connected when validation settles, as a native form that left the document does not submit. An abandoned submission emits nothing and does not call `onSubmit`, and a form removed and inserted again in the same task keeps its submission. The form runs one submission at a time per store: a submit while one is pending, through validation and an awaited `onSubmit`, is ignored, with no second validation and no event. A new submit is accepted once the pending one settles, even when it threw. With the built-in store, `FormStore.isSubmitting` stays true until the submission settles, including an awaited `onSubmit`, and is always cleared. A validator that throws ends the submission with `rui-invalid` and `detail.error` set. A rejection from `onSubmit` clears `isSubmitting` and is reported with `reportError`, so `window` sees an `error` event and there is no unhandled rejection. An injected store has no submission state of its own in the form; the driver applies the same outcomes. A `RuiField` registers once, with a `getName` that reads its control's `name`. `actions.register` returns a handle, `{ name, change(), blur(), updateOptions(options), refresh(), unregister() }`, that identifies the registration rather than its name, and the form resolves the key from `getName` on `change()`, `blur()`, `updateOptions()` and `refresh()`, on every store change, at submission and in `focusField`. Registering a control that has no name yet returns a handle whose `name` is `''` and whose calls do nothing; register again once the control has a name. A changed `name` moves the field's value, errors, touched and dirty state to the new name with one notification and no moment where the value is missing, two keyed rows can swap names without either registration being lost, and a control that lost its `name` is released. With an injected store a rename never writes a value: the control is rebound to the new path and seeded from the store there, even when the store holds nothing, and deleting the old path is the host's decision. Hydration payloads contain presentation only (`ready`, `revision`, `fields`, `errors`); they never include the store or its actions. `RuiField` reads the matching field state and applies it to its control as `aria-invalid`; use `fieldContext` for a control's local `error` and `invalid` values.
 
 ### Methods
 

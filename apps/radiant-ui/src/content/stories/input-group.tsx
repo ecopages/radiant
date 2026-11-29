@@ -8,13 +8,13 @@ import { docsStory, type DocsMeta, type DocsStory } from '@/lib/docs-stories';
 export const meta = {
 	args: {},
 	render: () => (
-		<RuiField name="url">
+		<RuiField>
 			<RuiLabel>Website URL</RuiLabel>
 			<RuiInputGroup>
 				<RuiInputGroupAddon>
 					<RuiInputGroupText>https://</RuiInputGroupText>
 				</RuiInputGroupAddon>
-				<RuiInput id="input-group-url" placeholder="example.com" />
+				<RuiInput name="url" id="input-group-url" placeholder="example.com" />
 			</RuiInputGroup>
 			<RuiFieldDescription>Include only the domain — the protocol is added automatically.</RuiFieldDescription>
 		</RuiField>

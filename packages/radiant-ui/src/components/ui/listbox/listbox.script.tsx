@@ -12,6 +12,8 @@ export type RuiListboxSelectionMode = 'single' | 'multiple';
 
 export type RuiListboxProps = {
 	value?: ViewMultiValue;
+	/** Form field name. A `RuiField` registers the control with `RuiForm` under it. */
+	name?: string;
 	label?: string;
 	disabled?: boolean;
 	selectionMode?: RuiListboxSelectionMode;
@@ -58,6 +60,7 @@ export type RuiListboxProps = {
  * @element rui-listbox
  *
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
+ * @attr {string} name - Form field name, which a `RuiField` registers the control under. Default: `''`.
  * @attr {string} label - Accessible name for the list. Default: `''`.
  * @attr {boolean} disabled - Disable all selection. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Single or multiple selection. Default: `single`.

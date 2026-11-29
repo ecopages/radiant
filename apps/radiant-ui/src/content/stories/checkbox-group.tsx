@@ -31,9 +31,15 @@ export const meta = {
 			name="notifications"
 		>
 			<RuiCheckboxGroupControl orientation={args.orientation}>
-				<RuiCheckbox value="product">Product updates</RuiCheckbox>
-				<RuiCheckbox value="security">Security alerts</RuiCheckbox>
-				<RuiCheckbox value="marketing">Marketing emails</RuiCheckbox>
+				<RuiCheckbox name="notifications" value="product">
+					Product updates
+				</RuiCheckbox>
+				<RuiCheckbox name="notifications" value="security">
+					Security alerts
+				</RuiCheckbox>
+				<RuiCheckbox name="notifications" value="marketing">
+					Marketing emails
+				</RuiCheckbox>
 			</RuiCheckboxGroupControl>
 		</RuiCheckboxGroup>
 	),

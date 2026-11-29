@@ -294,12 +294,12 @@ async function mountInputs(store: FormStateStore | undefined, extra: { defaultVa
 			}}
 			defaultValues={extra.defaultValues}
 		>
-			<RuiField name="title">
-				<RuiInput />
+			<RuiField>
+				<RuiInput name="title" />
 				<RuiFieldError />
 			</RuiField>
-			<RuiField name="profile.name">
-				<RuiInput />
+			<RuiField>
+				<RuiInput name="profile.name" />
 			</RuiField>
 		</RuiForm>,
 	);
@@ -320,10 +320,21 @@ async function mountInputs(store: FormStateStore | undefined, extra: { defaultVa
 	return { form, title, name, host, disconnect: () => disconnect() };
 }
 
+/** The control carries the name, so a rename is the control's alone: it writes the name and tells nobody. */
+function renameControl(field: HTMLElement, name: string): void {
+	const control = findFieldControl(field) as HTMLElement;
+	Reflect.set(control, 'name', name);
+	control.setAttribute('name', name);
+}
+
+/** Focus leaving the control, the moment a field reads the name its control carries. */
+function focusOut(field: HTMLElement): void {
+	(findFieldControl(field) as HTMLElement).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+}
+
 async function mountCode(store: FormStateStore) {
 	if (!customElements.get('x-code-face')) customElements.define('x-code-face', CodeFace);
 	registerFieldControl('x-code-face', {
-		submission: 'host',
 		read: (host) => host.getAttribute('value') ?? '',
 		write: (host, value) => host.setAttribute('value', value == null ? '' : String(value)),
 	});
@@ -333,10 +344,9 @@ async function mountCode(store: FormStateStore) {
 	nativeForm.className = 'rui-form';
 	nativeForm.setAttribute('data-ref', 'form');
 	nativeForm.noValidate = true;
-	const field = document.createElement('rui-field') as HTMLElement & { name: string };
-	field.name = 'code';
+	const field = document.createElement('rui-field') as HTMLElement;
 	field.innerHTML = `
-		<x-code-face></x-code-face>
+		<x-code-face name="code"></x-code-face>
 		<p class="rui-field__error" data-rui-field-error role="alert" hidden></p>
 	`;
 	nativeForm.append(field);
@@ -621,7 +631,6 @@ describe('rui-form with an injected store', () => {
 			);
 		}
 		registerFieldControl('x-echo', {
-			submission: 'none',
 			read: (host) => host.getAttribute('value') ?? '',
 			write: (host, value) => {
 				host.setAttribute('value', value == null ? '' : String(value));
@@ -634,9 +643,8 @@ describe('rui-form with an injected store', () => {
 		form.connect(store);
 		const nativeForm = document.createElement('form');
 		nativeForm.setAttribute('data-ref', 'form');
-		const field = document.createElement('rui-field') as HTMLElement & { name: string };
-		field.name = 'echo';
-		field.innerHTML = '<x-echo></x-echo>';
+		const field = document.createElement('rui-field') as HTMLElement;
+		field.innerHTML = '<x-echo name="echo"></x-echo>';
 		nativeForm.append(field);
 		form.append(nativeForm);
 		document.body.append(form);
@@ -715,8 +723,8 @@ describe('rui-form with an injected store', () => {
 		const root = createRoot(host);
 		root.render(
 			<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-				<RuiField name="fresh" defaultValue="from-field">
-					<RuiInput />
+				<RuiField defaultValue="from-field">
+					<RuiInput name="fresh" />
 				</RuiField>
 			</RuiForm>,
 		);
@@ -781,13 +789,11 @@ describe('rui-form with an injected store', () => {
 		form.connect(store);
 		const nativeForm = document.createElement('form');
 		nativeForm.setAttribute('data-ref', 'form');
-		const field = document.createElement('rui-field') as HTMLElement & { name: string };
-		field.name = 'range';
-		field.innerHTML = '<x-range></x-range>';
+		const field = document.createElement('rui-field') as HTMLElement;
+		field.innerHTML = '<x-range name="range"></x-range>';
 		if (!customElements.get('x-range')) customElements.define('x-range', class extends HTMLElement {});
 		let current: unknown = { end: '2026-01-01' };
 		registerFieldControl('x-range', {
-			submission: 'none',
 			read: () => current,
 			write: (_host, value) => {
 				current = value;
@@ -979,12 +985,12 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="title">
-						<RuiInput />
+					<RuiField>
+						<RuiInput name="title" />
 						<RuiFieldError />
 					</RuiField>
-					<RuiField name="email">
-						<RuiInput type="email" required />
+					<RuiField>
+						<RuiInput name="email" type="email" required />
 						<RuiFieldError />
 					</RuiField>
 				</RuiForm>,
@@ -1185,8 +1191,8 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="agree">
-						<RuiCheckbox />
+					<RuiField>
+						<RuiCheckbox name="agree" />
 					</RuiField>
 				</RuiForm>,
 			);
@@ -1209,8 +1215,8 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="topics">
-						<RuiCheckboxGroup>
+					<RuiField>
+						<RuiCheckboxGroup name="topics">
 							<RuiCheckboxGroupControl>
 								<RuiCheckbox value="a" disabled />
 								<RuiCheckbox value="b" />
@@ -1242,14 +1248,14 @@ describe('rui-form with an injected store', () => {
 					defaultValues={{ first: '', rows: [{ x: '' }], last: '' }}
 					ref={(form) => (form && store ? form.connect(store) : undefined)}
 				>
-					<RuiField name="first">
-						<RuiInput />
+					<RuiField>
+						<RuiInput name="first" />
 					</RuiField>
-					<RuiField name="rows.0.x">
-						<RuiInput />
+					<RuiField>
+						<RuiInput name="rows.0.x" />
 					</RuiField>
-					<RuiField name="last">
-						<RuiInput />
+					<RuiField>
+						<RuiInput name="last" />
 					</RuiField>
 				</RuiForm>,
 			);
@@ -1315,11 +1321,11 @@ describe('rui-form with an injected store', () => {
 				const root = createRoot(host);
 				root.render(
 					<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-						<RuiField name="a">
-							<RuiInput />
+						<RuiField>
+							<RuiInput name="a" />
 						</RuiField>
-						<RuiField name="a">
-							<RuiInput />
+						<RuiField>
+							<RuiInput name="a" />
 						</RuiField>
 					</RuiForm>,
 				);
@@ -1332,7 +1338,7 @@ describe('rui-form with an injected store', () => {
 				await settle();
 				return {
 					form: host.querySelector('rui-form') as RuiFormElement,
-					fields: Array.from(host.querySelectorAll('rui-field')) as Array<HTMLElement & { name: string }>,
+					fields: Array.from(host.querySelectorAll('rui-field')) as Array<HTMLElement>,
 					inputs: Array.from(host.querySelectorAll('input')),
 				};
 			}
@@ -1347,7 +1353,7 @@ describe('rui-form with an injected store', () => {
 
 			it('follows a rename: the new name finds the field and the old one no longer does', async () => {
 				const { form, fields, inputs } = await mountPair();
-				fields[1]!.name = 'z';
+				renameControl(fields[1]!, 'z');
 				await settle();
 				inputs[0]?.focus();
 
@@ -1367,8 +1373,8 @@ describe('rui-form with an injected store', () => {
 				}
 				const host = document.createElement('div');
 				host.innerHTML = `<rui-form><form data-ref="form">
-					<rui-field name="late"><input data-rui-control /></rui-field>
-					<x-sub-field name="sub"><input data-rui-control /></x-sub-field>
+					<rui-field><input name="late" data-rui-control /></rui-field>
+					<x-sub-field><input name="sub" data-rui-control /></x-sub-field>
 				</form></rui-form>`;
 				document.body.append(host);
 				cleanup.push(() => host.remove());
@@ -1401,13 +1407,13 @@ describe('rui-form with an injected store', () => {
 						form && store ? form.connect(store, { formatError: extra.formatError }) : undefined
 					}
 				>
-					<RuiField name="email">
-						<RuiInput type="email" required />
+					<RuiField>
+						<RuiInput name="email" type="email" required />
 						<RuiFieldError />
 						<RuiFieldWarning />
 					</RuiField>
-					<RuiField name="extra">
-						<RuiInput />
+					<RuiField>
+						<RuiInput name="extra" />
 					</RuiField>
 				</RuiForm>,
 			);
@@ -1534,11 +1540,11 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="a">
-						<RuiInput required />
+					<RuiField>
+						<RuiInput name="a" required />
 					</RuiField>
-					<RuiField name="b">
-						<RuiInput type="email" required />
+					<RuiField>
+						<RuiInput name="b" type="email" required />
 					</RuiField>
 				</RuiForm>,
 			);
@@ -1548,13 +1554,13 @@ describe('rui-form with an injected store', () => {
 			});
 			await customElements.whenDefined('rui-field');
 			await flushRender();
-			const [first, second] = Array.from(host.querySelectorAll('rui-field')) as Array<
-				HTMLElement & { name: string }
-			>;
+			const [first, second] = Array.from(host.querySelectorAll('rui-field')) as Array<HTMLElement>;
 
 			calls.length = 0;
-			first.name = 'b';
-			second.name = 'a';
+			renameControl(first, 'b');
+			renameControl(second, 'a');
+			focusOut(first);
+			focusOut(second);
 			await settle();
 
 			expect(facts()).toMatchObject({ b: { type: 'valueMissing' }, a: { type: 'typeMismatch' } });
@@ -1636,14 +1642,14 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="rows.0.x">
-						<RuiInput required />
+					<RuiField>
+						<RuiInput name="rows.0.x" required />
 					</RuiField>
-					<RuiField name="rows.1.x">
-						<RuiInput required />
+					<RuiField>
+						<RuiInput name="rows.1.x" required />
 					</RuiField>
-					<RuiField name="rows.2.x">
-						<RuiInput required />
+					<RuiField>
+						<RuiInput name="rows.2.x" required />
 					</RuiField>
 				</RuiForm>,
 			);
@@ -1654,7 +1660,7 @@ describe('rui-form with an injected store', () => {
 			await customElements.whenDefined('rui-field');
 			await flushRender();
 			await settle();
-			const fields = Array.from(host.querySelectorAll('rui-field')) as Array<HTMLElement & { name: string }>;
+			const fields = Array.from(host.querySelectorAll('rui-field')) as Array<HTMLElement>;
 			const errors = vi.fn();
 			const onError = (event: ErrorEvent) => {
 				event.preventDefault();
@@ -1683,8 +1689,8 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="a">
-						<RuiInput required />
+					<RuiField>
+						<RuiInput name="a" required />
 					</RuiField>
 				</RuiForm>,
 			);
@@ -1695,50 +1701,18 @@ describe('rui-form with an injected store', () => {
 			await customElements.whenDefined('rui-field');
 			await flushRender();
 			await settle();
-			const field = host.querySelector('rui-field') as HTMLElement & { name: string };
+			const field = host.querySelector('rui-field') as HTMLElement;
 			expect(facts()).toMatchObject({ a: { type: 'valueMissing' } });
 			calls.length = 0;
 
-			field.name = 'b';
+			renameControl(field, 'b');
+			focusOut(field);
 			await settle();
 
 			expect(calls.filter((call) => call.kind === 'reportNative')).toEqual([
 				{ kind: 'reportNative', facts: { a: null, b: null } },
 			]);
 			expect(facts()).toEqual({});
-		});
-
-		it('settles when a field has a pending control write and no recognised control', async () => {
-			const { store } = createTestStore({ x: 'v' });
-			store.setHostErrors({ x: { type: 'server', message: 'Taken' } });
-			const host = document.createElement('div');
-			document.body.append(host);
-			const root = createRoot(host);
-			root.render(
-				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="x">
-						<input />
-						<RuiFieldError />
-					</RuiField>
-				</RuiForm>,
-			);
-			cleanup.push(() => {
-				root.unmount();
-				host.remove();
-			});
-			await customElements.whenDefined('rui-field');
-			await flushRender();
-			let mutations = 0;
-			const observer = new MutationObserver((records) => {
-				mutations += records.length;
-			});
-			observer.observe(host, { childList: true, subtree: true, characterData: true });
-
-			await new Promise((resolve) => setTimeout(resolve, 300));
-			observer.disconnect();
-
-			expect(mutations).toBeLessThan(5);
-			expect(findFieldError(host.querySelector('rui-field') as HTMLElement)?.textContent).toBe('Taken');
 		});
 
 		it('presents an error for a field named __proto__', async () => {
@@ -1749,8 +1723,8 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="__proto__">
-						<RuiInput />
+					<RuiField>
+						<RuiInput name="__proto__" />
 						<RuiFieldError />
 					</RuiField>
 				</RuiForm>,
@@ -1809,12 +1783,12 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="constructor">
-						<RuiInput />
+					<RuiField>
+						<RuiInput name="constructor" />
 						<RuiFieldError />
 					</RuiField>
-					<RuiField name="toString">
-						<RuiInput />
+					<RuiField>
+						<RuiInput name="toString" />
 						<RuiFieldError />
 					</RuiField>
 				</RuiForm>,
@@ -1917,11 +1891,11 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form && store ? form.connect(store) : undefined)}>
-					<RuiField name="rows.0.x">
-						<RuiInput required />
+					<RuiField>
+						<RuiInput name="rows.0.x" required />
 					</RuiField>
-					<RuiField name="rows.1.x">
-						<RuiInput required />
+					<RuiField>
+						<RuiInput name="rows.1.x" required />
 					</RuiField>
 				</RuiForm>,
 			);
@@ -2067,8 +2041,8 @@ describe('rui-form with an injected store', () => {
 			const root = createRoot(host);
 			root.render(
 				<RuiForm ref={(form) => (form ? form.connect(store) : undefined)}>
-					<RuiField name="topics">
-						<RuiCheckboxGroup>
+					<RuiField>
+						<RuiCheckboxGroup name="topics">
 							<RuiCheckboxGroupControl>
 								<RuiCheckbox value="a" />
 								<RuiCheckbox value="b" />

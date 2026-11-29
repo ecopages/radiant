@@ -29,7 +29,7 @@ export const config = {
 
 ## Usage
 
-The live `value` property is always a `string[]` (`[]` when nothing is selected). The HTML attribute is those tokens as a comma-separated string. JSX may pass a string or an array; a string is parsed as CSV. The group dispatches no event of its own; see Events. Wrap in `RuiField` for form integration. Set `name` on the group (or the field) to list inner checkboxes on native `FormData`.
+The live `value` property is always a `string[]` (`[]` when nothing is selected). The HTML attribute is those tokens as a comma-separated string. JSX may pass a string or an array; a string is parsed as CSV. The group dispatches no event of its own; see Events. Wrap in `RuiField` for form integration: the field registers the group under its `name`. To list the checkboxes on native `FormData`, name each one: `RuiCheckboxGroup` with `options` writes the group's `name` on every checkbox it renders, and composed checkboxes carry their own `name`, as native checkboxes do.
 
 ```tsx
 import { RuiCheckbox } from '@ecopages/radiant-ui/checkbox';
@@ -37,12 +37,12 @@ import { RuiCheckboxGroup, RuiCheckboxGroupControl } from '@ecopages/radiant-ui/
 import { RuiField } from '@ecopages/radiant-ui/field';
 import { RuiLabel } from '@ecopages/radiant-ui/label';
 
-<RuiField name="topics">
+<RuiField>
   <RuiLabel>Topics</RuiLabel>
   <RuiCheckboxGroup value={['news', 'travel']} name="topics" label="Topics">
     <RuiCheckboxGroupControl>
-      <RuiCheckbox value="news">News</RuiCheckbox>
-      <RuiCheckbox value="travel">Travel</RuiCheckbox>
+      <RuiCheckbox name="topics" value="news">News</RuiCheckbox>
+      <RuiCheckbox name="topics" value="travel">Travel</RuiCheckbox>
     </RuiCheckboxGroupControl>
   </RuiCheckboxGroup>
 </RuiField>
@@ -58,13 +58,13 @@ import '@ecopages/radiant-ui/checkbox';
 
 <rui-checkbox-group value="news,travel" name="topics" label="Topics">
   <div data-checkbox-group-root role="group" class="rui-checkbox-group">
-    <rui-checkbox value="news">News</rui-checkbox>
-    <rui-checkbox value="travel">Travel</rui-checkbox>
+    <rui-checkbox name="topics" value="news">News</rui-checkbox>
+    <rui-checkbox name="topics" value="travel">Travel</rui-checkbox>
   </div>
 </rui-checkbox-group>
 ```
 
-BEM classes are presentation-only. Do not set `checked`, `disabled`, or `name` on `rui-checkbox` children — the host owns those.
+BEM classes are presentation-only. Do not set `checked` or `disabled` on `rui-checkbox` children — the host owns those. Each checkbox carries its own `name`.
 
 ## Independent choices
 
@@ -87,8 +87,8 @@ Checkbox group layout uses the group surface only; checkbox chrome comes from `R
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
-| `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
-| `name` | `string` | `''` | Form field name shared by all checkboxes in the group. |
+| `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. The server markup checks the checkboxes whose value the group holds. |
+| `name` | `string` | `''` | Name of the group, which a field registers it under. The `RuiCheckboxGroup` view writes it on the checkboxes it renders from `options`; composed checkboxes carry their own. |
 | `label` | `string` | `''` | Accessible name when no visible legend is composed in the view. |
 | `disabled` | `boolean` | `false` | Disables every checkbox in the group. |
 | `orientation` | `'horizontal' \| 'vertical'` | `'vertical'` | Layout axis for checkbox items. |
@@ -98,9 +98,9 @@ Checkbox group layout uses the group surface only; checkbox chrome comes from `R
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
 | `[data-checkbox-group-root]` | yes | `aria-label`, `aria-disabled`, `data-orientation` | the group node |
-| `rui-checkbox` | yes (per option) | `checked`, `disabled`, `name` | `value`, `data-disabled` |
+| `rui-checkbox` | yes (per option) | `checked`, `disabled` | `name`, `value`, `data-disabled` |
 
-Do not set `checked`, `disabled`, or `name` on checkboxes. Nested hosts: `rui-checkbox`.
+Do not set `checked` or `disabled` on checkboxes. Nested hosts: `rui-checkbox`.
 
 ### Events
 

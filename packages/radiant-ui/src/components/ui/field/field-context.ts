@@ -2,7 +2,6 @@ import { createContext } from '@ecopages/radiant/context';
 import type { FieldRules } from '@/lib/form/types';
 
 export type FieldContextValue = {
-	name: string;
 	controlId: string;
 	descriptionId: string;
 	errorId: string;
@@ -13,7 +12,6 @@ export type FieldContextValue = {
 	error?: string;
 	invalid: boolean;
 	required: boolean;
-	disabled: boolean;
 	/**
 	 * The field's own rules, carried across a real SSR round-trip — `prop:rules` doesn't
 	 * survive that boundary, so `RuiField` republishes them on its own context, hydrated

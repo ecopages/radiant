@@ -26,9 +26,9 @@ export const meta = {
 		error: { control: { type: 'text' } },
 	},
 	render: (args) => (
-		<RuiField name={args.name} disabled={args.disabled} invalid={args.invalid} error={args.error || undefined}>
+		<RuiField invalid={args.invalid} error={args.error || undefined}>
 			<RuiLabel>Email</RuiLabel>
-			<RuiInput type="email" placeholder="you@example.com" />
+			<RuiInput name={args.name} disabled={args.disabled} type="email" placeholder="you@example.com" />
 			<RuiFieldDescription>We will never share your email.</RuiFieldDescription>
 			<RuiFieldError />
 		</RuiField>
@@ -54,9 +54,9 @@ export const warningMeta = {
 		});
 		return (
 			<RuiForm ref={(form) => (form && typeof form.connect === 'function' ? form.connect(store) : undefined)}>
-				<RuiField name="password">
+				<RuiField>
 					<RuiLabel>Password</RuiLabel>
-					<RuiInput type="password" />
+					<RuiInput name="password" type="password" />
 					<RuiFieldError />
 					<RuiFieldWarning />
 				</RuiField>

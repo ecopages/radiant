@@ -2,14 +2,31 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createRoot } from '@ecopages/jsx';
 import '../../../styles/styles.css';
 import '../../../styles/themes/default.css';
-import { RuiNumberField } from './number-field';
+import {
+	RuiNumberField,
+	RuiNumberFieldDecrementButton,
+	RuiNumberFieldGroup,
+	RuiNumberFieldIncrementButton,
+	RuiNumberFieldInput,
+	RuiNumberFieldSteppers,
+} from './number-field';
 import './number-field.script';
 
 async function mount(): Promise<HTMLElement> {
 	const container = document.createElement('div');
 	container.style.width = '16rem';
 	document.body.append(container);
-	createRoot(container).render(<RuiNumberField name="width" value={256} />);
+	createRoot(container).render(
+		<RuiNumberField name="width">
+			<RuiNumberFieldGroup>
+				<RuiNumberFieldInput value={256} />
+				<RuiNumberFieldSteppers>
+					<RuiNumberFieldDecrementButton />
+					<RuiNumberFieldIncrementButton />
+				</RuiNumberFieldSteppers>
+			</RuiNumberFieldGroup>
+		</RuiNumberField>,
+	);
 	await customElements.whenDefined('rui-number-field');
 	await (container.querySelector('rui-number-field') as HTMLElement & { updateComplete: Promise<void> })
 		.updateComplete;

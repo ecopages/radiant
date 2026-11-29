@@ -1,5 +1,5 @@
 import { isServer } from '@ecopages/radiant/is-server';
-import { warnOnceInDevelopment } from './dev-warnings';
+import { warnOnceInDevelopment } from './dev-warnings-internal';
 
 /** A JSON Schema document, passed to the browser as is. */
 export type AgentToolSchema = Record<string, unknown>;

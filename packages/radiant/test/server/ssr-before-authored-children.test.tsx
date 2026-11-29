@@ -1,0 +1,75 @@
+// @vitest-environment node
+import '../../src/server/install-ssr-runtime';
+import { renderToString } from '@ecopages/jsx/server';
+import { describe, expect, it } from 'vitest';
+import { ContextProvider, createContext, provideContext, resolveSsrContextValue } from '../../src/context';
+import { RadiantElement } from '../../src/core/radiant-element';
+import { registerSsrPreparationCallback, runSsrPreparationCallbacks } from '../../src/core/ssr-preparation';
+import { customElement } from '../../src/decorators/custom-element';
+import { prop } from '../../src/decorators/prop';
+import { withRadiantServerCustomElementRenderBridge } from '../../src/server/element-ssr/radiant-element-ssr-bridge';
+
+const labelContext = createContext<{ early: string; late: string }>(Symbol('before-authored-children-label'));
+
+@customElement('before-authored-children-provider')
+class BeforeAuthoredChildrenProvider extends RadiantElement {
+	@prop({ type: String, defaultValue: '' }) label: string;
+
+	@provideContext({ context: labelContext, initialValue: { early: '', late: '' } })
+	provider: ContextProvider<typeof labelContext>;
+
+	constructor() {
+		super();
+		registerSsrPreparationCallback(
+			this,
+			() => this.provider.setContext({ ...this.provider.getContext(), early: this.label }),
+			'beforeAuthoredChildren',
+		);
+		registerSsrPreparationCallback(this, () =>
+			this.provider.setContext({ ...this.provider.getContext(), late: this.label }),
+		);
+	}
+}
+
+@customElement('before-authored-children-reader')
+class BeforeAuthoredChildrenReader extends RadiantElement {
+	constructor() {
+		super();
+		registerSsrPreparationCallback(this, () => {
+			const value = resolveSsrContextValue(labelContext);
+			this.setAttribute('data-early', value?.early ?? 'none');
+			this.setAttribute('data-late', value?.late ?? 'none');
+		});
+	}
+}
+
+void BeforeAuthoredChildrenProvider;
+void BeforeAuthoredChildrenReader;
+
+describe('registerSsrPreparationCallback with beforeAuthoredChildren', () => {
+	it('lets a child read context published from host props, but not context a default callback sets', () => {
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(
+				<before-authored-children-provider label="from-props">
+					<before-authored-children-reader />
+				</before-authored-children-provider>,
+			),
+		);
+
+		expect(html).toContain('data-early="from-props"');
+		expect(html).toMatch(/\sdata-late(?=[\s>])/);
+		expect(html).not.toContain('data-late="from-props"');
+	});
+
+	it('rejects a phase that is not one of the named phases, the boolean they replaced included', () => {
+		const host = {};
+		const phases: unknown[] = [true, false, 'beforeFirstRender'];
+
+		for (const phase of phases) {
+			// @ts-expect-error Only the named phases are phases.
+			expect(() => registerSsrPreparationCallback(host, () => {}, phase)).toThrow(TypeError);
+			// @ts-expect-error Only the named phases are phases.
+			expect(() => runSsrPreparationCallbacks(host, phase)).toThrow(TypeError);
+		}
+	});
+});

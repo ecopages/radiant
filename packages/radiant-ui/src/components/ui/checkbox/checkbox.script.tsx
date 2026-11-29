@@ -1,8 +1,10 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
-import { RadiantElement, bindTo, customElement, prop } from '@ecopages/radiant';
+import { RadiantElement, bindTo, customElement, prop, registerSsrPreparationCallback } from '@ecopages/radiant';
+import { resolveSsrContextValue } from '@ecopages/radiant/context';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { nonEmpty } from '@/lib/non-empty';
 import { announceControlConnect } from '@/lib/form/control-protocol';
+import { checkboxGroupContext, groupCheckboxState } from './checkbox-group-context';
 
 export type RuiCheckboxProps = {
 	/** Whether the checkbox is checked. Default: `false`. */
@@ -120,6 +122,7 @@ export class RuiCheckbox extends RadiantElement {
 	/** Syncs the host from its input before any bubble listener runs. */
 	constructor() {
 		super();
+		registerSsrPreparationCallback(this, () => this.takeGroupStateForServer(), 'beforeOnUpdated');
 		createEventListenerController(this, {
 			getTarget: () => this,
 			type: ['input', 'change'],
@@ -132,6 +135,24 @@ export class RuiCheckbox extends RadiantElement {
 				}
 			},
 		});
+	}
+
+	/**
+	 * Takes the checked and disabled state of a surrounding group in server markup, as the group does on the
+	 * client. A box the group does not hold is unchecked, whatever its own `checked` says.
+	 *
+	 * @remarks The view stamps `checked` on the input from the authored prop, and the property the host sets does not
+	 * reflect to an attribute, so the attribute is written as well.
+	 */
+	private takeGroupStateForServer(): void {
+		const group = resolveSsrContextValue(checkboxGroupContext);
+		if (!group) {
+			return;
+		}
+		const state = groupCheckboxState(group, this.value, this.hasAttribute('data-disabled'));
+		this.checked = state.checked;
+		this.getRef<HTMLInputElement>('input')?.toggleAttribute('checked', state.checked);
+		this.disabled = state.disabled;
 	}
 
 	protected override onConnected(): void {

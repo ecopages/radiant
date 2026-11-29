@@ -135,9 +135,9 @@ export const KeyboardCalendar: Story = {
 export const AsField: Story = {
 	render: () => (
 		<RuiForm defaultValues={{ appointment: '' }} mode="onSubmit">
-			<RuiField name="appointment" rules={{ required: 'Pick a date' }}>
+			<RuiField rules={{ required: 'Pick a date' }}>
 				<RuiLabel>Appointment</RuiLabel>
-				<RuiDateField locale="en-US" />
+				<RuiDateField name="appointment" locale="en-US" />
 				<RuiFieldDescription>Type each date unit or use the calendar button.</RuiFieldDescription>
 				<RuiFieldError />
 			</RuiField>

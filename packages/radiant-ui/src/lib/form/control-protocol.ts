@@ -80,7 +80,7 @@ function isNativeSelect(node: Element): node is HTMLSelectElement {
 }
 
 /** True when the constructor opted into the form-associated custom element lifecycle. */
-export function isFormAssociatedHost(host: HTMLElement): boolean {
+function isFormAssociatedHost(host: HTMLElement): boolean {
 	return Reflect.get(host.constructor, 'formAssociated') === true;
 }
 
@@ -97,8 +97,6 @@ export type FieldControlAdapter = ControlValueAdapter & {
 	 * and `validationMessage` properties; a host without them reports `undefined`.
 	 */
 	validity?: (host: HTMLElement) => FieldControlValidity | undefined;
-	/** Where a native text target gets its submission name. Defaults to `native`. */
-	submission?: 'host' | 'native' | 'none';
 	/**
 	 * Which element dispatches the value events the field listens to. `host` (the default) is a
 	 * control that dispatches `input` and `change` on itself after updating `value`. `members` is a
@@ -135,6 +133,24 @@ const numberValueAdapter: ControlValueAdapter = {
 		host.setAttribute('value', next);
 		if ('value' in host) {
 			Reflect.set(host, 'value', value);
+		}
+	},
+};
+
+/**
+ * The number field's input owns the value, so the field reads and writes the input, upgraded host or not, and nothing
+ * is copied onto the host.
+ */
+const numberFieldValueAdapter: ControlValueAdapter = {
+	read: (host) => {
+		const number = numberInput(host)?.valueAsNumber;
+		return number === undefined || Number.isNaN(number) ? '' : number;
+	},
+	write: (host, value) => {
+		const input = numberInput(host);
+		const number = value == null || value === '' ? Number.NaN : Number(value);
+		if (input) {
+			input.value = Number.isFinite(number) ? String(number) : '';
 		}
 	},
 };
@@ -181,19 +197,45 @@ const sliderValueAdapter: ControlValueAdapter = {
 const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
 	['rui-checkbox', { ...booleanValueAdapter, events: 'members' }],
 	['rui-switch', { ...booleanValueAdapter, events: 'members' }],
-	['rui-combobox', { ...stringArrayValueAdapter, submission: 'none' }],
+	['rui-combobox', stringArrayValueAdapter],
 	['rui-date-field', stringValueAdapter],
-	['rui-date-input', { ...stringValueAdapter, submission: 'host' }],
+	['rui-date-input', stringValueAdapter],
 	['rui-date-range-picker', stringValueAdapter],
-	['rui-select', { ...stringArrayValueAdapter, submission: 'none' }],
+	['rui-select', stringArrayValueAdapter],
 	['rui-radio-group', { ...stringValueAdapter, events: 'members' }],
 	['rui-checkbox-group', { ...stringArrayValueAdapter, events: 'members' }],
 	['rui-listbox', stringArrayValueAdapter],
 	['rui-tag-group', stringArrayValueAdapter],
-	['rui-slider', { ...sliderValueAdapter, submission: 'host' }],
-	['rui-knob', { ...numberValueAdapter, submission: 'host' }],
-	['rui-number-field', { ...numberValueAdapter, submission: 'host' }],
+	['rui-slider', sliderValueAdapter],
+	['rui-knob', numberValueAdapter],
+	['rui-number-field', { ...numberFieldValueAdapter, events: 'members', validity: readNumberInputValidity }],
 ]);
+
+/** Whether no field nested inside `field` sits around `element`, which `field` then owns. */
+function isOwnedBy(field: HTMLElement, element: Element): boolean {
+	const nearest = element.closest('rui-field');
+	return nearest === null || nearest === field;
+}
+
+function numberInput(host: HTMLElement): HTMLInputElement | null {
+	return host.querySelector<HTMLInputElement>('[data-number-field-input]');
+}
+
+/** The number field is not form-associated: the validity is its native number input's. */
+function readNumberInputValidity(host: HTMLElement): FieldControlValidity | undefined {
+	const input = numberInput(host);
+	return input ? readValidity(input) : undefined;
+}
+
+/** The presentation column of this field, not of a field nested inside it. */
+function findOwnFieldColumn(root: HTMLElement): HTMLElement | null {
+	for (const column of root.querySelectorAll<HTMLElement>(FIELD_COLUMN_SELECTOR)) {
+		if (isOwnedBy(root, column)) {
+			return column;
+		}
+	}
+	return null;
+}
 
 /** Search authored field content, including nodes Radiant has moved for hydration. */
 function forEachFieldContentNode(root: HTMLElement, visit: (node: Element) => void): void {
@@ -211,7 +253,7 @@ function forEachFieldContentNode(root: HTMLElement, visit: (node: Element) => vo
 		safeVisit(node);
 	}
 
-	const renderRoot = root.querySelector(FIELD_COLUMN_SELECTOR) ?? root;
+	const renderRoot = findOwnFieldColumn(root) ?? root;
 	for (const child of Array.from(renderRoot.children)) {
 		safeVisit(child);
 	}
@@ -237,17 +279,16 @@ function queryFieldContent(root: HTMLElement, selector: string): HTMLElement | n
 		if (found || !(node instanceof HTMLElement)) {
 			return;
 		}
-		if (node.matches(selector)) {
-			found = node;
-			return;
-		}
-		found = node.querySelector<HTMLElement>(selector);
+		const matches = node.matches(selector) ? [node] : Array.from(node.querySelectorAll<HTMLElement>(selector));
+		found = matches.find((match) => isOwnedBy(root, match)) ?? null;
 	});
 	return found;
 }
 
-function pickPrimaryFieldControl(candidates: HTMLElement[]): HTMLElement | null {
-	const eligibleCandidates = candidates.filter((candidate) => !isEmbeddedListbox(candidate));
+function pickPrimaryFieldControl(root: HTMLElement, candidates: HTMLElement[]): HTMLElement | null {
+	const eligibleCandidates = candidates.filter(
+		(candidate) => isOwnedBy(root, candidate) && !isEmbeddedListbox(candidate),
+	);
 	if (eligibleCandidates.length === 0) {
 		return null;
 	}
@@ -271,8 +312,8 @@ function collectFieldControls(root: HTMLElement): HTMLElement[] {
 }
 
 function listFieldControlsInRenderTree(root: HTMLElement): HTMLElement[] {
-	const renderRoot = root.querySelector(FIELD_COLUMN_SELECTOR);
-	if (!(renderRoot instanceof HTMLElement)) {
+	const renderRoot = findOwnFieldColumn(root);
+	if (!renderRoot) {
 		return [];
 	}
 	return Array.from(renderRoot.querySelectorAll<HTMLElement>(fieldControlSelector())).filter((el) =>
@@ -286,25 +327,22 @@ function listFieldControlsInRenderTree(root: HTMLElement): HTMLElement[] {
  * markers and nested hosts.
  */
 export function findFieldControl(root: HTMLElement): HTMLElement | null {
-	const fromRenderTree = pickPrimaryFieldControl(listFieldControlsInRenderTree(root));
+	const fromRenderTree = pickPrimaryFieldControl(root, listFieldControlsInRenderTree(root));
 	if (fromRenderTree) {
 		return fromRenderTree;
 	}
 
-	return pickPrimaryFieldControl(collectFieldControls(root));
+	return pickPrimaryFieldControl(root, collectFieldControls(root));
 }
 
 /** Tags registered through {@link registerFieldControl}, as opposed to the catalog hosts built into the protocol. */
 const REGISTERED_CONTROL_TAGS = new Set<string>();
 
 /**
- * Register a custom host for `RuiField` discovery, value access, and name wiring.
+ * Register a custom host for `RuiField` discovery and value access. The host carries its own `name`, which the field
+ * registers it under.
  *
  * @remarks Call `setValidity` before dispatching `input` and `change`, so change-time validation sees the new state.
- * `submission` chooses where a native text target gets its name. A host
- * with `submission: 'host'` must implement FACE itself; registration only connects
- * it to the `RuiForm` store.
- *
  * A registered host that declares `data-rui-aria-target` or `data-rui-aria-targets` paints the field's ARIA
  * state onto its own target (`fieldAria` in a `render()` tree, `fieldAriaBindings` with `@bindTo`); the field no longer writes it (see {@link paintsOwnFieldAria}).
  * Both helpers also set {@link RUI_FIELD_MANAGED_ATTR} on the target, so a catalog control nested in the host never
@@ -405,6 +443,11 @@ export function readControlValidity(control: HTMLElement): FieldControlValidity 
 	if (adapter?.validity) {
 		return adapter.validity(host);
 	}
+	return readValidity(host);
+}
+
+/** The validity of a native control or a form-associated host, read from its own `validity`. */
+function readValidity(host: HTMLElement): FieldControlValidity | undefined {
 	const native = NATIVE_VALIDATED.has(host.localName);
 	if (!native && !isFormAssociatedHost(host)) {
 		return undefined;
@@ -578,7 +621,9 @@ function isControlledFieldError(node: HTMLElement): boolean {
 
 /** The regions that show a field's warning, in document order. */
 export function findFieldWarningElements(root: HTMLElement): HTMLElement[] {
-	return Array.from(root.querySelectorAll<HTMLElement>(`[${RUI_FIELD_WARNING_ATTR}]`));
+	return Array.from(root.querySelectorAll<HTMLElement>(`[${RUI_FIELD_WARNING_ATTR}]`)).filter((node) =>
+		isOwnedBy(root, node),
+	);
 }
 
 /**
@@ -597,74 +642,38 @@ export function findControlledFieldErrors(root: HTMLElement): HTMLElement[] {
 }
 
 function collectFieldErrorRegions(root: HTMLElement): HTMLElement[] {
-	const renderRoot = root.querySelector(FIELD_COLUMN_SELECTOR);
-	if (renderRoot instanceof HTMLElement) {
-		const inRender = Array.from(renderRoot.querySelectorAll<HTMLElement>(`[${RUI_FIELD_ERROR_ATTR}]`));
+	const selector = `[${RUI_FIELD_ERROR_ATTR}]`;
+	const ownRegions = (parent: ParentNode) =>
+		Array.from(parent.querySelectorAll<HTMLElement>(selector)).filter((el) => isOwnedBy(root, el));
+
+	const renderRoot = findOwnFieldColumn(root);
+	if (renderRoot) {
+		const inRender = ownRegions(renderRoot);
 		if (inRender.length > 0) {
 			return inRender;
 		}
 	}
-	const fromDom = Array.from(root.querySelectorAll<HTMLElement>(`[${RUI_FIELD_ERROR_ATTR}]`));
+	const fromDom = ownRegions(root);
 	if (fromDom.length > 0) {
 		return fromDom;
 	}
-	const single = queryFieldContent(root, `[${RUI_FIELD_ERROR_ATTR}]`);
-	return single ? [single] : [];
+	const single = queryFieldContent(root, selector);
+	return single && isOwnedBy(root, single) ? [single] : [];
 }
 
 /**
- * Copies `name` onto the listed node.
+ * The name a control carries, which is the key its field registers it under.
  *
- * Form-associated hosts submit themselves — inner inputs stay unnamed.
- * Checkbox, switch, and radio groups list through inner natives.
- * Store-only hosts (select, combobox) do not name an inner textbox.
+ * @remarks The name lives on the control and a field only reads it: the control's own `name` property, then its
+ * `name` attribute. A group host carries the name of the group; the names its members submit under are their own.
+ * `''` when the control has none or there is no control.
  */
-export function wireFieldControlName(
-	controlHost: HTMLElement | null,
-	ariaTarget: HTMLElement | null,
-	name: string,
-): void {
-	if (ariaTarget && isNativeTextControl(ariaTarget)) {
-		const submission = controlHost && CONTROL_VALUE_ADAPTERS.get(controlHost.localName)?.submission;
-		const namesInner =
-			controlHost == null ||
-			controlHost === ariaTarget ||
-			(!isFormAssociatedHost(controlHost) && submission !== 'host' && submission !== 'none');
-		if (namesInner && name) {
-			ariaTarget.name = name;
-		} else {
-			ariaTarget.removeAttribute('name');
-		}
+export function readControlName(control: HTMLElement | null): string {
+	if (!control) {
+		return '';
 	}
-
-	if (controlHost && CONTROL_VALUE_ADAPTERS.has(controlHost.localName)) {
-		Reflect.set(controlHost, 'name', name);
-		if (name) controlHost.setAttribute('name', name);
-		else controlHost.removeAttribute('name');
-	}
-}
-
-/** The native members a control host names on the client, by host tag, which the server markup must name too. */
-const NAMED_MEMBER_SELECTORS: Readonly<Record<string, string>> = {
-	'rui-radio-group': 'input[type="radio"]',
-	'rui-number-field': '[data-number-field-input]',
-};
-
-/**
- * Writes `name` onto the native members a control host would name itself, in server markup.
- *
- * @remarks
- * A host serializes with its own name, so it names its members then. A field supplies its name only after the host
- * is serialized, and calls this to name them in the markup a form posts before the host connects.
- */
-export function nameControlMembersForServer(controlHost: HTMLElement, name: string): void {
-	const selector = NAMED_MEMBER_SELECTORS[controlHost.localName];
-	if (!selector) {
-		return;
-	}
-	for (const member of controlHost.querySelectorAll(selector)) {
-		member.setAttribute('name', name);
-	}
+	const own = Reflect.get(control, 'name');
+	return ((typeof own === 'string' && own) || control.getAttribute('name') || '').trim();
 }
 
 /**

@@ -1,4 +1,4 @@
-import { areJsxDevWarningsEnabled, warnOnceInDevelopment } from '../../helpers/dev-warnings';
+import { areJsxDevWarningsEnabled, warnOnceInDevelopment } from '../../helpers/dev-warnings-internal';
 
 const ownerIds = new WeakMap<object, number>();
 let nextOwnerId = 0;

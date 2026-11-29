@@ -1,8 +1,4 @@
-export {
-	RuiNumberField as RuiNumberFieldElement,
-	type RuiNumberFieldProps,
-	type RuiNumberFieldCommitBehavior,
-} from './number-field.script';
+export { RuiNumberField as RuiNumberFieldElement, type RuiNumberFieldProps } from './number-field.script';
 export {
 	RuiNumberField,
 	RuiNumberFieldGroup,

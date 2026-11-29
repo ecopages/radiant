@@ -6,7 +6,6 @@ import {
 	readControlValidity,
 	readControlValue,
 	registerFieldControl,
-	wireFieldControlName,
 	writeControlValue,
 } from './control-protocol';
 
@@ -100,28 +99,11 @@ describe('field control protocol in the browser', () => {
 		expect(isFieldValueEvent(field, seenAtField(field, field.querySelector('input')!, 'input'))).toBe(false);
 	});
 
-	it('does not name the inner input of a form-associated host', () => {
-		if (!customElements.get('x-face-default')) {
-			customElements.define(
-				'x-face-default',
-				class extends HTMLElement {
-					static formAssociated = true;
-				},
-			);
-		}
-		registerFieldControl('x-face-default', {
-			read: (host) => host.getAttribute('value') ?? '',
-			write: (host, value) => host.setAttribute('value', value == null ? '' : String(value)),
-		});
-		const host = document.createElement('x-face-default');
-		const input = document.createElement('input');
-		input.setAttribute('name', 'stale');
-		host.append(input);
+	it('reads the validity of a number field from its native input', () => {
+		const host = document.createElement('rui-number-field');
+		host.innerHTML = '<input type="number" max="10" value="12" data-number-field-input data-rui-control />';
 
-		wireFieldControlName(host, input, 'quantity');
-
-		expect(host.getAttribute('name')).toBe('quantity');
-		expect(input.hasAttribute('name')).toBe(false);
+		expect(readControlValidity(host)).toMatchObject({ valid: false, type: 'rangeOverflow' });
 	});
 
 	describe('native select', () => {

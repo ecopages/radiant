@@ -344,9 +344,9 @@ export const ValuePrecision: Story = {
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="volume">
+		<RuiField>
 			<RuiLabel>Volume</RuiLabel>
-			<RuiSlider min={0} max={100} value={50} />
+			<RuiSlider name="volume" min={0} max={100} value={50} />
 			<RuiFieldDescription>Adjust playback volume from 0 to 100.</RuiFieldDescription>
 			<RuiFieldError />
 		</RuiField>

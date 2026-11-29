@@ -93,8 +93,8 @@ export const Disabled: Story = {
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="terms" rules={{ required: 'You must accept the terms' }}>
-			<RuiCheckbox>Accept terms and conditions</RuiCheckbox>
+		<RuiField rules={{ required: 'You must accept the terms' }}>
+			<RuiCheckbox name="terms">Accept terms and conditions</RuiCheckbox>
 			<RuiFieldDescription>Required to create an account.</RuiFieldDescription>
 			<RuiFieldError />
 		</RuiField>

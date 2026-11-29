@@ -46,9 +46,9 @@ export const Masked: Story = {
 
 export const AsField: Story = {
 	render: () => (
-		<RuiField name="email" rules={{ required: 'Email is required' }}>
+		<RuiField rules={{ required: 'Email is required' }}>
 			<RuiLabel>Email</RuiLabel>
-			<RuiInput type="email" placeholder="you@example.com" />
+			<RuiInput name="email" type="email" placeholder="you@example.com" />
 			<RuiFieldDescription>We never share your email.</RuiFieldDescription>
 			<RuiFieldError />
 		</RuiField>
@@ -57,7 +57,7 @@ export const AsField: Story = {
 
 export const MaskedAsField: Story = {
 	render: () => (
-		<RuiField name="phone" rules={{ required: 'Phone is required' }}>
+		<RuiField rules={{ required: 'Phone is required' }}>
 			<RuiLabel>Phone</RuiLabel>
 			<RuiInput mask="+{7}(000)000-00-00" name="phone" />
 			<RuiFieldDescription>Russian mobile format via the `mask` prop.</RuiFieldDescription>

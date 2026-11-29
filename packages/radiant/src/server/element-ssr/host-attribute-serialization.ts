@@ -1,7 +1,7 @@
 import { reflectsBooleanAsValue, type ReactiveProperty } from '../../core/reactive-prop-core';
 import { attributeNameForProp, type ReactivePropDefinition } from '../../core/reactive-prop-metadata';
 import { writeAttributeValue, type AttributeTypeConstant } from '../../utils/attribute-utils';
-import { warnOnceInDevelopment } from '../../helpers/dev-warnings';
+import { warnOnceInDevelopment } from '../../helpers/dev-warnings-internal';
 import { serializeHtmlAttribute } from '../../utils/serialize-html-attribute';
 
 /**

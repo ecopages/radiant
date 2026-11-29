@@ -1,6 +1,6 @@
 import { REACTIVE_HOST, type ReactiveHostLike } from '../../core/reactive-host';
 import { validateReactivePropertyDefault } from '../../core/reactive-prop-core';
-import { isSkippedFunction } from '../../helpers/dev-warnings';
+import { isSkippedFunction } from '../../helpers/dev-warnings-internal';
 import { resolveHostElement } from '../../helpers/resolve-host-element';
 import {
 	defaultValueForType,

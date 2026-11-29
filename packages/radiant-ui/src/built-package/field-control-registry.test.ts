@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
  * @remarks Run `pnpm run build:files` first; `test:all` does it through `build:storybook-deps`.
  */
 describe('field control registry across built entries', () => {
-	it('submits a custom control registered from the form entry inside rui-field', async () => {
+	it('lets rui-field find a custom control registered from the form entry', async () => {
 		const { registerFieldControl } = await import('../../dist/components/ui/form/index.js');
 		await import('../../dist/components/ui/field/index.js');
 
@@ -21,17 +21,16 @@ describe('field control registry across built entries', () => {
 		registerFieldControl('x-region-control', {
 			read: (host) => host.getAttribute('value') ?? '',
 			write: (host, value) => host.setAttribute('value', String(value ?? '')),
-			submission: 'host',
 		});
 
 		const form = document.createElement('form');
-		form.innerHTML = `<rui-field name="region"><x-region-control value="emea"></x-region-control></rui-field>`;
+		form.innerHTML = `<rui-field><x-region-control name="region" value="emea"></x-region-control></rui-field>`;
 		document.body.append(form);
 		await customElements.whenDefined('rui-field');
 		await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
 
 		const control = form.querySelector('x-region-control')!;
-		expect(control.getAttribute('name')).toBe('region');
+		expect(control.hasAttribute('data-rui-field-managed')).toBe(true);
 		expect(new FormData(form).get('region')).toBe('emea');
 		form.remove();
 	});

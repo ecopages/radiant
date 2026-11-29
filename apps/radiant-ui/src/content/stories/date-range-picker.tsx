@@ -41,9 +41,10 @@ export const meta = {
 		const [start = '', end = ''] = range;
 
 		return (
-			<RuiField name="trip" rules={{ required: 'Pick trip dates' }}>
+			<RuiField rules={{ required: 'Pick trip dates' }}>
 				<RuiLabel>Trip dates</RuiLabel>
 				<RuiDateRangePicker
+					name="trip"
 					value={args.value}
 					locale={args.locale}
 					visibleMonths={args.visibleMonths}

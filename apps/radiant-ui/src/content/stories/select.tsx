@@ -44,9 +44,10 @@ export const meta = {
 		triggerKind: { control: { type: 'select' }, options: ['focus', 'manual'] },
 	},
 	render: (args) => (
-		<RuiField name="preview">
+		<RuiField>
 			<RuiLabel>Animal</RuiLabel>
 			<RuiSelect
+				name="preview"
 				value={args.value}
 				placeholder={args.placeholder}
 				disabled={args.disabled}
@@ -78,9 +79,9 @@ export const Multiple: Story = docsStory(meta, {
 
 export const Searchable: Story = docsStory(meta, {
 	render: () => (
-		<RuiField name="preview">
+		<RuiField>
 			<RuiLabel>Category</RuiLabel>
-			<RuiSelect placeholder="Select a category">
+			<RuiSelect name="preview" placeholder="Select a category">
 				<RuiSelectControl>
 					<RuiSelectTrigger>
 						<RuiSelectValue />

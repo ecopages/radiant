@@ -2,8 +2,7 @@ import '@ecopages/radiant/server/install-ssr-runtime';
 import { renderToString } from '@ecopages/jsx/server';
 import { withRadiantServerCustomElementRenderBridge } from '@ecopages/radiant/server/radiant-element-ssr';
 import { describe, expect, it } from 'vitest';
-import { RuiNumberField, RuiNumberFieldInput } from './number-field';
-import { RuiNumberField as RuiNumberFieldElement } from './number-field.script';
+import { RuiNumberField, RuiNumberFieldGroup, RuiNumberFieldInput } from './number-field';
 
 describe('RuiNumberFieldInput SSR', () => {
 	it('forwards native input attributes', () => {
@@ -11,6 +10,10 @@ describe('RuiNumberFieldInput SSR', () => {
 
 		expect(html).toContain('required');
 		expect(html).toContain('name="qty"');
+	});
+
+	it('is a number input', () => {
+		expect(renderToString(<RuiNumberFieldInput />)).toMatch(/\stype="number"/);
 	});
 });
 
@@ -20,85 +23,70 @@ function innerInput(html: string): string {
 	return tag;
 }
 
+const render = (node: Parameters<typeof renderToString>[0]) =>
+	withRadiantServerCustomElementRenderBridge(() => renderToString(node));
+
 describe('RuiNumberField SSR', () => {
-	it('names the inner input and gives it the field value, so a form posts it without JavaScript', () => {
-		const html = withRadiantServerCustomElementRenderBridge(() =>
-			renderToString(
-				<form method="post">
-					<RuiNumberField name="quantity" value={2} />
-				</form>,
-			),
+	it('renders the name, value and constraints on the native input', () => {
+		const html = render(
+			<form method="post">
+				<RuiNumberField name="quantity" value={9} minValue={0} maxValue={10} step={3} />
+			</form>,
 		);
 
 		const input = innerInput(html);
+		expect(input).toMatch(/\stype="number"/);
 		expect(input).toContain('name="quantity"');
-		expect(input).toContain('value="2"');
+		expect(input).toContain('value="9"');
+		expect(input).toContain('min="0"');
+		expect(input).toContain('max="10"');
+		expect(input).toContain('step="3"');
 	});
 
-	it('writes the raw number, not the locale formatted display, so the posted value parses', () => {
-		const html = withRadiantServerCustomElementRenderBridge(() =>
-			renderToString(<RuiNumberField name="price" value={1234.5} locale="de-DE" />),
-		);
+	it('keeps the value on the input, not on the host', () => {
+		const html = render(<RuiNumberField name="quantity" value={9} />);
 
-		expect(innerInput(html)).toContain('value="1234.5"');
+		expect(html.match(/<rui-number-field[^>]*>/)?.[0]).not.toMatch(/\svalue=/);
+		expect(innerInput(html)).toContain('value="9"');
 	});
 
-	it('carries min, max and step to the inner input', () => {
-		const html = withRadiantServerCustomElementRenderBridge(() =>
-			renderToString(<RuiNumberField name="quantity" value={2} minValue={1} maxValue={9} step={2} />),
+	it('renders the value the author writes on a composed input', () => {
+		const html = render(
+			<RuiNumberField name="quantity" minValue={0}>
+				<RuiNumberFieldGroup>
+					<RuiNumberFieldInput value={4} />
+				</RuiNumberFieldGroup>
+			</RuiNumberField>,
 		);
 
-		const input = innerInput(html);
-		expect(input).toContain('min="1"');
-		expect(input).toContain('max="9"');
-		expect(input).toContain('step="2"');
+		expect(innerInput(html)).toContain('value="4"');
+		expect(innerInput(html)).toContain('name="quantity"');
+	});
+
+	it('writes a fractional value as the browser reads it', () => {
+		expect(innerInput(render(<RuiNumberField name="price" value={1234.5} />))).toContain('value="1234.5"');
 	});
 
 	it('leaves out value for an empty field, name for an unnamed one and the unbounded limits', () => {
-		const html = withRadiantServerCustomElementRenderBridge(() => renderToString(<RuiNumberField />));
+		const input = innerInput(render(<RuiNumberField />));
 
-		const input = innerInput(html);
 		expect(input).not.toMatch(/\sname=/);
 		expect(input).not.toMatch(/\svalue=/);
 		expect(input).not.toMatch(/\s(min|max)=/);
 		expect(input).not.toContain('Infinity');
 	});
 
-	it('starts from defaultValue when the field has no value', () => {
-		const html = withRadiantServerCustomElementRenderBridge(() =>
-			renderToString(<RuiNumberField name="quantity" defaultValue={3} />),
-		);
+	it('marks the input disabled and read-only', () => {
+		const input = innerInput(render(<RuiNumberField name="qty" value={2} disabled readOnly />));
 
-		expect(innerInput(html)).toContain('value="3"');
+		expect(input).toMatch(/\sdisabled(?=[\s=>])/);
+		expect(input).toMatch(/\sreadonly(?=[\s=>])/);
 	});
 
-	it('drops the value when the field is emptied before it is serialized again', () => {
-		const field = new RuiNumberFieldElement();
-		field.name = 'quantity';
-		field.value = 2;
-		field.innerHTML = '<input data-number-field-input />';
-		field.prepareForSsr();
-		const input = field.querySelector('input') as HTMLInputElement;
-		expect(input.getAttribute('value')).toBe('2');
+	it('leaves the input editable otherwise', () => {
+		const input = innerInput(render(<RuiNumberField name="qty" value={2} />));
 
-		field.value = undefined;
-		field.prepareForSsr();
-
-		expect(input.hasAttribute('value')).toBe(false);
-	});
-
-	it('does not bring the default value back after the value was cleared', () => {
-		const field = new RuiNumberFieldElement();
-		field.name = 'quantity';
-		field.defaultValue = 3;
-		field.innerHTML = '<input data-number-field-input />';
-		field.prepareForSsr();
-		const input = field.querySelector('input') as HTMLInputElement;
-		expect(input.getAttribute('value')).toBe('3');
-
-		field.value = undefined;
-		field.prepareForSsr();
-
-		expect(input.hasAttribute('value')).toBe(false);
+		expect(input).not.toMatch(/\sdisabled/);
+		expect(input).not.toMatch(/\sreadonly/);
 	});
 });

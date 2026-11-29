@@ -33,7 +33,7 @@ export const config = {
 
 The live `value` property is always a `string[]` (`[]` when nothing is selected). The HTML attribute is those tokens as a comma-separated string. JSX may pass a string or an array; a string is parsed as CSV. `input` and `change` fire on the host and carry no `detail`; read `host.value`. Commas in the attribute are delimiters.
 
-Not form-associated. A standalone listbox wrapped in `RuiField` is available to `RuiForm` `onSubmit` only. An `embedded` listbox is the parent select or combobox's option surface, not a field control.
+Not form-associated. A standalone listbox with a `name`, wrapped in `RuiField`, is available to `RuiForm` `onSubmit` only. An `embedded` listbox is the parent select or combobox's option surface, not a field control.
 
 ## Usage
 
@@ -141,6 +141,7 @@ Set the listed semantic custom properties in your app's theme stylesheet, such a
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
+| `name` | `string` | `''` | Key in `RuiForm`, which a surrounding `RuiField` registers the control under; not listed on `FormData`. |
 | `label` | `string` | `''` | Accessible name for the list. |
 | `disabled` | `boolean` | `false` | Disable all selection. |
 | `selection-mode` | `single` · `multiple` | `single` | Single or multiple selection. |

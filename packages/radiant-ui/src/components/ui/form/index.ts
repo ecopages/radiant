@@ -22,7 +22,12 @@ export type {
 	NativeValidity,
 } from '@/lib/form/form-state-store';
 export { createRulesResolver, runRulesResolver } from '@/lib/form/resolvers';
-export type { FieldRegistration, FieldRegistrationHandle } from '@/lib/form/types';
+export type {
+	FieldRegistration,
+	FieldRegistrationHandle,
+	FormFieldHandle,
+	FormFieldRegistration,
+} from '@/lib/form/types';
 export type { FieldRules, FieldValues, Resolver, ValidationMode, FormState, FieldError } from '@/lib/form/types';
 export {
 	findFieldControl,

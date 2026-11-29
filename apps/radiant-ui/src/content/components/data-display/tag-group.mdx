@@ -31,7 +31,7 @@ export const config = {
 
 The live `value` property is always a `string[]` (`[]` when nothing is selected). The HTML attribute is those tokens as a comma-separated string. JSX may pass a string or an array; a string is parsed as CSV. `input` and `change` fire on the host and carry no `detail`; read `host.value`. Pass `tags` for the simple API, or compose `RuiTagList` and `RuiTag`. `RuiTag` already includes the remove control.
 
-Not form-associated. Wrap in `RuiField` and read the value from `RuiForm` `onSubmit`. It does not appear in `new FormData(form)`.
+Not form-associated. Set `name` on it, wrap it in `RuiField` and read the value from `RuiForm` `onSubmit`. It does not appear in `new FormData(form)`.
 
 ```tsx
 import { RuiTagGroup, RuiTagList, RuiTag } from '@ecopages/radiant-ui/tag-group';
@@ -97,6 +97,7 @@ Override roles at the theme layer, not in component CSS.
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
+| `name` | `string` | `''` | Key in `RuiForm`, which a surrounding `RuiField` registers the control under; not listed on `FormData`. |
 | `label` | `string` | `''` | Accessible name for the tag list. |
 | `disabled` | `boolean` | `false` | Disable selection and removal. |
 | `selection-mode` | `single` · `multiple` | `multiple` | Allow one or many selected tags. |
