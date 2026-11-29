@@ -1,5 +1,5 @@
 import type { RadiantElement } from '../core/radiant-element';
-import { isSkippedFunction } from '../helpers/dev-warnings';
+import { isSkippedFunction } from '../helpers/dev-warnings-internal';
 
 export type AttributeTypeConstant = typeof Array | typeof Boolean | typeof Number | typeof Object | typeof String;
 

@@ -1,7 +1,7 @@
 import { hasHydrationMarkers, type JsxRenderable } from '@ecopages/jsx';
 import { mountView } from './dom-renderer';
 import { isMinimalDomElement } from './minimal-dom-identity';
-import { areJsxDevWarningsEnabled } from '../helpers/dev-warnings';
+import { areJsxDevWarningsEnabled } from '../helpers/dev-warnings-internal';
 import { TrackedRender } from './tracked-render';
 import {
 	captureSlottedNodes,

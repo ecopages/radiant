@@ -8,7 +8,7 @@ import { REACTIVE_HOST } from '../../core/reactive-host';
 import { runSsrPreparationCallbacks } from '../../core/ssr-preparation';
 import { CONTROLLER_ATTRIBUTE } from '../../controller-registry';
 import { ensureLegacyHostReady } from '../../decorators/legacy/host-readiness';
-import { isSkippedFunction } from '../../helpers/dev-warnings';
+import { isSkippedFunction } from '../../helpers/dev-warnings-internal';
 import { assertValidHtmlAttributeName, assertValidHtmlTagName } from '../../utils/html-names';
 import { toKebabCaseAttributeName } from '../../utils/attribute-utils';
 import { serializeHtmlAttribute } from '../../utils/serialize-html-attribute';

@@ -272,7 +272,9 @@ describe('rui-field registration', () => {
 		(field as unknown as { rules: unknown }).rules = { required: 'Required' };
 		await settle();
 		const invalid: unknown[] = [];
-		form.addEventListener('rui-invalid', (event) => invalid.push(Object.keys((event as CustomEvent).detail.errors)));
+		form.addEventListener('rui-invalid', (event) =>
+			invalid.push(Object.keys((event as CustomEvent).detail.errors)),
+		);
 
 		input.setAttribute('name', 'renamed');
 		(form.querySelector('form') as HTMLFormElement).requestSubmit();

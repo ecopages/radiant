@@ -10,11 +10,7 @@ import { RuiCheckbox as RuiCheckboxScript } from '../checkbox/checkbox.script';
 import { RuiField as RuiFieldScript } from '../field/field.script';
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
 import { ContextSubscriptionRequestEvent } from '@ecopages/radiant/context';
-import {
-	findFieldControl,
-	findFieldError,
-	registerFieldControl,
-} from '@/lib/form/control-protocol';
+import { findFieldControl, findFieldError, registerFieldControl } from '@/lib/form/control-protocol';
 import type { FormStateStore, FormStateStoreSnapshot, NativeValidity } from '@/lib/form/form-state-store';
 import { FormStore } from '@/lib/form/form-store';
 import type { FieldError } from '@/lib/form/types';

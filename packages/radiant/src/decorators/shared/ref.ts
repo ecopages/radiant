@@ -1,7 +1,7 @@
 import { resolvePart, resolveParts } from '../../core/parts';
 import { RADIANT_ELEMENT_BRAND } from '../../core/radiant-element-brand';
 import { REACTIVE_HOST, type ReactiveHostInternals } from '../../core/reactive-host';
-import { warnOnceInDevelopment } from '../../helpers/dev-warnings';
+import { warnOnceInDevelopment } from '../../helpers/dev-warnings-internal';
 import type { QueryHostTarget } from '../../helpers/create-query';
 import { resolveHostElement } from '../../helpers/resolve-host-element';
 import { toKebabCaseAttributeName } from '../../utils/attribute-utils';

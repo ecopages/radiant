@@ -1,7 +1,7 @@
 import type { WritableSignal } from '@ecopages/signals';
 import type { REACTIVE_HOST, ReactiveHostLike } from '../../core/reactive-host';
 import { resolvePart } from '../../core/parts';
-import { isSkippedFunction } from '../../helpers/dev-warnings';
+import { isSkippedFunction } from '../../helpers/dev-warnings-internal';
 import type { QueryHostTarget } from '../../helpers/create-query';
 import { resolveHostElement, resolveHostElementOrNull } from '../../helpers/resolve-host-element';
 

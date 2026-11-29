@@ -1,7 +1,7 @@
 import { eventMatchesDelegatedRef, eventMatchesDelegatedSelector } from '../core/delegated-event';
 import { partSelector } from '../core/parts';
 import { isServer } from '@ecopages/radiant/is-server';
-import { areJsxDevWarningsEnabled } from './dev-warnings';
+import { areJsxDevWarningsEnabled } from './dev-warnings-internal';
 import { resolveHostElement } from './resolve-host-element';
 
 /**
