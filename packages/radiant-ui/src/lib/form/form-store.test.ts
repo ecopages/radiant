@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { FormContextValue } from './form-context';
-import type { FormStateStore } from './form-state-store';
+import type { FormStateStore, NativeValidity } from './form-state-store';
 import { FormStore } from './form-store';
 import type { FieldError, Resolver } from './types';
 
@@ -31,7 +31,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, type: 'tooShort', message: 'Enter all 6 characters' }),
+				getValidity: () => ({ type: 'tooShort', message: 'Enter all 6 characters' }),
 			});
 
 			expect(await store.validateAll()).toBe(false);
@@ -45,7 +45,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => ({ valid: false }),
+				getValidity: () => ({ type: 'customError' }),
 			});
 
 			expect(await store.validate(['code'])).toEqual({ outcome: 'invalid' });
@@ -61,7 +61,7 @@ describe('FormStore', () => {
 				rules: { required: 'Code is required' },
 				getValue: () => '',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, message: 'Native message' }),
+				getValidity: () => ({ type: 'customError', message: 'Native message' }),
 			});
 
 			await store.validateAll();
@@ -75,7 +75,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, message: 'Too short' }),
+				getValidity: () => ({ type: 'customError', message: 'Too short' }),
 			});
 
 			expect(await store.validateAll()).toBe(false);
@@ -92,7 +92,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, message: 'Too short' }),
+				getValidity: () => ({ type: 'customError', message: 'Too short' }),
 			});
 
 			expect(await store.validate(['code'])).toEqual({ outcome: 'invalid' });
@@ -103,7 +103,7 @@ describe('FormStore', () => {
 
 		it('clears the error once the control is valid', async () => {
 			const store = new FormStore<{ code: string }>();
-			let validity: { valid: boolean; message?: string } = { valid: false, message: 'Too short' };
+			let validity: NativeValidity | null = { type: 'customError', message: 'Too short' };
 			store.register({
 				element: document.createElement('div'),
 				name: 'code',
@@ -112,7 +112,7 @@ describe('FormStore', () => {
 				getValidity: () => validity,
 			});
 			await store.validateAll();
-			validity = { valid: true };
+			validity = null;
 
 			expect(await store.validate(['code'])).toEqual({ outcome: 'passed' });
 			expect(store.getFieldError('code')).toBeUndefined();
@@ -125,7 +125,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => undefined,
+				getValidity: () => null,
 			});
 
 			expect(await store.validateAll()).toBe(true);
@@ -530,7 +530,7 @@ describe('FormStore', () => {
 				rules: { required: 'Rule' },
 				getValue: () => '',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, message: 'Native' }),
+				getValidity: () => ({ type: 'customError', message: 'Native' }),
 			});
 			await store.validate(['a']);
 			expect(store.errors.a?.message).toBe('Rule');
@@ -667,7 +667,7 @@ describe('FormStore', () => {
 			const store = new FormStore<{ a: string }>({ defaultValues: { a: 'x' }, mode: 'onChange' });
 			store.register({
 				...field('a', 'x'),
-				getValidity: () => (invalid ? { valid: false, type: 'badInput' } : { valid: true }),
+				getValidity: () => (invalid ? { type: 'badInput' } : null),
 			});
 			await store.handleFieldChange('a');
 			expect(store.errors.a).toBeUndefined();
@@ -681,7 +681,7 @@ describe('FormStore', () => {
 
 		it('leaves an unchanged valid value alone in mode onSubmit', async () => {
 			const store = new FormStore<{ a: string }>({ defaultValues: { a: 'x' } });
-			store.register({ ...field('a', 'x'), getValidity: () => ({ valid: false, type: 'badInput' }) });
+			store.register({ ...field('a', 'x'), getValidity: () => ({ type: 'badInput' }) });
 
 			await store.handleFieldChange('a');
 
@@ -873,7 +873,7 @@ describe('FormStore', () => {
 				name: 'a',
 				getValue: () => 'x',
 				setValue: () => {},
-				getValidity: () => (invalid ? { valid: false, type: 'typeMismatch' } : { valid: true }),
+				getValidity: () => (invalid ? { type: 'typeMismatch' } : null),
 			});
 			expect(await store.validate(['a'])).toEqual({ outcome: 'passed' });
 
@@ -890,7 +890,7 @@ describe('FormStore', () => {
 				name: 'a',
 				getValue: () => 'x',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, type: 'typeMismatch' }),
+				getValidity: () => ({ type: 'typeMismatch' }),
 			});
 
 			store.reportNative({ a: { type: 'typeMismatch' } });
@@ -906,7 +906,7 @@ describe('FormStore', () => {
 				name: 'a',
 				getValue: () => 'x',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, type: 'typeMismatch' }),
+				getValidity: () => ({ type: 'typeMismatch' }),
 			});
 			await store.validate(['a']);
 			store.reset();
@@ -968,7 +968,7 @@ describe('FormStore', () => {
 	});
 
 	describe('one validation per path at a time', () => {
-		function toggle(resolver: Resolver, getValidity?: () => { valid: boolean; type?: string }) {
+		function toggle(resolver: Resolver, getValidity?: () => NativeValidity | null) {
 			const store = new FormStore<{ on: boolean }>({ mode: 'onChange', resolver });
 			let checked = false;
 			store.register({
@@ -1014,12 +1014,12 @@ describe('FormStore', () => {
 
 		it('validates an unchanged value once when its native validity flips', async () => {
 			const resolver = vi.fn(async () => ({ values: {}, errors: {} }));
-			let validity: { valid: boolean; type?: string } = { valid: true };
+			let validity: NativeValidity | null = null;
 			const store = toggle(resolver, () => validity);
 			await store.handleFieldChange('on');
 			resolver.mockClear();
 
-			validity = { valid: false, type: 'customError' };
+			validity = { type: 'customError' };
 			await store.handleFieldChange('on');
 			await store.handleFieldChange('on');
 

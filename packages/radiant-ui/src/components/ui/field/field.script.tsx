@@ -314,7 +314,7 @@ export class RuiField extends RadiantElement {
 			},
 			getValidity: () => {
 				const control = findFieldControl(this);
-				return control ? readControlValidity(control) : undefined;
+				return control ? readControlValidity(control) : null;
 			},
 			focus: () => {
 				const control = findFieldControl(this);

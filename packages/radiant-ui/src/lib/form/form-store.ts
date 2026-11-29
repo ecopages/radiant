@@ -567,15 +567,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		if (reported) {
 			return { type: reported.type, params: reported.params, message: reported.message || undefined };
 		}
-		const validity = this.fields.get(name)?.getValidity?.();
-		if (!validity || validity.valid) {
-			return undefined;
-		}
-		return {
-			type: validity.type ?? 'customError',
-			params: validity.params,
-			message: validity.message || undefined,
-		};
+		return this.fields.get(name)?.getValidity?.() ?? undefined;
 	}
 
 	shouldValidate(name: string, trigger: 'change' | 'blur'): boolean {

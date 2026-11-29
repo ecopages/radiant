@@ -1,3 +1,5 @@
+import type { NativeValidity } from './form-state-store';
+
 export type ValidationMode = 'onSubmit' | 'onBlur' | 'onChange' | 'onTouched' | 'all';
 
 export type FieldValues = Record<string, unknown>;
@@ -111,8 +113,8 @@ export type FieldRegistration = RegisterOptions & {
 	getValue: () => unknown;
 	setValue: (value: unknown) => void;
 	getRules?: () => FieldRules | undefined;
-	/** Read at validation time; an invalid result adds an error whose `type` is the failing flag when no rule or resolver error exists. */
-	getValidity?: () => FieldControlValidity | undefined;
+	/** Read at validation time. Returns the failing native fact or `null` when valid. */
+	getValidity?: () => NativeValidity | null;
 	/** Move focus to this field's control. */
 	focus?: () => void;
 	onBlur?: () => void;

@@ -1,4 +1,5 @@
 import type { PropTransform } from '@ecopages/radiant';
+import type { NativeValidity } from './form-state-store';
 import type { FieldControlValidity } from './types';
 import { multiValueTransform, numberArrayTransform } from '../multi-value';
 
@@ -432,18 +433,19 @@ export function readControlValue(control: HTMLElement): unknown {
 }
 
 /**
- * Reads the control's validity through its adapter, or from the native element or form-associated host.
+ * Reads a native validity fact through the adapter or the control's validity properties.
  *
- * @remarks Reads properties, never `checkValidity()`, which fires an `invalid` event.
- * Returns `undefined` when the host exposes no validity, such as on the server.
+ * @remarks Returns `null` for a valid control or when validity is unavailable. Reads properties
+ * without firing an `invalid` event.
  */
-export function readControlValidity(control: HTMLElement): FieldControlValidity | undefined {
+export function readControlValidity(control: HTMLElement): NativeValidity | null {
 	const host = resolveControlHost(control);
 	const adapter = CONTROL_VALUE_ADAPTERS.get(host.localName);
-	if (adapter?.validity) {
-		return adapter.validity(host);
+	const validity = adapter?.validity ? adapter.validity(host) : readValidity(host);
+	if (!validity || validity.valid) {
+		return null;
 	}
-	return readValidity(host);
+	return { type: validity.type ?? 'customError', params: validity.params, message: validity.message || undefined };
 }
 
 /** The validity of a native control or a form-associated host, read from its own `validity`. */
@@ -469,7 +471,7 @@ function readValidity(host: HTMLElement): FieldControlValidity | undefined {
 		return { valid, message: text };
 	}
 	const type = failingFlag(validity);
-	return { valid, type, params: native ? constraintParams(host, type) : undefined, message: text };
+	return { valid, type, params: native && type ? constraintParams(host, type) : undefined, message: text };
 }
 
 /**
@@ -523,8 +525,8 @@ const VALIDITY_FLAGS = [
 	'customError',
 ] as const;
 
-function failingFlag(validity: object): string {
-	return VALIDITY_FLAGS.find((flag) => Reflect.get(validity, flag) === true) ?? 'customError';
+function failingFlag(validity: object): string | undefined {
+	return VALIDITY_FLAGS.find((flag) => Reflect.get(validity, flag) === true);
 }
 
 const FOCUSABLE =

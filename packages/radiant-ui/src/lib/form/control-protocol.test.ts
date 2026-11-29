@@ -103,7 +103,7 @@ describe('field control protocol in the browser', () => {
 		const host = document.createElement('rui-number-field');
 		host.innerHTML = '<input type="number" max="10" value="12" data-number-field-input data-rui-control />';
 
-		expect(readControlValidity(host)).toMatchObject({ valid: false, type: 'rangeOverflow' });
+		expect(readControlValidity(host)).toMatchObject({ type: 'rangeOverflow' });
 	});
 
 	describe('native select', () => {
@@ -167,7 +167,7 @@ describe('field control protocol in the browser', () => {
 			}
 			registerFieldControl('x-plain-validity', { read: () => '', write: () => {} });
 
-			expect(readControlValidity(document.createElement('x-plain-validity'))).toBeUndefined();
+			expect(readControlValidity(document.createElement('x-plain-validity'))).toBeNull();
 		});
 
 		it('reads validity properties from a form-associated host', () => {
@@ -175,11 +175,10 @@ describe('field control protocol in the browser', () => {
 			Object.defineProperty(host, 'validity', { get: () => host.internals.validity });
 			Object.defineProperty(host, 'validationMessage', { get: () => host.internals.validationMessage });
 			document.body.append(host);
-			expect(readControlValidity(host)).toEqual({ valid: true, message: '' });
+			expect(readControlValidity(host)).toBeNull();
 
 			host.internals.setValidity({ customError: true }, 'Enter all 6 characters');
 			expect(readControlValidity(host)).toEqual({
-				valid: false,
 				type: 'customError',
 				message: 'Enter all 6 characters',
 			});
@@ -191,26 +190,26 @@ describe('field control protocol in the browser', () => {
 			input.type = 'email';
 			input.required = true;
 			document.body.append(input);
-			expect(readControlValidity(input)).toMatchObject({ valid: false, type: 'valueMissing' });
+			expect(readControlValidity(input)).toMatchObject({ type: 'valueMissing' });
 
 			input.value = 'x';
-			expect(readControlValidity(input)).toMatchObject({ valid: false, type: 'typeMismatch' });
+			expect(readControlValidity(input)).toMatchObject({ type: 'typeMismatch' });
 			expect(readControlValidity(input)?.message).toBeTruthy();
 
 			input.value = 'a@b.co';
-			expect(readControlValidity(input)).toMatchObject({ valid: true });
+			expect(readControlValidity(input)).toBeNull();
 
 			const textarea = document.createElement('textarea');
 			textarea.required = true;
 			textarea.minLength = 3;
 			document.body.append(textarea);
-			expect(readControlValidity(textarea)).toMatchObject({ valid: false, type: 'valueMissing' });
+			expect(readControlValidity(textarea)).toMatchObject({ type: 'valueMissing' });
 
 			const select = document.createElement('select');
 			select.required = true;
 			select.innerHTML = '<option value=""></option><option value="a">a</option>';
 			document.body.append(select);
-			expect(readControlValidity(select)).toMatchObject({ valid: false, type: 'valueMissing' });
+			expect(readControlValidity(select)).toMatchObject({ type: 'valueMissing' });
 			input.remove();
 			textarea.remove();
 			select.remove();
@@ -276,7 +275,7 @@ describe('field control protocol in the browser', () => {
 			input.disabled = true;
 			document.body.append(input);
 
-			expect(readControlValidity(input)).toMatchObject({ valid: true });
+			expect(readControlValidity(input)).toBeNull();
 			input.remove();
 		});
 
@@ -299,7 +298,7 @@ describe('field control protocol in the browser', () => {
 				validity: () => ({ valid: false, message: 'From adapter' }),
 			});
 
-			expect(readControlValidity(host)).toEqual({ valid: false, message: 'From adapter' });
+			expect(readControlValidity(host)).toEqual({ type: 'customError', message: 'From adapter' });
 		});
 	});
 });
