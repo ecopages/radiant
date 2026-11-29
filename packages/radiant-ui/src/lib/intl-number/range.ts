@@ -1,10 +1,13 @@
+import { fractionDigitsFromStep } from '../numeric-range';
+
 /**
  * Snap `value` to the nearest step within `[min, max]`.
  *
  * @remarks
  * The result is always on the step grid, which starts at `min`, so a `max` that is off the grid yields the
- * largest step below it: `snapToStep(10, 0, 10, 3)` is `9`. A native number input with the same `min`, `max`
- * and `step` accepts the result.
+ * largest step below it: `snapToStep(10, 0, 10, 3)` is `9`. Grid points are rounded to the decimals of `step` and
+ * `min`, so `0.1 * 3` is `0.3`, not `0.30000000000000004`. A native number input with the same `min`, `max` and
+ * `step` accepts the result.
  *
  * When `min` is non-finite (NumberField default `-Infinity`), use `0` as the
  * step origin. `Math.round((value - (-Infinity)) / step)` is `NaN` and would
@@ -25,15 +28,19 @@ export function snapToStep(value: number, min: number, max: number, step: number
 	}
 
 	const origin = Number.isFinite(min) ? min : 0;
-	const stepped = Math.round((value - origin) / step) * step + origin;
+	const digits = Math.max(fractionDigitsFromStep(step), fractionDigitsFromStep(origin));
+	const gridPoint = (index: number) => Number((index * step + origin).toFixed(digits));
+
+	const stepped = gridPoint(Math.round((value - origin) / step));
 	if (Number.isFinite(max) && stepped > max) {
-		return clampToRange(Math.floor((max - origin) / step + STEP_TOLERANCE) * step + origin, min, max);
+		let index = Math.floor((max - origin) / step);
+		if (gridPoint(index + 1) <= max) {
+			index += 1;
+		}
+		return clampToRange(gridPoint(index), min, max);
 	}
 	return clampToRange(stepped, min, max);
 }
-
-/** Absorbs the binary rounding of a quotient such as `0.3 / 0.1`, which is just under `3`. */
-const STEP_TOLERANCE = 1e-9;
 
 function clampToRange(value: number, min: number, max: number): number {
 	let next = value;

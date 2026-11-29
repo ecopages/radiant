@@ -40,4 +40,14 @@ describe('snapToStep', () => {
 		expect(snapToStep(0.3, 0, 0.3, 0.1)).toBeLessThanOrEqual(0.3);
 		expect(snapToStep(0.3, 0, 0.3, 0.1)).toBeCloseTo(0.3);
 	});
+
+	test('returns exact grid values for decimal steps', () => {
+		expect(snapToStep(0.4, 0, 0.35, 0.1)).toBe(0.3);
+		expect(snapToStep(0.3, 0, 0.3, 0.1)).toBe(0.3);
+		expect(snapToStep(0.7, 0.1, 1, 0.3)).toBe(0.7);
+	});
+
+	test('does not round a grid point above a fractional maximum', () => {
+		expect(snapToStep(1_000_000_000, 0, 999_999_999.5, 1_000_000_000)).toBe(0);
+	});
 });

@@ -248,9 +248,12 @@ export class RuiNumberField extends FormAssociatedElement {
 
 	private updateStepperState(): void {
 		const value = this.getNumericValue();
-		const atEnd = this.effectiveDisabled || this.readOnly;
-		this.decreaseDisabled = atEnd || value <= this.minValue || this.resolveCommit(value - this.step, true) >= value;
-		this.increaseDisabled = atEnd || value >= this.maxValue || this.resolveCommit(value + this.step, true) <= value;
+		const locked = this.effectiveDisabled || this.readOnly;
+		const highest = Number.isFinite(this.maxValue)
+			? snapToStep(this.maxValue, this.minValue, this.maxValue, this.step)
+			: this.maxValue;
+		this.decreaseDisabled = locked || value <= this.minValue;
+		this.increaseDisabled = locked || value >= this.maxValue || (this.hasCommittedValue() && value >= highest);
 		queueMicrotask(() => this.syncSlottedSteppers());
 	}
 

@@ -68,7 +68,9 @@ import '@ecopages/radiant-ui/number-field';
 </rui-number-field>
 ```
 
-BEM classes are presentation-only. The server renders a native number input with the raw `value`, `min`, `max`, `step`, and the `name` from the host or a surrounding `RuiField`. With JavaScript off, or before the script loads, the browser enforces `min`, `max` and `step` on submission and the form posts a raw number. A value the field commits is always on the step grid, which starts at `min`: with `max` 10 and `step` 3 the largest value is 9.
+In JSX, render `type` only in server markup, as `RuiNumberFieldInput` does: `type={isServer ? 'number' : undefined}` with `isServer` from `@ecopages/radiant/is-server`. A browser rerender then never writes `type="number"` over the host's text input.
+
+BEM classes are presentation-only. The server renders a native number input with the raw `value`, `min`, `max`, `step`, and the `name` from the host or a surrounding `RuiField`. With JavaScript off, or before the script loads, the browser enforces `min`, `max` and `step` on submission and the form posts a raw number. A value a snapping field commits is always on the step grid, which starts at `min`: with `max` 10 and `step` 3 the largest value is 9. A field that only validates accepts any number in range and renders `step="any"`.
 
 When the host connects, it adopts an edited number and snaps or validates it as on blur. Untouched, cleared, invalid, read-only, and disabled inputs keep the server value. The input then displays locale-formatted text and the host takes over submission of the raw number.
 

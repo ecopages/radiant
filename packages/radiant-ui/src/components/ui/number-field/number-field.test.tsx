@@ -253,6 +253,40 @@ describe('RuiNumberField steppers at the end of the step grid', () => {
 	});
 });
 
+describe('RuiNumberField steppers with decimal and empty values', () => {
+	async function mountField(attributes: string): Promise<HTMLButtonElement[]> {
+		document.body.innerHTML = `
+			<rui-number-field name="n" ${attributes}>
+				<input data-number-field-input type="number" />
+				<button data-number-field-action="decrement"></button>
+				<button data-number-field-action="increment"></button>
+			</rui-number-field>
+		`;
+		await customElements.whenDefined('rui-number-field');
+		await settled();
+		return [...document.querySelectorAll<HTMLButtonElement>('[data-number-field-action]')];
+	}
+
+	it('disables the increment stepper at the highest decimal value on the grid', async () => {
+		const [, increment] = await mountField('value="0.3" min-value="0" max-value="0.35" step="0.1"');
+
+		expect(increment.disabled).toBe(true);
+	});
+
+	it('keeps both steppers available on an unbounded field', async () => {
+		const [decrement, increment] = await mountField('value="3" step="1"');
+
+		expect(decrement.disabled).toBe(false);
+		expect(increment.disabled).toBe(false);
+	});
+
+	it('keeps the increment stepper available on an empty field', async () => {
+		const [, increment] = await mountField('min-value="0" max-value="1" step="3"');
+
+		expect(increment.disabled).toBe(false);
+	});
+});
+
 describe('RuiNumberField after a parent rerender', () => {
 	it('keeps the localized text and the text type of a connected field', async () => {
 		const container = document.createElement('div');
