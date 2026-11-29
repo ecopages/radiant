@@ -34,7 +34,9 @@ interface CompositionState {
 	 * The value the composition was published with on `compositionend`.
 	 *
 	 * @remarks Safari fires an `input` event after `compositionend`. Compare its DOM value with the published
-	 * value before masking, since the DOM can already contain generated literals.
+	 * value before masking, since the DOM can already contain generated literals. Chrome fires no such event, so the
+	 * value stays set until the next `input`, which is skipped only when it leaves the DOM equal to the published
+	 * value: a no-op edit, so nothing is lost.
 	 */
 	published?: string;
 }
