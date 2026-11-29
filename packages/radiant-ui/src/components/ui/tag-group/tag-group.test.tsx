@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { RuiTag, RuiTagGroup, RuiTagList } from './tag-group';
 import { RuiTagGroup as RuiTagGroupElement } from './tag-group.script';
@@ -544,5 +545,86 @@ describe('RuiTagGroup', () => {
 			expect(first.hasAttribute('data-sortable-state')).toBe(false);
 			cleanup();
 		});
+	});
+});
+
+describe('RuiTagGroup range selection', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	function states(selectionMode: 'single' | 'multiple') {
+		return mount(
+			<RuiTagGroup label="States" selectionMode={selectionMode}>
+				<RuiTagList>
+					<RuiTag value="ca">California</RuiTag>
+					<RuiTag value="ny">New York</RuiTag>
+					<RuiTag value="or" disabled>
+						Oregon
+					</RuiTag>
+					<RuiTag value="tx">Texas</RuiTag>
+				</RuiTagList>
+			</RuiTagGroup>,
+		);
+	}
+
+	const tag = (host: HTMLElement, value: string) =>
+		host.querySelector<HTMLElement>(`[data-tag][data-value="${value}"]`)!;
+
+	it('selects the range of enabled tags from the anchor on Shift+click', async () => {
+		const { host, cleanup } = states('multiple');
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+
+		await userEvent.click(tag(host, 'ca'));
+		await userEvent.keyboard('{Shift>}');
+		await userEvent.click(tag(host, 'tx'));
+		await userEvent.keyboard('{/Shift}');
+
+		expect(group.value).toEqual(['ca', 'ny', 'tx']);
+		expect(tag(host, 'or').getAttribute('aria-selected')).toBe('false');
+		cleanup();
+	});
+
+	it('extends the selection with Shift and an arrow', async () => {
+		const { host, cleanup } = states('multiple');
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+
+		await userEvent.click(tag(host, 'ca'));
+		await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+
+		expect(document.activeElement).toBe(tag(host, 'ny'));
+		expect(group.value).toEqual(['ca', 'ny']);
+		cleanup();
+	});
+
+	it('selects every enabled tag with Ctrl+A', async () => {
+		const { host, cleanup } = states('multiple');
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+
+		tag(host, 'ca').focus();
+		await userEvent.keyboard('{Control>}a{/Control}');
+
+		expect(group.value).toEqual(['ca', 'ny', 'tx']);
+		cleanup();
+	});
+
+	it('keeps one selected tag in single mode under Shift+click, Shift+arrow and Ctrl+A', async () => {
+		const { host, cleanup } = states('single');
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+
+		await userEvent.click(tag(host, 'ca'));
+		await userEvent.keyboard('{Shift>}');
+		await userEvent.click(tag(host, 'ny'));
+		await userEvent.keyboard('{/Shift}');
+		expect(group.value).toEqual(['ny']);
+		await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+		expect(group.value).toEqual(['ny']);
+		await userEvent.keyboard('{Control>}a{/Control}');
+		expect(group.value).toEqual(['ny']);
+		cleanup();
 	});
 });

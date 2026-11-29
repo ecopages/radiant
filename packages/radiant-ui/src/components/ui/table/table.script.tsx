@@ -5,6 +5,8 @@ import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import type { RuiCheckbox } from '../checkbox/checkbox.script';
 import { createMutationController } from '../../../controllers/mutation-controller';
 import { createRovingController } from '../../../controllers/roving-controller';
+import { createSelectionController } from '../../../controllers/selection-controller';
+import { selectAllState } from '@/lib/selection';
 import { logicalArrowKey } from '../../../controllers/direction';
 
 export type RuiTableSelectionMode = 'none' | 'single' | 'multiple';
@@ -38,7 +40,8 @@ export type RuiTableRowActionDetail = { rowId: string };
  * - `[data-table-cell]` — cell, direct child of a row. Host applies roving `tabIndex`.
  *   When `selection-mode` is `single` or `multiple`, a click on a non-interactive cell
  *   selects that row. There is no separate prop for click-to-select.
- *   Space toggles selection. Nested controls (`button`, `input`, `a[href]`,
+ *   Space toggles selection. In `multiple` mode, Shift+click and Shift+ArrowUp/Down select the range from
+ *   the last row chosen or toggled, and Ctrl/Cmd+A selects every enabled row. Nested controls (`button`, `input`, `a[href]`,
  *   `rui-checkbox`, …) do not select. Double-click and Enter activate
  *   `data-table-actionable` rows (`rui-row-action`).
  *
@@ -106,6 +109,15 @@ export class RuiTable extends RadiantElement {
 		getTarget: (): HTMLElement => this,
 		orientation: 'none',
 	});
+	private readonly selection = createSelectionController(this, {
+		getItems: () => this.getRows().filter((row) => !row.hidden),
+		getValue: () => this.selectedIds(),
+		getMode: () => this.selectionMode,
+		getValueOf: (row) => row.getAttribute('data-table-row') ?? '',
+		isSelectable: (row) => this.isRowSelectable(row),
+		getTarget: (): HTMLElement => this,
+		onChange: (ids) => this.setSelectedIds(ids),
+	});
 
 	constructor() {
 		super();
@@ -150,8 +162,12 @@ export class RuiTable extends RadiantElement {
 		return Array.from(this.querySelectorAll<HTMLElement>('[data-table-row]'));
 	}
 
+	private isRowSelectable(row: HTMLElement): boolean {
+		return row.getAttribute('aria-disabled') !== 'true';
+	}
+
 	private getSelectableRows(): HTMLElement[] {
-		return this.getRows().filter((row) => !row.hidden && row.getAttribute('aria-disabled') !== 'true');
+		return this.getRows().filter((row) => !row.hidden && this.isRowSelectable(row));
 	}
 
 	private getRowCells(row: HTMLElement): HTMLElement[] {
@@ -206,6 +222,10 @@ export class RuiTable extends RadiantElement {
 	private syncSelectionState(): void {
 		const selected = new Set(this.selectedIds());
 		const selectableRows = this.getSelectableRows();
+		const allState = selectAllState(
+			selectableRows.map((row) => row.getAttribute('data-table-row') ?? ''),
+			this.selectedIds(),
+		);
 		const canSelect = this.selectionMode !== 'none';
 
 		for (const row of this.getRows()) {
@@ -223,12 +243,9 @@ export class RuiTable extends RadiantElement {
 		}
 
 		for (const selectAll of this.querySelectorAll<RuiCheckbox>('rui-checkbox[data-table-select-all]')) {
-			const selectedCount = selectableRows.filter((row) =>
-				selected.has(row.getAttribute('data-table-row') ?? ''),
-			).length;
 			const canSelectAll = this.selectionMode === 'multiple';
-			selectAll.checked = canSelectAll && selectableRows.length > 0 && selectedCount === selectableRows.length;
-			selectAll.indeterminate = canSelectAll && selectedCount > 0 && selectedCount < selectableRows.length;
+			selectAll.checked = canSelectAll && allState === true;
+			selectAll.indeterminate = canSelectAll && allState === 'mixed';
 			selectAll.disabled = !canSelectAll || selectableRows.length === 0;
 		}
 	}
@@ -265,30 +282,6 @@ export class RuiTable extends RadiantElement {
 		);
 	}
 
-	private selectRow(row: HTMLElement, toggle = false): void {
-		if (this.selectionMode === 'none' || row.getAttribute('aria-disabled') === 'true') {
-			return;
-		}
-
-		const rowId = row.getAttribute('data-table-row') ?? '';
-		if (!rowId) {
-			return;
-		}
-
-		if (this.selectionMode === 'single') {
-			this.setSelectedIds(toggle && this.selectedIds().includes(rowId) ? [] : [rowId]);
-			return;
-		}
-
-		const selected = new Set(this.selectedIds());
-		if (toggle && selected.has(rowId)) {
-			selected.delete(rowId);
-		} else {
-			selected.add(rowId);
-		}
-		this.setSelectedIds([...selected]);
-	}
-
 	private focusCell(row: HTMLElement, columnIndex: number): void {
 		const rowCells = this.getRowCells(row);
 		const target = rowCells[Math.min(Math.max(columnIndex, 0), rowCells.length - 1)];
@@ -311,7 +304,7 @@ export class RuiTable extends RadiantElement {
 	}
 
 	@onEvent({ selector: '[data-table-cell]', type: 'click' })
-	onCellClick(event: Event): void {
+	onCellClick(event: MouseEvent): void {
 		const target = event.target as HTMLElement;
 		if (this.isInteractiveTarget(target)) {
 			return;
@@ -321,7 +314,7 @@ export class RuiTable extends RadiantElement {
 		if (!cell || !row || !this.contains(row)) {
 			return;
 		}
-		this.selectRow(row, this.selectionMode === 'multiple');
+		this.selection.click(row, event);
 		this.focusCell(row, this.getRowCells(row).indexOf(cell));
 	}
 
@@ -365,11 +358,11 @@ export class RuiTable extends RadiantElement {
 				return;
 			case 'ArrowDown':
 				event.preventDefault();
-				this.focusCell(rows[Math.min(rowIndex + 1, rows.length - 1)] ?? row, columnIndex);
+				this.moveToRow(rows[Math.min(rowIndex + 1, rows.length - 1)] ?? row, columnIndex, event);
 				return;
 			case 'ArrowUp':
 				event.preventDefault();
-				this.focusCell(rows[Math.max(rowIndex - 1, 0)] ?? row, columnIndex);
+				this.moveToRow(rows[Math.max(rowIndex - 1, 0)] ?? row, columnIndex, event);
 				return;
 			case 'Home':
 				event.preventDefault();
@@ -381,7 +374,7 @@ export class RuiTable extends RadiantElement {
 				return;
 			case ' ':
 				event.preventDefault();
-				this.selectRow(row, true);
+				this.selection.toggle(row);
 				return;
 			case 'Enter':
 				event.preventDefault();
@@ -392,6 +385,12 @@ export class RuiTable extends RadiantElement {
 		}
 	}
 
+	/** Focuses the cell of `columnIndex` in `row`; with Shift held, the selection extends to the row. */
+	private moveToRow(row: HTMLElement, columnIndex: number, event: KeyboardEvent): void {
+		this.focusCell(row, columnIndex);
+		this.selection.move(row, event);
+	}
+
 	/** The row checkbox's native `change` bubbles from its input; the host already holds the new `checked`. */
 	@onEvent({ selector: 'rui-checkbox[data-table-select-row]', type: 'change' })
 	onRowSelectionChange(event: Event): void {
@@ -400,25 +399,20 @@ export class RuiTable extends RadiantElement {
 		if (!checkbox || !row || !this.contains(row)) {
 			return;
 		}
-		const rowId = row.getAttribute('data-table-row') ?? '';
-		if (!checkbox.checked) {
-			const selected = new Set(this.selectedIds());
-			selected.delete(rowId);
-			this.setSelectedIds([...selected]);
-			return;
-		}
-		this.selectRow(row);
+		this.selection.toggle(row);
 	}
 
 	@onEvent({ selector: 'rui-checkbox[data-table-select-all]', type: 'change' })
 	onSelectAllChange(event: Event): void {
 		const checkbox = event.target instanceof Element ? event.target.closest<RuiCheckbox>('rui-checkbox') : null;
-		if (!checkbox || this.selectionMode !== 'multiple') {
+		if (!checkbox) {
 			return;
 		}
-		this.setSelectedIds(
-			checkbox.checked ? this.getSelectableRows().map((row) => row.getAttribute('data-table-row') ?? '') : [],
-		);
+		if (checkbox.checked) {
+			this.selection.selectAll();
+		} else {
+			this.selection.clear();
+		}
 	}
 
 	@onEvent({ selector: '[data-table-sort]', type: 'click' })

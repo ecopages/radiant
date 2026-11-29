@@ -168,6 +168,7 @@ Public BEM classes on the composed light-DOM surface (documented via `@cssclass`
 
 - Each tag exposes its label text to screen readers.
 - Remove buttons have accessible names indicating which tag will be removed (`Remove {label}`).
+- With `selectionMode="multiple"`, Shift+click and Shift with an arrow key select the range of enabled tags from the last tag chosen or toggled, and Ctrl/Cmd+A selects every enabled tag.
 - A tag with `aria-disabled="true"` (`disabled` on `RuiTag`) is skipped by arrow keys and cannot be selected or removed: its remove control is disabled, and Delete and Backspace do nothing. After changing `aria-disabled` in place, call `resync()`.
 - With `reorderable`, lifting, moving, dropping and cancelling are announced through a polite live region that the group appends to itself, cleared before each message so a repeated message, such as a second cancel, is announced again. While a tag is lifted the arrow keys move it instead of moving focus.
 - The group has an accessible name via `label` when not described by surrounding text.

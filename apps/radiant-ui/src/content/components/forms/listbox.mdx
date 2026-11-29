@@ -100,7 +100,7 @@ Set `label` when the option contains decorative nodes (emoji, icons). Without it
 
 ## Multiple selection
 
-`selectionMode="multiple"` exposes `aria-multiselectable="true"`. Click or Space/Enter toggles the focused option. Arrow keys move focus without changing the selection.
+`selectionMode="multiple"` exposes `aria-multiselectable="true"`. Click or Space/Enter toggles the focused option. Arrow keys move focus without changing the selection. Shift+click, and Shift with an arrow key, Home or End, select the range from the last option you chose or toggled; Ctrl+A (Cmd+A on macOS) selects every enabled option.
 
 <Canvas of={Multiple} meta={ListboxMeta} />
 
@@ -200,6 +200,6 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 
 - Options expose `role="option"` with `aria-selected` for the current choice.
 - Multiple mode exposes `aria-multiselectable="true"`. The visual indicator is decorative; selection remains on `aria-selected`.
-- Arrow keys move focus between options. In multiple mode they do not toggle; Space or Enter does.
+- Arrow keys move focus between options. In multiple mode they do not toggle; Space or Enter does. Shift with an arrow extends the selection, and Ctrl/Cmd+A selects all enabled options.
 - Typing a character moves focus to the next option whose label starts with it, and characters typed quickly match a prefix. In single mode this selects the option, like the arrow keys.
 - Provide a `label` or external heading so users know what the list represents.

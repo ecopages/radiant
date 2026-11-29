@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { RuiListbox, RuiListboxOption } from './listbox';
 import { RuiListbox as RuiListboxElement } from './listbox.script';
@@ -178,6 +179,86 @@ describe('RuiListbox', () => {
 		expect(event.defaultPrevented).toBe(false);
 		expect(list.value).toEqual(['banana']);
 		expect(options.map((option) => option.tabIndex)).toEqual([-1, -1]);
+		cleanup();
+	});
+});
+
+describe('RuiListbox range selection', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	function fruits(selectionMode: 'single' | 'multiple') {
+		return mount(
+			<RuiListbox selectionMode={selectionMode} label="Fruit">
+				<RuiListboxOption value="apple">Apple</RuiListboxOption>
+				<RuiListboxOption value="banana">Banana</RuiListboxOption>
+				<RuiListboxOption value="cherry" disabled>
+					Cherry
+				</RuiListboxOption>
+				<RuiListboxOption value="date">Date</RuiListboxOption>
+			</RuiListbox>,
+		);
+	}
+
+	const option = (host: HTMLElement, value: string) =>
+		host.querySelector<HTMLElement>(`[role="option"][data-value="${value}"]`)!;
+
+	it('selects the range from the anchor on Shift+click, skipping disabled options', async () => {
+		const { host, cleanup } = fruits('multiple');
+		await settled();
+		const listbox = host.querySelector('rui-listbox') as RuiListboxElement;
+
+		await userEvent.click(option(host, 'apple'));
+		await userEvent.keyboard('{Shift>}');
+		await userEvent.click(option(host, 'date'));
+		await userEvent.keyboard('{/Shift}');
+
+		expect(listbox.value).toEqual(['apple', 'banana', 'date']);
+		expect(option(host, 'banana').getAttribute('aria-selected')).toBe('true');
+		expect(option(host, 'cherry').getAttribute('aria-selected')).toBe('false');
+		cleanup();
+	});
+
+	it('extends the selection with Shift+ArrowDown', async () => {
+		const { host, cleanup } = fruits('multiple');
+		await settled();
+		const listbox = host.querySelector('rui-listbox') as RuiListboxElement;
+
+		await userEvent.click(option(host, 'apple'));
+		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
+
+		expect(document.activeElement).toBe(option(host, 'banana'));
+		expect(listbox.value).toEqual(['apple', 'banana']);
+		cleanup();
+	});
+
+	it('selects every enabled option with Ctrl+A', async () => {
+		const { host, cleanup } = fruits('multiple');
+		await settled();
+		const listbox = host.querySelector('rui-listbox') as RuiListboxElement;
+
+		option(host, 'apple').focus();
+		await userEvent.keyboard('{Control>}a{/Control}');
+
+		expect(listbox.value).toEqual(['apple', 'banana', 'date']);
+		cleanup();
+	});
+
+	it('keeps one selected option in single mode under Shift+click, Shift+ArrowDown and Ctrl+A', async () => {
+		const { host, cleanup } = fruits('single');
+		await settled();
+		const listbox = host.querySelector('rui-listbox') as RuiListboxElement;
+
+		await userEvent.click(option(host, 'apple'));
+		await userEvent.keyboard('{Shift>}');
+		await userEvent.click(option(host, 'banana'));
+		await userEvent.keyboard('{/Shift}');
+		expect(listbox.value).toEqual(['banana']);
+		await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}');
+		expect(listbox.value).toEqual(['apple']);
+		await userEvent.keyboard('{Control>}a{/Control}');
+		expect(listbox.value).toEqual(['apple']);
 		cleanup();
 	});
 });

@@ -91,7 +91,7 @@ Add `data-table-actionable` on a row for Enter / double-click activation. Use `r
 
 ## Row selection
 
-Set `selectionMode="multiple"` (or `"single"`) and compose `RuiTableSelectionCell` in the header and each row. Click-to-select is not a separate prop: when selection is enabled, clicking a data cell selects that row. Nested controls (`button`, `a`, `input`, `rui-checkbox`) do not select. Space toggles selection. Enter and double-click fire `rui-row-action` on rows with `data-table-actionable`.
+Set `selectionMode="multiple"` (or `"single"`) and compose `RuiTableSelectionCell` in the header and each row. Click-to-select is not a separate prop: when selection is enabled, clicking a data cell selects that row. Nested controls (`button`, `a`, `input`, `rui-checkbox`) do not select. Space toggles selection. With `selectionMode="multiple"`, Shift+click and Shift+ArrowUp/Down select the range of enabled rows from the last row you chose or toggled, and Ctrl+A (Cmd+A on macOS) selects every enabled row. Enter and double-click fire `rui-row-action` on rows with `data-table-actionable`.
 
 <Canvas of={MultipleSelection} meta={TableMeta} />
 

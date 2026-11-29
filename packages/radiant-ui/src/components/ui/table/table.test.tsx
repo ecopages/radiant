@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import {
 	RuiTable,
@@ -176,6 +177,97 @@ describe('RuiTable single selection with Space', () => {
 		fern.replaceWith(fern.cloneNode(true));
 		await settled();
 		expect(stops()).toEqual([-1, -1, 0, -1]);
+		cleanup();
+	});
+});
+
+describe('RuiTable range selection', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	function plants(selectionMode: 'single' | 'multiple') {
+		return mount(
+			<RuiTable label="Plants" selectionMode={selectionMode}>
+				<RuiTableHeader>
+					<RuiTableSelectionCell scope="all" />
+					<RuiTableColumn id="name" isRowHeader>
+						Plant
+					</RuiTableColumn>
+				</RuiTableHeader>
+				<RuiTableBody>
+					{['aloe', 'fern', 'ivy', 'palm'].map((id) => (
+						<RuiTableRow id={id} disabled={id === 'ivy'}>
+							<RuiTableSelectionCell scope="row" label={`Select ${id}`} />
+							<RuiTableCell isRowHeader>{id}</RuiTableCell>
+						</RuiTableRow>
+					))}
+				</RuiTableBody>
+			</RuiTable>,
+		);
+	}
+
+	const nameCell = (host: HTMLElement, id: string) =>
+		host.querySelector<HTMLElement>(`[data-table-row="${id}"] [data-table-cell]:not([data-table-selection-cell])`)!;
+
+	it('selects the range of enabled rows from the anchor on Shift+click', async () => {
+		const { host, cleanup } = plants('multiple');
+		await settled();
+		const table = host.querySelector('rui-table') as RuiTableElement;
+
+		await userEvent.click(nameCell(host, 'aloe'));
+		await userEvent.keyboard('{Shift>}');
+		await userEvent.click(nameCell(host, 'palm'));
+		await userEvent.keyboard('{/Shift}');
+
+		expect(table.value).toEqual(['aloe', 'fern', 'palm']);
+		expect(host.querySelector('[data-table-row="ivy"]')?.getAttribute('aria-selected')).toBe('false');
+		const selectAll = host.querySelector('rui-checkbox[data-table-select-all]') as RuiCheckboxScript;
+		expect(selectAll.checked).toBe(true);
+		cleanup();
+	});
+
+	it('extends the selection with Shift+ArrowDown', async () => {
+		const { host, cleanup } = plants('multiple');
+		await settled();
+		const table = host.querySelector('rui-table') as RuiTableElement;
+
+		await userEvent.click(nameCell(host, 'aloe'));
+		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
+
+		expect(document.activeElement).toBe(nameCell(host, 'fern'));
+		expect(table.value).toEqual(['aloe', 'fern']);
+		const selectAll = host.querySelector('rui-checkbox[data-table-select-all]') as RuiCheckboxScript;
+		expect(selectAll.indeterminate).toBe(true);
+		cleanup();
+	});
+
+	it('selects every enabled row with Ctrl+A', async () => {
+		const { host, cleanup } = plants('multiple');
+		await settled();
+		const table = host.querySelector('rui-table') as RuiTableElement;
+
+		nameCell(host, 'aloe').focus();
+		await userEvent.keyboard('{Control>}a{/Control}');
+
+		expect(table.value).toEqual(['aloe', 'fern', 'palm']);
+		cleanup();
+	});
+
+	it('keeps one selected row in single mode under Shift+click, Shift+ArrowDown and Ctrl+A', async () => {
+		const { host, cleanup } = plants('single');
+		await settled();
+		const table = host.querySelector('rui-table') as RuiTableElement;
+
+		await userEvent.click(nameCell(host, 'aloe'));
+		await userEvent.keyboard('{Shift>}');
+		await userEvent.click(nameCell(host, 'fern'));
+		await userEvent.keyboard('{/Shift}');
+		expect(table.value).toEqual(['fern']);
+		await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}');
+		expect(table.value).toEqual(['fern']);
+		await userEvent.keyboard('{Control>}a{/Control}');
+		expect(table.value).toEqual(['fern']);
 		cleanup();
 	});
 });

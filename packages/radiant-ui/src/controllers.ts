@@ -131,6 +131,13 @@ export {
 	type ScrollLockControllerConfig,
 } from './controllers/scroll-lock-controller';
 export {
+	SelectionController,
+	createSelectionController,
+	type SelectionChangeDetail,
+	type SelectionChangeReason,
+	type SelectionControllerConfig,
+} from './controllers/selection-controller';
+export {
 	SORTABLE_ACTIVE_ATTRIBUTE,
 	SORTABLE_DROP_ATTRIBUTE,
 	SORTABLE_OFFSET_PROPERTIES,

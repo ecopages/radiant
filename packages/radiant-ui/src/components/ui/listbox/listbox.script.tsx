@@ -2,6 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { createRovingController } from '../../../controllers/roving-controller';
+import { createSelectionController } from '../../../controllers/selection-controller';
 import { syncFieldLabel } from '../shared/field-label';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
@@ -80,6 +81,10 @@ export type RuiListboxProps = {
  * </rui-listbox>
  * ```
  *
+ * In multiple mode a click, Space or Enter toggles an option, Shift+click and Shift with an arrow, Home or End
+ * select the range from the last option chosen or toggled, and Ctrl/Cmd+A selects every enabled option
+ * (`SelectionController`). Single mode selects the option focus moves to and ignores those keys.
+ *
  * BEM classes are presentation-only; see view `@cssclass`.
  * Not form-associated. An `embedded` listbox is the parent's option surface, not a field control.
  */
@@ -109,10 +114,25 @@ export class RuiListbox extends RadiantElement {
 		getTarget: (): HTMLElement => this,
 		orientation: 'vertical',
 		getEnabled: () => !this.embedded && !this.disabled,
-		onMove: (option) => {
-			if (this.selectionMode !== 'multiple') this.select(option);
+		onMove: (option, event) => {
+			if (this.selectionMode === 'multiple') this.selection.move(option, event);
+			else this.selection.choose(option);
 		},
 		typeahead: { getLabel: getListboxOptionLabel },
+	});
+	private readonly selection = createSelectionController(this, {
+		getItems: () => this.getOptions().filter((option) => !option.hidden),
+		getValue: () => this.value,
+		getMode: () => this.selectionMode,
+		getValueOf: getListboxOptionValue,
+		isSelectable: (option) => option.getAttribute('aria-disabled') !== 'true',
+		getTarget: (): HTMLElement => this,
+		getEnabled: () => !this.embedded && !this.disabled,
+		onChange: (values) => {
+			this.value = values;
+			this.sync();
+			emitValueEvents(this, { commit: true });
+		},
 	});
 
 	protected override onConnected(): void {
@@ -143,17 +163,9 @@ export class RuiListbox extends RadiantElement {
 		});
 	}
 
-	private getSelectedValues(): string[] {
-		return this.value;
-	}
-
-	private setSelectedValues(values: string[]): void {
-		this.value = values;
-	}
-
 	private sync(): void {
 		const options = this.getOptions();
-		const selected = new Set(this.getSelectedValues());
+		const selected = new Set(this.value);
 		const tabStop = options.find((option) => selected.has(getListboxOptionValue(option))) ?? options[0];
 		for (const option of options) {
 			const isSelected = selected.has(getListboxOptionValue(option));
@@ -166,30 +178,16 @@ export class RuiListbox extends RadiantElement {
 		this.roving.sync(tabStop);
 	}
 
-	private select(option: HTMLElement): void {
-		if (this.disabled || option.getAttribute('aria-disabled') === 'true') return;
-		const value = getListboxOptionValue(option);
-		if (this.selectionMode === 'multiple') {
-			const selected = new Set(this.getSelectedValues());
-			if (selected.has(value)) selected.delete(value);
-			else selected.add(value);
-			this.setSelectedValues([...selected]);
-		} else {
-			this.setSelectedValues([value]);
-		}
-		this.sync();
-		emitValueEvents(this, { commit: true });
-		option.focus();
-	}
-
 	@onEvent({ selector: '[role="option"]', type: 'click' })
-	onOptionClick(event: Event): void {
+	onOptionClick(event: MouseEvent): void {
 		if (this.embedded) {
 			return;
 		}
 
 		const option = (event.target as HTMLElement).closest('[role="option"]') as HTMLElement | null;
-		if (option && this.contains(option)) this.select(option);
+		if (!option || !this.contains(option)) return;
+		this.selection.click(option, event);
+		option.focus();
 	}
 
 	@onEvent({ selector: '[role="option"]', type: 'keydown' })
@@ -202,8 +200,7 @@ export class RuiListbox extends RadiantElement {
 
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
-			this.select(current);
-			return;
+			this.selection.activate(current);
 		}
 	}
 }
