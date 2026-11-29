@@ -43,10 +43,11 @@ class BeforeAuthoredChildrenReader extends RadiantElement {
 	}
 }
 
+void BeforeAuthoredChildrenProvider;
+void BeforeAuthoredChildrenReader;
+
 describe('registerSsrPreparationCallback with beforeAuthoredChildren', () => {
 	it('lets a child read context published from host props, but not context a default callback sets', () => {
-		expect([BeforeAuthoredChildrenProvider, BeforeAuthoredChildrenReader]).toBeDefined();
-
 		const html = withRadiantServerCustomElementRenderBridge(() =>
 			renderToString(
 				<before-authored-children-provider label="from-props">
@@ -60,16 +61,27 @@ describe('registerSsrPreparationCallback with beforeAuthoredChildren', () => {
 		expect(html).not.toContain('data-late="from-props"');
 	});
 
-	it('runs again for each serialization of the same host', () => {
-		const page = (
-			<before-authored-children-provider label="again">
-				<before-authored-children-reader />
-			</before-authored-children-provider>
-		);
+	it('never runs a callback registered with the boolean the phases replaced', () => {
+		const ran: string[] = [];
 
-		for (let pass = 0; pass < 2; pass += 1) {
-			const html = withRadiantServerCustomElementRenderBridge(() => renderToString(page));
-			expect(html).toContain('data-early="again"');
+		@customElement('boolean-phase-host')
+		class BooleanPhaseHost extends RadiantElement {
+			constructor() {
+				super();
+				for (const flag of [true, false]) {
+					Reflect.apply(registerSsrPreparationCallback, undefined, [
+						this,
+						() => ran.push(String(flag)),
+						flag,
+					]);
+				}
+			}
 		}
+		void BooleanPhaseHost;
+
+		const html = withRadiantServerCustomElementRenderBridge(() => renderToString(<boolean-phase-host />));
+
+		expect(html).toContain('<boolean-phase-host');
+		expect(ran).toEqual([]);
 	});
 });

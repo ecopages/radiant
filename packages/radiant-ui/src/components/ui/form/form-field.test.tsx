@@ -306,6 +306,7 @@ describe('rui-field composed content discovery', () => {
 		expect(knob.hasAttribute('disabled')).toBe(false);
 		expect((slider.querySelector('[data-thumb="value"]') as HTMLButtonElement).disabled).toBe(true);
 		expect((knob.querySelector('[data-ref="control"]') as HTMLButtonElement).disabled).toBe(true);
+		expect(quantity.querySelector('[data-number-field-input]')!.matches(':disabled')).toBe(true);
 		fieldset.disabled = false;
 		await flushRender();
 		expect((slider.querySelector('[data-thumb="value"]') as HTMLButtonElement).disabled).toBe(false);
@@ -313,6 +314,8 @@ describe('rui-field composed content discovery', () => {
 		expect(new FormData(host.querySelector('form')!).get('when')).toBe('2026-08-20');
 		expect(new FormData(host.querySelector('form')!).get('level')).toBe('25');
 		expect(new FormData(host.querySelector('form')!).get('gain')).toBe('25');
+		expect(quantity.querySelector('[data-number-field-input]')!.matches(':disabled')).toBe(false);
+		expect(new FormData(host.querySelector('form')!).get('quantity')).toBe('3');
 		host.remove();
 	});
 
@@ -394,12 +397,9 @@ describe('rui-field composed content discovery', () => {
 		const attr = input.getAttribute('value');
 		nativeForm.reset();
 		const afterReset = input.value;
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		await flushRender();
 
+		await vi.waitFor(() => expect(number.value).toBe(3));
 		expect([attr, input.getAttribute('value'), afterReset, input.value]).toEqual(['3', '3', '3', '3']);
-		expect(input.value).toBe('3');
-		expect(number.value).toBe(3);
 		host.remove();
 	});
 

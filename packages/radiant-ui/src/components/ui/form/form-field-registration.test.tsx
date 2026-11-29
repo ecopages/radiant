@@ -52,6 +52,7 @@ afterEach(() => {
 	for (const dispose of cleanup.splice(0)) {
 		dispose();
 	}
+	vi.restoreAllMocks();
 });
 
 /** A host store that keeps every value, so only registration churn can make a value disappear. */
@@ -233,7 +234,6 @@ describe('rui-field registration', () => {
 		await settle();
 
 		expect(store.getRegisteredFieldNames()).toEqual(['late']);
-		warn.mockRestore();
 	});
 
 	it('does not warn about an unnamed control in a field outside a form', async () => {
@@ -248,7 +248,6 @@ describe('rui-field registration', () => {
 		await settle();
 
 		expect(warn.mock.calls.filter(([text]) => String(text).includes('has no name'))).toHaveLength(0);
-		warn.mockRestore();
 	});
 
 	it('submits the values under the name a native input carries when the form submits, with nothing announced', async () => {
@@ -269,7 +268,7 @@ describe('rui-field registration', () => {
 
 	it('validates a native input under the name it carries when the form submits', async () => {
 		const { form, field, input } = await mountRenamable(undefined);
-		(field as unknown as { rules: unknown }).rules = { required: 'Required' };
+		field.rules = { required: 'Required' };
 		await settle();
 		const invalid: unknown[] = [];
 		form.addEventListener('rui-invalid', (event) =>
@@ -314,7 +313,7 @@ describe('rui-field registration', () => {
 		expect(seen).toEqual(['there']);
 	});
 
-	it('releases the registration once when the control loses its name, and registers it again with a new one', async () => {
+	it('releases the registration when the control loses its name, and registers it again with a new one', async () => {
 		const { form, field } = await mountRenamable(undefined);
 		const store = (
 			form as unknown as { formProvider: { getContext(): FormContextValue } }

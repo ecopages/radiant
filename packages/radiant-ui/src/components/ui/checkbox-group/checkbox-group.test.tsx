@@ -73,3 +73,51 @@ describe('RuiCheckboxGroup programmatic writes', () => {
 		expect(group.value).toEqual(['news', 'travel', 'food']);
 	});
 });
+
+describe('RuiCheckboxGroup submission names', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('leaves composed checkboxes their own names after it connects', async () => {
+		const host = document.createElement('form');
+		document.body.append(host);
+		createRoot(host).render(
+			<RuiCheckboxGroup value={['news', 'travel']} name="topics" label="Topics">
+				<RuiCheckboxGroupControl>
+					<RuiCheckbox name="news" value="news">
+						News
+					</RuiCheckbox>
+					<RuiCheckbox name="trip" value="travel">
+						Travel
+					</RuiCheckbox>
+				</RuiCheckboxGroupControl>
+			</RuiCheckboxGroup>,
+		);
+		await settled();
+
+		expect([...new FormData(host).entries()]).toEqual([
+			['news', 'news'],
+			['trip', 'travel'],
+		]);
+	});
+
+	it('submits the checkboxes it renders from options under its name', async () => {
+		const host = document.createElement('form');
+		document.body.append(host);
+		createRoot(host).render(
+			<RuiCheckboxGroup
+				value={['travel']}
+				name="topics"
+				label="Topics"
+				options={[
+					{ value: 'news', label: 'News' },
+					{ value: 'travel', label: 'Travel' },
+				]}
+			/>,
+		);
+		await settled();
+
+		expect([...new FormData(host).entries()]).toEqual([['topics', 'travel']]);
+	});
+});
