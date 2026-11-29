@@ -36,7 +36,8 @@ type MenuKeyContext = {
  * after `destroy()`, opens nothing. Items are `role="menuitem"`, `menuitemcheckbox` and `menuitemradio`; only a
  * `menuitem` can own a submenu. Key presses with Alt, Ctrl or Meta held are left to the browser. A typed character
  * moves focus to the next enabled item of the same menu whose text starts with it, and characters typed quickly
- * match a prefix (`createTypeahead`). `destroy()` closes every open branch and releases its popover and timers.
+ * match a prefix (`createTypeahead`); any other handled key starts a new query, so a submenu does not continue
+ * the parent menu's. `destroy()` closes every open branch and releases its popover and timers.
  */
 export class MenuTreeController implements Controller {
 	private readonly config: MenuTreeControllerConfig;
@@ -118,6 +119,7 @@ export class MenuTreeController implements Controller {
 		const handler = this.keyHandlers[event.key];
 		const items = this.getFocusableItems(menu);
 		if (!handler) return this.findByTyping(event, item, items);
+		this.typeahead.reset();
 		const handled = handler.call(this, {
 			item,
 			items,

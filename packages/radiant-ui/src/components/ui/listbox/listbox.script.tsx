@@ -105,7 +105,7 @@ export class RuiListbox extends RadiantElement {
 
 	private readonly uid = uniqueId('rui-listbox');
 	private readonly roving = createRovingController(this, {
-		getItems: () => this.getOptions(),
+		getItems: () => this.getOptions().filter((option) => !option.hidden),
 		getTarget: (): HTMLElement => this,
 		orientation: 'vertical',
 		getEnabled: () => !this.embedded && !this.disabled,

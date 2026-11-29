@@ -129,6 +129,22 @@ describe('MenuTreeController', () => {
 		cleanup();
 	});
 
+	it('starts a new typed query after another key, so a submenu does not continue the parent menu', () => {
+		const { rootMenu, share, submenu, tree, cleanup } = createTree();
+		const edit = rootMenu.querySelector('[data-value="edit"]') as HTMLElement;
+		edit.focus();
+
+		tree.handleKeydown(keyEvent('s', edit));
+		expect(document.activeElement).toBe(share);
+		tree.handleKeydown(keyEvent('ArrowRight', share));
+		const email = submenu.querySelector('[data-value="email"]') as HTMLElement;
+		expect(document.activeElement).toBe(email);
+		tree.handleKeydown(keyEvent('c', email));
+
+		expect(document.activeElement).toBe(submenu.querySelector('[data-value="copy"]'));
+		cleanup();
+	});
+
 	it('activates a leaf and does not activate a branch', () => {
 		const { root, share, tree, onActivate, cleanup } = createTree();
 		const edit = root.querySelector('[data-value="edit"]') as HTMLElement;

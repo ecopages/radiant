@@ -52,6 +52,14 @@ describe('createTypeahead', () => {
 		expect(createTypeahead().match('s', [], -1)).toBe(-1);
 	});
 
+	it('matches labels with combining accents and cycles a repeated capital sigma', () => {
+		expect(createTypeahead().match('é', ['Cafe\u0301', 'e\u0301te'], 0)).toBe(1);
+		const greek = ['Άλφα', 'Σπίτι', 'Στάση'];
+		const typeahead = createTypeahead();
+		expect(typeahead.match('Σ', greek, 0)).toBe(1);
+		expect(typeahead.match('Σ', greek, 1)).toBe(2);
+	});
+
 	it('starts over after reset', () => {
 		const typeahead = createTypeahead();
 		typeahead.match('s', COUNTRIES, 0);

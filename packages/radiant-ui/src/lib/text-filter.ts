@@ -38,6 +38,8 @@ export function textContains(text: string, query: string, sensitivity: TextFilte
 /**
  * Case- and accent-insensitive "starts with" matcher, with the sensitivity rules of `textContains`.
  *
+ * @remarks Both strings are compared in composed form (NFC), so a label stored with combining accents matches too.
+ *
  * @example
  * ```ts
  * textStartsWith('Österreich', 'oster'); // true
@@ -49,11 +51,13 @@ export function textStartsWith(text: string, query: string, sensitivity: TextFil
 		return true;
 	}
 
+	const composedText = text.normalize('NFC');
+	const composedQuery = query.normalize('NFC');
 	if (sensitivity === 'case') {
-		return text.startsWith(query);
+		return composedText.startsWith(composedQuery);
 	}
 
-	return createCollator(sensitivity).compare(text.slice(0, query.length), query) === 0;
+	return createCollator(sensitivity).compare(composedText.slice(0, composedQuery.length), composedQuery) === 0;
 }
 
 function createCollator(sensitivity: 'base' | 'accent'): Intl.Collator {

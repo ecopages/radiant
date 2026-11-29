@@ -520,7 +520,7 @@ export class RuiSelect extends RadiantElement {
 			tabSelectsActive: !this.isMultiple(),
 			enterWhenClosed: 'open',
 			enterWithoutActive: 'ignore',
-			getOptionLabel: this.hasSearchInput() ? undefined : getListboxOptionLabel,
+			getOptionLabel: this.disabled || this.hasSearchInput() ? undefined : getListboxOptionLabel,
 			onOpen: (activation = 'none') => this.setOpen(true, { activate: activation }),
 			onClose: (reason) => {
 				this.setOpen(false);

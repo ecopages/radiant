@@ -77,7 +77,8 @@ export function isTypeaheadKey(event: Pick<KeyboardEvent, 'key' | 'altKey' | 'ct
 	return [...event.key].length === 1 && event.key.trim() !== '';
 }
 
+/** @remarks Lowercases each character alone: lowercasing the whole query turns a final capital sigma into `ς`. */
 function isOneCharacterRepeated(query: string): boolean {
-	const characters = [...query.toLocaleLowerCase()];
+	const characters = [...query].map((character) => character.toLocaleLowerCase());
 	return characters.every((character) => character === characters[0]);
 }

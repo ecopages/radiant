@@ -69,6 +69,27 @@ describe('RuiListbox', () => {
 		cleanup();
 	});
 
+	it('skips hidden options when typing', async () => {
+		const { host, cleanup } = mount(
+			<RuiListbox value="apple">
+				<RuiListboxOption value="apple">Apple</RuiListboxOption>
+				<RuiListboxOption value="banana" hidden>
+					Banana
+				</RuiListboxOption>
+				<RuiListboxOption value="blueberry">Blueberry</RuiListboxOption>
+			</RuiListbox>,
+		);
+		await settled();
+		const options = optionsOf(host);
+		options[0].focus();
+
+		options[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true, cancelable: true }));
+
+		expect(document.activeElement).toBe(options[2]);
+		expect((host.querySelector('rui-listbox') as RuiListboxElement).value).toEqual(['blueberry']);
+		cleanup();
+	});
+
 	it('keeps embedded options out of the tab order', async () => {
 		const { host, cleanup } = mount(
 			<RuiListbox embedded value="apple">
