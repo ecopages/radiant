@@ -125,7 +125,7 @@ Geometry shares control tokens (`--size-control-*`, `--radius-control`, `--space
 
 ## API
 
-`RuiDateRangePicker` is a custom element (`<rui-date-range-picker>`) that coordinates its light-DOM inputs, toggle button, and range calendar popover. It is not form-associated; `start-name` / `end-name` land on the nested `rui-date-input` hosts. `RuiField` `name` is the store key for the combined `start/end` value.
+`RuiDateRangePicker` is a custom element (`<rui-date-range-picker>`) that coordinates its light-DOM inputs, toggle button, and range calendar popover. It is not form-associated; `start-name` / `end-name` land on the nested `rui-date-input` hosts. The picker's own `name` is the key a surrounding `RuiField` registers the combined `start/end` value under in `RuiForm`.
 
 ### Attributes
 
@@ -139,7 +139,7 @@ Geometry shares control tokens (`--size-control-*`, `--radius-control`, `--space
 | `locale` | `string` | `''` | BCP 47 locale tag, or comma-separated fallback list. |
 | `start-name` | `string` | `''` | Form `name` on the nested start `rui-date-input`. |
 | `end-name` | `string` | `''` | Form `name` on the nested end `rui-date-input`. |
-| `name` | `string` | `''` | Reserved; use `start-name` / `end-name` for discrete fields. |
+| `name` | `string` | `''` | Key of the combined value in `RuiForm`; not submitted natively. Use `start-name` / `end-name` for native `FormData`. |
 | `visible-months` | `number` | `2` | Month grids shown in the range calendar popover. |
 | `portal` | `boolean` | `false` | Render the calendar popup in `document.body`, or in `portal-container`, while it is open. |
 | `portal-container` | `string` | | CSS selector of the element a portaled popup goes to instead of `document.body`, resolved each time it opens. The `portalContainer` property also takes an element or a function that returns one. |

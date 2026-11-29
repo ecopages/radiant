@@ -91,7 +91,7 @@ export type RuiComboboxProps = {
  *
  * @element rui-combobox
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
- * @attr {string} name - Form field name, which a `RuiField` registers the control under.
+ * @attr {string} name - Form field name, which a `RuiField` registers the control under. Default: `''`.
  * @attr {string} label - Accessible name when there is no visible `RuiLabel`. Default: `''`.
  * @attr {string} placeholder - Placeholder text for the input. Default: `''`.
  * @attr {boolean} disabled - Disable the input and trigger. Default: `false`.

@@ -37,7 +37,7 @@ Tab with an active option in a single combobox picks that option and moves focus
 
 **Important:** typing does not create a custom value. Enter with no active option closes the popup. Escape while closed clears the committed value and the input. If only predefined options are valid, that is already the runtime contract — do not expect free-text to be stored on `value`.
 
-Not form-associated. Wrap in `RuiField` and read the selected tokens from `RuiForm` `onSubmit`. The filter textbox is not listed in `new FormData(form)`.
+Not form-associated. Set `name` on it, wrap it in `RuiField` and read the selected tokens from `RuiForm` `onSubmit`. The filter textbox is not listed in `new FormData(form)`.
 
 ## Usage
 
@@ -171,6 +171,7 @@ Icon swaps are Composition Helper children, not CSS variables.
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
+| `name` | `string` | `''` | Key in `RuiForm`, which a surrounding `RuiField` registers the control under; not listed on `FormData`. |
 | `label` | `string` | `''` | Accessible name when there is no visible `RuiLabel`. |
 | `placeholder` | `string` | `''` | Placeholder text for the input. |
 | `disabled` | `boolean` | `false` | Disable the input and trigger. |

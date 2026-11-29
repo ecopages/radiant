@@ -109,7 +109,7 @@ export type FieldRegistration = RegisterOptions & {
 	/** The name at registration time; later names come from {@link FieldRegistrationHandle.rename}. */
 	name: string;
 	/**
-	 * The name the control carries now, read when the form needs the key: at submission and when the field syncs.
+	 * The name the control carries now, which the form reads when it needs the key: at submission and in `focusField`.
 	 * Absent, the registered name stands.
 	 */
 	getName?: () => string;

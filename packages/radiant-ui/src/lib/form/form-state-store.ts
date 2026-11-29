@@ -54,8 +54,8 @@ export type FormStateValidateResult = { outcome: 'passed' } | { outcome: 'invali
  * `form.connect`; without one the form creates its own `FormStore`, which satisfies
  * the type and nests values the same way.
  *
- * Paths are dotted field names (`address.street`), the same string a `rui-field`
- * carries as its `name`.
+ * Paths are dotted field names (`address.street`), the same string the control in a
+ * `rui-field` carries as its `name`.
  *
  * `TIssue` is the store's own error and warning entry. It extends the minimal
  * {@link FieldError}, so a store can keep `source`, `ruleId`, `all` and whatever else
