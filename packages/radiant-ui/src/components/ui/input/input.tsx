@@ -68,6 +68,14 @@ export function RuiInput(props: RuiInputProps) {
 	const resolvedInputmode = inputmode ?? (digitsOnly ? 'numeric' : undefined);
 
 	let before: MaskSelection | undefined;
+	/**
+	 * The value a composition was published with on `compositionend`.
+	 *
+	 * @remarks Safari fires an `input` event after `compositionend`; when it leaves that value unchanged it is not
+	 * published again. Chrome fires none, so the first later edit that leaves the value unchanged is not published
+	 * either, which loses nothing.
+	 */
+	let composed: string | undefined;
 
 	const handleBeforeInput = (event: Event) => {
 		const { value, selectionStart, selectionEnd } = event.target as HTMLInputElement;
@@ -78,7 +86,7 @@ export function RuiInput(props: RuiInputProps) {
 		callHandler(onBeforeInput, event);
 	};
 
-	const commit = (event: Event, inputType?: string) => {
+	const commit = (event: Event, inputType?: string, published?: string) => {
 		if (!mask) return;
 		const input = event.target as HTMLInputElement;
 		const direction =
@@ -105,7 +113,7 @@ export function RuiInput(props: RuiInputProps) {
 		if (input.selectionStart !== null && (input.selectionStart !== caret || input.selectionEnd !== caret)) {
 			input.setSelectionRange(caret, caret);
 		}
-		callHandler(onInput, event);
+		if (value !== published) callHandler(onInput, event);
 	};
 
 	const handleInput = (event: Event) => {
@@ -114,11 +122,14 @@ export function RuiInput(props: RuiInputProps) {
 			before = undefined;
 			return;
 		}
-		commit(event, inputType);
+		const published = composed;
+		composed = undefined;
+		commit(event, inputType, published);
 	};
 
 	const handleCompositionEnd = (event: Event) => {
 		commit(event);
+		composed = (event.target as HTMLInputElement).value;
 		callHandler(onCompositionEnd, event);
 	};
 

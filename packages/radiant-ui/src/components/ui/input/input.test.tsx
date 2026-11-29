@@ -77,6 +77,25 @@ describe('RuiInput mask editing', () => {
 		expect(edits).toEqual([{ type: 'compositionend', value: 'ni-' }]);
 	});
 
+	it('publishes a composition once when the input event follows compositionend, as in Safari', async () => {
+		const edits: string[] = [];
+		const input = mount({ mask: 'aa-aa', 'on:input': () => edits.push(input.value) });
+		await focusAt(input, 0);
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		input.setRangeText('ni', 0, 0, 'end');
+		input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'ni' }));
+		input.dispatchEvent(
+			new InputEvent('input', { bubbles: true, data: 'ni', isComposing: false, inputType: 'insertFromComposition' }),
+		);
+
+		expect(input.value).toBe('ni-');
+		expect(edits).toEqual(['ni-']);
+
+		await userEvent.keyboard('x');
+
+		expect(edits).toEqual(['ni-', 'ni-x']);
+	});
+
 	const phone = '(000) 000-0000';
 	const shown = '(555) 123-4567';
 

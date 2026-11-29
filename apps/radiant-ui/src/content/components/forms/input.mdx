@@ -58,7 +58,7 @@ While you type or paste in the middle of a value, existing slot characters shift
 
 Typing a leading literal alone leaves an empty field empty. It appears as soon as the first slot is filled. Typing a fixed text token such as the `7` in `+{7} 000` can show the prefix first.
 
-With a mask, `on:input` receives the formatted edit. During IME composition, the browser keeps the provisional text. When composition ends, `RuiInput` formats it and passes the `compositionend` event to `on:input`.
+With a mask, `on:input` receives the formatted edit. During IME composition, the browser keeps the provisional text. When composition ends, `RuiInput` formats it and passes the `compositionend` event to `on:input`. Safari then fires an `input` event, which is not passed on when it leaves that value unchanged, so `on:input` runs once per composition.
 
 ## Input groups
 
