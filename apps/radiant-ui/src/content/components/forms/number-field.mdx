@@ -116,7 +116,7 @@ Geometry shares control tokens (`--size-control-sm`, `--space-control-*`, `--rad
 | `increment-aria-label` | `string` | `Increment` | Accessible name for the increment stepper. |
 | `decrement-aria-label` | `string` | `Decrement` | Accessible name for the decrement stepper. |
 
-The `value` property is not an attribute: it reads the input's number, `undefined` while the input holds none, and writing it writes the input. `RuiNumberField` takes a `value` prop for its default input.
+The `value` property is not an attribute: it reads the input's number, `undefined` while the input holds none, and writing it writes the input. Set `value` after the element is defined, or write it as the input's `value` attribute: a write before upgrade shadows the property and is lost, as for any member that is not a `@prop`. `RuiNumberField` takes a `value` prop for its default input.
 
 ### Light-DOM contract
 
