@@ -49,6 +49,10 @@ describe('applyInputMask', () => {
 	it('starts formatting from the first user digit', () => {
 		expect(applyInputMask('9', '+{7}(000)000-00-00')).toBe('+7(9');
 	});
+
+	it('shows only the matched part of a typed fixed prefix', () => {
+		expect(applyInputMask('A', '{AB}-00')).toBe('A');
+	});
 });
 
 describe('maskToPlaceholder', () => {
@@ -65,6 +69,10 @@ describe('formatWithMask', () => {
 });
 
 describe('extractMaskInput', () => {
+	it('keeps a generated literal out of an empty optional slot', () => {
+		expect(extractMaskInput('15', parseMaskPattern('0[0]5*'))).toBe('1');
+	});
+
 	it('returns the slot characters only, so the fixed text of an infix mask is not part of it', () => {
 		const tokens = parseMaskPattern('0{5}0');
 		expect(extractMaskInput('152', tokens)).toBe('12');
@@ -78,6 +86,9 @@ describe('extractUnmaskedValue and formatUnmaskedValue', () => {
 		{ name: 'fixed prefix, partial', mask: '+{7} 000', display: '+7 1', unmasked: '71' },
 		{ name: 'infix fixed text', mask: '0{5}0', display: '152', unmasked: '152' },
 		{ name: 'fixed text before a literal', mask: '{AB}-00', display: 'AB-12', unmasked: 'AB12' },
+		{ name: 'part of a fixed prefix', mask: '{AB}-00', display: 'A', unmasked: 'A' },
+		{ name: 'fixed prefix with no slots filled', mask: '{AB}-00', display: 'AB', unmasked: 'AB' },
+		{ name: 'skipped optional slot before fixed text', mask: '[0]{AB}-00', display: 'AB-12', unmasked: 'AB12' },
 		{ name: 'empty', mask: '{AB}-00', display: '', unmasked: '' },
 		{ name: 'optional section absent', mask: '000[-00]', display: '123', unmasked: '123' },
 		{ name: 'optional section present', mask: '000[-00]', display: '123-45', unmasked: '12345' },
@@ -110,6 +121,10 @@ describe('applyInputMask', () => {
 	it('shows an optional literal only when the optional section is entered', () => {
 		expect(applyInputMask('123', '000[-00]')).toBe('123');
 		expect(applyInputMask('1234', '000[-00]')).toBe('123-4');
+	});
+
+	it('accepts the explicitly typed start of an optional section', () => {
+		expect(applyInputMask('123-', '000[-00]')).toBe('123-');
 	});
 });
 

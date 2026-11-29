@@ -1,4 +1,11 @@
-import { parseMaskPattern, readMask, slotRanges, walkMasked, type MaskDefinitions, type MaskToken } from './input-mask';
+import {
+	maskDisplayParts,
+	parseMaskPattern,
+	readMask,
+	type MaskDefinitions,
+	type MaskDisplayPart,
+	type MaskToken,
+} from './input-mask';
 
 /** The input value and its DOM selection before the browser applies the edit. */
 export interface MaskSelection {
@@ -32,7 +39,7 @@ export interface MaskEditResult {
 }
 
 function caretAfterSlots(value: string, tokens: MaskToken[], count: number): number {
-	const slots = slotRanges(value, tokens);
+	const slots = maskDisplayParts(value, tokens).filter(({ token }) => token.type === 'input');
 	if (count <= 0) {
 		return slots[0]?.start ?? 0;
 	}
@@ -45,35 +52,49 @@ function caretAfterSlots(value: string, tokens: MaskToken[], count: number): num
  * @remarks An insertion or deletion can move a literal past the slot that produced it. Its original token
  * keeps the reader from accepting that literal as slot data.
  */
-function retainedTokens(
+function insertionOrigins(
+	edit: MaskEdit,
 	previous: MaskSelection,
-	insertedLength: number,
-	tokens: MaskToken[],
-): ReadonlyMap<number, MaskToken> {
+	parts: MaskDisplayPart[],
+): ReadonlyMap<number, MaskToken> | undefined {
 	const { value, start, end } = previous;
+	const prefix = value.slice(0, start);
+	const suffix = value.slice(end);
+	const insertedLength = edit.raw.length - prefix.length - suffix.length;
+	if (insertedLength <= 0 || !edit.raw.startsWith(prefix) || !edit.raw.endsWith(suffix)) return undefined;
+
 	const delta = insertedLength - (end - start);
 	const origins = new Map<number, MaskToken>();
-	walkMasked(value, tokens, (token, taken, offset) => {
-		const from = offset - taken.length;
-		if (offset <= start) origins.set(from, token);
-		else if (from >= end) origins.set(from + delta, token);
-	});
+	for (const part of parts) {
+		if (part.end <= start) origins.set(part.start, part.token);
+		else if (part.start >= end) origins.set(part.start + delta, part.token);
+	}
 	return origins;
 }
 
 /**
- * Widens a UTF-16 range to whole code points.
- *
- * @remarks A browser can report a removed range that starts or ends between the halves of a surrogate pair.
- * Keeping the other half would leave a lone surrogate in the field, so the whole character goes.
+ * Replays the retained slots with their original literals. Even when the selection covered a
+ * literal, it still marks the boundary between the slots, such as the skipped optional slot and
+ * the digits after `AB-` in `[0]{AB}-00`.
  */
-function snapToCodePoints(text: string, start: number, end: number): { start: number; end: number } {
-	const isHigh = (index: number) => (text.charCodeAt(index) & 0xfc00) === 0xd800;
-	const isLow = (index: number) => (text.charCodeAt(index) & 0xfc00) === 0xdc00;
-	return {
-		start: start > 0 && isLow(start) && isHigh(start - 1) ? start - 1 : start,
-		end: end > 0 && end < text.length && isLow(end) && isHigh(end - 1) ? end + 1 : end,
-	};
+function readAfterCut(
+	previous: string,
+	cut: { start: number; end: number },
+	parts: MaskDisplayPart[],
+	tokens: MaskToken[],
+): string {
+	const origins = new Map<number, MaskToken>();
+	let text = '';
+	for (const { token, start, end } of parts) {
+		if (token.type === 'input' && start < cut.end && end > cut.start) continue;
+		origins.set(text.length, token);
+		text += previous.slice(start, end);
+	}
+	return readMask(text, tokens, origins).value;
+}
+
+function removesTrailingOptionalLiteral(part: MaskDisplayPart | undefined, start: number, end: number): boolean {
+	return part?.start === start && part.end === end && part.token.type === 'literal' && part.token.optional === true;
 }
 
 /**
@@ -92,16 +113,20 @@ function applyDeletion(
 		return undefined;
 	}
 
-	const ranges = slotRanges(previous, tokens);
+	const parts = maskDisplayParts(previous, tokens);
+	const ranges = parts.filter(({ token }) => token.type === 'input');
 	const covered = ranges.some((slot) => slot.start < end && slot.end > start);
 	const before = ranges.filter((slot) => slot.end <= start).length;
 	const keep = (): MaskEditResult => ({
 		value: previous,
 		caret: Math.min(Math.max(start, ranges[0]?.start ?? 0), previous.length),
 	});
-	let cut = snapToCodePoints(previous, start, end);
+	let cut = { start, end };
 	let slotsBefore = before;
 	if (!covered) {
+		if (removesTrailingOptionalLiteral(parts.at(-1), start, end)) {
+			return { value: edit.raw, caret: start };
+		}
 		const selected = edit.before?.value === previous && edit.before.start !== edit.before.end;
 		const aimed = direction === 'backward' ? before - 1 : before;
 		const slot = ranges[aimed];
@@ -111,20 +136,8 @@ function applyDeletion(
 		if (direction === 'backward') slotsBefore = aimed;
 	}
 
-	const text = `${previous.slice(0, cut.start)}${previous.slice(cut.end)}`;
-	const origins = retainedTokens({ value: previous, ...cut }, 0, tokens);
-	const { value } = readMask(text, tokens, origins);
+	const value = readAfterCut(previous, cut, parts, tokens);
 	return value === previous ? keep() : { value, caret: caretAfterSlots(value, tokens, slotsBefore) };
-}
-
-function insertionOrigins(edit: MaskEdit, tokens: MaskToken[]): ReadonlyMap<number, MaskToken> | undefined {
-	if (!edit.insertion || !edit.before) return undefined;
-	const { value, start, end } = edit.before;
-	const prefix = value.slice(0, start);
-	const suffix = value.slice(end);
-	const insertedLength = edit.raw.length - prefix.length - suffix.length;
-	if (insertedLength <= 0 || !edit.raw.startsWith(prefix) || !edit.raw.endsWith(suffix)) return undefined;
-	return retainedTokens(edit.before, insertedLength, tokens);
 }
 
 /**
@@ -138,7 +151,8 @@ function insertionOrigins(edit: MaskEdit, tokens: MaskToken[]): ReadonlyMap<numb
  * the direction of the edit. A range selection removes only the slots it covers.
  *
  * A leading literal appears once the first slot is filled. Typing fixed text can show its prefix before the
- * first slot is filled, such as `+7` for `7` typed into `+{7} 000`. Deleting can clear that prefix.
+ * first slot is filled, such as `+7` for `7` typed into `+{7} 000`. A partial match shows only its typed
+ * characters. Deleting can clear that prefix.
  */
 export function applyMaskEdit(edit: MaskEdit, pattern: string, definitions?: MaskDefinitions): MaskEditResult {
 	const tokens = parseMaskPattern(pattern, definitions);
@@ -147,7 +161,25 @@ export function applyMaskEdit(edit: MaskEdit, pattern: string, definitions?: Mas
 		if (deleted) return deleted;
 	}
 
-	const origins = insertionOrigins(edit, tokens);
+	let origins: ReadonlyMap<number, MaskToken> | undefined;
+	if (edit.insertion && edit.before) {
+		const { value, start, end } = edit.before;
+		const parts = maskDisplayParts(value, tokens);
+		if (
+			(start > 0 || end < value.length) &&
+			parts.some(
+				(part) =>
+					part.token.type === 'fixed' &&
+					start >= part.start &&
+					end <= part.end &&
+					start < part.end &&
+					end > part.start,
+			)
+		) {
+			return { value, caret: start };
+		}
+		origins = insertionOrigins(edit, edit.before, parts);
+	}
 	const read = readMask(edit.raw, tokens, origins);
 	if (!read.value && edit.insertion && read.prefix) {
 		return { value: read.prefix, caret: read.prefix.length };
