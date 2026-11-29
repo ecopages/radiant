@@ -14,6 +14,12 @@ const SSR_PREPARATION_CALLBACKS = Symbol.for('@ecopages/radiant.ssr-preparation-
 
 type SsrCallbackLists = Partial<Record<SsrPreparationPhase, SsrPreparationCallback[]>>;
 
+const SSR_PREPARATION_PHASES: ReadonlySet<unknown> = new Set([
+	'beforeAuthoredChildren',
+	'beforeOnUpdated',
+	'afterOnUpdated',
+]);
+
 /**
  * Registers instance-local SSR preparation work that should run immediately
  * before a host is serialized.
@@ -23,12 +29,15 @@ type SsrCallbackLists = Partial<Record<SsrPreparationPhase, SsrPreparationCallba
  *
  * @remarks `beforeAuthoredChildren` is the exception to the above: it runs before the host's Authored Children
  * exist. See {@link SsrPreparationPhase}.
+ *
+ * @throws TypeError when `phase` is not one of the named phases, such as the boolean they replaced.
  */
 export function registerSsrPreparationCallback(
 	host: object,
 	callback: SsrPreparationCallback,
 	phase: SsrPreparationPhase = 'afterOnUpdated',
 ): void {
+	assertSsrPreparationPhase(phase);
 	const lists = getCallbackLists(host) ?? createCallbackLists(host);
 	(lists[phase] ??= []).push(callback);
 }
@@ -38,16 +47,23 @@ export function registerSsrPreparationCallback(
  *
  * The callbacks are intentionally retained so repeated SSR serializations stay
  * deterministic after later host mutations.
+ *
+ * @throws TypeError when `phase` is not one of the named phases.
  */
 export function runSsrPreparationCallbacks(host: object, phase: SsrPreparationPhase = 'afterOnUpdated'): void {
+	assertSsrPreparationPhase(phase);
 	const callbacks = getCallbackLists(host)?.[phase];
-
 	if (!callbacks) {
 		return;
 	}
-
 	for (const callback of callbacks) {
 		callback();
+	}
+}
+
+function assertSsrPreparationPhase(phase: unknown): void {
+	if (!SSR_PREPARATION_PHASES.has(phase)) {
+		throw new TypeError(`Unknown SSR preparation phase: ${String(phase)}`);
 	}
 }
 
@@ -57,9 +73,6 @@ function getCallbackLists(host: object): SsrCallbackLists | undefined {
 
 function createCallbackLists(host: object): SsrCallbackLists {
 	const lists: SsrCallbackLists = {};
-	Object.defineProperty(host, SSR_PREPARATION_CALLBACKS, {
-		value: lists,
-		configurable: true,
-	});
+	Object.defineProperty(host, SSR_PREPARATION_CALLBACKS, { value: lists, configurable: true });
 	return lists;
 }

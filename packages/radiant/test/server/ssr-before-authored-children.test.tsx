@@ -4,7 +4,7 @@ import { renderToString } from '@ecopages/jsx/server';
 import { describe, expect, it } from 'vitest';
 import { ContextProvider, createContext, provideContext, resolveSsrContextValue } from '../../src/context';
 import { RadiantElement } from '../../src/core/radiant-element';
-import { registerSsrPreparationCallback } from '../../src/core/ssr-preparation';
+import { registerSsrPreparationCallback, runSsrPreparationCallbacks } from '../../src/core/ssr-preparation';
 import { customElement } from '../../src/decorators/custom-element';
 import { prop } from '../../src/decorators/prop';
 import { withRadiantServerCustomElementRenderBridge } from '../../src/server/element-ssr/radiant-element-ssr-bridge';
@@ -61,24 +61,15 @@ describe('registerSsrPreparationCallback with beforeAuthoredChildren', () => {
 		expect(html).not.toContain('data-late="from-props"');
 	});
 
-	it('never runs a callback registered with the boolean the phases replaced', () => {
-		const ran: string[] = [];
+	it('rejects a phase that is not one of the named phases, the boolean they replaced included', () => {
+		const host = {};
+		const phases: unknown[] = [true, false, 'beforeFirstRender'];
 
-		@customElement('boolean-phase-host')
-		class BooleanPhaseHost extends RadiantElement {
-			constructor() {
-				super();
-				for (const flag of [true, false]) {
-					// @ts-expect-error A boolean is no longer a phase.
-					registerSsrPreparationCallback(this, () => ran.push(String(flag)), flag);
-				}
-			}
+		for (const phase of phases) {
+			// @ts-expect-error Only the named phases are phases.
+			expect(() => registerSsrPreparationCallback(host, () => {}, phase)).toThrow(TypeError);
+			// @ts-expect-error Only the named phases are phases.
+			expect(() => runSsrPreparationCallbacks(host, phase)).toThrow(TypeError);
 		}
-		void BooleanPhaseHost;
-
-		const html = withRadiantServerCustomElementRenderBridge(() => renderToString(<boolean-phase-host />));
-
-		expect(html).toContain('<boolean-phase-host');
-		expect(ran).toEqual([]);
 	});
 });
