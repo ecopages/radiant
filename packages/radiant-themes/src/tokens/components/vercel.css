@@ -36,19 +36,21 @@
 @layer components {
 	/**
 	 * @remarks Geist fills dark destructive buttons with a saturated red and white text; `--error` stays the lighter
-	 * red used for error text on dark surfaces.
+	 * red used for error text on dark surfaces. Light mode keeps the shared destructive fills.
 	 */
-	:root.dark .rui-button--destructive {
-		background-color: #d93036;
-		color: #ffffff;
+	:root .rui-button--destructive {
+		background-color: light-dark(var(--error), #d93036);
+		color: light-dark(var(--on-error), #ffffff);
 	}
 
-	:root.dark .rui-button--destructive:hover:not(:disabled) {
-		background-color: #c9302c;
+	@media (hover: hover) {
+		:root .rui-button--destructive:hover:not(:disabled) {
+			background-color: light-dark(color-mix(in oklab, var(--error) 90%, transparent), #c9302c);
+		}
 	}
 
-	:root.dark .rui-button--destructive:active:not(:disabled) {
-		background-color: #b62324;
+	:root .rui-button--destructive:active:not(:disabled) {
+		background-color: light-dark(var(--error-dark), #b62324);
 	}
 
 	:root .rui-button {
