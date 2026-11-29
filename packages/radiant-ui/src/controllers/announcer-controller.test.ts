@@ -93,6 +93,19 @@ describe('AnnouncerController', () => {
 		expect(container.querySelector('[aria-live]')).toBeNull();
 	});
 
+	it('announces nothing once getContainer returns null, even with regions in place', () => {
+		let current: HTMLElement | null = container;
+		const announcer = new AnnouncerController({ getContainer: () => current });
+		announcer.prepare();
+		current = null;
+
+		announcer.announce('Saved');
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+
+		expect(polite()?.textContent).toBe('');
+		announcer.destroy();
+	});
+
 	it('createAnnouncerController destroys on cleanup', () => {
 		const cleanups: (() => void)[] = [];
 		const announcer = createAnnouncerController(

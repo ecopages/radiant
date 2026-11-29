@@ -93,10 +93,13 @@ export class AnnouncerController implements Controller {
 	 * @remarks An empty message, or one sent while `getContainer()` returns `null`, announces nothing.
 	 */
 	announce(message: string, { assertive = false }: AnnounceOptions = {}): void {
+		if (!message || !this.config.getContainer()) {
+			return;
+		}
 		this.prepare();
 		const region = this.regions[assertive ? 'assertive' : 'polite'];
 		const node = region.node;
-		if (!message || !node) {
+		if (!node) {
 			return;
 		}
 		region.pending.push(message);
