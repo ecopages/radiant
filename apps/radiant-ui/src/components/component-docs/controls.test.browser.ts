@@ -47,6 +47,7 @@ describe('component docs controls', () => {
 
 		await userEvent.clear(input);
 		await userEvent.type(input, '5');
+		expect(context.args.step).toBe(2);
 		await userEvent.tab();
 
 		expect(context.args.step).toBe(5);

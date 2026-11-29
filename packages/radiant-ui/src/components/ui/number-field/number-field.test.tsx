@@ -80,8 +80,8 @@ describe('RuiNumberField on a native number input', () => {
 		`);
 
 		expect(host.value).toBe(3);
-		input.value = '7';
-		expect(host.value).toBe(7);
+		input.value = '7.5';
+		expect(host.value).toBe(7.5);
 		input.value = '';
 		expect(host.value).toBeUndefined();
 	});
