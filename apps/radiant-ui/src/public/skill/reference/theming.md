@@ -70,6 +70,20 @@ A section with its own `color-scheme` restyles the components inside it, so a `l
 resolves light values. To retheme, override the roles (`--primary`, `--surface`), not the `--color-*` aliases; a role
 that differs in dark mode is a `light-dark()` pair too.
 
+### Save the visitor's choice
+
+`ColorSchemeController` from `@ecopages/radiant-ui/controllers` saves `system`, `light` or `dark`, sets `color-scheme`
+and the `.dark` or `.light` class on `<html>`, and follows the system while `system` is chosen. Name another marker
+with `attribute: 'data-theme'` or `apply(resolved, target)`. Put `colorSchemeBootScript` from
+`@ecopages/radiant-ui/helpers` inline in `<head>`, with the same options, so the saved scheme applies before first
+paint.
+
+```ts
+const scheme = createColorSchemeController(this, { attribute: 'data-theme' });
+scheme.set('dark'); // color-scheme: dark, class="dark", data-theme="dark", saved
+scheme.get(); // { value: 'dark', system: 'light', resolved: 'dark' }
+```
+
 ## Radiant Default tuning
 
 The default's neutral, primary, and secondary scales derive from the OKLCH seeds `--rui-neutral`, `--rui-primary`, and
