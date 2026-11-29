@@ -278,6 +278,75 @@ describe('RovingController on plain elements', () => {
 		controller.destroy();
 	});
 
+	describe('typeahead', () => {
+		const labels = ['Spain', 'Sweden', 'Switzerland'];
+		const mountLabelled = (config: Partial<RovingControllerConfig> = {}) => {
+			const mounted = mount(
+				{ typeahead: { getLabel: (item) => item.textContent ?? '' }, ...config },
+				labels.length,
+			);
+			mounted.items.forEach((item, index) => {
+				item.textContent = labels[index];
+			});
+			mounted.controller.attach();
+			mounted.controller.sync();
+			mounted.items[0].focus();
+			return mounted;
+		};
+
+		it('moves focus and the tab stop to the item a typed character finds, and calls onMove', () => {
+			const onMove = vi.fn();
+			const { items, controller } = mountLabelled({ onMove });
+
+			const event = press(items[0], 's');
+
+			expect(event.defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(items[1]);
+			expect(tabStops(items)).toEqual([-1, 0, -1]);
+			expect(onMove).toHaveBeenCalledWith(items[1], event);
+			controller.destroy();
+		});
+
+		it('is off without the option', () => {
+			const { items, controller } = mount({}, 2);
+			items[1].textContent = 'b';
+			controller.attach();
+			controller.sync();
+			items[0].focus();
+
+			expect(press(items[0], 'b').defaultPrevented).toBe(false);
+			expect(document.activeElement).toBe(items[0]);
+			controller.destroy();
+		});
+
+		it('leaves keys with Ctrl, Alt or Meta, keys typed in a text field and handled keys alone', () => {
+			const { items, controller } = mountLabelled();
+			const field = document.createElement('input');
+			items[0].append(field);
+
+			for (const modifier of ['altKey', 'ctrlKey', 'metaKey'] as const) {
+				const event = new KeyboardEvent('keydown', {
+					key: 's',
+					bubbles: true,
+					cancelable: true,
+					[modifier]: true,
+				});
+				items[0].dispatchEvent(event);
+				expect(event.defaultPrevented).toBe(false);
+			}
+			field.focus();
+			expect(press(field, 's').defaultPrevented).toBe(false);
+			expect(document.activeElement).toBe(field);
+
+			items[0].focus();
+			const handled = new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true });
+			handled.preventDefault();
+			items[0].dispatchEvent(handled);
+			expect(document.activeElement).toBe(items[0]);
+			controller.destroy();
+		});
+	});
+
 	it('reports the moved-to item and the event through onMove, and not for an unhandled key', () => {
 		const onMove = vi.fn();
 		const { items, controller } = mount({ onMove });

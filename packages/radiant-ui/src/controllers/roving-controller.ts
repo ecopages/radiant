@@ -1,5 +1,6 @@
 import {
 	isRovingKeyIgnored,
+	isTextEntry,
 	navigateRovingTabindex,
 	type RovingNavResult,
 	type RovingOrientation,
@@ -7,6 +8,13 @@ import {
 import { bindController, type Controller, type ControllerHost } from './controller';
 import { closestItem } from './closest-item';
 import { EventListenerController } from './event-listener-controller';
+import { createTypeahead, isTypeaheadKey, type Typeahead, type TypeaheadOptions } from '@/lib/typeahead';
+
+/** Turns on type-to-find for a `RovingController`. */
+export type RovingTypeaheadConfig = TypeaheadOptions & {
+	/** The text an item is found by, such as its `data-label` or trimmed text content. */
+	getLabel: (item: HTMLElement) => string;
+};
 
 /** The items, key target, orientation and callbacks of a `RovingController`. */
 export type RovingControllerConfig = {
@@ -22,6 +30,14 @@ export type RovingControllerConfig = {
 	getEnabled?: () => boolean;
 	/** Called after a key moved focus to `item`, so the component can select it or open its menu. */
 	onMove?: (item: HTMLElement, event: KeyboardEvent) => void;
+	/**
+	 * Type-to-find: a typed character moves focus to the next item whose label starts with it, and characters typed
+	 * quickly match a prefix (`createTypeahead`). Off when omitted.
+	 *
+	 * @remarks Never runs for a key pressed in a text field, with Alt, Ctrl or Meta held, or already handled by the
+	 * component (`defaultPrevented`). A match moves focus like an arrow key: it calls `onMove` and prevents the default.
+	 */
+	typeahead?: RovingTypeaheadConfig;
 };
 
 /**
@@ -35,7 +51,8 @@ export type RovingControllerConfig = {
  *
  * Selection is the component's: moving focus does not select. Use `onMove` to select on move (tabs with automatic
  * activation, a single-select listbox). Only the arrows of the configured axis and Home/End are consumed
- * (`preventDefault`), so Enter, Space, typeahead and expand/collapse keys stay with the component. A key pressed on
+ * (`preventDefault`), so Enter, Space and expand/collapse keys stay with the component; typed characters too, unless
+ * `typeahead` is set. A key pressed on
  * an element that is not an item, or inside a nested collection, is ignored. So is a key pressed with Alt, Ctrl or
  * Meta held, and one pressed in an input, textarea, select or contenteditable element that is not itself an item
  * (`isRovingKeyIgnored`); Shift does not ignore it. Arrows are not mirrored for right-to-left: Left always means
@@ -52,8 +69,12 @@ export class RovingController implements Controller {
 	private active: HTMLElement | null = null;
 
 	private readonly listener: EventListenerController<HTMLElement, 'keydown' | 'focusin'>;
+	private readonly typeahead: { state: Typeahead; getLabel: (item: HTMLElement) => string } | null;
 
 	constructor(private readonly config: RovingControllerConfig) {
+		this.typeahead = config.typeahead
+			? { state: createTypeahead(config.typeahead), getLabel: config.typeahead.getLabel }
+			: null;
 		this.listener = new EventListenerController<HTMLElement, 'keydown' | 'focusin'>({
 			getTarget: config.getTarget,
 			type: ['keydown', 'focusin'],
@@ -175,11 +196,30 @@ export class RovingController implements Controller {
 		}
 		const current = closestItem(event.target, items, this.config.getTarget());
 		const result = this.navigate(current, event.key);
-		if (!result.handled) {
+		if (result.handled) {
+			event.preventDefault();
+			this.config.onMove?.(result.item, event);
+			return;
+		}
+		if (current) {
+			this.findByTyping(event, items, current);
+		}
+	}
+
+	private findByTyping(event: KeyboardEvent, items: HTMLElement[], current: HTMLElement): void {
+		const typeahead = this.typeahead;
+		if (!typeahead || event.defaultPrevented || !isTypeaheadKey(event) || isTextEntry(event.target)) {
+			return;
+		}
+		const labels = items.map((item) => typeahead.getLabel(item));
+		const index = typeahead.state.match(event.key, labels, items.indexOf(current));
+		const item = items[index];
+		if (!item) {
 			return;
 		}
 		event.preventDefault();
-		this.config.onMove?.(result.item, event);
+		this.focus(item);
+		this.config.onMove?.(item, event);
 	}
 
 	private onFocusIn(event: FocusEvent): void {

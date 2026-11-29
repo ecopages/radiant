@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'storybook/test';
 import { userEvent as browserUserEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
@@ -391,5 +391,69 @@ describe('RuiSelect', () => {
 			expect(document.activeElement).toBe(after);
 			cleanup();
 		});
+	});
+});
+
+describe('RuiSelect typeahead', () => {
+	const COUNTRIES = [
+		{ value: 'es', label: 'Spain' },
+		{ value: 'se', label: 'Sweden' },
+		{ value: 'ch', label: 'Switzerland' },
+	];
+
+	afterEach(() => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+	});
+
+	async function openOnSpain() {
+		const mounted = mount(<RuiSelect options={COUNTRIES} placeholder="Country" />);
+		await settled();
+		const trigger = mounted.host.querySelector('[data-select-trigger]') as HTMLElement;
+		trigger.focus();
+		await browserUserEvent.keyboard('{ArrowDown}');
+		await settled();
+		const active = () => document.getElementById(trigger.getAttribute('aria-activedescendant') ?? '')?.textContent;
+		expect(active()).toBe('Spain');
+		return { ...mounted, trigger, active };
+	}
+
+	it('moves the active option to the one a quickly typed prefix matches', async () => {
+		const { active, cleanup } = await openOnSpain();
+
+		await browserUserEvent.keyboard('sw');
+
+		expect(active()).toBe('Sweden');
+		cleanup();
+	});
+
+	it('cycles through the options starting with one character typed again a second later', async () => {
+		const { active, cleanup } = await openOnSpain();
+		vi.useFakeTimers({ toFake: ['Date'] });
+
+		await browserUserEvent.keyboard('s');
+		expect(active()).toBe('Sweden');
+		vi.setSystemTime(Date.now() + 1000);
+		await browserUserEvent.keyboard('s');
+
+		expect(active()).toBe('Switzerland');
+		cleanup();
+	});
+
+	it('opens a closed select on the option a typed character finds', async () => {
+		const mounted = mount(<RuiSelect options={COUNTRIES} placeholder="Country" />);
+		await settled();
+		const trigger = mounted.host.querySelector('[data-select-trigger]') as HTMLElement;
+		trigger.focus();
+		vi.useFakeTimers({ toFake: ['Date'] });
+
+		await browserUserEvent.keyboard('x');
+		expect(trigger.getAttribute('aria-expanded')).toBe('false');
+		vi.setSystemTime(Date.now() + 1000);
+		await browserUserEvent.keyboard('{Shift>}S{/Shift}');
+
+		expect(trigger.getAttribute('aria-expanded')).toBe('true');
+		expect(document.getElementById(trigger.getAttribute('aria-activedescendant') ?? '')?.textContent).toBe('Spain');
+		mounted.cleanup();
 	});
 });

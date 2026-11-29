@@ -109,6 +109,26 @@ describe('MenuTreeController', () => {
 		cleanup();
 	});
 
+	it('moves focus to the next enabled item of the same menu that starts with a typed character', () => {
+		vi.useFakeTimers();
+		const { rootMenu, share, print, submenu, tree, cleanup } = createTree();
+		const edit = rootMenu.querySelector('[data-value="edit"]') as HTMLElement;
+		edit.focus();
+
+		const typed = keyEvent('p', edit);
+		expect(tree.handleKeydown(typed)).toBe(true);
+		expect(typed.defaultPrevented).toBe(true);
+		expect(document.activeElement).toBe(print);
+
+		vi.advanceTimersByTime(1000);
+		expect(tree.handleKeydown(keyEvent('d', print))).toBe(false);
+		expect(document.activeElement).toBe(print);
+		expect(submenu.hidden).toBe(true);
+		expect(share.getAttribute('aria-expanded')).toBe('false');
+
+		cleanup();
+	});
+
 	it('activates a leaf and does not activate a branch', () => {
 		const { root, share, tree, onActivate, cleanup } = createTree();
 		const edit = root.querySelector('[data-value="edit"]') as HTMLElement;

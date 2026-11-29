@@ -109,6 +109,12 @@ describe.each([
 		expect(trigger.getAttribute('aria-expanded')).toBe('false');
 	});
 
+	it('moves focus to the enabled item a typed character finds', async () => {
+		const { popup } = await mountOpen();
+		await userEvent.keyboard('g');
+		expect(document.activeElement).toBe(popup.querySelector('[data-value="gamma"]'));
+	});
+
 	it('closes when Tab moves focus out of the menu', async () => {
 		const { popup, trigger } = await mountOpen();
 		expect(popup.contains(document.activeElement)).toBe(true);

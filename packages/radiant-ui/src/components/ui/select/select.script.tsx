@@ -3,7 +3,7 @@ import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop, ref } 
 import { uniqueId } from '@/lib/unique-id';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
 import { ListboxHost } from '../shared/listbox-host';
-import { getListboxOptionValue } from '../shared/listbox-option';
+import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
@@ -520,6 +520,7 @@ export class RuiSelect extends RadiantElement {
 			tabSelectsActive: !this.isMultiple(),
 			enterWhenClosed: 'open',
 			enterWithoutActive: 'ignore',
+			getOptionLabel: this.hasSearchInput() ? undefined : getListboxOptionLabel,
 			onOpen: (activation = 'none') => this.setOpen(true, { activate: activation }),
 			onClose: (reason) => {
 				this.setOpen(false);

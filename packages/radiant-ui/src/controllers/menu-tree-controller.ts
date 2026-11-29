@@ -1,6 +1,7 @@
 import { bindController, type Controller, type ControllerHost } from './controller';
 import { PopoverController } from './popover-controller';
 import { uniqueId } from '@/lib/unique-id';
+import { createTypeahead, isTypeaheadKey } from '@/lib/typeahead';
 
 const SUBMENU_DELAY = 200;
 const SUBMENU_CLOSE_DELAY = 250;
@@ -33,8 +34,9 @@ type MenuKeyContext = {
  * `attach()` starts no listener: submenu popovers and timers exist only while a branch is open, and the owner
  * routes events to the `handle*` methods. A submenu opens only while attached, so an event the owner routes late,
  * after `destroy()`, opens nothing. Items are `role="menuitem"`, `menuitemcheckbox` and `menuitemradio`; only a
- * `menuitem` can own a submenu. Key presses with Alt, Ctrl or Meta held are left to the browser. There is no
- * typeahead. `destroy()` closes every open branch and releases its popover and timers.
+ * `menuitem` can own a submenu. Key presses with Alt, Ctrl or Meta held are left to the browser. A typed character
+ * moves focus to the next enabled item of the same menu whose text starts with it, and characters typed quickly
+ * match a prefix (`createTypeahead`). `destroy()` closes every open branch and releases its popover and timers.
  */
 export class MenuTreeController implements Controller {
 	private readonly config: MenuTreeControllerConfig;
@@ -42,6 +44,7 @@ export class MenuTreeController implements Controller {
 	private readonly openMenus = new Set<HTMLElement>();
 	private readonly openTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
 	private readonly closeTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+	private readonly typeahead = createTypeahead();
 	private attached = false;
 
 	constructor(config: MenuTreeControllerConfig) {
@@ -113,15 +116,26 @@ export class MenuTreeController implements Controller {
 		if (!item || !menu) return false;
 		if (event.altKey || event.ctrlKey || event.metaKey) return false;
 		const handler = this.keyHandlers[event.key];
-		if (!handler) return false;
+		const items = this.getFocusableItems(menu);
+		if (!handler) return this.findByTyping(event, item, items);
 		const handled = handler.call(this, {
 			item,
-			items: this.getFocusableItems(menu),
+			items,
 			menu,
 			submenu: this.getSubmenu(item),
 		});
 		if (handled && event.key !== 'Tab') event.preventDefault();
 		return handled;
+	}
+
+	private findByTyping(event: KeyboardEvent, item: HTMLElement, items: HTMLElement[]): boolean {
+		if (!isTypeaheadKey(event)) return false;
+		const labels = items.map((candidate) => candidate.textContent ?? '');
+		const match = items[this.typeahead.match(event.key, labels, items.indexOf(item))];
+		if (!match) return false;
+		event.preventDefault();
+		match.focus();
+		return true;
 	}
 
 	private readonly keyHandlers: Record<string, (context: MenuKeyContext) => boolean> = {

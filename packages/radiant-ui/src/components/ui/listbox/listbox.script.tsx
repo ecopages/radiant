@@ -3,7 +3,7 @@ import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop } from 
 import { uniqueId } from '@/lib/unique-id';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { syncFieldLabel } from '../shared/field-label';
-import { getListboxOptionValue } from '../shared/listbox-option';
+import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import { announceControlConnect } from '@/lib/form/control-protocol';
 import { emitValueEvents } from '@/lib/form/value-events';
@@ -112,6 +112,7 @@ export class RuiListbox extends RadiantElement {
 		onMove: (option) => {
 			if (this.selectionMode !== 'multiple') this.select(option);
 		},
+		typeahead: { getLabel: getListboxOptionLabel },
 	});
 
 	protected override onConnected(): void {

@@ -2,6 +2,8 @@ import { bindController, type Controller, type ControllerHost } from '../../../c
 import type { DismissReason } from '../../../controllers/dismiss-controller';
 import { PopoverController } from '../../../controllers/popover-controller';
 import { wrapCollectionIndex } from '../../../controllers/collection-index';
+import { isTextEntry } from '../../../controllers/roving-tabindex';
+import { createTypeahead, isTypeaheadKey } from '@/lib/typeahead';
 import {
 	clearCollectionActive,
 	getVisibleCollectionOptions,
@@ -44,6 +46,14 @@ export type ListboxKeydownConfig = {
 	onClose: (reason: 'arrow' | 'escape' | 'enter' | 'tab') => void;
 	onSelectActive: () => void;
 	onEscapeWhenClosed?: () => boolean;
+	/**
+	 * Turns on type-to-find for this key press: a typed character opens the popup when it is closed and makes the
+	 * next visible option whose label starts with it active, and characters typed quickly match a prefix.
+	 *
+	 * @remarks Never runs for a key pressed in a text field or with Alt, Ctrl or Meta held, so an owner with a search
+	 * field leaves the characters to it.
+	 */
+	getOptionLabel?: (option: HTMLElement) => string;
 };
 
 /**
@@ -61,6 +71,7 @@ export class ListboxPopoverController implements Controller {
 	private readonly popoverController: PopoverController;
 	private activeIndex = -1;
 	private visualFocus = false;
+	private readonly typeahead = createTypeahead();
 
 	constructor(config: ListboxPopoverControllerConfig) {
 		this.config = config;
@@ -160,6 +171,7 @@ export class ListboxPopoverController implements Controller {
 
 	/** Handles the APG keys shared by select-only and autocomplete listboxes. */
 	handleKeydown(event: KeyboardEvent, options: ListboxKeydownConfig): void {
+		if (this.findByTyping(event, options)) return;
 		if (event.ctrlKey || event.shiftKey || event.metaKey) return;
 		const handler = this.keydownHandlers[event.key];
 		handler?.call(this, event, options);
@@ -229,6 +241,23 @@ export class ListboxPopoverController implements Controller {
 		if (!options.isOpen) return;
 		if (this.hasActiveOption() && options.tabSelectsActive) options.onSelectActive();
 		options.onClose('tab');
+	}
+
+	private findByTyping(event: KeyboardEvent, options: ListboxKeydownConfig): boolean {
+		const getLabel = options.getOptionLabel;
+		if (!getLabel || !isTypeaheadKey(event) || isTextEntry(event.target)) return false;
+		const visible = this.getVisibleOptions();
+		const current = this.hasActiveOption() ? this.activeIndex : -1;
+		const index = this.typeahead.match(
+			event.key,
+			visible.map((option) => getLabel(option)),
+			current,
+		);
+		if (index < 0) return false;
+		event.preventDefault();
+		if (!options.isOpen) options.onOpen();
+		this.setActiveOption(index);
+		return true;
 	}
 
 	private hasActiveOption(): boolean {

@@ -65,6 +65,7 @@ export class RuiTree extends RadiantElement {
 		getTarget: (): HTMLElement => this,
 		orientation: 'vertical',
 		wrap: false,
+		typeahead: { getLabel: (item) => item.textContent ?? '' },
 	});
 
 	private getVisibleItems(): HTMLElement[] {

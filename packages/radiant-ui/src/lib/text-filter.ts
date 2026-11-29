@@ -23,10 +23,7 @@ export function textContains(text: string, query: string, sensitivity: TextFilte
 		return text.includes(query);
 	}
 
-	const collator = new Intl.Collator(undefined, {
-		sensitivity: sensitivity === 'accent' ? 'accent' : 'base',
-		usage: 'search',
-	});
+	const collator = createCollator(sensitivity);
 
 	for (let index = 0; index <= text.length - query.length; index += 1) {
 		const slice = text.slice(index, index + query.length);
@@ -36,4 +33,29 @@ export function textContains(text: string, query: string, sensitivity: TextFilte
 	}
 
 	return false;
+}
+
+/**
+ * Case- and accent-insensitive "starts with" matcher, with the sensitivity rules of `textContains`.
+ *
+ * @example
+ * ```ts
+ * textStartsWith('Österreich', 'oster'); // true
+ * textStartsWith('Österreich', 'reich'); // false
+ * ```
+ */
+export function textStartsWith(text: string, query: string, sensitivity: TextFilterSensitivity = 'base'): boolean {
+	if (!query) {
+		return true;
+	}
+
+	if (sensitivity === 'case') {
+		return text.startsWith(query);
+	}
+
+	return createCollator(sensitivity).compare(text.slice(0, query.length), query) === 0;
+}
+
+function createCollator(sensitivity: 'base' | 'accent'): Intl.Collator {
+	return new Intl.Collator(undefined, { sensitivity, usage: 'search' });
 }

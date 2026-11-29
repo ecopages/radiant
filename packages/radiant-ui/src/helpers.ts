@@ -10,7 +10,14 @@
 export * from './lib/intl-date';
 export { resolveLocale } from './lib/intl/locale';
 export * from './lib/mask';
-export { textContains, type TextFilterSensitivity } from './lib/text-filter';
+export { textContains, textStartsWith, type TextFilterSensitivity } from './lib/text-filter';
+export {
+	DEFAULT_TYPEAHEAD_TIMEOUT_MS,
+	createTypeahead,
+	isTypeaheadKey,
+	type Typeahead,
+	type TypeaheadOptions,
+} from './lib/typeahead';
 export { cycleValue } from './lib/cycle-value';
 export { isCssSafeId, uniqueId } from './lib/unique-id';
 export {
