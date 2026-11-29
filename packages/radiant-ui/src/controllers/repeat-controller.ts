@@ -1,0 +1,142 @@
+import { bindController, type Controller, type ControllerHost } from './controller';
+import { EventListenerController } from './event-listener-controller';
+import { HoldController } from './hold-controller';
+
+/** The target, timing and step of a `RepeatController`. */
+export type RepeatControllerConfig = {
+	/** Where presses, keys and clicks are listened for; resolved on every `attach()`. */
+	getTarget: () => HTMLElement | null;
+	/** The button that steps, resolved on every press, key and click; see `HoldControllerConfig.getHandle`. Default: the target. */
+	getHandle?: () => HTMLElement | null;
+	/** Milliseconds a press must last before it repeats. Default: `500`. */
+	delay?: number;
+	/** Milliseconds between repeated steps. Default: `50`. */
+	repeat?: number;
+	/** Pixels the pointer may move before the repeat starts without canceling the press. Default: `10`. */
+	tolerance?: number;
+	/** Refuses a press. The primary button and the handle are already required. */
+	canStart?: (event: PointerEvent) => boolean;
+	/** Takes one step. Return `false` when nothing changed, such as at a bound, to stop repeating for this press. */
+	onStep: () => boolean | void;
+};
+
+/**
+ * Steps once per press and keeps stepping while the press is held, as the arrows of a native number input do.
+ *
+ * @remarks
+ * Built on `HoldController`, so its cancel rules and click handling apply. A mouse or pen press steps at once; a
+ * touch press steps when it lifts, or once held, so a touch that turns into a scroll does not step. A press held
+ * past `delay` then steps every `repeat` ms until it ends, is canceled or a step returns `false`. Steps are skipped
+ * while the pointer is outside the handle and resume when it comes back. Enter and Space step on every `keydown`,
+ * so holding a key repeats at the system's key repeat rate, and their default is prevented so the button does not
+ * also click. A `click` that comes from no pointer press (`detail` `0`: assistive technology or `click()`) steps
+ * once; the click that follows a pointer press does not, since the press already stepped.
+ */
+export class RepeatController implements Controller {
+	private readonly hold: HoldController;
+	private readonly keys: Controller;
+	private readonly click: Controller;
+	private timer: ReturnType<typeof setInterval> | undefined;
+	private touch = false;
+	private stopped = false;
+
+	constructor(private readonly config: RepeatControllerConfig) {
+		this.hold = new HoldController({
+			getTarget: config.getTarget,
+			getHandle: config.getHandle,
+			delay: config.delay,
+			tolerance: config.tolerance,
+			canStart: config.canStart,
+			onStart: (event) => {
+				this.touch = event.pointerType === 'touch';
+				this.stopped = false;
+				if (!this.touch) {
+					this.step();
+				}
+			},
+			onHold: () => {
+				if (this.touch) {
+					this.step();
+				}
+				if (this.stopped) {
+					return;
+				}
+				this.timer = setInterval(() => {
+					if (this.hold.inside) {
+						this.step();
+					}
+				}, config.repeat ?? 50);
+			},
+			onEnd: ({ reason, held }) => {
+				clearInterval(this.timer);
+				if (this.touch && reason === 'release' && !held) {
+					this.step();
+				}
+			},
+		});
+		this.keys = new EventListenerController({
+			getTarget: config.getTarget,
+			type: ['keydown', 'keyup'],
+			listener: (event) => {
+				if ((event.key !== 'Enter' && event.key !== ' ') || !this.onHandle(event)) {
+					return;
+				}
+				event.preventDefault();
+				if (event.type === 'keydown') {
+					config.onStep();
+				}
+			},
+		});
+		this.click = new EventListenerController({
+			getTarget: config.getTarget,
+			type: 'click',
+			listener: (event) => {
+				if (event.detail === 0 && this.onHandle(event)) {
+					config.onStep();
+				}
+			},
+		});
+	}
+
+	attach(): void {
+		this.hold.attach();
+		this.keys.attach();
+		this.click.attach();
+	}
+
+	destroy(): void {
+		this.hold.destroy();
+		this.keys.destroy();
+		this.click.destroy();
+		clearInterval(this.timer);
+	}
+
+	private onHandle(event: Event): boolean {
+		const handle = this.config.getHandle ? this.config.getHandle() : this.config.getTarget();
+		return !!handle && handle.contains(event.target as Node);
+	}
+
+	private step(): void {
+		if (!this.stopped && this.config.onStep() === false) {
+			this.stopped = true;
+			clearInterval(this.timer);
+		}
+	}
+}
+
+/**
+ * Creates a `RepeatController` that attaches when `host` connects and is destroyed when it disconnects.
+ *
+ * @example
+ * ```ts
+ * // in a RadiantElement subclass
+ * createRepeatController(this, {
+ *   getTarget: () => this,
+ *   getHandle: () => this.querySelector('[data-increment]'),
+ *   onStep: () => this.stepBy(1),
+ * });
+ * ```
+ */
+export function createRepeatController(host: ControllerHost, config: RepeatControllerConfig): RepeatController {
+	return bindController(host, new RepeatController(config));
+}

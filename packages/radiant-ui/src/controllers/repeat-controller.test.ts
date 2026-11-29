@@ -1,0 +1,209 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeTimers } from './event.fixture';
+import { RepeatController, createRepeatController, type RepeatControllerConfig } from './repeat-controller';
+
+describe('RepeatController', () => {
+	const controllers: RepeatController[] = [];
+
+	afterEach(() => {
+		controllers.splice(0).forEach((controller) => controller.destroy());
+		vi.useRealTimers();
+		document.body.replaceChildren();
+	});
+
+	const timers = () => fakeTimers(['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval']);
+
+	function mount(config: Partial<RepeatControllerConfig> = {}) {
+		const button = document.createElement('button');
+		button.style.cssText = 'position: fixed; left: 0; top: 0; width: 100px; height: 40px;';
+		document.body.append(button);
+		const onStep = vi.fn<() => boolean | void>();
+		const controller = new RepeatController({
+			getTarget: () => button,
+			onStep,
+			delay: 500,
+			repeat: 100,
+			...config,
+		});
+		controllers.push(controller);
+		controller.attach();
+		return { button, onStep, controller };
+	}
+
+	const pointer = (target: EventTarget, type: string, init: { x?: number; y?: number; pointerType?: string } = {}) =>
+		target.dispatchEvent(
+			new PointerEvent(type, {
+				bubbles: true,
+				pointerId: 1,
+				button: 0,
+				pointerType: init.pointerType ?? 'mouse',
+				clientX: init.x ?? 10,
+				clientY: init.y ?? 10,
+			}),
+		);
+
+	const release = (target: HTMLElement, pointerType = 'mouse') => {
+		pointer(target, 'pointerup', { pointerType });
+		target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+	};
+
+	it('steps once on a mouse press and not again for its click', () => {
+		timers();
+		const { button, onStep } = mount();
+
+		pointer(button, 'pointerdown');
+		expect(onStep).toHaveBeenCalledTimes(1);
+		release(button);
+		vi.advanceTimersByTime(2000);
+
+		expect(onStep).toHaveBeenCalledTimes(1);
+	});
+
+	it('repeats every interval after the delay and stops on release', () => {
+		timers();
+		const { button, onStep } = mount();
+
+		pointer(button, 'pointerdown');
+		vi.advanceTimersByTime(500);
+		expect(onStep).toHaveBeenCalledTimes(1);
+		vi.advanceTimersByTime(300);
+		expect(onStep).toHaveBeenCalledTimes(4);
+
+		release(button);
+		vi.advanceTimersByTime(1000);
+		expect(onStep).toHaveBeenCalledTimes(4);
+	});
+
+	it('stops repeating when a step returns false', () => {
+		timers();
+		let left = 3;
+		const onStep = vi.fn(() => --left > 0);
+		const { button } = mount({ onStep });
+
+		pointer(button, 'pointerdown');
+		vi.advanceTimersByTime(2000);
+		expect(onStep).toHaveBeenCalledTimes(3);
+		release(button);
+	});
+
+	it('does not repeat after a press whose first step returns false', () => {
+		timers();
+		const onStep = vi.fn(() => false);
+		const { button } = mount({ onStep });
+
+		pointer(button, 'pointerdown');
+		vi.advanceTimersByTime(2000);
+		expect(onStep).toHaveBeenCalledTimes(1);
+		release(button);
+	});
+
+	it('pauses while the pointer is outside the button and resumes when it comes back', () => {
+		timers();
+		const { button, onStep } = mount();
+
+		pointer(button, 'pointerdown');
+		vi.advanceTimersByTime(600);
+		expect(onStep).toHaveBeenCalledTimes(2);
+
+		pointer(document.body, 'pointermove', { x: 300, y: 300 });
+		vi.advanceTimersByTime(500);
+		expect(onStep).toHaveBeenCalledTimes(2);
+
+		pointer(document.body, 'pointermove', { x: 20, y: 20 });
+		vi.advanceTimersByTime(200);
+		expect(onStep).toHaveBeenCalledTimes(4);
+		release(button);
+	});
+
+	it('steps on a touch lift, not on the touch press', () => {
+		timers();
+		const { button, onStep } = mount();
+
+		pointer(button, 'pointerdown', { pointerType: 'touch' });
+		expect(onStep).not.toHaveBeenCalled();
+		release(button, 'touch');
+		expect(onStep).toHaveBeenCalledTimes(1);
+	});
+
+	it('steps once a touch is held, then repeats', () => {
+		timers();
+		const { button, onStep } = mount();
+
+		pointer(button, 'pointerdown', { pointerType: 'touch' });
+		vi.advanceTimersByTime(500);
+		expect(onStep).toHaveBeenCalledTimes(1);
+		vi.advanceTimersByTime(200);
+		expect(onStep).toHaveBeenCalledTimes(3);
+		release(button, 'touch');
+		expect(onStep).toHaveBeenCalledTimes(3);
+	});
+
+	it('does not step for a touch that turns into a scroll', () => {
+		timers();
+		const { button, onStep } = mount();
+
+		pointer(button, 'pointerdown', { pointerType: 'touch' });
+		document.dispatchEvent(new Event('scroll'));
+		release(button, 'touch');
+		vi.advanceTimersByTime(1000);
+
+		expect(onStep).not.toHaveBeenCalled();
+	});
+
+	it('steps on every Enter and Space keydown, key repeats included, and keeps the button from clicking', () => {
+		const { button, onStep } = mount();
+		const key = (type: string, key: string, repeat = false) =>
+			button.dispatchEvent(new KeyboardEvent(type, { key, repeat, bubbles: true, cancelable: true }));
+
+		expect(key('keydown', 'Enter')).toBe(false);
+		key('keydown', 'Enter', true);
+		key('keyup', 'Enter');
+		key('keydown', ' ');
+		expect(key('keyup', ' ')).toBe(false);
+		key('keydown', 'a');
+
+		expect(onStep).toHaveBeenCalledTimes(3);
+	});
+
+	it('steps for a click that no pointer press produced', () => {
+		const { button, onStep } = mount();
+
+		button.click();
+
+		expect(onStep).toHaveBeenCalledTimes(1);
+	});
+
+	it('listens on the target for the handle only, and binds to a host', () => {
+		timers();
+		const host = document.createElement('div');
+		const handle = document.createElement('button');
+		const other = document.createElement('button');
+		host.append(handle, other);
+		document.body.append(host);
+		let connected = () => {};
+		let cleanup = () => {};
+		const onStep = vi.fn();
+		createRepeatController(
+			{
+				registerConnectedCallback: (callback) => (connected = callback),
+				registerCleanupCallback: (callback) => (cleanup = callback),
+			},
+			{ getTarget: () => host, getHandle: () => handle, onStep },
+		);
+
+		connected();
+		other.click();
+		pointer(other, 'pointerdown');
+		pointer(other, 'pointerup');
+		expect(onStep).not.toHaveBeenCalled();
+
+		handle.click();
+		pointer(handle, 'pointerdown');
+		expect(onStep).toHaveBeenCalledTimes(2);
+
+		cleanup();
+		vi.advanceTimersByTime(2000);
+		handle.click();
+		expect(onStep).toHaveBeenCalledTimes(2);
+	});
+});

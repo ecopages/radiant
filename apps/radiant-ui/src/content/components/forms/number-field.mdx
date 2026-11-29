@@ -37,11 +37,11 @@ import { RuiNumberField } from '@ecopages/radiant-ui/number-field';
 <RuiNumberField name="quantity" value={3} minValue={0} maxValue={10} step={1} label="Quantity" />
 ```
 
-Set `name`, the bounds, `step`, `disabled` and `readOnly` on the host: it writes them to the input. The view writes `value` on its default input. The host keeps no copy of the value: `host.value` reads the input's number and writing it writes the input, so a number typed before the script loaded, a native reset and a stepper click all read back as they are.
+Set `name`, the bounds, `step`, `disabled` and `readOnly` on the host: it writes them to the input. The view writes `value` on its default input. The host keeps no copy of the value: `host.value` reads the input's number and writing it writes the input, so a number typed before the script loaded, a native reset and a stepper all read back as they are.
 
 ## Stepper buttons
 
-Compose `RuiNumberFieldSteppers` beside the input for styled buttons, and write `value` on the composed input. A click calls `stepUp()` or `stepDown()` on the input and dispatches `input` and `change` on it, so the buttons behave exactly like the spin buttons. The native spin buttons stay visible; hide them in your own CSS if you use the buttons.
+Compose `RuiNumberFieldSteppers` beside the input for styled buttons, and write `value` on the composed input. A press calls `stepUp()` or `stepDown()` on the input and dispatches `input` and `change` on it, and holding the button keeps stepping after half a second, so the buttons behave like the spin buttons. A touch steps when it lifts, or once held, so a scroll that starts on a button does not step, and stepping stops at a bound. The native spin buttons stay visible; hide them in your own CSS if you use the buttons.
 
 ```tsx
 import {
@@ -131,7 +131,7 @@ Nested hosts: none.
 
 ### Events
 
-The input's own `input` and `change` bubble through the host, and `host.value` reads the input, so any listener reads the new number; the events carry no `detail`. A stepper click dispatches both on the input after it steps the value. A programmatic write to `value` dispatches nothing.
+The input's own `input` and `change` bubble through the host, and `host.value` reads the input, so any listener reads the new number; the events carry no `detail`. Each stepper step dispatches both on the input after it moves the value, so holding a stepper sends a pair per step. A programmatic write to `value` dispatches nothing.
 
 ### View helpers
 

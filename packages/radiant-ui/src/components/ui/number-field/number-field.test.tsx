@@ -1,5 +1,5 @@
 import { createRoot } from '@ecopages/jsx';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RuiNumberField } from './number-field';
 import { RuiNumberFieldDecrementButton, RuiNumberFieldGroup, RuiNumberFieldIncrementButton } from './number-field';
 import { RuiNumberFieldInput, RuiNumberFieldSteppers } from './number-field';
@@ -17,6 +17,7 @@ async function settled(): Promise<void> {
 }
 
 afterEach(() => {
+	vi.useRealTimers();
 	document.body.innerHTML = '';
 });
 
@@ -226,6 +227,39 @@ describe('RuiNumberField steppers', () => {
 
 		expect(input.value).toBe('10');
 		expect(events).toEqual([]);
+	});
+
+	it('repeat while held: increment held for the delay plus three intervals adds four steps', async () => {
+		const { host, input } = await mountHtml(markup('0'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const changes: number[] = [];
+		host.addEventListener('change', () => changes.push(host.value!));
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+		const press = (type: string) =>
+			increment.dispatchEvent(
+				new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, pointerType: 'mouse' }),
+			);
+
+		press('pointerdown');
+		vi.advanceTimersByTime(500 + 3 * 50);
+		press('pointerup');
+		increment.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+		vi.advanceTimersByTime(1000);
+
+		expect(input.value).toBe('4');
+		expect(changes).toEqual([1, 2, 3, 4]);
+	});
+
+	it('stop repeating at the bound', async () => {
+		const { host, input } = await mountHtml(markup('8'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+
+		increment.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0 }));
+		vi.advanceTimersByTime(2000);
+		increment.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, button: 0 }));
+
+		expect(input.value).toBe('10');
 	});
 
 	it('are disabled with a disabled field', async () => {
