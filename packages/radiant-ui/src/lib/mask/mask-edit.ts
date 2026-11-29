@@ -84,7 +84,11 @@ function afterFixedText(edit: MaskEdit, previous: MaskSelection, parts: MaskDisp
 	if (start === 0 && end === value.length) return edit;
 	const fixed = parts.find(
 		(part) =>
-			part.token.type === 'fixed' && start >= part.start && end <= part.end && start < part.end && end > part.start,
+			part.token.type === 'fixed' &&
+			start >= part.start &&
+			end <= part.end &&
+			start < part.end &&
+			end > part.start,
 	);
 	const prefix = value.slice(0, start);
 	const suffix = value.slice(end);
