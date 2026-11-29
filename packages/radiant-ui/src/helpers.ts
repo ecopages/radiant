@@ -12,6 +12,13 @@ export { resolveLocale } from './lib/intl/locale';
 export * from './lib/mask';
 export { textContains, type TextFilterSensitivity } from './lib/text-filter';
 export { cycleValue } from './lib/cycle-value';
+export {
+	inputHints,
+	type EnterKeyHint,
+	type InputHintKind,
+	type InputHints,
+	type InputHintsOptions,
+} from './lib/input-hints';
 export { isCssSafeId, uniqueId } from './lib/unique-id';
 export {
 	MAX_VALUE_FRACTION_DIGITS,

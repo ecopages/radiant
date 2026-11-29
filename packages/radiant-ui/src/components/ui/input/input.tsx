@@ -1,4 +1,5 @@
 import { cx } from '@/lib/cx';
+import { inputHints } from '@/lib/input-hints';
 import { maskToPlaceholder, parseMaskPattern, type MaskDefinitions } from '@/lib/mask';
 import { applyMaskEdit, type MaskSelection } from '@/lib/mask/mask-edit';
 import type { NativeInputProps } from '@/lib/native-element-props';
@@ -99,7 +100,7 @@ export function RuiInput(props: RuiInputProps) {
 	const tokens = mask ? parseMaskPattern(mask, definitions) : undefined;
 	const resolvedPlaceholder = placeholder ?? (mask ? maskToPlaceholder(mask, definitions) : undefined);
 	const digitsOnly = tokens?.every((token) => token.type !== 'input' || token.kind === 'digit') ?? false;
-	const resolvedInputmode = inputmode ?? (digitsOnly ? 'numeric' : undefined);
+	const resolvedInputmode = inputmode ?? (digitsOnly ? inputHints('numeric').inputmode : undefined);
 
 	let before: MaskSelection | undefined;
 	const selectionOf = (event: Event): MaskSelection | undefined => {
