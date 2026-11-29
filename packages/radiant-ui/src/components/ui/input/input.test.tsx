@@ -77,6 +77,17 @@ describe('RuiInput mask editing', () => {
 		expect(edits).toEqual([{ type: 'compositionend', value: 'ni-' }]);
 	});
 
+	it('keeps a generated literal out of the slots when a composition ends mid-value', async () => {
+		const input = mount({ mask: '**-**', value: 'AB-CD' });
+		await focusAt(input, 1);
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		input.setRangeText('X', 1, 1, 'end');
+		input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'X' }));
+
+		expect(input.value).toBe('AX-BC');
+		expect(input.selectionStart).toBe(2);
+	});
+
 	it('publishes a composition once when the input event follows compositionend, as in Safari', async () => {
 		const edits: string[] = [];
 		const input = mount({ mask: 'aa-aa', 'on:input': () => edits.push(input.value) });
@@ -85,7 +96,12 @@ describe('RuiInput mask editing', () => {
 		input.setRangeText('ni', 0, 0, 'end');
 		input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'ni' }));
 		input.dispatchEvent(
-			new InputEvent('input', { bubbles: true, data: 'ni', isComposing: false, inputType: 'insertFromComposition' }),
+			new InputEvent('input', {
+				bubbles: true,
+				data: 'ni',
+				isComposing: false,
+				inputType: 'insertFromComposition',
+			}),
 		);
 
 		expect(input.value).toBe('ni-');

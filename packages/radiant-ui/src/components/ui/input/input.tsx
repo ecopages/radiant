@@ -21,7 +21,7 @@ export type RuiInputProps = NativeInputProps & {
 	definitions?: MaskDefinitions;
 };
 
-function callHandler(handler: RuiInputProps['on:input' | 'on:beforeinput' | 'on:compositionend'], event: Event) {
+function callHandler(handler: RuiInputProps['on:input' | 'on:beforeinput' | 'on:compositionstart' | 'on:compositionend'], event: Event) {
 	if (typeof handler === 'function') {
 		(handler as (event: Event) => void)(event);
 	} else if (handler != null && typeof handler === 'object' && 'handleEvent' in handler) {
@@ -58,6 +58,7 @@ export function RuiInput(props: RuiInputProps) {
 		inputmode,
 		'on:input': onInput,
 		'on:beforeinput': onBeforeInput,
+		'on:compositionstart': onCompositionStart,
 		'on:compositionend': onCompositionEnd,
 		...host
 	} = props;
@@ -68,6 +69,8 @@ export function RuiInput(props: RuiInputProps) {
 	const resolvedInputmode = inputmode ?? (digitsOnly ? 'numeric' : undefined);
 
 	let before: MaskSelection | undefined;
+	/** The selection when an IME composition starts, so its commit is read as one insertion. */
+	let beforeComposition: MaskSelection | undefined;
 	/**
 	 * The value a composition was published with on `compositionend`.
 	 *
@@ -77,13 +80,21 @@ export function RuiInput(props: RuiInputProps) {
 	 */
 	let composed: string | undefined;
 
-	const handleBeforeInput = (event: Event) => {
+	const selectionOf = (event: Event): MaskSelection | undefined => {
 		const { value, selectionStart, selectionEnd } = event.target as HTMLInputElement;
-		before =
-			selectionStart === null || selectionEnd === null
-				? undefined
-				: { value, start: selectionStart, end: selectionEnd };
+		return selectionStart === null || selectionEnd === null
+			? undefined
+			: { value, start: selectionStart, end: selectionEnd };
+	};
+
+	const handleBeforeInput = (event: Event) => {
+		before = selectionOf(event);
 		callHandler(onBeforeInput, event);
+	};
+
+	const handleCompositionStart = (event: Event) => {
+		beforeComposition = selectionOf(event);
+		callHandler(onCompositionStart, event);
 	};
 
 	const commit = (event: Event, inputType?: string, published?: string) => {
@@ -128,7 +139,9 @@ export function RuiInput(props: RuiInputProps) {
 	};
 
 	const handleCompositionEnd = (event: Event) => {
-		commit(event);
+		before = beforeComposition;
+		beforeComposition = undefined;
+		commit(event, 'insertFromComposition');
 		composed = (event.target as HTMLInputElement).value;
 		callHandler(onCompositionEnd, event);
 	};
@@ -140,6 +153,7 @@ export function RuiInput(props: RuiInputProps) {
 			placeholder={resolvedPlaceholder}
 			on:beforeinput={mask ? handleBeforeInput : onBeforeInput}
 			on:input={mask ? handleInput : onInput}
+			on:compositionstart={mask ? handleCompositionStart : onCompositionStart}
 			on:compositionend={mask ? handleCompositionEnd : onCompositionEnd}
 			inputmode={resolvedInputmode}
 			{...{ [RUI_CONTROL_ATTR]: '' }}
