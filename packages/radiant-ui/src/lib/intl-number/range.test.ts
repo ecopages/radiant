@@ -35,4 +35,9 @@ describe('snapToStep', () => {
 	test('stays on the step grid below a maximum with no minimum', () => {
 		expect(snapToStep(10, Number.NEGATIVE_INFINITY, 10, 3)).toBe(9);
 	});
+
+	test('never returns more than the maximum, whatever the float noise', () => {
+		expect(snapToStep(0.3, 0, 0.3, 0.1)).toBeLessThanOrEqual(0.3);
+		expect(snapToStep(0.3, 0, 0.3, 0.1)).toBeCloseTo(0.3);
+	});
 });

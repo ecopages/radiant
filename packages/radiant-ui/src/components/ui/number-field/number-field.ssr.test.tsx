@@ -56,6 +56,14 @@ describe('RuiNumberField SSR', () => {
 		expect(input).toContain('step="3"');
 	});
 
+	it('renders step any for a field that only validates, which accepts any in-range number', () => {
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(<RuiNumberField name="n" value={5} step={5} commitBehavior="validate" />),
+		);
+
+		expect(innerInput(html)).toContain('step="any"');
+	});
+
 	it('leaves out value for an empty field, name for an unnamed one and the unbounded limits', () => {
 		const html = withRadiantServerCustomElementRenderBridge(() => renderToString(<RuiNumberField />));
 

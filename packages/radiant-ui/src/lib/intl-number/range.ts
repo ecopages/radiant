@@ -27,7 +27,7 @@ export function snapToStep(value: number, min: number, max: number, step: number
 	const origin = Number.isFinite(min) ? min : 0;
 	const stepped = Math.round((value - origin) / step) * step + origin;
 	if (Number.isFinite(max) && stepped > max) {
-		return Math.floor((max - origin) / step + STEP_TOLERANCE) * step + origin;
+		return clampToRange(Math.floor((max - origin) / step + STEP_TOLERANCE) * step + origin, min, max);
 	}
 	return clampToRange(stepped, min, max);
 }

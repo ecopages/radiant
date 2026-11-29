@@ -63,7 +63,8 @@ export type RuiNumberFieldProps = {
  * ## Light-DOM contract
  *
  * Required:
- * - `[data-number-field-input]` — author `type="number"`; the host turns it into a locale text input when it connects.
+ * - `[data-number-field-input]` — author `type="number"` in server markup only, as `RuiNumberFieldInput` does with
+ *   `isServer`; the host turns it into a locale text input when it connects.
  *   Host sets `type="text"`, `id`, `role="spinbutton"`, `inputmode`, `data-disabled`, `data-readonly`, `readonly`,
  *   `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and formatted `value` when not editing.
  *
@@ -247,8 +248,9 @@ export class RuiNumberField extends FormAssociatedElement {
 
 	private updateStepperState(): void {
 		const value = this.getNumericValue();
-		this.decreaseDisabled = this.effectiveDisabled || this.readOnly || value <= this.minValue;
-		this.increaseDisabled = this.effectiveDisabled || this.readOnly || value >= this.maxValue;
+		const atEnd = this.effectiveDisabled || this.readOnly;
+		this.decreaseDisabled = atEnd || value <= this.minValue || this.resolveCommit(value - this.step, true) >= value;
+		this.increaseDisabled = atEnd || value >= this.maxValue || this.resolveCommit(value + this.step, true) <= value;
 		queueMicrotask(() => this.syncSlottedSteppers());
 	}
 
@@ -329,7 +331,8 @@ export class RuiNumberField extends FormAssociatedElement {
 	/**
 	 * @remarks
 	 * The native number input submits a raw value and applies `min`, `max` and `step` before the host connects. A
-	 * value the host committed is on the step grid, which starts at `min`, so the browser accepts it.
+	 * value the host committed is on the step grid, which starts at `min`, so the browser accepts it. A field that
+	 * only validates accepts any number in range, so its input takes `step="any"`.
 	 */
 	private prepareServerInput(): void {
 		this.seedDefaultValue();
@@ -343,7 +346,7 @@ export class RuiNumberField extends FormAssociatedElement {
 			['value', this.hasCommittedValue() ? String(this.value) : undefined],
 			['min', Number.isFinite(this.minValue) ? String(this.minValue) : undefined],
 			['max', Number.isFinite(this.maxValue) ? String(this.maxValue) : undefined],
-			['step', String(this.step)],
+			['step', this.commitBehavior === 'snap' ? String(this.step) : 'any'],
 		];
 		for (const [attribute, value] of attributes) {
 			if (value === undefined) {

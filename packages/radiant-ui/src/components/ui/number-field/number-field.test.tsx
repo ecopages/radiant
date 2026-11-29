@@ -232,6 +232,27 @@ describe('RuiNumberField step grid', () => {
 	});
 });
 
+describe('RuiNumberField steppers at the end of the step grid', () => {
+	it('disables the increment stepper at the highest value on the grid', async () => {
+		document.body.innerHTML = `
+			<rui-number-field name="n" value="9" min-value="0" max-value="10" step="3">
+				<input data-number-field-input type="number" />
+				<button data-number-field-action="decrement"></button>
+				<button data-number-field-action="increment"></button>
+			</rui-number-field>
+		`;
+
+		await customElements.whenDefined('rui-number-field');
+		await settled();
+
+		const host = document.querySelector('rui-number-field') as RuiNumberFieldElement;
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]');
+		const decrement = host.querySelector<HTMLButtonElement>('[data-number-field-action="decrement"]');
+		expect(increment?.disabled).toBe(true);
+		expect(decrement?.disabled).toBe(false);
+	});
+});
+
 describe('RuiNumberField after a parent rerender', () => {
 	it('keeps the localized text and the text type of a connected field', async () => {
 		const container = document.createElement('div');
