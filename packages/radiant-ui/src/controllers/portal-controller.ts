@@ -1,4 +1,5 @@
 import { bindController, type Controller, type ControllerHost } from './controller';
+import { isRtl } from './direction';
 
 /** The node a `PortalController` moves and the container it moves it to. */
 export type PortalControllerConfig = {
@@ -10,16 +11,30 @@ export type PortalControllerConfig = {
 
 const DARK_CLASS = 'dark';
 const THEME_ATTRIBUTE = 'data-theme';
+const DIR_ATTRIBUTE = 'dir';
 const KNOB_PREFIX = '--rui-';
 
 /** What `attach()` put on the node, so `destroy()` takes back exactly that. */
 type CarriedTheme = {
 	dark: boolean;
 	attribute: boolean;
+	direction: boolean;
 	properties: string[];
 };
 
 const origins = new WeakMap<Node, Comment>();
+
+/**
+ * Sets the direction `node` resolved in place on it, as `dir="rtl"` or `dir="ltr"`, and returns whether it did.
+ *
+ * @remarks Only when an ancestor has a `dir` attribute and the node has none: without one the page's own
+ * direction reaches the node in its new container too.
+ */
+function carryDirection(node: HTMLElement): boolean {
+	if (node.hasAttribute(DIR_ATTRIBUTE) || !node.parentElement?.closest(`[${DIR_ATTRIBUTE}]`)) return false;
+	node.setAttribute(DIR_ATTRIBUTE, isRtl(node) ? 'rtl' : 'ltr');
+	return true;
+}
 
 /**
  * Where the nearest portaled node at or above `node` came from, or `null` when none is mounted by a
@@ -47,9 +62,11 @@ export function portalOrigin(node: Node): Comment | null {
  * `attach()` leaves a comment where the node was and appends the node to the container, so `destroy()` restores
  * the original position among its siblings. Attaching again with the same node, or destroying twice, changes nothing; attaching again after the getter returns another node puts the old one back and mounts the new one.
  *
- * Theming rule: a node that leaves its ancestors loses what they set, so `attach()` carries three things onto
+ * Theming rule: a node that leaves its ancestors loses what they set, so `attach()` carries four things onto
  * the node and `destroy()` removes them again. They are the `dark` class and the `data-theme` attribute of the
- * nearest ancestor that has them, and every `--rui-*` custom property that an ancestor sets inline (nearest wins).
+ * nearest ancestor that has them, every `--rui-*` custom property that an ancestor sets inline (nearest wins), and,
+ * when an ancestor has a `dir` attribute, the direction the node resolved in place (`isRtl`) as `dir="rtl"` or
+ * `dir="ltr"`, so a surface opened from a right-to-left section stays right to left and `:dir()` rules match it.
  * Anything the node already has is kept as it is. Stylesheet rules scoped to an ancestor
  * (`.card { --rui-x: ... }`) cannot be listed from the DOM and do not travel; DESIGN.md puts the `--rui-*`
  * defaults and overrides of a portaled surface on the surface class for that reason.
@@ -116,6 +133,7 @@ export class PortalController implements Controller {
 		origins.delete(node);
 		if (theme.dark) node.classList.remove(DARK_CLASS);
 		if (theme.attribute) node.removeAttribute(THEME_ATTRIBUTE);
+		if (theme.direction) node.removeAttribute(DIR_ATTRIBUTE);
 		theme.properties.forEach((name) => node.style.removeProperty(name));
 		if (placeholder.parentNode) {
 			placeholder.replaceWith(node);
@@ -123,7 +141,12 @@ export class PortalController implements Controller {
 	}
 
 	private carryTheme(node: HTMLElement): CarriedTheme {
-		const carried: CarriedTheme = { dark: false, attribute: false, properties: [] };
+		const carried: CarriedTheme = {
+			dark: false,
+			attribute: false,
+			direction: carryDirection(node),
+			properties: [],
+		};
 		const seen = new Set<string>();
 		for (let ancestor = node.parentElement; ancestor; ancestor = ancestor.parentElement) {
 			if (!carried.dark && !node.classList.contains(DARK_CLASS) && ancestor.classList.contains(DARK_CLASS)) {

@@ -148,3 +148,34 @@ describe('rui-menu-button reads its menu from the popover controller', () => {
 		cleanup();
 	});
 });
+
+describe('rui-menu-button alignment with its trigger', () => {
+	it.each([
+		{ dir: 'ltr', edge: 'left' },
+		{ dir: 'rtl', edge: 'right' },
+	] as const)(
+		'lines a wider bottom-start menu up with the $edge edge of the trigger in a $dir layout',
+		async ({ dir, edge }) => {
+			const { root, cleanup } = await mountPlain(
+				<div dir={dir} style="padding-inline: 40px">
+					<RuiMenuButton
+						trigger="Go"
+						placement="bottom-start"
+						items={[{ value: 'long', label: 'A menu item far wider than its trigger' }]}
+					/>
+				</div>,
+			);
+			const trigger = root.querySelector('[data-ref="trigger"]') as HTMLElement;
+			const popup = root.querySelector('[role="menu"]') as HTMLElement;
+
+			await userEvent.click(trigger);
+			await settled();
+
+			const menuRect = popup.getBoundingClientRect();
+			const triggerRect = trigger.getBoundingClientRect();
+			expect(menuRect.width).toBeGreaterThan(triggerRect.width);
+			expect(menuRect[edge]).toBeCloseTo(triggerRect[edge], 0);
+			cleanup();
+		},
+	);
+});

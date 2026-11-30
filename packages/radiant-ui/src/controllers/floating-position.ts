@@ -70,8 +70,9 @@ function fixedOrigin(floating: HTMLElement): FixedOrigin {
  * surface that has never been positioned gets the requested `data-placement` first. The origin and shift the
  * enter transition starts from then face the anchor; the resolved placement overwrites it after a flip.
  *
- * An `inline-start` or `inline-end` placement resolves against the anchor's direction (`isRtl`), and
- * `data-placement` and the return value name the physical side.
+ * An `inline-start` or `inline-end` side, and a `-start` or `-end` alignment on `top` or `bottom`, resolve against
+ * the anchor's direction (`isRtl`); `data-placement` and the return value name the physical placement, so the
+ * enter transition's origin faces the edge the surface is aligned with.
  */
 export function applyFloatingPosition(
 	anchor: HTMLElement,

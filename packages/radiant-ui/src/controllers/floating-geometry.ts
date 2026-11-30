@@ -29,11 +29,24 @@ const INLINE_SIDES: Record<FloatingDirection, Record<'inline-start' | 'inline-en
 	rtl: { 'inline-start': 'right', 'inline-end': 'left' },
 };
 
-/** The physical placement `placement` means in `direction`: `inline-start` and `inline-end` become `left` or `right`. */
+const RTL_VERTICAL_ALIGNMENTS: Partial<Record<RuiPlacement, RuiPhysicalPlacement>> = {
+	'top-start': 'top-end',
+	'top-end': 'top-start',
+	'bottom-start': 'bottom-end',
+	'bottom-end': 'bottom-start',
+};
+
+/**
+ * The physical placement `placement` means in `direction`: `inline-start` and `inline-end` become `left` or `right`,
+ * and in a right-to-left layout `-start` and `-end` on `top` and `bottom` swap.
+ */
 export function toPhysicalPlacement(placement: RuiPlacement, direction: FloatingDirection): RuiPhysicalPlacement {
-	if (!placement.startsWith('inline-')) return placement as RuiPhysicalPlacement;
-	const side = placement.startsWith('inline-start') ? 'inline-start' : 'inline-end';
-	return `${INLINE_SIDES[direction][side]}${placement.slice(side.length)}` as RuiPhysicalPlacement;
+	if (placement.startsWith('inline-')) {
+		const side = placement.startsWith('inline-start') ? 'inline-start' : 'inline-end';
+		return `${INLINE_SIDES[direction][side]}${placement.slice(side.length)}` as RuiPhysicalPlacement;
+	}
+	if (direction === 'rtl') return RTL_VERTICAL_ALIGNMENTS[placement] ?? (placement as RuiPhysicalPlacement);
+	return placement as RuiPhysicalPlacement;
 }
 
 function parsePlacement(placement: RuiPhysicalPlacement): { side: Side; align: Align } {
@@ -130,7 +143,7 @@ function clampCrossAxis(
  *
  * @remarks
  * Pure: the caller passes the viewport, and the anchor's writing direction for an `inline-start` or `inline-end`
- * placement, so this runs without a DOM. Prefers `placement`, then flips on the primary axis when the opposite side
+ * placement or a `-start` or `-end` alignment on `top` or `bottom`, so this runs without a DOM. Prefers `placement`, then flips on the primary axis when the opposite side
  * has more free space. Clamps only the cross-axis so the floating surface
  * never slides onto its anchor.
  */
@@ -148,7 +161,8 @@ export function computeFloatingCoords(
 /**
  * Computes fixed-position coords and the resolved placement (after flip).
  *
- * @remarks The resolved placement names a physical side, so an `inline-end` placement resolves to `right` or `left`.
+ * @remarks The resolved placement is physical: an `inline-end` placement resolves to `right` or `left`, and a
+ * right-to-left `bottom-start` resolves to `bottom-end`.
  */
 export function computeFloatingPosition(
 	anchor: DOMRect,
