@@ -156,7 +156,8 @@ export class SelectionController implements Controller {
 			this.base = current;
 		}
 		const selectable = this.selectableValue();
-		const locked = current.filter((value) => !selectable(value) && !this.base.includes(value));
+		const inBase = new Set(this.base);
+		const locked = current.filter((value) => !selectable(value) && !inBase.has(value));
 		const order = this.config.getItems().map((candidate) => this.config.getValueOf(candidate));
 		const next = extendSelection(order, this.anchor, this.config.getValueOf(item), [...this.base, ...locked], {
 			additive: true,
@@ -177,10 +178,9 @@ export class SelectionController implements Controller {
 		}
 		const next = [...this.config.getValue()];
 		const present = new Set(next);
-		const selectable = this.selectableValue();
 		for (const item of this.config.getItems()) {
 			const value = this.config.getValueOf(item);
-			if (selectable(value) && !present.has(value)) {
+			if (this.canSelect(item) && !present.has(value)) {
 				present.add(value);
 				next.push(value);
 			}

@@ -150,6 +150,7 @@ describe('SelectionController', () => {
 
 	it('selects every item on select all even when values repeat', () => {
 		const { controller, item, value, cleanup } = setup();
+		item('e').setAttribute('aria-disabled', 'true');
 		item('e').dataset.value = 'a';
 		controller.selectAll();
 		expect(value()).toEqual(['a', 'b', 'd']);

@@ -163,13 +163,19 @@ export class RuiListbox extends RadiantElement {
 		});
 	}
 
+	/**
+	 * Writes `aria-selected` and puts the tab stop on the focused option, else on the first selected one.
+	 *
+	 * @remarks Focus is read from the option's own root, so it also holds inside a shadow root; on the server no
+	 * option has focus.
+	 */
 	private sync(): void {
 		const options = this.getOptions();
 		const selected = new Set(this.value);
-		const tabStop =
-			options.find((option) => option === document.activeElement) ??
-			options.find((option) => selected.has(getListboxOptionValue(option))) ??
-			options[0];
+		const active = this.roving.getActive();
+		const root = active?.getRootNode();
+		const focused = root && 'activeElement' in root && root.activeElement === active ? active : undefined;
+		const tabStop = focused ?? options.find((option) => selected.has(getListboxOptionValue(option))) ?? options[0];
 		for (const option of options) {
 			const isSelected = selected.has(getListboxOptionValue(option));
 			option.setAttribute('aria-selected', String(isSelected));
