@@ -1,6 +1,6 @@
 {
 	"name": "@ecopages/radiant-themes",
-	"version": "0.8.1",
+	"version": "0.8.2",
 	"description": "Composable color themes and variants for @ecopages/radiant-ui",
 	"repository": {
 		"type": "git",
@@ -25,7 +25,7 @@
 		"test:prebuilt": "pnpm run test"
 	},
 	"peerDependencies": {
-		"@ecopages/radiant-ui": ">=0.8.1"
+		"@ecopages/radiant-ui": ">=0.8.2"
 	},
 	"devDependencies": {
 		"@tailwindcss/postcss": "^4.3.3",
