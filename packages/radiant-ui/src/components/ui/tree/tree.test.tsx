@@ -75,3 +75,42 @@ describe('rui-tree in a right-to-left layout', () => {
 		cleanup();
 	});
 });
+
+describe('rui-tree with nodes', () => {
+	it('writes each node its level, set size and position', async () => {
+		const { item, cleanup } = await mountTree([
+			{
+				id: 'eu',
+				label: 'Europe',
+				expanded: true,
+				children: [
+					{ id: 'es', label: 'Spain' },
+					{ id: 'se', label: 'Sweden' },
+					{ id: 'ch', label: 'Switzerland' },
+				],
+			},
+			{ id: 'asia', label: 'Asia' },
+		]);
+
+		const placement = (label: string) =>
+			['aria-level', 'aria-setsize', 'aria-posinset'].map((name) => item(label)?.getAttribute(name));
+		expect(placement('Sweden')).toEqual(['2', '3', '2']);
+		expect(placement('Asia')).toEqual(['1', '2', '2']);
+		cleanup();
+	});
+
+	it('moves to the parent on ArrowLeft and skips the items of a collapsed branch', async () => {
+		const { item, cleanup } = await mountTree([
+			{ id: 'eu', label: 'Europe', expanded: true, children: [{ id: 'es', label: 'Spain' }] },
+			{ id: 'asia', label: 'Asia' },
+		]);
+
+		item('Spain')?.focus();
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(document.activeElement).toBe(item('Europe'));
+		await userEvent.keyboard('{ArrowLeft}');
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement).toBe(item('Asia'));
+		cleanup();
+	});
+});

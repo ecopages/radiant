@@ -3,6 +3,7 @@ import { customElement, event, onEvent, onUpdated, prop, state } from '@ecopages
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { uniqueId } from '@/lib/unique-id';
 import { createRovingController } from '../../../controllers/roving-controller';
+import { createSelectionController } from '../../../controllers/selection-controller';
 import { createSortableController, type SortableChange } from '../../../controllers/sortable-controller';
 import { createAnnouncerController } from '../../../controllers/announcer-controller';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
@@ -87,6 +88,9 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * BEM classes live on the view helpers; the host never queries them.
  * A named standalone tag group submits one entry per selected value and supports native reset and restore.
  *
+ * In `multiple` mode, Shift+click and Shift with an arrow, Home or End select the range from the last tag chosen
+ * or toggled, and Ctrl/Cmd+A selects every enabled tag (`SelectionController`).
+ *
  * With `reorderable`, tags reorder through `SortableController`. Press and drag a tag, or focus it and press Space
  * to lift it, arrows to move, Space or Enter to drop and Escape to cancel; the host moves the node (or reorders the
  * `setItems()` list), focuses it, and emits `rui-reorder`. Space lifts instead of selecting, so selection stays on
@@ -130,6 +134,21 @@ export class RuiTagGroup extends MultiValueFormControl {
 		getItems: () => this.getVisibleTags(),
 		getTarget: (): HTMLElement => this,
 		getEnabled: () => !this.effectiveDisabled && this.sortable.getState() === null,
+		onMove: (tag, event) => this.selection.move(tag, event),
+	});
+	private readonly selection = createSelectionController(this, {
+		getItems: () => this.getTags().filter((tag) => !tag.hidden),
+		getValue: () => this.value,
+		getMode: () => this.selectionMode,
+		getValueOf: (tag) => this.getTagValue(tag),
+		isSelectable: (tag) => !this.isTagDisabled(tag),
+		getTarget: (): HTMLElement => this,
+		getEnabled: () => !this.effectiveDisabled && this.sortable.getState() === null,
+		onChange: (values) => {
+			this.value = values;
+			this.syncTags();
+			this.commitSelection();
+		},
 	});
 	private readonly sortable = createSortableController(this, {
 		getContainer: () => this,
@@ -172,18 +191,6 @@ export class RuiTagGroup extends MultiValueFormControl {
 		const index = before ? rest.findIndex((item) => item.value === this.getTagValue(before)) : rest.length;
 		rest.splice(index, 0, moved);
 		return rest;
-	}
-
-	private isMultiple(): boolean {
-		return this.selectionMode === 'multiple';
-	}
-
-	private getSelectedValues(): string[] {
-		return this.value;
-	}
-
-	private setSelectedValues(values: string[]): void {
-		this.value = values;
 	}
 
 	private getList(): HTMLElement | null {
@@ -248,7 +255,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 	}
 
 	private syncTags(): void {
-		const selected = new Set(this.getSelectedValues());
+		const selected = new Set(this.value);
 		const tags = this.getTags();
 		const visible = new Set(this.getVisibleTags());
 
@@ -272,29 +279,6 @@ export class RuiTagGroup extends MultiValueFormControl {
 		if (!this.effectiveDisabled) this.roving.sync();
 	}
 
-	private selectTag(tag: HTMLElement): void {
-		if (this.effectiveDisabled || this.isTagDisabled(tag)) {
-			return;
-		}
-
-		const tagValue = this.getTagValue(tag);
-
-		if (this.isMultiple()) {
-			const selected = new Set(this.getSelectedValues());
-			if (selected.has(tagValue)) {
-				selected.delete(tagValue);
-			} else {
-				selected.add(tagValue);
-			}
-			this.setSelectedValues([...selected]);
-		} else {
-			this.value = [tagValue];
-		}
-
-		this.syncTags();
-		this.commitSelection();
-	}
-
 	private isTagDisabled(tag: HTMLElement): boolean {
 		return tag.getAttribute('aria-disabled') === 'true';
 	}
@@ -304,9 +288,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 			return;
 		}
 		const tagValue = this.getTagValue(tag);
-		const selected = new Set(this.getSelectedValues());
-		selected.delete(tagValue);
-		this.setSelectedValues([...selected]);
+		this.value = this.value.filter((value) => value !== tagValue);
 		this.syncTags();
 		this.syncFormValue();
 		this.removeEvent.emit({ value: tagValue });
@@ -395,7 +377,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 	}
 
 	@onEvent({ selector: '[data-tag]', type: 'click' })
-	onTagClick(event: Event): void {
+	onTagClick(event: MouseEvent): void {
 		const target = event.target as HTMLElement;
 		if (target.closest('[data-tag-remove]')) {
 			return;
@@ -403,7 +385,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 
 		const tag = target.closest<HTMLElement>('[data-tag]');
 		if (tag && this.contains(tag)) {
-			this.selectTag(tag);
+			this.selection.click(tag, event);
 		}
 	}
 
@@ -433,7 +415,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
-			this.selectTag(current);
+			this.selection.activate(current);
 			return;
 		}
 

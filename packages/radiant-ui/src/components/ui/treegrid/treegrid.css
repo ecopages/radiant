@@ -18,8 +18,8 @@ rui-treegrid {
 		display: table-row;
 	}
 
-	.rui-treegrid__group {
-		display: table-row-group;
+	.rui-treegrid__row[hidden] {
+		display: none;
 	}
 
 	.rui-treegrid__row:not(.rui-treegrid__row--header):hover .rui-treegrid__cell:not([aria-selected='true']) {
@@ -47,14 +47,6 @@ rui-treegrid {
 
 	.rui-treegrid__cell:focus-visible {
 		@apply relative z-dropdown outline-none ring-2 ring-inset ring-focus-ring;
-	}
-
-	.rui-treegrid__group .rui-treegrid__cell:first-child {
-		padding-inline-start: calc(var(--space-control-x) + var(--rui-treegrid-indent));
-	}
-
-	.rui-treegrid__group .rui-treegrid__group .rui-treegrid__cell:first-child {
-		padding-inline-start: calc(var(--space-control-x) + (2 * var(--rui-treegrid-indent)));
 	}
 
 	.rui-treegrid__row[data-depth] .rui-treegrid__cell:first-child {

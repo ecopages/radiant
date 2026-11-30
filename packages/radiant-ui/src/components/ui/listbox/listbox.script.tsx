@@ -2,6 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { bindTo, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { createRovingController } from '../../../controllers/roving-controller';
+import { createSelectionController } from '../../../controllers/selection-controller';
 import { syncFieldLabel } from '../shared/field-label';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
@@ -75,6 +76,10 @@ export type RuiListboxProps = {
  * </rui-listbox>
  * ```
  *
+ * In multiple mode a click, Space or Enter toggles an option, Shift+click and Shift with an arrow, Home or End
+ * select the range from the last option chosen or toggled, and Ctrl/Cmd+A selects every enabled option
+ * (`SelectionController`). Single mode selects the option focus moves to and ignores those keys.
+ *
  * BEM classes are presentation-only; see view `@cssclass`.
  * A named standalone listbox submits one entry per selected value and supports native reset and restore.
  * A listbox inside a select or combobox popup is not this host: the parent renders it without a host and owns its selection and form state.
@@ -103,10 +108,25 @@ export class RuiListbox extends MultiValueFormControl {
 		getTarget: (): HTMLElement => this,
 		orientation: 'vertical',
 		getEnabled: () => !this.effectiveDisabled,
-		onMove: (option) => {
-			if (this.selectionMode !== 'multiple') this.select(option);
+		onMove: (option, event) => {
+			if (this.selectionMode === 'multiple') this.selection.move(option, event);
+			else this.selection.choose(option);
 		},
 		typeahead: { getLabel: getListboxOptionLabel },
+	});
+	private readonly selection = createSelectionController(this, {
+		getItems: () => this.getOptions().filter((option) => !option.hidden),
+		getValue: () => this.value,
+		getMode: () => this.selectionMode,
+		getValueOf: getListboxOptionValue,
+		isSelectable: (option) => option.getAttribute('aria-disabled') !== 'true',
+		getTarget: (): HTMLElement => this,
+		getEnabled: () => !this.effectiveDisabled,
+		onChange: (values) => {
+			this.value = values;
+			this.sync();
+			this.commitSelection();
+		},
 	});
 
 	protected override validationAnchor(): HTMLElement {
@@ -145,14 +165,13 @@ export class RuiListbox extends MultiValueFormControl {
 		});
 	}
 
-	private getSelectedValues(): string[] {
-		return this.value;
-	}
-
-	private setSelectedValues(values: string[]): void {
-		this.value = values;
-	}
-
+	/**
+	 * Writes `aria-selected` and puts the tab stop on the focused option, else on the first selected available
+	 * option, else on the first available one.
+	 *
+	 * @remarks Focus is read from the option's own root, so it also holds inside a shadow root; on the server no
+	 * option has focus.
+	 */
 	private sync(): void {
 		const list = this.querySelector<HTMLElement>('[role="listbox"]');
 		if (this.effectiveDisabled) {
@@ -161,9 +180,13 @@ export class RuiListbox extends MultiValueFormControl {
 			list?.removeAttribute('aria-disabled');
 		}
 		const options = this.getOptions();
-		const selected = new Set(this.getSelectedValues());
+		const selected = new Set(this.value);
+		const active = this.roving.getActive();
+		const root = active?.getRootNode();
+		const focused = root && 'activeElement' in root && root.activeElement === active ? active : undefined;
 		const available = options.filter(isAvailableOption);
-		const tabStop = available.find((option) => selected.has(getListboxOptionValue(option))) ?? available[0];
+		const tabStop =
+			focused ?? available.find((option) => selected.has(getListboxOptionValue(option))) ?? available[0];
 		for (const option of options) {
 			const isSelected = selected.has(getListboxOptionValue(option));
 			option.setAttribute('aria-selected', String(isSelected));
@@ -175,26 +198,13 @@ export class RuiListbox extends MultiValueFormControl {
 		this.roving.sync(tabStop);
 	}
 
-	private select(option: HTMLElement): void {
-		if (this.effectiveDisabled || option.getAttribute('aria-disabled') === 'true') return;
-		const value = getListboxOptionValue(option);
-		if (this.selectionMode === 'multiple') {
-			const selected = new Set(this.getSelectedValues());
-			if (selected.has(value)) selected.delete(value);
-			else selected.add(value);
-			this.setSelectedValues([...selected]);
-		} else {
-			this.setSelectedValues([value]);
-		}
-		this.sync();
-		this.commitSelection();
-		option.focus();
-	}
-
 	@onEvent({ selector: '[role="option"]', type: 'click' })
-	onOptionClick(event: Event): void {
+	onOptionClick(event: MouseEvent): void {
+		if (this.effectiveDisabled) return;
 		const option = (event.target as HTMLElement).closest('[role="option"]') as HTMLElement | null;
-		if (option && this.contains(option)) this.select(option);
+		if (!option || !this.contains(option)) return;
+		this.selection.click(option, event);
+		option.focus();
 	}
 
 	@onEvent({ selector: '[role="option"]', type: 'keydown' })
@@ -204,8 +214,7 @@ export class RuiListbox extends MultiValueFormControl {
 
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
-			this.select(current);
-			return;
+			this.selection.activate(current);
 		}
 	}
 }

@@ -20,6 +20,28 @@ export {
 } from './lib/typeahead';
 export { cycleValue } from './lib/cycle-value';
 export {
+	extendSelection,
+	selectAllState,
+	toggleSelection,
+	type ExtendSelectionOptions,
+	type SelectionMode,
+	type SelectionOptions,
+} from './lib/selection';
+export {
+	createTreeCollection,
+	toggleTreeChecked,
+	treeCheckedStates,
+	treeFromNested,
+	type NestedTreeItem,
+	type NestedTreeNode,
+	type ToggleTreeCheckedOptions,
+	type TreeCheckedState,
+	type TreeCheckedStrategy,
+	type TreeCollection,
+	type TreeNode,
+	type TreePosition,
+} from './lib/tree-collection';
+export {
 	COLOR_SCHEME_PREFERENCES,
 	DEFAULT_COLOR_SCHEME_ATTRIBUTE,
 	DEFAULT_COLOR_SCHEME_CLASSES,

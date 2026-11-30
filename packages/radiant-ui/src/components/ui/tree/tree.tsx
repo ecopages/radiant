@@ -1,14 +1,24 @@
 import type { JsxCustomElementAttributes, JsxRenderable } from '@ecopages/jsx';
+import { treeFromNested, type NestedTreeNode, type TreeCollection } from '@/lib/tree-collection';
 import { RuiTree as RuiTreeElement, type RuiTreeProps } from './tree.script';
 
 export type RuiTreeNode = {
+	/** The node's `data-value`; unique across the whole tree, nested nodes included. */
 	id: string;
 	label: JsxRenderable;
 	children?: RuiTreeNode[];
 	expanded?: boolean;
 };
 
-const TreeNodes = ({ nodes }: { nodes: RuiTreeNode[] }) => (
+type TreeModel = TreeCollection<string, NestedTreeNode<RuiTreeNode>>;
+
+/** The ARIA attributes of a node's place in the tree, from the model rather than from DOM nesting. */
+function treePlacement(tree: TreeModel, id: string) {
+	const { index, size } = tree.position(id);
+	return { 'aria-level': tree.level(id), 'aria-setsize': size, 'aria-posinset': index };
+}
+
+const TreeNodes = ({ nodes, tree }: { nodes: RuiTreeNode[]; tree: TreeModel }) => (
 	<>
 		{nodes.map((node) => (
 			<li class="rui-tree__item">
@@ -19,6 +29,7 @@ const TreeNodes = ({ nodes }: { nodes: RuiTreeNode[] }) => (
 							class="rui-tree__node"
 							role="treeitem"
 							data-value={node.id}
+							{...treePlacement(tree, node.id)}
 							aria-expanded={node.expanded ?? false}
 							aria-selected="false"
 							tabindex={-1}
@@ -26,7 +37,7 @@ const TreeNodes = ({ nodes }: { nodes: RuiTreeNode[] }) => (
 							{node.label}
 						</button>
 						<ul role="group">
-							<TreeNodes nodes={node.children} />
+							<TreeNodes nodes={node.children} tree={tree} />
 						</ul>
 					</>
 				) : (
@@ -35,6 +46,7 @@ const TreeNodes = ({ nodes }: { nodes: RuiTreeNode[] }) => (
 						class="rui-tree__node"
 						role="treeitem"
 						data-value={node.id}
+						{...treePlacement(tree, node.id)}
 						aria-selected="false"
 						tabindex={-1}
 					>
@@ -55,6 +67,8 @@ const TreeNodes = ({ nodes }: { nodes: RuiTreeNode[] }) => (
  *
  * @remarks Stamps `[role="tree"]` with `data-ref="root"`. Branch `nodes` render
  * `[role="treeitem"]` + optional `[role="group"]` with `data-value` and `aria-expanded`.
+ * Every node from `nodes` carries `aria-level`, `aria-setsize` and `aria-posinset`, so a tree
+ * reports positions without the browser deriving them from the nesting.
  */
 export function RuiTree({
 	nodes,
@@ -62,7 +76,7 @@ export function RuiTree({
 	children,
 	...props
 }: JsxCustomElementAttributes<RuiTreeElement, RuiTreeProps & { nodes?: RuiTreeNode[] }>) {
-	const content = nodes != null ? <TreeNodes nodes={nodes} /> : children;
+	const content = nodes != null ? <TreeNodes nodes={nodes} tree={treeFromNested(nodes)} /> : children;
 
 	return (
 		<RuiTreeElement {...props} label={label}>

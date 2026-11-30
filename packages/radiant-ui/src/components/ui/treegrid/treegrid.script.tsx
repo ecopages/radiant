@@ -1,8 +1,15 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, customElement, event, onEvent, onUpdated, prop } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
+import { createMutationController } from '../../../controllers/mutation-controller';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { logicalArrowKey } from '../../../controllers/direction';
+import {
+	readTreeHierarchy,
+	syncTreeExpanded,
+	visibleTreeItems,
+	type TreeHierarchyRoles,
+} from '../../../controllers/tree-hierarchy';
 
 export type RuiTreegridProps = {
 	label?: string;
@@ -14,6 +21,8 @@ export type RuiTreegridChangeDetail = {
 	rowId: string;
 	columnIndex: number;
 };
+
+const ROWS: TreeHierarchyRoles = { item: '[role="row"][data-row-id]' };
 
 type TreegridCellContext = {
 	cell: HTMLElement;
@@ -37,26 +46,25 @@ type TreegridCellContext = {
  *
  * Required:
  * - `[role="treegrid"]` — root surface. The view sets `aria-label`.
- * - `[role="row"][data-row-id]` — data row. Host reads `data-row-id` for selection.
+ * - `[role="row"][data-row-id]` — data row. Rows are flat siblings in reading order, each child row after its
+ *   parent, directly in the treegrid or in one `[role="rowgroup"]`.
  * - `[role="gridcell"]` — direct child of a data row. Host sets `aria-selected` and
  *   roving `tabIndex`.
  *
  * Per row:
  * - `data-row-id` — row identity for `value` and `rui-change`.
- * - `data-depth` — host-derived rowgroup depth for presentation. The host also writes
- *   `--rui-treegrid-depth` on the row for the default stylesheet.
+ * - `aria-level` — 1-based depth, default `1`. A row's parent is the nearest row before it with a lower level.
+ * - Host writes `aria-setsize` and `aria-posinset` (the row's place among the rows of its parent), and
+ *   `data-depth` (the row's level minus one) with `--rui-treegrid-depth` for the default stylesheet.
  *
  * Optional (expandable rows):
- * - `aria-expanded` on a data row — when present, the host toggles the adjacent
- *   `[role="rowgroup"]` sibling's `hidden` and responds to ArrowRight/Left from
- *   the first cell, Enter, click, and `*`.
- * - `[role="rowgroup"]` — child rows container immediately following an expandable
- *   row. Host writes `hidden` from `aria-expanded`.
+ * - `aria-expanded` on a data row — marks it a branch. The host sets `hidden` on every row under a collapsed
+ *   one and responds to ArrowRight/Left from the first cell, Enter, click, and `*`.
  *
  * Header rows (`[role="row"]` without `data-row-id`) and `[role="columnheader"]`
  * cells are presentation-only; the host does not query them for behavior.
  *
- * Do not set `aria-selected` or `tabIndex` on gridcells — the host owns those.
+ * Do not set `aria-selected` or `tabIndex` on gridcells, or `hidden` on data rows — the host owns those.
  *
  * Nested hosts: none.
  *
@@ -69,7 +77,8 @@ type TreegridCellContext = {
  *
  * @remarks
  * Minimum tree: `[role="treegrid"]` > `[role="row"][data-row-id]` > `[role="gridcell"]`;
- * expandable rows add `[role="rowgroup"]` > nested rows after the parent row.
+ * child rows follow their parent as siblings with a higher `aria-level`. Rows nested in a
+ * `[role="rowgroup"]` inside another rowgroup are not read as children: ARIA gives such rows no level.
  * BEM classes live on the `RuiTreegrid` view; the host never queries them.
  */
 @customElement('rui-treegrid')
@@ -88,21 +97,25 @@ export class RuiTreegrid extends RadiantElement {
 		orientation: 'none',
 	});
 
+	/** @remarks Rows added or removed after connecting get their hierarchy and visibility like the first ones. */
+	constructor() {
+		super();
+		createMutationController(this, {
+			getTarget: () => this,
+			options: { childList: true, subtree: true },
+			onMutate: () => {
+				this.syncHierarchy();
+				this.syncSelection(this.roving.getActive());
+			},
+		});
+	}
+
 	private getDataRows(): HTMLElement[] {
-		return Array.from(this.querySelectorAll<HTMLElement>('[role="row"][data-row-id]'));
+		return Array.from(this.querySelectorAll<HTMLElement>(ROWS.item));
 	}
 
 	private getVisibleRows(): HTMLElement[] {
-		return this.getDataRows().filter((row) => {
-			let parent = row.parentElement;
-			while (parent && parent !== this) {
-				if (parent.getAttribute('role') === 'rowgroup' && parent.hidden) {
-					return false;
-				}
-				parent = parent.parentElement;
-			}
-			return true;
-		});
+		return visibleTreeItems(readTreeHierarchy(this, ROWS));
 	}
 
 	private getRowCells(row: HTMLElement): HTMLElement[] {
@@ -116,46 +129,29 @@ export class RuiTreegrid extends RadiantElement {
 	}
 
 	private getParentRow(row: HTMLElement): HTMLElement | null {
-		const group = row.parentElement;
-		if (!group || group.getAttribute('role') !== 'rowgroup') {
-			return null;
-		}
-
-		const parent = group.previousElementSibling as HTMLElement | null;
-		return parent?.getAttribute('role') === 'row' ? parent : null;
+		return readTreeHierarchy(this, ROWS).parent(row);
 	}
 
-	private syncExpanded(): void {
-		for (const row of this.getDataRows()) {
-			if (!row.hasAttribute('aria-expanded')) {
-				continue;
-			}
-
-			const group = row.nextElementSibling as HTMLElement | null;
-			if (group?.getAttribute('role') === 'rowgroup') {
-				group.hidden = row.getAttribute('aria-expanded') === 'false';
-			}
+	/**
+	 * Writes each row's place in the hierarchy, read from the flat rows and their `aria-level`.
+	 *
+	 * @remarks `aria-level` stays as authored: it is the input, and rows that move later read it again.
+	 */
+	private syncHierarchy(): void {
+		const tree = readTreeHierarchy(this, ROWS);
+		for (const row of tree.keys()) {
+			const level = tree.level(row);
+			const { index, size } = tree.position(row);
+			row.setAttribute('aria-setsize', String(size));
+			row.setAttribute('aria-posinset', String(index));
+			row.setAttribute('data-depth', String(level - 1));
+			row.style.setProperty('--rui-treegrid-depth', String(level - 1));
 		}
+		syncTreeExpanded(tree, ROWS);
 	}
 
-	private syncDepth(): void {
-		for (const row of this.getDataRows()) {
-			let depth = 0;
-			let parent = row.parentElement;
-
-			while (parent && parent !== this) {
-				if (parent.getAttribute('role') === 'rowgroup') {
-					depth += 1;
-				}
-				parent = parent.parentElement;
-			}
-
-			row.setAttribute('data-depth', String(depth));
-			row.style.setProperty('--rui-treegrid-depth', String(depth));
-		}
-	}
-
-	private syncSelection(): void {
+	/** Writes `aria-selected` and moves the tab stop to `preferred`, else to the selected row's cell. */
+	private syncSelection(preferred?: HTMLElement | null): void {
 		const cells = this.getVisibleCells();
 		let active: HTMLElement | undefined;
 
@@ -172,12 +168,11 @@ export class RuiTreegrid extends RadiantElement {
 			}
 		}
 
-		this.roving.sync(active);
+		this.roving.sync(preferred ?? active);
 	}
 
 	protected override onConnected(): void {
-		this.syncDepth();
-		this.syncExpanded();
+		this.syncHierarchy();
 		this.syncSelection();
 	}
 
@@ -188,10 +183,7 @@ export class RuiTreegrid extends RadiantElement {
 
 	private setExpanded(row: HTMLElement, expanded: boolean): void {
 		row.setAttribute('aria-expanded', String(expanded));
-		const group = row.nextElementSibling as HTMLElement | null;
-		if (group?.getAttribute('role') === 'rowgroup') {
-			group.hidden = !expanded;
-		}
+		syncTreeExpanded(readTreeHierarchy(this, ROWS), ROWS);
 	}
 
 	private activateCell(cell: HTMLElement): void {
@@ -313,7 +305,9 @@ export class RuiTreegrid extends RadiantElement {
 	}
 
 	private expandAllRows(): void {
-		for (const row of this.getDataRows()) if (row.hasAttribute('aria-expanded')) this.setExpanded(row, true);
+		const tree = readTreeHierarchy(this, ROWS);
+		for (const row of tree.keys()) if (row.hasAttribute('aria-expanded')) row.setAttribute('aria-expanded', 'true');
+		syncTreeExpanded(tree, ROWS);
 		this.syncSelection();
 	}
 
