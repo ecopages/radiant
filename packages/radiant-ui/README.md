@@ -34,7 +34,7 @@ Open the URL Storybook prints (default port `6006`).
 
 - **Automated (CI-friendly):** `pnpm run test:storybook` runs each story’s `play` function in a real browser (Vitest + Playwright). Layout helpers live in `.storybook/layout-assertions.ts` (overflow, `--text-control-input` font size, popover viewport bounds) — see `Components/DateRangePicker` → **NarrowLayout**. The shared typography file defines the type scale and input sizing; each complete theme supplies `--font-sans`, `--font-heading`, and `--font-mono`.
 - **Manual:** run `pnpm run storybook` and use the browser’s responsive mode or resize the preview; no third-party visual service required. The **Direction** toolbar item sets `dir="rtl"` on the preview document to check a right-to-left layout.
-- **Right to left:** `component-logical-properties.ssr.test.ts` fails when a stylesheet under `src/components` uses a physical inline property or utility (`margin-left`, `pl-`, `right-`, `text-left`); see [`DESIGN.md`](./DESIGN.md#right-to-left).
+- **Right to left:** `component-logical-properties.ssr.test.ts` fails when a stylesheet under `src/components` or `packages/radiant-themes/src` uses a physical inline property or utility (`margin-left`, `pl-`, `right-`, `text-left`) or a four-value spacing shorthand with different right and left values; see [`DESIGN.md`](./DESIGN.md#right-to-left).
 - **Pixel snapshots (optional):** Vitest browser mode supports Playwright `toHaveScreenshot()` with baselines committed in the repo if you want image diffs without Chromatic.
 
 Useful scripts:

@@ -153,6 +153,13 @@ A section with its own `color-scheme` restyles the components inside it, so a `l
 resolves light values. To retheme, override the roles (`--primary`, `--surface`), not the `--color-*` aliases; a role
 that differs in dark mode is a `light-dark()` pair too.
 
+## Right to left
+
+Theme component overrides use logical properties, as the components do, so they mirror in a right-to-left page:
+switch thumbs, dialog close boxes, tab and table separators, and tree guides follow the inline axis. Classic bevels
+keep their light top and left edges, and the WebKit horizontal scrollbar keeps its arrow buttons on the right, as
+Chromium draws it in either direction.
+
 ## Design references
 
 The themes draw on public guidance for role mapping and component behavior: [Material Design 3 color

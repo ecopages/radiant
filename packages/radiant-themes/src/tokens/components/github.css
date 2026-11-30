@@ -58,12 +58,12 @@
 	}
 
 	:root .rui-switch__thumb {
-		left: 0;
+		inset-inline-start: 0;
 	}
 
 	:root .rui-switch__input:checked + .rui-switch__track .rui-switch__thumb {
-		right: 0;
-		left: auto;
+		inset-inline-end: 0;
+		inset-inline-start: auto;
 		border-color: var(--primary);
 	}
 
