@@ -22,7 +22,7 @@ const file = (files: Record<string, string>, slug: string, pattern: 'plain' | 'e
 	files[`../src/content/components/recipes/${slug}.${pattern}.html`];
 
 /** The recipes whose stylesheet gives the root a card box of its own, so the root must be laid out, not transparent. */
-const CARDS = ['agent-tools', 'searchable-list'];
+const CARDS = ['agent-tools', 'chat-log', 'searchable-list'];
 
 const FRAME = [
 	'display',

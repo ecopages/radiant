@@ -1,0 +1,297 @@
+import { bindController, type Controller, type ControllerHost } from './controller';
+
+/** What a `StickToBottomController` reports through `onState`. */
+export type StickToBottomState = {
+	/** The controller keeps the end of the content in view as the content changes. */
+	following: boolean;
+	/** The scroller is within `threshold` of its end. */
+	atBottom: boolean;
+	/** Items appended to the end of the content since following stopped. */
+	unseen: number;
+};
+
+/** The elements and callback of a `StickToBottomController`. */
+export type StickToBottomControllerConfig = {
+	/** The scrolling element. Read on `attach()`. */
+	getScroller: () => HTMLElement;
+	/** The element whose element children are the items, in order along the block axis. Read on `attach()`. Defaults to the scroller. */
+	getContent?: () => HTMLElement;
+	/** How far from the end, in px, still counts as at the bottom. Default 16. */
+	threshold?: number;
+	/** Receives the state on `attach()` and each time it changes. */
+	onState?: (state: StickToBottomState) => void;
+};
+
+const DEFAULT_THRESHOLD_PX = 16;
+
+/**
+ * Keeps a scroller pinned to its newest content while the reader is at the bottom, and lets go when they scroll up.
+ *
+ * @remarks
+ * `attach()` scrolls to the end and starts following. A scroll up that leaves the bottom stops following; a scroll
+ * down that reaches the bottom, or `scrollToBottom()`, starts it again. A scroll up that stays within `threshold`
+ * keeps following. While following, appended items, items that grow (streamed text) and a scroller that shrinks
+ * keep the end in view: a `MutationObserver` sees children come and go and a `ResizeObserver` watches the
+ * scroller, the content and each item. While not following, element children appended at the end of the content
+ * count as `unseen`, and the controller keeps the first visible item where it was when content above it is
+ * prepended or changes size. When the content fits without scrolling there is nothing to scroll back to, so the
+ * controller follows.
+ *
+ * It does that anchoring itself and sets `overflow-anchor: none` on the scroller while attached, restoring the
+ * previous inline value on `destroy()`, because native scroll anchoring is missing in some browsers and would add
+ * its own correction to the controller's in others.
+ *
+ * It writes no ARIA. A chat or log container wants `role="log"`, and an item that streams in wants `aria-busy` until
+ * it is complete, so a screen reader reads it once.
+ *
+ * @example
+ * ```ts
+ * const stick = new StickToBottomController({
+ *   getScroller: () => scroller,
+ *   getContent: () => log,
+ *   onState: ({ atBottom, unseen }) => {
+ *     jump.hidden = atBottom;
+ *     jump.textContent = unseen ? `${unseen} new` : 'Latest';
+ *   },
+ * });
+ * stick.attach();
+ * jump.addEventListener('click', () => stick.scrollToBottom({ behavior: 'smooth' }));
+ * ```
+ */
+export class StickToBottomController implements Controller {
+	private scroller: HTMLElement | null = null;
+	private content: HTMLElement | null = null;
+	private resize: ResizeObserver | null = null;
+	private mutation: MutationObserver | null = null;
+	private previousOverflowAnchor = '';
+	private following = true;
+	private atBottom = false;
+	private unseen = 0;
+	private lastOffset = 0;
+	private anchor: Element | null = null;
+	private anchorTop = 0;
+	private reported: StickToBottomState | null = null;
+
+	constructor(private readonly config: StickToBottomControllerConfig) {}
+
+	get state(): StickToBottomState {
+		return { following: this.following, atBottom: this.atBottom, unseen: this.unseen };
+	}
+
+	/**
+	 * @remarks
+	 * Attaching again with the same scroller and content changes nothing; with others it moves there and starts
+	 * following again.
+	 */
+	attach(): void {
+		const scroller = this.config.getScroller();
+		const content = this.config.getContent?.() ?? scroller;
+		if (scroller === this.scroller && content === this.content) {
+			return;
+		}
+		this.destroy();
+		this.scroller = scroller;
+		this.content = content;
+		this.previousOverflowAnchor = scroller.style.overflowAnchor;
+		scroller.style.overflowAnchor = 'none';
+		scroller.addEventListener('scroll', this.onScroll, { passive: true });
+		const resize = new ResizeObserver(() => this.reconcile());
+		resize.observe(scroller);
+		resize.observe(content);
+		for (const item of content.children) {
+			resize.observe(item);
+		}
+		this.resize = resize;
+		this.mutation = new MutationObserver((records) => this.onMutation(records));
+		this.mutation.observe(content, { childList: true });
+		this.following = true;
+		this.unseen = 0;
+		this.pin();
+		this.report();
+	}
+
+	destroy(): void {
+		if (!this.scroller) {
+			return;
+		}
+		this.scroller.removeEventListener('scroll', this.onScroll);
+		this.scroller.style.overflowAnchor = this.previousOverflowAnchor;
+		this.resize!.disconnect();
+		this.mutation!.disconnect();
+		this.resize = null;
+		this.mutation = null;
+		this.scroller = null;
+		this.content = null;
+		this.anchor = null;
+		this.reported = null;
+	}
+
+	/**
+	 * Scrolls to the end, clears `unseen` and follows again.
+	 *
+	 * @remarks
+	 * With `behavior: 'smooth'`, content that changes size during the animation pins at once and ends it. Does
+	 * nothing before `attach()` or after `destroy()`.
+	 */
+	scrollToBottom({ behavior = 'auto' }: { behavior?: ScrollBehavior } = {}): void {
+		if (!this.scroller) {
+			return;
+		}
+		this.following = true;
+		this.unseen = 0;
+		if (behavior === 'smooth') {
+			this.scroller.scrollTo({ top: this.scroller.scrollHeight, behavior });
+		} else {
+			this.pin();
+		}
+		this.report();
+	}
+
+	/**
+	 * Stops following without scrolling, as a scroll up would.
+	 *
+	 * @remarks Does nothing before `attach()` or after `destroy()`.
+	 */
+	release(): void {
+		if (!this.scroller) {
+			return;
+		}
+		this.following = false;
+		this.record();
+		this.report();
+	}
+
+	private readonly onScroll = (): void => {
+		const offset = this.scroller!.scrollTop;
+		const atBottom = this.isAtBottom();
+		if (offset < this.lastOffset && !atBottom) {
+			this.following = false;
+		} else if (offset > this.lastOffset && atBottom) {
+			this.following = true;
+			this.unseen = 0;
+		}
+		this.lastOffset = offset;
+		this.atBottom = atBottom;
+		this.record();
+		this.report();
+	};
+
+	private onMutation(records: MutationRecord[]): void {
+		for (const record of records) {
+			for (const node of record.addedNodes) {
+				if (node instanceof Element) {
+					this.resize!.observe(node);
+					if (!this.following && record.nextSibling === null) {
+						this.unseen += 1;
+					}
+				}
+			}
+			for (const node of record.removedNodes) {
+				if (node instanceof Element) {
+					this.resize!.unobserve(node);
+				}
+			}
+		}
+		this.reconcile();
+	}
+
+	private reconcile(): void {
+		const scroller = this.scroller!;
+		if (!this.following && scroller.scrollHeight <= scroller.clientHeight) {
+			this.following = true;
+			this.unseen = 0;
+		}
+		if (this.following) {
+			this.pin();
+		} else {
+			this.restoreAnchor();
+			this.atBottom = this.isAtBottom();
+		}
+		this.report();
+	}
+
+	private pin(): void {
+		const scroller = this.scroller!;
+		scroller.scrollTop = scroller.scrollHeight;
+		this.lastOffset = scroller.scrollTop;
+		this.atBottom = true;
+	}
+
+	private restoreAnchor(): void {
+		const scroller = this.scroller!;
+		if (this.anchor?.parentElement === this.content) {
+			const delta = this.topOf(this.anchor) - this.anchorTop;
+			if (delta !== 0) {
+				scroller.scrollTop += delta;
+				this.lastOffset = scroller.scrollTop;
+			}
+		}
+		this.record();
+	}
+
+	/**
+	 * Remembers the first item at least partly in view and where it sits, for `restoreAnchor`.
+	 *
+	 * @remarks Binary search over the items, which are in order along the block axis.
+	 */
+	private record(): void {
+		const items = this.content!.children;
+		const top = this.scroller!.getBoundingClientRect().top;
+		let low = 0;
+		let high = items.length;
+		while (low < high) {
+			const middle = (low + high) >> 1;
+			if (items[middle]!.getBoundingClientRect().bottom <= top) {
+				low = middle + 1;
+			} else {
+				high = middle;
+			}
+		}
+		this.anchor = items[low] ?? null;
+		this.anchorTop = this.anchor ? this.topOf(this.anchor) : 0;
+	}
+
+	private topOf(item: Element): number {
+		return item.getBoundingClientRect().top - this.scroller!.getBoundingClientRect().top;
+	}
+
+	private isAtBottom(): boolean {
+		const { scrollHeight, scrollTop, clientHeight } = this.scroller!;
+		return scrollHeight - scrollTop - clientHeight <= (this.config.threshold ?? DEFAULT_THRESHOLD_PX);
+	}
+
+	private report(): void {
+		const state = this.state;
+		const last = this.reported;
+		if (
+			last &&
+			last.following === state.following &&
+			last.atBottom === state.atBottom &&
+			last.unseen === state.unseen
+		) {
+			return;
+		}
+		this.reported = state;
+		this.config.onState?.(state);
+	}
+}
+
+/**
+ * Creates a `StickToBottomController` that attaches when `host` connects and is destroyed when it disconnects.
+ *
+ * @example
+ * ```ts
+ * // in a RadiantElement subclass
+ * private readonly stick = createStickToBottomController(this, {
+ *   getScroller: () => this.scroller,
+ *   getContent: () => this.log,
+ *   onState: (state) => this.showJump(state),
+ * });
+ * ```
+ */
+export function createStickToBottomController(
+	host: ControllerHost,
+	config: StickToBottomControllerConfig,
+): StickToBottomController {
+	return bindController(host, new StickToBottomController(config));
+}

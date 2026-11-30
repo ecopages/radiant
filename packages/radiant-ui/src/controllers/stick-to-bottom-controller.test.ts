@@ -1,0 +1,254 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	StickToBottomController,
+	createStickToBottomController,
+	type StickToBottomState,
+} from './stick-to-bottom-controller';
+
+const ITEM_HEIGHT = 40;
+const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
+function mount(count: number) {
+	const scroller = document.createElement('div');
+	scroller.style.cssText = 'height: 100px; overflow-y: auto;';
+	const content = document.createElement('ol');
+	content.style.cssText = 'margin: 0; padding: 0; list-style: none;';
+	scroller.append(content);
+	document.body.append(scroller);
+	const item = (label: string) => {
+		const li = document.createElement('li');
+		li.style.height = `${ITEM_HEIGHT}px`;
+		li.textContent = label;
+		return li;
+	};
+	for (let index = 0; index < count; index += 1) {
+		content.append(item(`Item ${index}`));
+	}
+	const states: StickToBottomState[] = [];
+	const controller = new StickToBottomController({
+		getScroller: () => scroller,
+		getContent: () => content,
+		onState: (state) => states.push(state),
+	});
+	return { scroller, content, item, states, controller, max: () => scroller.scrollHeight - scroller.clientHeight };
+}
+
+/** Scrolls as a reader would and waits for the scroll event the controller reads. */
+async function scrollTo(scroller: HTMLElement, top: number): Promise<void> {
+	const scrolled = new Promise((resolve) => scroller.addEventListener('scroll', resolve, { once: true }));
+	scroller.scrollTop = top;
+	await scrolled;
+}
+
+describe('StickToBottomController', () => {
+	afterEach(() => {
+		document.body.replaceChildren();
+	});
+
+	it('scrolls to the end on attach and stays pinned as items are appended', async () => {
+		const { scroller, content, item, controller, max, states } = mount(5);
+
+		controller.attach();
+		expect(scroller.scrollTop).toBe(max());
+		expect(states).toEqual([{ following: true, atBottom: true, unseen: 0 }]);
+
+		content.append(item('New'), item('Newer'));
+		await frame();
+		expect(scroller.scrollTop).toBe(max());
+		expect(controller.state).toEqual({ following: true, atBottom: true, unseen: 0 });
+
+		controller.destroy();
+	});
+
+	it('stays pinned while the last item grows, as streamed text does', async () => {
+		const { scroller, content, controller, max } = mount(5);
+		controller.attach();
+		const before = scroller.scrollTop;
+
+		(content.lastElementChild as HTMLElement).style.height = `${ITEM_HEIGHT * 3}px`;
+		await frame();
+		expect(scroller.scrollTop).toBe(before + ITEM_HEIGHT * 2);
+		expect(scroller.scrollTop).toBe(max());
+
+		controller.destroy();
+	});
+
+	it('lets go on a scroll up and counts the items appended after it', async () => {
+		const { scroller, content, item, controller, states } = mount(5);
+		controller.attach();
+
+		await scrollTo(scroller, 0);
+		expect(controller.state).toEqual({ following: false, atBottom: false, unseen: 0 });
+
+		content.append(item('New'), item('Newer'));
+		await frame();
+		expect(scroller.scrollTop).toBe(0);
+		expect(controller.state).toEqual({ following: false, atBottom: false, unseen: 2 });
+		expect(states.at(-1)).toEqual({ following: false, atBottom: false, unseen: 2 });
+
+		controller.destroy();
+	});
+
+	it('keeps following on a scroll up that stays within the threshold', async () => {
+		const { scroller, content, item, controller, max } = mount(5);
+		controller.attach();
+
+		await scrollTo(scroller, max() - 10);
+		expect(controller.state.following).toBe(true);
+
+		content.append(item('New'));
+		await frame();
+		expect(scroller.scrollTop).toBe(max());
+
+		controller.destroy();
+	});
+
+	it('follows again after scrollToBottom, with unseen cleared', async () => {
+		const { scroller, content, item, controller, max } = mount(5);
+		controller.attach();
+		await scrollTo(scroller, 0);
+		content.append(item('New'));
+		await frame();
+
+		controller.scrollToBottom();
+		expect(scroller.scrollTop).toBe(max());
+		expect(controller.state).toEqual({ following: true, atBottom: true, unseen: 0 });
+
+		content.append(item('Newer'));
+		await frame();
+		expect(scroller.scrollTop).toBe(max());
+
+		controller.destroy();
+	});
+
+	it('follows again when the reader scrolls back down to the end', async () => {
+		const { scroller, content, item, controller, max } = mount(5);
+		controller.attach();
+		await scrollTo(scroller, 0);
+		content.append(item('New'));
+		await frame();
+
+		await scrollTo(scroller, max());
+		expect(controller.state).toEqual({ following: true, atBottom: true, unseen: 0 });
+
+		controller.destroy();
+	});
+
+	it('keeps the visible item in place when items are prepended or change size above it', async () => {
+		const { scroller, content, item, controller } = mount(10);
+		controller.attach();
+		await scrollTo(scroller, ITEM_HEIGHT * 4);
+		const visible = content.children[4]!;
+		const top = () => visible.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+		const before = top();
+
+		content.prepend(item('Older'), item('Oldest'));
+		await frame();
+		expect(top()).toBe(before);
+		expect(scroller.scrollTop).toBe(ITEM_HEIGHT * 6);
+		expect(controller.state.unseen).toBe(0);
+
+		(content.children[1] as HTMLElement).style.height = `${ITEM_HEIGHT * 2}px`;
+		await frame();
+		expect(top()).toBe(before);
+		expect(controller.state.following).toBe(false);
+
+		controller.destroy();
+	});
+
+	it('stops following on release() without scrolling', async () => {
+		const { scroller, content, item, controller } = mount(5);
+		controller.attach();
+		const before = scroller.scrollTop;
+
+		controller.release();
+		content.append(item('New'));
+		await frame();
+		expect(scroller.scrollTop).toBe(before);
+		expect(controller.state).toEqual({ following: false, atBottom: false, unseen: 1 });
+
+		controller.destroy();
+	});
+
+	it('follows when the content fits without scrolling', async () => {
+		const { content, controller } = mount(5);
+		controller.attach();
+		controller.release();
+
+		content.replaceChildren();
+		await frame();
+		expect(controller.state).toEqual({ following: true, atBottom: true, unseen: 0 });
+
+		controller.destroy();
+	});
+
+	it('sets overflow-anchor while attached, restores it and stops on destroy, and tolerates repeated calls', async () => {
+		const { scroller, content, item, controller } = mount(5);
+		scroller.style.overflowAnchor = 'auto';
+		const onState = vi.fn();
+		const repeated = new StickToBottomController({
+			getScroller: () => scroller,
+			getContent: () => content,
+			onState,
+		});
+
+		repeated.attach();
+		repeated.attach();
+		expect(scroller.style.overflowAnchor).toBe('none');
+		expect(onState).toHaveBeenCalledTimes(1);
+
+		repeated.destroy();
+		repeated.destroy();
+		expect(scroller.style.overflowAnchor).toBe('auto');
+		const before = scroller.scrollTop;
+		content.append(item('New'));
+		await frame();
+		expect(scroller.scrollTop).toBe(before);
+		expect(() => repeated.scrollToBottom()).not.toThrow();
+		expect(() => repeated.release()).not.toThrow();
+
+		controller.destroy();
+	});
+
+	it('is bound to a host by its factory', async () => {
+		const { scroller, content, item } = mount(5);
+		const connected: Array<() => void> = [];
+		const cleanup: Array<() => void> = [];
+		createStickToBottomController(
+			{
+				registerConnectedCallback: (callback) => connected.push(callback),
+				registerCleanupCallback: (callback) => cleanup.push(callback),
+			},
+			{ getScroller: () => scroller, getContent: () => content },
+		);
+		expect(scroller.scrollTop).toBe(0);
+
+		connected.forEach((callback) => callback());
+		expect(scroller.scrollTop).toBe(scroller.scrollHeight - scroller.clientHeight);
+
+		cleanup.forEach((callback) => callback());
+		const before = scroller.scrollTop;
+		content.append(item('New'));
+		await frame();
+		expect(scroller.scrollTop).toBe(before);
+	});
+
+	it('watches the scroller own children when no content is given', async () => {
+		const scroller = document.createElement('ul');
+		scroller.style.cssText = 'height: 100px; overflow-y: auto; margin: 0; padding: 0;';
+		for (let index = 0; index < 5; index += 1) {
+			const li = document.createElement('li');
+			li.style.height = `${ITEM_HEIGHT}px`;
+			scroller.append(li);
+		}
+		document.body.append(scroller);
+		const controller = new StickToBottomController({ getScroller: () => scroller });
+		controller.attach();
+
+		(scroller.lastElementChild as HTMLElement).style.height = `${ITEM_HEIGHT * 2}px`;
+		await frame();
+		expect(scroller.scrollTop).toBe(scroller.scrollHeight - scroller.clientHeight);
+
+		controller.destroy();
+	});
+});

@@ -1,0 +1,77 @@
+---
+title: Chat log
+description: 'A conversation that follows new messages while you are at the bottom, and counts them when you scroll up to read.'
+order: 12
+---
+
+import { PrimitiveExample } from '@/components/primitive-example';
+import { RecipeCode, RecipeExample, RecipePattern, RecipePatterns } from '@/components/recipe-patterns';
+
+export const config = {
+	dependencies: {
+		components: [PrimitiveExample, RecipePatterns, RecipeCode, RecipeExample],
+		scripts: ['./chat-log.script.ts', './chat-log.element.ts'],
+		stylesheets: ['./chat-log.css'],
+	},
+};
+
+# Chat log
+
+<p class="docs-lede">
+	A conversation that keeps the newest message in view while you are at the bottom, stops when you scroll up to read,
+	and offers a button with the number of messages that arrived since.
+</p>
+
+## Goal
+
+A chat, an agent log or a live feed: new messages and replies that stream in a word at a time stay in view while you read along, scrolling up to an older message holds the view still however much arrives, and one click takes you back to the latest and follows again. Loading older messages at the top does not move what you are reading.
+
+## Primitives
+
+- [StickToBottomController](/docs/controllers/stick-to-bottom) does all the scrolling. It pins the scroller to its end while following, watches the items with a `ResizeObserver` so a reply that grows as it streams stays in view, stops following when you scroll up, counts the items appended after that as `unseen`, and keeps the first visible message in place when older ones are prepended. It reports `{ following, atBottom, unseen }` through `onState`.
+
+Left to the recipe: the messages, the streaming, the "Load earlier messages" button, and the jump button, which shows while the scroller is away from the bottom and reads the `unseen` count. Sending a message calls `scrollToBottom()`, because your own message should always be in view. The jump button calls `scrollToBottom({ behavior: 'smooth' })`, or the default instant scroll under `prefers-reduced-motion`, then moves focus to the conversation so it does not stay on a button that has just hidden.
+
+## Example
+
+Scroll up in the conversation, press Receive a message a few times and watch the count on the button; press it to jump back. Load earlier messages while you are scrolled up and the message you were reading stays put. Pick an authoring pattern below; they behave the same, and the one you pick is remembered on the other recipes.
+
+<RecipePatterns patterns={['element', 'plain']}>
+
+<RecipePattern id="element">
+
+The same behavior as a `RadiantElement`. The markup is authored inside the element, which finds its parts with `@query`.
+
+<RecipeExample recipe="chat-log" pattern="element" layout="stack" />
+
+<RecipeCode recipe="chat-log" pattern="element" />
+
+`createStickToBottomController(this, ...)` attaches when the element connects, which scrolls the conversation to its end, and destroys the controller when the element disconnects. The stream timers are cleared in a cleanup callback, so removing the element mid-reply stops it.
+
+What the Radiant form removes: the `mount` function and its registration, the listeners to remove, and the cleanup to return and call.
+
+</RecipePattern>
+
+<RecipePattern id="plain">
+
+A `mount` function wires the controller to one element and returns the cleanup that undoes it.
+
+<RecipeExample recipe="chat-log" pattern="plain" layout="stack" />
+
+<RecipeCode recipe="chat-log" pattern="plain" />
+
+`mount` runs once for each example element on the page, and the function it returns undoes it; see [how the examples run](/docs/recipes/overview#how-the-examples-run).
+
+</RecipePattern>
+
+</RecipePatterns>
+
+### Styles
+
+The stylesheet is the `chat-log.css` tab in the files above. The scroller has a fixed height and `overflow-y: auto`, and the jump button sits over its bottom edge inside a positioned wrapper, so it never covers the field. The selectors are scoped to the example on this site; drop the scope in your own project.
+
+## Accessibility
+
+- The scroller has `role="log"`, which is a polite live region: a screen reader reads a new message without moving focus. It also has a name and `tabindex="0"`, so the keyboard can scroll it.
+- A reply that streams in carries `aria-busy="true"` until its last word, so it is read once and not a word at a time.
+- The controller writes no ARIA and moves no focus; the jump button is a real button and its label carries the count.

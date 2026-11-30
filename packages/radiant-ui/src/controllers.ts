@@ -142,6 +142,12 @@ export {
 	type SortableMessageContext,
 	type SortableMessages,
 } from './controllers/sortable-messages';
+export {
+	StickToBottomController,
+	createStickToBottomController,
+	type StickToBottomControllerConfig,
+	type StickToBottomState,
+} from './controllers/stick-to-bottom-controller';
 export { SwipeController, createSwipeController, type SwipeControllerConfig } from './controllers/swipe-controller';
 export type { SortableAxis, SortableRect } from './controllers/sortable-order';
 export type { SwipeAxis, SwipeDecisionOptions, SwipeDirection, SwipeOptions } from './controllers/swipe-direction';
