@@ -18,6 +18,17 @@ describe('roving-tabindex', () => {
 		expect(items.map((item) => item.tabIndex)).toEqual([-1, 0, -1]);
 	});
 
+	it('applyRovingTabindex writes the attribute on an element that has none, so the rest can take focus', () => {
+		const items = Array.from({ length: 3 }, () => document.createElement('span'));
+		document.body.append(...items);
+
+		applyRovingTabindex(items, 0);
+
+		expect(items.map((item) => item.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+		items[1].focus();
+		expect(document.activeElement).toBe(items[1]);
+	});
+
 	it('focusRovingItem clamps the index, focuses and moves the tab stop', () => {
 		const items = makeItems(3);
 		expect(focusRovingItem(items, 9)).toBe(items[2]);

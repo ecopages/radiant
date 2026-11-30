@@ -1,5 +1,5 @@
-import type { RuiListbox, RuiListboxSelectionMode } from '../listbox/listbox.script';
-import type { RuiTagGroup } from '../tag-group/tag-group.script';
+import type { RuiListboxSelectionMode } from '../listbox/listbox.script';
+import type { ChipList } from './chip-list';
 import { getListboxOptionLabel, getListboxOptionValue } from './listbox-option';
 
 export type ListboxHostConfig = {
@@ -8,13 +8,13 @@ export type ListboxHostConfig = {
 	getValue: () => string[];
 	setValue: (value: string[]) => void;
 	/**
-	 * Popup shell that holds the `rui-listbox`, or the listbox itself when there is no `rui-listbox` host.
+	 * Popup shell that holds the `[role="listbox"]`.
 	 *
 	 * @remarks A portaled popup is no longer inside `getRoot()`, so the owner returns the element it holds.
 	 */
 	getPopup?: () => HTMLElement | null;
-	/** Selector for an optional chip host, e.g. `[data-select-value] rui-tag-group`. */
-	tagGroupSelector?: string;
+	/** The chips the owner paints for a multiple selection, when its view stamps a `[data-tag-group]`. */
+	chips?: ChipList;
 };
 
 /**
@@ -22,8 +22,8 @@ export type ListboxHostConfig = {
  *
  * @remarks Popup open state, filtering, and trigger-kind policy stay on the
  * owning custom element. This controller owns the contract both hosts must
- * agree on: the embedded listbox, the `string[]` value property, option
- * `aria-selected`, and optional tag-group chips. The comma-separated attribute
+ * agree on: the listbox without a host of its own, the `string[]` value property, option
+ * `aria-selected`, and optional chips. The comma-separated attribute
  * protocol is handled by `multiValueTransform` on each host.
  */
 export class ListboxHost {
@@ -33,17 +33,13 @@ export class ListboxHost {
 		this.config = config;
 	}
 
-	getListboxHost(): RuiListbox | null {
-		const inPopup = this.config.getPopup?.()?.querySelector('rui-listbox');
-		return inPopup ?? this.config.getRoot()?.querySelector('rui-listbox') ?? null;
-	}
-
 	getListbox(): HTMLElement | null {
-		const host = this.getListboxHost();
-		if (host) {
-			return host.querySelector<HTMLElement>('[role="listbox"]') ?? host;
-		}
-		return this.config.getPopup?.() ?? null;
+		const popup = this.config.getPopup?.() ?? null;
+		return (
+			popup?.querySelector<HTMLElement>('[role="listbox"]') ??
+			this.config.getRoot()?.querySelector<HTMLElement>('[role="listbox"]') ??
+			popup
+		);
 	}
 
 	getOptions(): HTMLElement[] {
@@ -105,16 +101,6 @@ export class ListboxHost {
 		return option != null && option.getAttribute('aria-disabled') !== 'true' && !option.hidden;
 	}
 
-	syncListboxHost(): void {
-		const host = this.getListboxHost();
-		if (!host) {
-			return;
-		}
-		host.embedded = true;
-		host.selectionMode = this.config.getSelectionMode();
-		host.value = this.config.getValue();
-	}
-
 	syncOptionSelection(): void {
 		const selected = new Set(this.getSelectedValues());
 		for (const option of this.getOptions()) {
@@ -133,30 +119,21 @@ export class ListboxHost {
 		listbox.removeAttribute('aria-multiselectable');
 	}
 
-	getTagGroup(): RuiTagGroup | null {
-		const selector = this.config.tagGroupSelector;
-		if (!selector) {
-			return null;
-		}
-		const tagGroup = this.config.getRoot()?.querySelector<RuiTagGroup>(selector) ?? null;
-		if (!tagGroup || typeof tagGroup.setItems !== 'function') {
-			return null;
-		}
-		return tagGroup;
+	hasChips(): boolean {
+		return this.config.chips?.getContainer() != null;
 	}
 
-	syncTagGroup(): void {
-		const tagGroup = this.getTagGroup();
-		if (!tagGroup) {
+	syncChips(): void {
+		const chips = this.config.chips;
+		if (!chips) {
 			return;
 		}
+		const options = this.getOptions();
 		const items = this.getSelectedValues().flatMap((value) => {
-			const option = this.getOptions().find((item) => getListboxOptionValue(item) === value);
+			const option = options.find((item) => getListboxOptionValue(item) === value);
 			return option ? [{ value, label: getListboxOptionLabel(option) }] : [];
 		});
-		tagGroup.embedded = true;
-		tagGroup.setItems(items);
-		tagGroup.value = this.config.getValue();
+		chips.sync(items);
 	}
 
 	labelForValue(value: string): string {

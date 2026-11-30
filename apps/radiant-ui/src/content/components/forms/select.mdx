@@ -35,7 +35,7 @@ The live `value` property is always a `string[]` (`[]` when nothing is selected)
 
 Tab in an open popup with an active option picks that option in a single select, whatever `should-close-on-select` says, and closes the popup as focus moves on. In `selection-mode="multiple"` Tab only closes the popup and keeps the selection; Enter, Space or a click toggles an option.
 
-Not form-associated. Set `name` on it, wrap it in `RuiField` and read the value from `RuiForm` `onSubmit`. It does not appear in `new FormData(form)`.
+A named select submits one native `FormData` entry per selected value and follows disabled fieldsets. Use `required` to require a selection. A plain form reset restores the initial selection, and browser state restoration recovers the saved selection.
 
 ## Usage
 
@@ -90,7 +90,7 @@ import { RuiIconX } from '@ecopages/radiant-ui/icons';
 </RuiSelect>
 ```
 
-Always set `embedded` on a listbox inside the popup so the select owns selection and keyboard.
+Always set `embedded` on a listbox inside the popup. The view then renders the `[role="listbox"]` surface without a `<rui-listbox>` host, so the select owns selection, keyboard and form state.
 
 ## Custom markup
 
@@ -98,7 +98,6 @@ Always set `embedded` on a listbox inside the popup so the select owns selection
 
 ```tsx
 import '@ecopages/radiant-ui/select';
-import '@ecopages/radiant-ui/listbox';
 
 <rui-select value="cat" placeholder="Select an animal">
   <div data-ref="root" class="rui-select">
@@ -109,16 +108,16 @@ import '@ecopages/radiant-ui/listbox';
       <button type="button" data-select-toggle></button>
     </div>
     <div data-select-listbox hidden>
-      <rui-listbox embedded>
+      <div role="listbox">
         <div role="option" data-value="cat">Cat</div>
         <div role="option" data-value="dog">Dog</div>
-      </rui-listbox>
+      </div>
     </div>
   </div>
 </rui-select>
 ```
 
-BEM classes are presentation-only. Nested `rui-listbox` must have `embedded`. For multi-select chips, place `rui-tag-group` inside `[data-select-value]`.
+BEM classes are presentation-only. Do not nest a `rui-listbox` or `rui-tag-group` host: each would be a form-associated control of its own. For multi-select chips, stamp a `[data-tag-group]` inside `[data-select-value]` (the `RuiTagGroup embedded` view); the select paints and removes the chips itself.
 
 ## Multiple selection
 
@@ -142,7 +141,7 @@ The popup stays open while options are toggled. Pass `shouldCloseOnSelect` to cl
 
 ## Searchable lists
 
-Wrap the embedded listbox in `RuiAutocomplete` and add `RuiSelectSearch` when the collection is long. Opening the popup moves focus into the search field.
+Wrap the listbox in `RuiAutocomplete` and add `RuiSelectSearch` when the collection is long. Opening the popup moves focus into the search field.
 
 <Canvas of={Searchable} meta={SelectMeta} />
 
@@ -189,16 +188,18 @@ Customization of icons is through Composition Helper **children**, not CSS varia
 
 ## API
 
-`RuiSelect` is a custom element (`<rui-select>`) wrapping a button trigger and an embedded `RuiListbox`. It is not form-associated.
+`RuiSelect` is a custom element (`<rui-select>`) wrapping a button trigger and a listbox without a host. It is form-associated.
 
 ### Attributes (`<rui-select>`)
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
-| `name` | `string` | `''` | Key in `RuiForm`, which a surrounding `RuiField` registers the control under; not listed on `FormData`. |
+| `name` | `string` | `''` | Submission name, with one `FormData` entry per selected value, and the key a surrounding `RuiField` registers the control under. |
 | `label` | `string` | `''` | Accessible name when there is no associated `RuiLabel`. |
 | `placeholder` | `string` | `''` | Shown when nothing is selected. |
+| `required` | `boolean` | `false` | Require at least one selected value. |
+| `requiredMessage` | `string` | `'Select at least one option.'` | Validation message of an empty required selection. Attribute: `required-message`. |
 | `disabled` | `boolean` | `false` | Disabled state. |
 | `selection-mode` | `single` · `multiple` | `single` | Single or multi-select. |
 | `should-close-on-select` | `boolean` | | Whether selecting closes the popup (defaults to `true` for single, `false` for multiple). |
@@ -212,14 +213,14 @@ Customization of icons is through Composition Helper **children**, not CSS varia
 | --- | --- | --- | --- |
 | `[data-ref="root"]` | yes | — | shell for popover anchoring |
 | `[data-select-trigger]` | yes | `role`, `aria-expanded`, `aria-controls`, `aria-haspopup`, `id`, `tabIndex`, `aria-disabled` | combobox `div` (not a native `<button>` when chips with remove controls are inside) |
-| `[data-select-value]` | yes | `data-placeholder`, optional `[data-select-placeholder]` | content / `rui-tag-group` |
+| `[data-select-value]` | yes | `data-placeholder`, optional `[data-select-placeholder]` | content / `[data-tag-group]` |
 | `[data-select-listbox]` | yes | `hidden` | popup shell |
 | `[role="option"]` | yes (in listbox) | `aria-selected`, option `id` | `data-value`, label text |
 | `[data-select-toggle]` | no | `aria-expanded`, `disabled` | the button |
 | `[data-select-clear]` | no | `hidden`, `disabled` | the button |
 | `[data-autocomplete-input]` | no | `role`, `aria-*` when popup open | search field |
 
-Do not set `role`, `aria-expanded`, or `tabIndex` on the trigger. Nested hosts: `rui-listbox` (`embedded`), `rui-tag-group` in `[data-select-value]`, optional `rui-autocomplete` in the listbox.
+Do not set `role`, `aria-expanded`, or `tabIndex` on the trigger. Nested hosts: optional `rui-autocomplete` in the listbox. The listbox and the chips are plain markup.
 
 ### Events
 
@@ -228,7 +229,7 @@ Do not set `role`, `aria-expanded`, or `tabIndex` on the trigger. Nested hosts: 
 | `input` | none | Fired on each toggle, remove or clear, after `value` is updated. |
 | `change` | none | Fired right after `input` on the same interaction. |
 
-Read the value from the control (`host.value`); the events carry no `detail`. Both fire on the host after `value` is updated, and a programmatic write (property, attribute, store, reset) dispatches nothing. Act only when `event.target` is the host: a nested part's events can reach a listener above the host. The search input's own events and a nested `rui-tag-group`'s are not the select's value events.
+Read the value from the control (`host.value`); the events carry no `detail`. Both fire on the host after `value` is updated, and a programmatic write (property, attribute, store, reset) dispatches nothing. Act only when `event.target` is the host: a nested part's events can reach a listener above the host. The search input's own events are not the select's value events.
 
 ### View helpers
 

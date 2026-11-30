@@ -216,7 +216,7 @@ export class ThemeKitElement extends RadiantElement {
 	private populate(role: DocsFontRole): void {
 		if (this.catalog.length === 0) return;
 		const combobox = this.querySelector<HTMLElement>(`rui-combobox[data-font-role="${role}"]`);
-		const listbox = combobox?.querySelector<HTMLElement>('rui-listbox');
+		const listbox = combobox?.querySelector<HTMLElement>('[role="listbox"]');
 		if (!combobox || !listbox || listbox.dataset.populated) return;
 		listbox.dataset.populated = 'true';
 		const options = this.catalog
@@ -231,7 +231,7 @@ export class ThemeKitElement extends RadiantElement {
 				option.textContent = row[1];
 				return option;
 			});
-		(listbox.querySelector('.rui-listbox__list, [role="listbox"]') ?? listbox).append(...options);
+		listbox.append(...options);
 		const selected = (combobox as RuiComboboxElement).value;
 		if (selected.length > 0) (combobox as RuiComboboxElement).value = [...selected];
 	}
