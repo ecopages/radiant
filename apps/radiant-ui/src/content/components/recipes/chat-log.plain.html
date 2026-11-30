@@ -1,0 +1,25 @@
+<div data-example="chat-log">
+	<button type="button" data-earlier>Load earlier messages</button>
+	<div data-thread>
+		<div data-scroller role="log" aria-label="Conversation" tabindex="0">
+			<ol>
+				<li data-from="them">Hi! I will post release updates here.</li>
+				<li data-from="me">Thanks, keep them coming.</li>
+				<li data-from="them">Tests are running on the release branch.</li>
+				<li data-from="them">About ten minutes left.</li>
+				<li data-from="me">I will keep an eye on it.</li>
+				<li data-from="them">Halfway there.</li>
+				<li data-from="me">Is the media suite still flaky?</li>
+				<li data-from="them">It passed twice in a row, so maybe not.</li>
+				<li data-from="them">Starting the docs build next.</li>
+				<li data-from="me">Ping me when the preview is up.</li>
+			</ol>
+		</div>
+		<button type="button" data-jump hidden>Jump to latest</button>
+	</div>
+	<form>
+		<input name="message" aria-label="Message" placeholder="Write a message" autocomplete="off" required />
+		<button type="submit">Send</button>
+	</form>
+	<button type="button" data-receive>Receive a message</button>
+</div>

@@ -393,6 +393,43 @@ describe.each([
 		expect(read()).toBe('blue');
 		preset.destroy();
 	});
+
+	it('draws a light-dark() property in the color scheme of its canvas', () => {
+		const target = makeTarget(60, 40);
+		document.documentElement.style.setProperty('--test-color', 'light-dark(rgb(255, 0, 0), rgb(0, 0, 255))');
+		const hueIn = (scheme: 'light' | 'dark') => {
+			target.style.colorScheme = scheme;
+			const preset = create();
+			preset.mount(target);
+			const canvas = target.querySelector('canvas')!;
+			preset.draw(frame(255, preset.fftSize ?? 1024));
+			const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+			preset.destroy();
+			for (let index = 0; index < data.length; index += 4) {
+				if (data[index + 3] > 200) return data[index] > data[index + 2] ? 'red' : 'blue';
+			}
+			return 'none';
+		};
+		expect(hueIn('light')).toBe('red');
+		expect(hueIn('dark')).toBe('blue');
+	});
+
+	it('draws a light-dark() property in the scheme of the canvas itself, not of its surroundings', () => {
+		const target = makeTarget(60, 40);
+		target.style.colorScheme = 'light';
+		document.documentElement.style.setProperty('--test-color', 'light-dark(rgb(255, 0, 0), rgb(0, 0, 255))');
+		const preset = create();
+		preset.mount(target);
+		const canvas = target.querySelector('canvas')!;
+		canvas.style.colorScheme = 'dark';
+		preset.draw(frame(255, preset.fftSize ?? 1024));
+		const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+		preset.destroy();
+		const solid = Array.from({ length: data.length / 4 }, (_, index) => index * 4).find(
+			(index) => data[index + 3] > 200,
+		)!;
+		expect(data[solid + 2]).toBeGreaterThan(data[solid]);
+	});
 });
 
 describe('bars canvas', () => {

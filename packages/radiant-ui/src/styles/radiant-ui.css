@@ -5,7 +5,3 @@
  */
 @import './radiant-ui-core.css';
 @import './themes/default.css';
-
-:root {
-	color-scheme: light;
-}

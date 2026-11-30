@@ -1,51 +1,37 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { customElement, onEvent } from '@ecopages/radiant';
-import {
-	RuiCycleToggleElement,
-	type ThemePreference,
-	type RuiCycleToggleProps,
-} from '@ecopages/radiant-ui/cycle-toggle';
-import { readDocsThemeMode, writeDocsThemeMode } from '@/lib/docs-theme-preview';
-
-type ThemeChangeDetail = {
-	theme: ThemePreference;
-	isDark: boolean;
-};
+import { RuiCycleToggleElement, type RuiCycleToggleProps } from '@ecopages/radiant-ui/cycle-toggle';
+import { createColorSchemeController } from '@ecopages/radiant-ui/controllers';
+import { COLOR_SCHEME_PREFERENCES } from '@ecopages/radiant-ui/helpers';
+import { DOCS_COLOR_SCHEME_OPTIONS, readDocsThemeModeOverride, writeDocsThemeMode } from '@/lib/docs-theme-preview';
 
 const THEME_TOGGLE_TAG = 'theme-toggle';
-const DARK_THEME_QUERY = '(prefers-color-scheme: dark)';
-const THEME_CHANGE_EVENT = 'eco:theme-change';
-
-function normalizePreference(stored: string | null): ThemePreference {
-	if (stored === 'light' || stored === 'dark' || stored === 'system') {
-		return stored;
-	}
-
-	return 'system';
-}
-
-function resolveIsDark(preference: ThemePreference): boolean {
-	if (preference === 'dark') {
-		return true;
-	}
-
-	if (preference === 'light') {
-		return false;
-	}
-
-	return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-		? window.matchMedia(DARK_THEME_QUERY).matches
-		: false;
-}
 
 /**
  * @remarks
- * Persists `system` / `light` / `dark` in `localStorage`, mirrors `prefers-color-scheme`
- * while `system` is selected, and broadcasts `eco:theme-change` so remounted toggles stay in sync.
+ * Saves `system` / `light` / `dark` and applies it to the page through `ColorSchemeController`, which also follows
+ * `prefers-color-scheme` while `system` is selected and another tab's choice. The head boot script has already
+ * applied the saved scheme, so this only keeps it in step. A shared link's `?rui-mode` shows for the visit without
+ * replacing what the visitor saved.
  */
 @customElement(THEME_TOGGLE_TAG)
 export class ThemeToggle extends RuiCycleToggleElement {
 	declare readonly [JSX_PROPS]?: ThemeToggleProps;
+
+	/** Whether the page shows the mode a shared link asked for, which holds until the visitor chooses one. */
+	private showsSharedLinkMode = false;
+
+	private readonly scheme = createColorSchemeController(this, {
+		...DOCS_COLOR_SCHEME_OPTIONS,
+		onChange: ({ value, reason }) => {
+			if (reason === 'storage' && this.showsSharedLinkMode) {
+				return false;
+			}
+			this.value = value;
+			this.resync();
+		},
+	});
+
 	/**
 	 * @remarks
 	 * First-connect attribute catch-up is deferred to a microtask. Applying the
@@ -53,54 +39,23 @@ export class ThemeToggle extends RuiCycleToggleElement {
 	 * overwrite `value` with the SSR attribute.
 	 */
 	protected override onConnected(): void {
-		this.syncWithStoredPreference();
-	}
-
-	@onEvent({ mediaQuery: DARK_THEME_QUERY, type: 'change' })
-	onSystemThemeChange() {
-		if (normalizePreference(this.value) !== 'system') return;
-		this.applyEffectiveTheme();
+		const override = readDocsThemeModeOverride();
+		this.showsSharedLinkMode = override !== undefined;
+		if (override) {
+			this.scheme.set(override, { reason: 'restore', save: false });
+		}
+		this.value = this.scheme.get().value;
+		this.resync();
 	}
 
 	@onEvent({ selector: THEME_TOGGLE_TAG, type: 'rui-change' })
 	onCycleChange() {
-		this.handlePreferenceChange();
-	}
-
-	@onEvent({ window: true, type: THEME_CHANGE_EVENT })
-	onThemeChange(event: CustomEvent<ThemeChangeDetail>) {
-		const { theme } = event.detail;
-		const preference = normalizePreference(theme);
-		if (normalizePreference(this.value) !== preference) {
-			this.value = preference;
-			this.resync();
+		const mode = COLOR_SCHEME_PREFERENCES.find((preference) => preference === this.value);
+		if (mode) {
+			this.showsSharedLinkMode = false;
+			this.scheme.set(mode);
+			writeDocsThemeMode(mode);
 		}
-	}
-
-	private handlePreferenceChange() {
-		const preference = normalizePreference(this.value);
-		writeDocsThemeMode(preference);
-		this.applyEffectiveTheme();
-		window.dispatchEvent(
-			new CustomEvent<ThemeChangeDetail>(THEME_CHANGE_EVENT, {
-				detail: { theme: preference, isDark: resolveIsDark(preference) },
-			}),
-		);
-	}
-
-	private syncWithStoredPreference() {
-		const preference = readDocsThemeMode();
-		this.value = preference;
-		this.resync();
-		this.applyEffectiveTheme();
-	}
-
-	private applyEffectiveTheme() {
-		const preference = normalizePreference(this.value);
-		const isDark = resolveIsDark(preference);
-		const effective = isDark ? 'dark' : 'light';
-		document.documentElement.setAttribute('data-theme', effective);
-		document.documentElement.classList.toggle('dark', isDark);
 	}
 }
 

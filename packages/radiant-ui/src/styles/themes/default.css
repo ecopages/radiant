@@ -12,7 +12,7 @@
 	--font-heading: var(--font-sans);
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 	--rui-border-alpha: 11%;
-	color-scheme: light;
+	color-scheme: light dark;
 }
 
 /**
@@ -26,8 +26,16 @@
 	--sheen-image: none;
 }
 
+/**
+ * @remarks Every color token switches with `light-dark()`, so these rules only choose the scheme. The page follows the
+ * system with no marker; `.dark` and `.light` pin it, and a site with another convention sets `color-scheme` itself.
+ */
 :where(.dark) {
 	color-scheme: dark;
+}
+
+:where(.light) {
+	color-scheme: light;
 }
 
 /**

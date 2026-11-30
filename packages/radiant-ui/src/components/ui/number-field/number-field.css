@@ -54,6 +54,9 @@ rui-number-field {
 		padding-inline: var(--space-control-y);
 		min-inline-size: var(--size-control-sm);
 		transition-duration: var(--duration-normal);
+		touch-action: manipulation;
+		user-select: none;
+		-webkit-touch-callout: none;
 	}
 
 	.rui-number-field__stepper + .rui-number-field__stepper {

@@ -71,11 +71,7 @@
 	 * @remarks AppKit marks a destructive alert action with red text on an ordinary push button, not a red fill.
 	 */
 	:root .rui-button--destructive {
-		color: var(--macos-red);
-	}
-
-	:root.dark .rui-button--destructive {
-		color: #ffcdc9;
+		color: light-dark(var(--macos-red), #ffcdc9);
 	}
 
 	/**
@@ -203,13 +199,8 @@
 		width: 0.875rem;
 		height: 0.875rem;
 		border-color: var(--rui-control-border-color);
-		background-color: var(--macos-surface);
+		background-color: light-dark(var(--macos-surface), var(--macos-control));
 		box-shadow: 0 0.5px 1px rgb(0 0 0 / 0.12);
-	}
-
-	:root.dark .rui-checkbox__control,
-	:root.dark .rui-radio__control {
-		background-color: var(--macos-control);
 	}
 
 	:root .rui-checkbox__control {
@@ -551,15 +542,8 @@
 	:root rui-tabs[variant='boxed'] .rui-tabs__list {
 		@apply relative z-10 mx-auto;
 		margin-bottom: -0.75rem;
+		background-color: light-dark(#e3e3e3, #2a2a2a);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--macos-text) 12%, transparent);
-	}
-
-	:root.dark rui-tabs[variant='boxed'] .rui-tabs__list {
-		background-color: #2a2a2a;
-	}
-
-	:root:not(.dark) rui-tabs[variant='boxed'] .rui-tabs__list {
-		background-color: #e3e3e3;
 	}
 
 	:root rui-tabs[variant='boxed'] .rui-tabs__tab,

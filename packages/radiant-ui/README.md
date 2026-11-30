@@ -84,7 +84,9 @@ overriding `--rui-primary`, `--rui-secondary`, and `--rui-neutral` after importi
 `--rui-neutral-tint` (how strongly the greys carry the neutral hue, default 1.3), `--rui-radius-scale` (default 0.7), and
 `--rui-border-alpha` (default 11%) complete its tuning surface. Optional themes set their own
 shape, spacing, typography, and component details. The default responds to reduced-motion, increased-contrast, and
-forced-colors preferences.
+forced-colors preferences. Its colors are `light-dark()` pairs, so it follows the `color-scheme` of the element a
+component sits in: the page follows the system by default, `.dark` and `.light` pin it, and any other dark-mode marker
+works by setting `color-scheme` (see Dark mode in the `@ecopages/radiant-themes` README).
 
 Or register every custom element from the root entry (still load theme + styles separately):
 

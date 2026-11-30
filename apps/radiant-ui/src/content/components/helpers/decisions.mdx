@@ -14,7 +14,9 @@ import {
 
 # Decisions
 
-<p class="docs-lede">Swipe direction from a delta, the wrap target of a focus trap, a wrapped index, and where a floating surface goes.</p>
+<p class="docs-lede">
+	Swipe direction from a delta, the wrap target of a focus trap, a wrapped index, and where a floating surface goes.
+</p>
 
 Reach for them for custom gestures, focus loops and option lists. The helpers are pure: no DOM at import time or in the call path, so they run on the server and in tests. Each result below is computed when the page is built, by running the call shown.
 
@@ -32,13 +34,14 @@ import {
 	type SwipeDirection,
 	type SwipeAxis,
 	type SwipeOptions,
+	type SwipeVelocity,
 	type TrapMove,
 } from '@ecopages/radiant-ui/helpers';
 ```
 
 ## Swipe
 
-`resolveSwipeDirection(dx, dy, options)` needs travel along the axis that exceeds `dominance` times the travel on the other axis (1 by default) and that is at least `threshold`, or, with `minVelocity` and `elapsedMs`, at least `MIN_FLICK_TRAVEL_PX` covered fast enough. It is the default of the `resolveDirection` hook of [SwipeController](/docs/controllers/swipe).
+`resolveSwipeDirection(dx, dy, options)` needs travel along the axis that exceeds `dominance` times the travel on the other axis (1 by default) and that is at least `threshold`, or, with `minVelocity`, at least `MIN_FLICK_TRAVEL_PX` with a release `velocity` (`{ x, y }` in px per ms, from a [velocity tracker](/docs/helpers/momentum)) of at least `minVelocity` along the axis, in the direction of the travel. It is the default of the `resolveDirection` hook of [SwipeController](/docs/controllers/swipe).
 
 <HelperResults
 	rows={[
@@ -50,8 +53,8 @@ import {
 			result: resolveSwipeDirection(5, 60, { axis: 'both' }),
 		},
 		{
-			code: 'resolveSwipeDirection(-24, 2, { minVelocity: 0.5, elapsedMs: 40 })',
-			result: resolveSwipeDirection(-24, 2, { minVelocity: 0.5, elapsedMs: 40 }),
+			code: 'resolveSwipeDirection(-24, 2, { minVelocity: 0.5, velocity: { x: -0.6, y: 0 } })',
+			result: resolveSwipeDirection(-24, 2, { minVelocity: 0.5, velocity: { x: -0.6, y: 0 } }),
 		},
 		{ code: 'DEFAULT_SWIPE_THRESHOLD_PX', result: DEFAULT_SWIPE_THRESHOLD_PX },
 	]}

@@ -26,11 +26,21 @@ export type SwipeOptions = {
 };
 
 /**
- * `SwipeOptions` plus the time a gesture took, which only `minVelocity` reads.
+ * The pointer's speed at release on each axis, in px per ms, signed like the travel (negative is left or up).
+ */
+export type SwipeVelocity = { x: number; y: number };
+
+/**
+ * `SwipeOptions` plus the speed at release, which only `minVelocity` reads.
  */
 export type SwipeDecisionOptions = SwipeOptions & {
-	/** Milliseconds from the press to the release. */
-	elapsedMs?: number;
+	/**
+	 * The release velocity, such as two `createVelocityTracker` readings at the release `timeStamp`. Default: at rest.
+	 *
+	 * @remarks
+	 * Measured just before the release rather than averaged from the press, so a flick after a pause still counts.
+	 */
+	velocity?: SwipeVelocity;
 };
 
 /**
@@ -49,14 +59,15 @@ export const MIN_FLICK_TRAVEL_PX = 16;
  * @remarks
  * Pure: no DOM. A swipe needs travel along its axis that is larger than `dominance` times the travel on the other
  * axis, so a mostly-cross-axis drag is ignored, and that is either at least `threshold`, or, when `minVelocity` is
- * set, at least `MIN_FLICK_TRAVEL_PX` covered within `elapsedMs` fast enough. With `axis: 'both'` the dominant axis
- * decides and an exact tie is not a swipe. Without `minVelocity`, `elapsedMs` is not read.
+ * set, at least `MIN_FLICK_TRAVEL_PX` with a `velocity` along the axis of at least `minVelocity` in the direction of
+ * the travel. With `axis: 'both'` the dominant axis decides and an exact tie is not a swipe. Without `minVelocity`,
+ * `velocity` is not read.
  *
  * @example
  * ```ts
  * resolveSwipeDirection(-60, 5); // 'left'
  * resolveSwipeDirection(10, 5); // null
- * resolveSwipeDirection(-24, 2, { minVelocity: 0.5, elapsedMs: 40 }); // 'left', a flick
+ * resolveSwipeDirection(-24, 2, { minVelocity: 0.5, velocity: { x: -0.6, y: 0 } }); // 'left', a flick
  * ```
  */
 export function resolveSwipeDirection(
@@ -67,19 +78,23 @@ export function resolveSwipeDirection(
 		threshold = DEFAULT_SWIPE_THRESHOLD_PX,
 		minVelocity,
 		dominance = 1,
-		elapsedMs = 0,
+		velocity = { x: 0, y: 0 },
 	}: SwipeDecisionOptions = {},
 ): SwipeDirection | null {
-	const ax = Math.abs(dx);
-	const ay = Math.abs(dy);
-	const travels = (along: number, across: number): boolean =>
-		along > across * dominance &&
-		(along >= threshold ||
-			(minVelocity !== undefined && along >= MIN_FLICK_TRAVEL_PX && along >= minVelocity * elapsedMs));
-	if (axis !== 'y' && travels(ax, ay)) {
+	const travels = (along: number, across: number, speed: number): boolean => {
+		const distance = Math.abs(along);
+		return (
+			distance > Math.abs(across) * dominance &&
+			(distance >= threshold ||
+				(minVelocity !== undefined &&
+					distance >= MIN_FLICK_TRAVEL_PX &&
+					speed * Math.sign(along) >= minVelocity))
+		);
+	};
+	if (axis !== 'y' && travels(dx, dy, velocity.x)) {
 		return dx < 0 ? 'left' : 'right';
 	}
-	if (axis !== 'x' && travels(ay, ax)) {
+	if (axis !== 'x' && travels(dy, dx, velocity.y)) {
 		return dy < 0 ? 'up' : 'down';
 	}
 	return null;
