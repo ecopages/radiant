@@ -10,8 +10,15 @@ const NO_WARNINGS: Readonly<Record<string, FieldError>> = Object.freeze({});
  *
  * @remarks The store reads its registered controls directly whenever it validates, so
  * there is nothing for `sync` to write or report, and it has no source of warnings.
+ *
+ * The `reset` event fires before the browser resets the form's controls to their markup
+ * defaults, which would undo the values the store just wrote. The driver writes the
+ * store's values into every registered control once more after the current task.
  */
 export class OwnFormDriver implements FormDriver {
+	private readonly handles = new Set<FieldRegistrationHandle>();
+	private resetTimer: ReturnType<typeof setTimeout> | undefined;
+
 	constructor(readonly store: FormStore) {}
 
 	get errors(): Partial<Record<string, FieldError>> {
@@ -31,7 +38,15 @@ export class OwnFormDriver implements FormDriver {
 	}
 
 	register(registration: FieldRegistration): FieldRegistrationHandle {
-		return this.store.register(registration);
+		const handle = this.store.register(registration);
+		this.handles.add(handle);
+		return {
+			...handle,
+			unregister: () => {
+				this.handles.delete(handle);
+				handle.unregister();
+			},
+		};
 	}
 
 	updateFieldOptions(name: string, options: RegisterOptions): void {
@@ -63,6 +78,12 @@ export class OwnFormDriver implements FormDriver {
 
 	reset(): void {
 		this.store.reset();
+		clearTimeout(this.resetTimer);
+		this.resetTimer = setTimeout(() => {
+			for (const handle of this.handles) {
+				handle.refresh();
+			}
+		}, 0);
 	}
 
 	sync(): void {}

@@ -93,7 +93,7 @@ export function mount(root: HTMLElement): () => void {
 | `createPlaceholder` | Builds the placeholder. Default an empty `div`; return an `li` for a `ul`. Only with `preview`.                                               |
 | `getEnabled`        | Return `false` to ignore presses and keys.                                                                                                    |
 | `getLabel`          | The name announced for an item. Default: its trimmed `textContent`.                                                                           |
-| `announce`          | Receives each announcement; point it at a live region. Without it nothing is announced.                                                       |
+| `announce`          | Receives each announcement; point it at a live region, such as `(message) => announcer.announce(message)` with an `AnnouncerController`, which announces a repeated message again. Without it nothing is announced. |
 | `messages`          | Replaces any of the announcements; see `DEFAULT_SORTABLE_MESSAGES`.                                                                           |
 | `onChange`          | Called on drop with `{ item, from, to, source, fromContainer, toContainer }` for the owner to apply. Return `false` to refuse the move.       |
 
@@ -154,7 +154,7 @@ The [board recipe](/docs/recipes/board) moves cards between scrolling columns wi
 
 The controller supplies the keyboard path (Space or Enter lifts, arrows move, Space or Enter drops, Escape cancels) and the announcements. It sets no ARIA on the items. You must provide:
 
-- A live region (`aria-live="polite"`) and `announce` pointed at it. Without `announce` nothing is announced.
+- A live region (`aria-live="polite"`) and `announce` pointed at it. Without `announce` nothing is announced. `AnnouncerController` from the same entry inserts the regions and clears one before each message, so a repeated message, such as a second cancel, is announced again.
 - Focusable items (`tabindex`, usually through `RovingController`) with a role such as `listitem` or `option`, and an `aria-roledescription` and instructions that name the keys. Touch screen readers often do not deliver Space or Enter, so the keyboard path alone is not enough.
 - A non-drag alternative for a single pointer (WCAG 2.5.7): buttons that call `move(item, to)` or `moveBy(item, delta)`. They apply the move through the same `onChange` and announce it like a drop, without lifting. `moveBy(item, -1)` is "move up".
 - `touch-action: none` on the handle (or item) and a target at least 24px square.

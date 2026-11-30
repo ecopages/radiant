@@ -1,27 +1,35 @@
 ---
 title: Text filter
-description: 'Case- and accent-insensitive contains, for filtering a list as the user types.'
+description: 'Case- and accent-insensitive contains and starts-with, and type-to-find over item labels.'
 order: 6
 ---
 
 import { HelperResults } from '@/components/primitive-example/helper-results';
-import { textContains } from '@ecopages/radiant-ui/helpers';
+import { createTypeahead, textContains, textStartsWith } from '@ecopages/radiant-ui/helpers';
+
+export const countries = ['Spain', 'Sweden', 'Switzerland'];
 
 # Text filter
 
-<p class="docs-lede">Case- and accent-insensitive contains, for filtering a list as the user types.</p>
+<p class="docs-lede">Case- and accent-insensitive contains and starts-with, and type-to-find over item labels.</p>
 
-Reach for it to filter options while the user types. The helpers are pure: no DOM at import time or in the call path, so they run on the server and in tests. Each result below is computed when the page is built, by running the call shown.
+Reach for them to filter options while the user types, or to move to the item whose label starts with what the user typed. The helpers are pure: no DOM at import time or in the call path, so they run on the server and in tests. Each result below is computed when the page is built, by running the call shown.
 
 ## Import
 
 ```ts
-import { textContains, type TextFilterSensitivity } from '@ecopages/radiant-ui/helpers';
+import {
+	createTypeahead,
+	isTypeaheadKey,
+	textContains,
+	textStartsWith,
+	type TextFilterSensitivity,
+} from '@ecopages/radiant-ui/helpers';
 ```
 
 ## Sensitivity
 
-`base` (default) ignores case and accents, `accent` ignores case only, `case` is a literal substring match. An empty query matches everything.
+`base` (default) ignores case and accents, `accent` ignores case only, `case` is a literal match. An empty query matches everything. `textStartsWith` takes the same sensitivity and matches only at the start.
 
 <HelperResults
 	rows={[
@@ -37,5 +45,23 @@ import { textContains, type TextFilterSensitivity } from '@ecopages/radiant-ui/h
 		{ code: "textContains('Crème brûlée', 'brûl', 'case')", result: textContains('Crème brûlée', 'brûl', 'case') },
 		{ code: "textContains('Crème brûlée', 'brul', 'case')", result: textContains('Crème brûlée', 'brul', 'case') },
 		{ code: "textContains('Crème brûlée', '')", result: textContains('Crème brûlée', '') },
+		{ code: "textStartsWith('Crème brûlée', 'creme')", result: textStartsWith('Crème brûlée', 'creme') },
+		{ code: "textStartsWith('Crème brûlée', 'brulee')", result: textStartsWith('Crème brûlée', 'brulee') },
+	]}
+/>
+
+## Typeahead
+
+`createTypeahead({ timeout })` holds the query of one collection. `match(key, labels, currentIndex)` adds the typed character and returns the index of the item it points to, or `-1`: a first character moves to the next item that starts with it, characters typed within `timeout` (500 ms by default) match a prefix and keep the current item while it still matches, and one character repeated cycles through the items that start with it. It ignores case and accents, and wraps. `reset()` forgets the query. `isTypeaheadKey(event)` is true for one printable character other than Space, with no Alt, Ctrl or Meta held.
+
+`RovingController` takes `typeahead: { getLabel }` and runs this for you; the menus of `MenuTreeController` always do. Reach for the helper in a collection with its own key handling, and keep it out of text fields.
+
+Each call below starts a new query on `countries = ['Spain', 'Sweden', 'Switzerland']`.
+
+<HelperResults
+	rows={[
+		{ code: "createTypeahead().match('s', countries, 0)", result: createTypeahead().match('s', countries, 0) },
+		{ code: "createTypeahead().match('s', countries, 2)", result: createTypeahead().match('s', countries, 2) },
+		{ code: "createTypeahead().match('x', countries, 0)", result: createTypeahead().match('x', countries, 0) },
 	]}
 />

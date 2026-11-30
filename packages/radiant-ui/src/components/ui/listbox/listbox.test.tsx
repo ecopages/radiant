@@ -50,7 +50,94 @@ describe('RuiListbox', () => {
 		cleanup();
 	});
 
-	it('keeps embedded options out of the tab order', async () => {
+	it('moves focus to and selects the option a typed character finds', async () => {
+		const { host, cleanup } = mount(
+			<RuiListbox value="apple">
+				<RuiListboxOption value="apple">Apple</RuiListboxOption>
+				<RuiListboxOption value="banana">Banana</RuiListboxOption>
+				<RuiListboxOption value="cherry">Cherry</RuiListboxOption>
+			</RuiListbox>,
+		);
+		await settled();
+		const options = optionsOf(host);
+		options[0].focus();
+
+		options[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true, cancelable: true }));
+
+		expect(document.activeElement).toBe(options[2]);
+		expect((host.querySelector('rui-listbox') as RuiListboxElement).value).toEqual(['cherry']);
+		cleanup();
+	});
+
+	it('skips hidden options when typing', async () => {
+		const { host, cleanup } = mount(
+			<RuiListbox value="apple">
+				<RuiListboxOption value="apple">Apple</RuiListboxOption>
+				<RuiListboxOption value="banana" hidden>
+					Banana
+				</RuiListboxOption>
+				<RuiListboxOption value="blueberry">Blueberry</RuiListboxOption>
+			</RuiListbox>,
+		);
+		await settled();
+		const options = optionsOf(host);
+		options[0].focus();
+
+		options[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true, cancelable: true }));
+
+		expect(document.activeElement).toBe(options[2]);
+		expect((host.querySelector('rui-listbox') as RuiListboxElement).value).toEqual(['blueberry']);
+		cleanup();
+	});
+
+
+	it('takes the first visible enabled option as tab stop and validation anchor when nothing is selected', async () => {
+		const { host, cleanup } = mount(
+			<form>
+				<RuiListbox name="fruit" required>
+					<RuiListboxOption value="apple" hidden>
+						Apple
+					</RuiListboxOption>
+					<RuiListboxOption value="banana" disabled>
+						Banana
+					</RuiListboxOption>
+					<RuiListboxOption value="cherry">Cherry</RuiListboxOption>
+				</RuiListbox>
+			</form>,
+		);
+		await settled();
+
+		const options = optionsOf(host);
+		expect(options.map((option) => option.tabIndex)).toEqual([-1, -1, 0]);
+
+		(host.querySelector('form') as HTMLFormElement).reportValidity();
+
+		expect(document.activeElement).toBe(options[2]);
+		cleanup();
+	});
+
+	it('has no tab stop and uses the fallback anchor when no option is available', async () => {
+		const { host, cleanup } = mount(
+			<form>
+				<RuiListbox name="fruit" required>
+					<RuiListboxOption value="banana" disabled>
+						Banana
+					</RuiListboxOption>
+				</RuiListbox>
+			</form>,
+		);
+		await settled();
+
+		const [option] = optionsOf(host);
+		expect(option.tabIndex).toBe(-1);
+
+		(host.querySelector('form') as HTMLFormElement).reportValidity();
+
+		expect(document.activeElement).not.toBe(option);
+		cleanup();
+	});
+
+	it('renders an embedded listbox without a host and keeps its options out of the tab order', async () => {
 		const { host, cleanup } = mount(
 			<RuiListbox embedded value="apple">
 				<RuiListboxOption value="apple">Apple</RuiListboxOption>
@@ -59,6 +146,8 @@ describe('RuiListbox', () => {
 		);
 		await settled();
 
+		expect(host.querySelector('rui-listbox')).toBeNull();
+		expect(optionsOf(host)).toHaveLength(2);
 		for (const option of optionsOf(host)) {
 			expect(option.tabIndex).toBe(-1);
 		}
@@ -112,7 +201,7 @@ describe('RuiListbox', () => {
 		cleanup();
 	});
 
-	it('selects the option an arrow key moves to in single mode and ignores arrows when embedded', async () => {
+	it('selects the option an arrow key moves to in single mode', async () => {
 		const { host, cleanup } = mount(
 			<RuiListbox value="apple">
 				<RuiListboxOption value="apple">Apple</RuiListboxOption>
@@ -130,14 +219,6 @@ describe('RuiListbox', () => {
 		expect(list.value).toEqual(['banana']);
 		expect(document.activeElement).toBe(options[1]);
 		expect(options.map((option) => option.tabIndex)).toEqual([-1, 0]);
-
-		list.embedded = true;
-		await settled();
-		const event = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
-		options[1].dispatchEvent(event);
-		expect(event.defaultPrevented).toBe(false);
-		expect(list.value).toEqual(['banana']);
-		expect(options.map((option) => option.tabIndex)).toEqual([-1, -1]);
 		cleanup();
 	});
 });

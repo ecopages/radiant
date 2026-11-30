@@ -73,14 +73,12 @@ describe('RuiCheckboxGroup SSR', () => {
 		expect(inputs[0]).toMatch(/\schecked(?=[\s=>])/);
 	});
 
-	it('leaves composed checkboxes to carry their own names', () => {
+	it('names composed checkbox inputs after the group', () => {
 		const html = withRadiantServerCustomElementRenderBridge(() =>
 			renderToString(
 				<RuiCheckboxGroup name="topics" value="travel">
 					<RuiCheckboxGroupControl>
-						<RuiCheckbox name="news" value="news">
-							News
-						</RuiCheckbox>
+						<RuiCheckbox value="news">News</RuiCheckbox>
 						<RuiCheckbox name="trip" value="travel">
 							Travel
 						</RuiCheckbox>
@@ -90,7 +88,7 @@ describe('RuiCheckboxGroup SSR', () => {
 		);
 
 		const inputs = html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [];
-		expect(inputs.map((input) => input.match(/\sname="([^"]*)"/)?.[1])).toEqual(['news', 'trip']);
+		expect(inputs.map((input) => input.match(/\sname="([^"]*)"/)?.[1])).toEqual(['topics', 'topics']);
 	});
 
 	it('checks the composed checkboxes whose value the group holds, as the client does', () => {

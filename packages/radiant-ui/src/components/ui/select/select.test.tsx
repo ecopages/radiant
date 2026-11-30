@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'storybook/test';
 import { userEvent as browserUserEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
@@ -331,6 +331,117 @@ describe('RuiSelect', () => {
 		expect(select.value).toEqual(['dog']);
 	});
 
+	describe('chips of a multiple selection', () => {
+		async function mountChips() {
+			const mounted = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
+			await settled();
+			const select = mounted.host.querySelector('rui-select') as RuiSelectElement;
+			const removed: string[] = [];
+			select.addEventListener('rui-remove', (event) => removed.push((event as CustomEvent).detail.value));
+			return { ...mounted, select, removed };
+		}
+
+		it('paints the chips without a tag group host and removes one with its button', async () => {
+			const { host, select, removed, cleanup } = await mountChips();
+			const chips = host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]');
+			expect(host.querySelector('rui-tag-group')).toBeNull();
+			expect(Array.from(chips, (chip) => chip.dataset.value)).toEqual(['cat', 'dog']);
+
+			chips[0].querySelector<HTMLElement>('[data-tag-remove]')!.click();
+			await settled();
+
+			expect(select.value).toEqual(['dog']);
+			expect(removed).toEqual(['cat']);
+			expect(host.querySelectorAll('[data-tag-group] [data-rui-managed-list] [data-tag]')).toHaveLength(1);
+			expect((host.querySelector('[data-select-listbox]') as HTMLElement).hidden).toBe(true);
+			cleanup();
+		});
+
+		it('moves between the chips with the arrow keys and removes the focused one with Backspace', async () => {
+			const { host, select, cleanup } = await mountChips();
+			const [first, second] = Array.from(
+				host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'),
+			);
+			first.focus();
+
+			await browserUserEvent.keyboard('{ArrowRight}');
+			expect(document.activeElement).toBe(second);
+			await browserUserEvent.keyboard('{Backspace}');
+			await settled();
+
+			expect(select.value).toEqual(['cat']);
+			cleanup();
+		});
+	});
+
+	describe('chip ids and focus', () => {
+		const ANIMALS = [...OPTIONS, { value: 'fox', label: 'Fox' }];
+		const chipsOf = (host: ParentNode) =>
+			Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
+
+		it('gives the chips of two selects different ids', async () => {
+			const { host, cleanup } = mount(
+				<>
+					<RuiSelect selectionMode="multiple" value="cat,dog" options={ANIMALS} />
+					<RuiSelect selectionMode="multiple" value="cat,dog" options={ANIMALS} />
+				</>,
+			);
+			await settled();
+
+			const ids = chipsOf(host).map((chip) => chip.id);
+			expect(ids).toHaveLength(4);
+			expect(new Set(ids).size).toBe(4);
+			cleanup();
+		});
+
+		it('moves focus to the next chip, then the previous one, then the trigger when the focused chip is removed', async () => {
+			const { host, cleanup } = mount(
+				<RuiSelect selectionMode="multiple" value="cat,dog,fox" options={ANIMALS} />,
+			);
+			await settled();
+			const trigger = host.querySelector('[data-select-trigger]') as HTMLElement;
+
+			chipsOf(host)[1].focus();
+			await browserUserEvent.keyboard('{Backspace}');
+			await settled();
+			expect(document.activeElement).toBe(chipsOf(host)[1]);
+			expect(chipsOf(host)[1].dataset.value).toBe('fox');
+
+			await browserUserEvent.keyboard('{Backspace}');
+			await settled();
+			expect(document.activeElement).toBe(chipsOf(host)[0]);
+			expect(chipsOf(host)[0].dataset.value).toBe('cat');
+
+			await browserUserEvent.keyboard('{Backspace}');
+			await settled();
+			expect(chipsOf(host)).toHaveLength(0);
+			expect(document.activeElement).toBe(trigger);
+			cleanup();
+		});
+	});
+
+	describe('chip focus after several chips are removed at once', () => {
+		it('moves focus to the nearest surviving chip before the removed ones', async () => {
+			const options = [...OPTIONS, { value: 'fox', label: 'Fox' }, { value: 'owl', label: 'Owl' }];
+			const { host, cleanup } = mount(
+				<RuiSelect selectionMode="multiple" value="cat,dog,fox,owl" options={options} />,
+			);
+			await settled();
+			const select = host.querySelector('rui-select') as RuiSelectElement;
+			const chips = () =>
+				Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
+			chips()[3].focus();
+			expect(document.activeElement).toBe(chips()[3]);
+
+			select.value = ['cat'];
+			await settled();
+
+			expect(chips().map((chip) => chip.dataset.value)).toEqual(['cat']);
+			expect(document.activeElement).toBe(chips()[0]);
+			cleanup();
+		});
+	});
+
 	describe('Tab in an open popup with an active option', () => {
 		async function openWithKeyboard(element: JsxRenderable) {
 			const mounted = mount(
@@ -391,5 +502,69 @@ describe('RuiSelect', () => {
 			expect(document.activeElement).toBe(after);
 			cleanup();
 		});
+	});
+});
+
+describe('RuiSelect typeahead', () => {
+	const COUNTRIES = [
+		{ value: 'es', label: 'Spain' },
+		{ value: 'se', label: 'Sweden' },
+		{ value: 'ch', label: 'Switzerland' },
+	];
+
+	afterEach(() => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+	});
+
+	async function openOnSpain() {
+		const mounted = mount(<RuiSelect options={COUNTRIES} placeholder="Country" />);
+		await settled();
+		const trigger = mounted.host.querySelector('[data-select-trigger]') as HTMLElement;
+		trigger.focus();
+		await browserUserEvent.keyboard('{ArrowDown}');
+		await settled();
+		const active = () => document.getElementById(trigger.getAttribute('aria-activedescendant') ?? '')?.textContent;
+		expect(active()).toBe('Spain');
+		return { ...mounted, trigger, active };
+	}
+
+	it('moves the active option to the one a quickly typed prefix matches', async () => {
+		const { active, cleanup } = await openOnSpain();
+
+		await browserUserEvent.keyboard('sw');
+
+		expect(active()).toBe('Sweden');
+		cleanup();
+	});
+
+	it('cycles through the options starting with one character typed again a second later', async () => {
+		const { active, cleanup } = await openOnSpain();
+		vi.useFakeTimers({ toFake: ['Date'] });
+
+		await browserUserEvent.keyboard('s');
+		expect(active()).toBe('Sweden');
+		vi.setSystemTime(Date.now() + 1000);
+		await browserUserEvent.keyboard('s');
+
+		expect(active()).toBe('Switzerland');
+		cleanup();
+	});
+
+	it('opens a closed select on the option a typed character finds', async () => {
+		const mounted = mount(<RuiSelect options={COUNTRIES} placeholder="Country" />);
+		await settled();
+		const trigger = mounted.host.querySelector('[data-select-trigger]') as HTMLElement;
+		trigger.focus();
+		vi.useFakeTimers({ toFake: ['Date'] });
+
+		await browserUserEvent.keyboard('x');
+		expect(trigger.getAttribute('aria-expanded')).toBe('false');
+		vi.setSystemTime(Date.now() + 1000);
+		await browserUserEvent.keyboard('{Shift>}S{/Shift}');
+
+		expect(trigger.getAttribute('aria-expanded')).toBe('true');
+		expect(document.getElementById(trigger.getAttribute('aria-activedescendant') ?? '')?.textContent).toBe('Spain');
+		mounted.cleanup();
 	});
 });

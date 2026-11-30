@@ -2,6 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, customElement, event, onEvent, onUpdated, prop } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { createRovingController } from '../../../controllers/roving-controller';
+import { logicalArrowKey } from '../../../controllers/direction';
 
 export type RuiTreeProps = {
 	label?: string;
@@ -65,6 +66,7 @@ export class RuiTree extends RadiantElement {
 		getTarget: (): HTMLElement => this,
 		orientation: 'vertical',
 		wrap: false,
+		typeahead: { getLabel: (item) => item.textContent ?? '' },
 	});
 
 	private getVisibleItems(): HTMLElement[] {
@@ -168,7 +170,7 @@ export class RuiTree extends RadiantElement {
 	onKeydown(event: KeyboardEvent): void {
 		const current = (event.target as HTMLElement).closest('[role="treeitem"]') as HTMLElement | null;
 		if (!current) return;
-		const handler = this.treeKeyHandlers[event.key];
+		const handler = this.treeKeyHandlers[logicalArrowKey(event.key, this)];
 		if (!handler?.call(this, current, event)) return;
 		event.preventDefault();
 	}

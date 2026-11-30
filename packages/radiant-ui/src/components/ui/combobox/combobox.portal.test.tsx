@@ -78,9 +78,9 @@ describe.each([false, true])('RuiCombobox with portal %s', (portal) => {
 		await userEvent.click(popup.querySelector('[data-value="it"]') as HTMLElement);
 		await settled();
 
-		const listboxHost = popup.querySelector('rui-listbox') as HTMLElement & { value: string[] };
 		expect(combobox.value).toEqual(['it']);
-		expect(listboxHost.value).toEqual(['it']);
+		expect(popup.querySelector('rui-listbox')).toBeNull();
+		expect(popup.querySelector('[data-value="it"]')?.getAttribute('aria-selected')).toBe('true');
 		expect(changes).toEqual([['it']]);
 		expect(input.value).toBe('Italy');
 		expect(popup.hidden).toBe(true);

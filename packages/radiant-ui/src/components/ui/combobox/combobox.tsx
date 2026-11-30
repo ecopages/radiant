@@ -156,7 +156,7 @@ export function RuiCombobox({
 					<RuiComboboxControl>
 						{isMultiple ? (
 							<RuiComboboxValue>
-								<RuiTagGroup tags={selectedTags ?? []} label="Selected options" />
+								<RuiTagGroup embedded tags={selectedTags ?? []} label="Selected options" />
 							</RuiComboboxValue>
 						) : null}
 						<RuiComboboxInput placeholder={props.placeholder} disabled={props.disabled} />

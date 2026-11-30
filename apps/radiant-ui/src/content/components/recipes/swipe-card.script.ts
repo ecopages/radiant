@@ -1,5 +1,5 @@
 import { PointerDragController } from '@ecopages/radiant-ui/controllers';
-import { resolveSwipeDirection } from '@ecopages/radiant-ui/helpers';
+import { createVelocityTracker, resolveSwipeDirection } from '@ecopages/radiant-ui/helpers';
 import { mountExample } from '../../../components/primitive-example/mount-example';
 
 export function mount(root: HTMLElement): () => void {
@@ -26,19 +26,30 @@ export function mount(root: HTMLElement): () => void {
 		card.style.setProperty('--swipe-opacity', `${1 - distance / 2}`);
 	}
 
+	const speed = createVelocityTracker();
 	const drag = new PointerDragController({
 		getTarget: () => card,
 		capture: false,
 		canStart: (event) => !(event.target instanceof Element && event.target.closest('button')),
-		onStart: () => {
+		onStart: ({ event, x }) => {
+			speed.reset();
+			speed.add(event.timeStamp, x);
 			card.dataset.dragging = '';
 		},
-		onMove: ({ dx }) => follow(dx),
-		onEnd: ({ reason, dx, dy, elapsedMs }) => {
+		onMove: ({ dx, event, x }) => {
+			speed.add(event.timeStamp, x);
+			follow(dx);
+		},
+		onEnd: ({ reason, dx, dy, event, x }) => {
 			delete card.dataset.dragging;
+			speed.add(event.timeStamp, x);
 			const direction =
 				reason === 'release'
-					? resolveSwipeDirection(dx, dy, { minVelocity: 0.5, dominance: 2, elapsedMs })
+					? resolveSwipeDirection(dx, dy, {
+							minVelocity: 0.5,
+							dominance: 2,
+							velocity: { x: speed.velocity(event.timeStamp), y: 0 },
+						})
 					: null;
 			if (!direction) {
 				follow(0);

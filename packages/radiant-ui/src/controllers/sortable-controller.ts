@@ -106,7 +106,10 @@ export type SortableControllerConfig = {
 	getEnabled?: () => boolean;
 	/** The name announced for an item. Default: its trimmed `textContent`. */
 	getLabel?: (item: HTMLElement) => string;
-	/** Receives each announcement; point it at a live region (`aria-live="polite"`). Without it nothing is announced. */
+	/**
+	 * Receives each announcement; point it at a live region, such as `(message) => announcer.announce(message)` with an
+	 * `AnnouncerController`, which announces a repeated message again. Without it nothing is announced.
+	 */
 	announce?: (message: string) => void;
 	/** Replaces any of the announcements; see `DEFAULT_SORTABLE_MESSAGES`. */
 	messages?: Partial<SortableMessages>;
@@ -202,7 +205,8 @@ const DEFAULT_LIFT_KEYS = [' ', 'Enter'];
  * announcements without a sort, so the owner can wire "move up" and "move down" buttons (WCAG 2.5.7). Dragging
  * alone, and a keyboard path that touch screen readers often cannot deliver Space or Enter to, is not enough.
  *
- * Accessibility the owner provides: `announce` into a live region (nothing is announced otherwise), focusable items
+ * Accessibility the owner provides: `announce` into a live region, such as an `AnnouncerController`'s (nothing is
+ * announced otherwise), focusable items
  * with a `role` and `aria-roledescription` the owner picks, instructions for the keys, a target of at least 24px
  * for the handle, and focus restored on the moved item after a drop. The controller sets no ARIA on the items.
  * With `preview` inside an `aria-modal` dialog, return a node inside the dialog from `getPreviewLayer`: the default

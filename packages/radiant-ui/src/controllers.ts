@@ -10,6 +10,13 @@
  */
 export { bindController, type Controller, type ControllerHost } from './controllers/controller';
 export {
+	AnnouncerController,
+	DEFAULT_ANNOUNCER_GAP_MS,
+	createAnnouncerController,
+	type AnnounceOptions,
+	type AnnouncerControllerConfig,
+} from './controllers/announcer-controller';
+export {
 	CaptionsController,
 	createCaptionsController,
 	type CaptionCue,
@@ -82,6 +89,7 @@ export {
 	type EventListenerControllerConfig,
 	type EventOf,
 } from './controllers/event-listener-controller';
+export { isRtl, logicalArrowKey } from './controllers/direction';
 export { applyFloatingPosition, attachFloating, type AttachFloatingOptions } from './controllers/floating-position';
 export {
 	FocusTrapController,
@@ -157,8 +165,22 @@ export {
 	type SortableMessages,
 } from './controllers/sortable-messages';
 export { SwipeController, createSwipeController, type SwipeControllerConfig } from './controllers/swipe-controller';
+export {
+	HoldController,
+	createHoldController,
+	type HoldControllerConfig,
+	type HoldEnd,
+	type HoldEndReason,
+} from './controllers/hold-controller';
+export { RepeatController, createRepeatController, type RepeatControllerConfig } from './controllers/repeat-controller';
 export type { SortableAxis, SortableRect } from './controllers/sortable-order';
-export type { SwipeAxis, SwipeDecisionOptions, SwipeDirection, SwipeOptions } from './controllers/swipe-direction';
+export type {
+	SwipeAxis,
+	SwipeDecisionOptions,
+	SwipeDirection,
+	SwipeOptions,
+	SwipeVelocity,
+} from './controllers/swipe-direction';
 export {
 	findFirstFocusableCandidate,
 	getFocusableElements,
