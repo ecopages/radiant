@@ -1,5 +1,12 @@
 # @ecopages/jsx
 
+## 0.15.1
+
+### Patch Changes
+
+- Updated dependencies []:
+    - @ecopages/signals@0.15.1
+
 ## 0.15.0
 
 ### Patch Changes

@@ -1,5 +1,22 @@
 # @ecopages/radiant-ui
 
+## 0.8.1
+
+### Patch Changes
+
+- [#853](https://github.com/ecopages/radiant/pull/853) [`aa2af74`](https://github.com/ecopages/radiant/commit/aa2af746c367f3ec20dd554f6c1a7ac5d1e199b5) Thanks [@andeeplus](https://github.com/andeeplus)! - `@ecopages/radiant-ui/form` exports `readControlName`, the name a field registers its control under, so a host that resolves a field's path reads it the way `RuiField` does.
+
+    Once `rui-number-field` is defined, a Number Field that holds stepper buttons hides the input's native spin buttons, so it shows one set. You can remove your own CSS that hid them. Leave the stepper buttons out to keep the native ones.
+
+    A form no longer overwrites text a visitor typed into server-rendered markup before the scripts loaded. Before, `register()` seeded every control from the store when it registered, with the form's own store and with a store passed to `connect`, so text typed into a `RuiInput`, a native input, textarea, checkbox, radio or select, or into a Number Field, Checkbox or Switch, was replaced by the store value or `defaultValues`. Now a control whose native state differs from its markup (`value` from `defaultValue`, `checked` from `defaultChecked`, a select's options from `defaultSelected`) publishes its value to the store as a user change: the field is dirty and validates per `mode`, and the value reaches `onSubmit`. A control the visitor did not edit is seeded as before, as is a control that appears after hydration with its server default, and a control the form has already written (reseeded, reset, or moved to another store or field) is never read as edited. Radio Group and Checkbox Group take a choice made before they upgrade into their own `value` first, and so does a Checkbox that joins a group later, and Checkbox and Switch keep a tick made before they upgraded. Select, Combobox, Listbox, Tag Group, Slider, Date Input and Knob, which have no native input to read, follow the same rule through the browser: a value the browser restored or autofilled into the host wins over the store, and a host the browser did not restore is seeded. A value set as a property on a native input or a host with native members before it registers counts as an edit, as script cannot tell it from typing, so set initial values through markup attributes or the store; a host without a native member is seeded unless the browser restored it, whatever a script assigned to its properties. A restore that comes after the form seeded a host, as when the browser restores it while it upgrades, still wins. Nothing changes unless you relied on the store overwriting what a visitor typed before hydration: set that value in the markup, or write it to the store after the fields registered.
+
+    A control renamed after its field connected now moves to the new name at once. Before, a rename waited for the field's next sync (a submit, `focusField`, or the control's next event or blur), so the control kept its old path, value, validity and rules until then. Now `RuiField` watches the `name` attribute of its control, and nothing below it, and the form re-reads the name and moves the registration to the new path as the attribute changes. `name` is reflected to the attribute on Checkbox, Switch, Number Field, Radio Group, Checkbox Group, Date Field and Date Range Picker, which kept it as a property only, so setting `host.name` renames the field too. Once these hosts upgrade, a `[name="..."]` selector or `getElementsByName` also matches the host, not only its native input; select `input[name="..."]` to reach the input. A custom control host registered with `registerFieldControl` must reflect its `name` property to the attribute for an immediate rename; one that does not is still resolved at the next submit, `focusField` or event.
+
+- Updated dependencies [[`aa2af74`](https://github.com/ecopages/radiant/commit/aa2af746c367f3ec20dd554f6c1a7ac5d1e199b5)]:
+    - @ecopages/radiant@0.15.1
+    - @ecopages/jsx@0.15.1
+    - @ecopages/signals@0.15.1
+
 ## 0.8.0
 
 ### Minor Changes
