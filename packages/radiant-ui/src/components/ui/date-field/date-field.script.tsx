@@ -104,7 +104,7 @@ export class RuiDateField extends RadiantElement {
 
 	@prop({ type: String, defaultValue: '' }) label: string;
 
-	@prop({ type: String, defaultValue: '' })
+	@prop({ type: String, reflect: true, defaultValue: '' })
 	@bindTo({ selector: '[data-date-field-input]', attr: 'name' })
 	name: string;
 

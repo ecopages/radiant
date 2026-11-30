@@ -91,7 +91,7 @@ export class RuiCheckboxGroup extends RadiantElement {
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
 	value: string[];
-	@prop({ type: String, defaultValue: '' }) name: string;
+	@prop({ type: String, reflect: true, defaultValue: '' }) name: string;
 
 	@prop({ type: String, defaultValue: '' })
 	@bindTo({
@@ -150,15 +150,54 @@ export class RuiCheckboxGroup extends RadiantElement {
 
 	@onUpdated(['name', 'value', 'disabled'])
 	syncCheckboxes(): void {
+		this.adoptPickedBoxes();
 		for (const checkbox of this.getCheckboxes()) {
 			this.syncCheckbox(checkbox);
 		}
+	}
+
+	private adoptedPicks = false;
+
+	/**
+	 * Folds the boxes the visitor changed before this host upgraded into `value`, once.
+	 *
+	 * @remarks Reads the native inputs, not the member hosts, which may not have upgraded yet, and runs before the
+	 * first sync writes every box from `value`. A box whose `checked` differs from its `defaultChecked` was changed,
+	 * which is also how a form finds a group the visitor changed.
+	 */
+	private adoptPickedBoxes(): void {
+		const boxes = Array.from(this.querySelectorAll<HTMLElement>('rui-checkbox'));
+		if (this.adoptedPicks || boxes.length === 0) {
+			return;
+		}
+		this.adoptedPicks = true;
+		for (const box of boxes) {
+			this.adoptBox(box);
+		}
+	}
+
+	/**
+	 * Takes what the visitor did to one box, ticking or clearing it, into `value`.
+	 *
+	 * @remarks The box's value comes from its host, as its input holds the browser default until the host binds it.
+	 */
+	private adoptBox(box: HTMLElement): void {
+		const input = box.querySelector<HTMLInputElement>('input[type="checkbox"]');
+		const boxValue = Reflect.get(box, 'value') ?? box.getAttribute('value') ?? input?.value;
+		if (!input || typeof boxValue !== 'string' || input.checked === input.defaultChecked) {
+			return;
+		}
+		if (this.value.includes(boxValue) === input.checked) {
+			return;
+		}
+		this.value = input.checked ? [...this.value, boxValue] : this.value.filter((value) => value !== boxValue);
 	}
 
 	/** A checkbox inserted after the group connected takes the group's name and selection when it connects. */
 	@onEvent({ selector: '*', type: RUI_CONTROL_CONNECT_EVENT })
 	onCheckboxConnect(event: Event): void {
 		if (event.target instanceof RuiCheckbox && event.target.closest('rui-checkbox-group') === this) {
+			this.adoptBox(event.target);
 			this.syncCheckbox(event.target);
 		}
 	}

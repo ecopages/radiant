@@ -41,7 +41,7 @@ Set `name`, the bounds, `step`, `disabled` and `readOnly` on the host: it writes
 
 ## Stepper buttons
 
-Compose `RuiNumberFieldSteppers` beside the input for styled buttons, and write `value` on the composed input. A press calls `stepUp()` or `stepDown()` on the input and dispatches `input` and `change` on it, and holding the button keeps stepping after half a second, so the buttons behave like the spin buttons. A touch steps when it lifts, or once held, so a scroll that starts on a button does not step, and stepping stops at a bound. The native spin buttons stay visible; hide them in your own CSS if you use the buttons.
+Compose `RuiNumberFieldSteppers` beside the input for styled buttons, and write `value` on the composed input. A press calls `stepUp()` or `stepDown()` on the input and dispatches `input` and `change` on it, and holding the button keeps stepping after half a second, so the buttons behave like the spin buttons. A touch steps when it lifts, or once held, so a scroll that starts on a button does not step, and stepping stops at a bound. Once `rui-number-field` is defined, a field that holds stepper buttons hides the native spin buttons, so it shows one set. Leave the stepper buttons out to keep the native ones.
 
 ```tsx
 import {

@@ -99,7 +99,7 @@ export class RuiNumberField extends RadiantElement {
 
 	@prop({ type: String, defaultValue: '' }) label: string;
 
-	@prop({ type: String, defaultValue: '' })
+	@prop({ type: String, reflect: true, defaultValue: '' })
 	@bindTo({ selector: '[data-number-field-input]', attr: 'name', map: nonEmpty })
 	name: string;
 

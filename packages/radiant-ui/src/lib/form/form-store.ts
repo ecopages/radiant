@@ -250,12 +250,20 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			this.values = setPath(this.values, registration.name, entry.defaultValue);
 		}
 
-		entry.setValue(getPath(this.values, registration.name));
+		if (entry.getEdited?.()) {
+			this.handleFieldChange(registration.name).catch((error: unknown) => reportError(error));
+		} else {
+			entry.setValue(getPath(this.values, registration.name));
+		}
 
 		return {
 			rename: (name) => this.renameEntry(entry, name),
 			unregister: () => this.removeEntry(entry),
 			refresh: () => {
+				if (entry.getEdited?.()) {
+					this.handleFieldChange(entry.name).catch((error: unknown) => reportError(error));
+					return;
+				}
 				const value = getPath(this.values, entry.name);
 				if (!isSameValue(entry.getValue(), value)) {
 					entry.setValue(value);

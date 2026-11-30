@@ -113,6 +113,12 @@ export type FieldRegistration = RegisterOptions & {
 	name: string;
 	getValue: () => unknown;
 	setValue: (value: unknown) => void;
+	/**
+	 * Whether the visitor changed the control before the form first wrote it, typing into server-rendered markup
+	 * before the scripts loaded. A form that finds it so publishes the control's value as a user change instead of
+	 * writing the store's value into it. Omitted, the control is always seeded from the store.
+	 */
+	getEdited?: () => boolean;
 	getRules?: () => FieldRules | undefined;
 	/** Whether the built-in store should skip this control during validation and submission. */
 	getDisabled?: () => boolean;
@@ -152,7 +158,10 @@ export type FormFieldHandle = {
 	blur(): void;
 	/** Update the rules and default the form keeps for this registration. */
 	updateOptions(options: RegisterOptions): void;
-	/** Write the form's value into the control again and report its validity, for a control that appeared late. */
+	/**
+	 * Write the form's value into the control again and report its validity, for a control that appeared late. The form
+	 * reads the control's name first, so a rename moves the registration, and a name the control lost releases it.
+	 */
 	refresh(): void;
 	/** Remove this registration; a no-op once released. */
 	unregister(): void;

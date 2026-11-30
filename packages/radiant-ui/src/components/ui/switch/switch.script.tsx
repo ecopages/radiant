@@ -3,6 +3,7 @@ import { RadiantElement, bindTo, customElement, prop } from '@ecopages/radiant';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { nonEmpty } from '@/lib/non-empty';
 import { announceControlConnect } from '@/lib/form/control-protocol';
+import { adoptPreUpgradeCheck } from '../shared/adopt-pre-upgrade-check';
 
 export type RuiSwitchProps = {
 	/** Whether the switch is on. Reflects to markup. Default: `false`. */
@@ -84,7 +85,7 @@ export class RuiSwitch extends RadiantElement {
 	@bindTo({ ref: 'input', prop: 'disabled' })
 	disabled: boolean;
 
-	@prop({ type: String, defaultValue: '' })
+	@prop({ type: String, reflect: true, defaultValue: '' })
 	@bindTo({
 		ref: 'input',
 		attr: 'name',
@@ -106,6 +107,11 @@ export class RuiSwitch extends RadiantElement {
 				}
 			},
 		});
+	}
+
+	override connectedCallback(): void {
+		adoptPreUpgradeCheck(this);
+		super.connectedCallback();
 	}
 
 	protected override onConnected(): void {
