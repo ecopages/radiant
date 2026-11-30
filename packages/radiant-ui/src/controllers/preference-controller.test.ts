@@ -140,6 +140,36 @@ describe('PreferenceController', () => {
 		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
 	});
 
+	it('adopts a known value another controller on the page writes to the same target, without saving', async () => {
+		const onChange = vi.fn();
+		const header = mount();
+		const drawer = mount({ onChange });
+		header.set('compact');
+		await vi.waitFor(() => expect(drawer.get()).toBe('compact'));
+		expect(onChange).toHaveBeenCalledWith({ value: 'compact', previous: 'comfortable', reason: 'page' });
+		expect(localStorage.getItem(KEY)).toBe('compact');
+		const save = vi.spyOn(Storage.prototype, 'setItem');
+		document.documentElement.setAttribute('data-density', 'comfortable');
+		await vi.waitFor(() => expect(header.get()).toBe('comfortable'));
+		expect(save).not.toHaveBeenCalled();
+	});
+
+	it('ignores a value outside the list written to its attribute', async () => {
+		const controller = mount();
+		controller.set('compact');
+		document.documentElement.setAttribute('data-density', 'spacious');
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(controller.get()).toBe('compact');
+	});
+
+	it('stops following the attribute on destroy', async () => {
+		const controller = mount();
+		controller.destroy();
+		document.documentElement.setAttribute('data-density', 'compact');
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(controller.get()).toBe('comfortable');
+	});
+
 	it('writes to the target the config names', () => {
 		const target = document.createElement('section');
 		const controller = mount({ getTarget: () => target });

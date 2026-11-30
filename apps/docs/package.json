@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"start": "pnpm run build && ecopages start",
-		"dev": "pnpm --filter @ecopages/radiant-ui build:lib && pnpm run sync:font-assets && pnpm run generate:llms && ecopages dev",
+		"dev": "pnpm --filter-prod \"@ecopages/radiant-ui...\" build:lib && pnpm run sync:font-assets && pnpm run generate:llms && ecopages dev",
 		"build": "pnpm --filter @ecopages/radiant-ui build:lib && pnpm run sync:font-assets && pnpm run generate:llms && pnpm run generate:redirects && ecopages build && tsx scripts/create-clean-url-aliases.ts",
 		"preview": "pnpm run sync:font-assets && pnpm run generate:llms && pnpm run generate:redirects && ecopages preview && tsx scripts/create-clean-url-aliases.ts",
 		"watch:dev": "ecopages watch:dev",

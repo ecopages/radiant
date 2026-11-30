@@ -13,7 +13,7 @@ export const DEFAULT_ANNOUNCER_GAP_MS = 100;
 export type AnnouncerControllerConfig = {
 	/** The element the two regions are appended to, read by `prepare()` and `announce()`. `null` creates none yet. */
 	getContainer: () => HTMLElement | null;
-	/** A class for both regions, such as a component's BEM element. They are visually hidden without it. */
+	/** A class for both regions, such as a component's BEM element. They are visually hidden by inline styles either way. */
 	className?: string;
 	/** Milliseconds between clearing a region and writing to it. Default `DEFAULT_ANNOUNCER_GAP_MS`. */
 	gap?: number;

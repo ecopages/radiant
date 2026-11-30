@@ -108,6 +108,20 @@ describe('ColorSchemeController', () => {
 		expect(root.style.colorScheme).toBe('dark');
 	});
 
+	it('keeps two controllers on one page in step when the system changes', async () => {
+		const header = mount();
+		const drawer = mount();
+		header.set('dark');
+		await vi.waitFor(() => expect(drawer.get().value).toBe('dark'));
+		await emulateSystem('dark');
+		await vi.waitFor(() => expect(drawer.get().system).toBe('dark'));
+		await emulateSystem('light');
+		await vi.waitFor(() => expect(drawer.get().system).toBe('light'));
+		expect(root.style.colorScheme).toBe('dark');
+		expect(root.classList.contains('dark')).toBe(true);
+		expect(root.classList.contains('light')).toBe(false);
+	});
+
 	it('marks with the classes, attribute and apply function the config names', () => {
 		const apply = vi.fn();
 		const controller = mount({ classes: { dark: 'is-dark', light: 'is-light' }, attribute: 'data-theme', apply });

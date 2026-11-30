@@ -171,7 +171,7 @@ that differs in dark mode is a `light-dark()` pair too.
 and the `.dark` or `.light` class on `<html>`, and follows the system while `system` is chosen. Name another marker
 with `attribute: 'data-theme'` or `apply(resolved, target)`. Put `colorSchemeBootScript` from
 `@ecopages/radiant-ui/helpers` inline in `<head>`, with the same options, so the saved scheme applies before first
-paint.
+paint. See [ColorSchemeController](/docs/controllers/color-scheme) and the [color scheme helpers](/docs/helpers/color-scheme).
 
 ```ts
 const scheme = createColorSchemeController(this, { attribute: 'data-theme' });

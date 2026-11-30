@@ -1,0 +1,75 @@
+---
+title: Color scheme
+description: 'The head script that applies a saved color scheme before first paint, and the resolved scheme and color-scheme value for a preference.'
+order: 16
+---
+
+import { HelperResults } from '@/components/primitive-example/helper-results';
+import {
+	COLOR_SCHEME_PREFERENCES,
+	colorSchemeValue,
+	resolveColorScheme,
+} from '@ecopages/radiant-ui/helpers';
+
+# Color scheme
+
+<p class="docs-lede">
+	The head script that applies a saved color scheme before first paint, and the resolved scheme and color-scheme value
+	for a preference.
+</p>
+
+Reach for them for a theme switch and the `<head>` script that goes with it. [ColorSchemeController](/docs/controllers/color-scheme) saves and applies the choice in the browser; these do the same decisions without a DOM, so they run on the server and in tests. Each result below is computed when the page is built, by running the call shown. [Theming](/docs/getting-started/theming#dark-mode) explains why setting `color-scheme` is all a scheme needs.
+
+## Import
+
+```ts
+import {
+	COLOR_SCHEME_PREFERENCES,
+	DEFAULT_COLOR_SCHEME_ATTRIBUTE,
+	DEFAULT_COLOR_SCHEME_CLASSES,
+	DEFAULT_COLOR_SCHEME_STORAGE_KEY,
+	colorSchemeBootScript,
+	colorSchemeValue,
+	resolveColorScheme,
+	type ColorSchemeBootOptions,
+	type ColorSchemeMarkers,
+	type ColorSchemePreference,
+	type ResolvedColorScheme,
+} from '@ecopages/radiant-ui/helpers';
+```
+
+## Preference and resolved scheme
+
+A `ColorSchemePreference` is what the visitor chose: `system`, `light` or `dark`. `COLOR_SCHEME_PREFERENCES` lists them in the order a toggle cycles through them. A `ResolvedColorScheme` is what the page shows, `light` or `dark`. `resolveColorScheme(preference, systemDark)` replaces `system` with what the system asks for, and `colorSchemeValue(preference)` is the `color-scheme` value to write: `light dark` for `system`, so the page follows the system with no script, else the preference.
+
+<HelperResults
+	rows={[
+		{ code: 'COLOR_SCHEME_PREFERENCES', result: COLOR_SCHEME_PREFERENCES },
+		{ code: "resolveColorScheme('system', true)", result: resolveColorScheme('system', true) },
+		{ code: "resolveColorScheme('system', false)", result: resolveColorScheme('system', false) },
+		{ code: "resolveColorScheme('light', true)", result: resolveColorScheme('light', true) },
+		{ code: "colorSchemeValue('system')", result: colorSchemeValue('system') },
+		{ code: "colorSchemeValue('dark')", result: colorSchemeValue('dark') },
+	]}
+/>
+
+## Boot script
+
+`colorSchemeBootScript(options)` returns the inline script that applies the saved scheme before first paint, as a string for a blocking `<script>` in `<head>`. It does what `ColorSchemeController` does on `attach()`, with no import, so the page shows the right scheme before any module loads: it reads the preference from `localStorage` (a value outside the three, or blocked storage, is `system`), resolves `system` through `prefers-color-scheme`, then writes the preference attribute, `color-scheme` and the markers on `<html>`. The script has no whitespace, since it sits in every page.
+
+| Option                | Description                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `storageKey`          | The `localStorage` key of the saved preference. Default `DEFAULT_COLOR_SCHEME_STORAGE_KEY` (`rui-color-scheme`).                                             |
+| `preferenceAttribute` | The attribute that carries the preference. Default `DEFAULT_COLOR_SCHEME_ATTRIBUTE` (`data-color-scheme`).                                                   |
+| `classes`             | The class names toggled for the resolved scheme. Default `DEFAULT_COLOR_SCHEME_CLASSES` (`dark` and `light`); `false` writes none.                          |
+| `attribute`           | An attribute set to the resolved scheme, such as `data-theme`. None by default.                                                                              |
+| `queryKey`            | A query parameter that overrides the saved preference for this page load, such as a shared link's `?mode=dark`. The saved value is not changed.              |
+
+`classes` and `attribute` are the `ColorSchemeMarkers`, which the controller takes too. Pass the controller the same options, so the two agree; the script cannot run the controller's `apply` function, nor target an element other than `<html>`.
+
+```ts
+import { colorSchemeBootScript } from '@ecopages/radiant-ui/helpers';
+
+// the dependencies of an Ecopages html template
+dependencies: { scripts: [{ content: colorSchemeBootScript({ storageKey: 'theme', attribute: 'data-theme' }) }] }
+```

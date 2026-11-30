@@ -21,7 +21,8 @@
 	"scripts": {
 		"build:lib": "node ./scripts/build.mjs",
 		"test": "node --test ./scripts/*.test.mjs",
-		"test:all": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm --filter @ecopages/radiant-ui build:lib && pnpm run build:lib && pnpm run test"
+		"test:all": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm --filter @ecopages/radiant-ui build:lib && pnpm run build:lib && pnpm run test",
+		"test:prebuilt": "pnpm run test"
 	},
 	"peerDependencies": {
 		"@ecopages/radiant-ui": ">=0.7.1"

@@ -274,4 +274,93 @@ describe('PortalController', () => {
 			expect(own.getAttribute('dir')).toBe('ltr');
 		});
 	});
+
+	describe('color scheme carried to the portaled node', () => {
+		let sheet: HTMLStyleElement | null = null;
+
+		function addRule(rule: string) {
+			sheet = document.head.appendChild(document.createElement('style'));
+			sheet.textContent = rule;
+		}
+
+		afterEach(() => {
+			sheet?.remove();
+			sheet = null;
+			document.documentElement.removeAttribute('style');
+		});
+
+		it('does not carry dark from beyond a nearer light section', () => {
+			const outer = document.createElement('div');
+			outer.classList.add('dark');
+			const section = document.createElement('section');
+			section.classList.add('light');
+			outer.append(section);
+			const { node } = setup(outer);
+			section.append(node);
+			const portal = new PortalController({ getNode: () => node });
+
+			portal.attach();
+			expect(node.parentNode).toBe(document.body);
+			expect(node.classList.contains('dark')).toBe(false);
+			portal.destroy();
+		});
+
+		it('keeps the color-scheme the node resolved in its old place, and removes it on destroy', () => {
+			const region = document.createElement('section');
+			region.style.colorScheme = 'dark';
+			const { node } = setup(region);
+			const portal = new PortalController({ getNode: () => node });
+
+			portal.attach();
+			expect(node.parentNode).toBe(document.body);
+			expect(node.style.colorScheme).toBe('dark');
+			expect(getComputedStyle(node).colorScheme).toBe('dark');
+
+			portal.destroy();
+			expect(node.parentNode).toBe(region);
+			expect(node.style.colorScheme).toBe('');
+		});
+
+		it('carries a color-scheme that a stylesheet rule sets on an ancestor', () => {
+			addRule(`[data-scheme='light'] { color-scheme: light; }`);
+			document.documentElement.style.colorScheme = 'dark';
+			const region = document.createElement('section');
+			region.dataset.scheme = 'light';
+			const { node } = setup(region);
+
+			new PortalController({ getNode: () => node }).attach();
+
+			expect(node.parentNode).toBe(document.body);
+			expect(getComputedStyle(node).colorScheme).toBe('light');
+		});
+
+		it('sets none when the container resolves the same one, and keeps the one the node sets inline', () => {
+			const { node: same } = setup();
+			const region = document.createElement('section');
+			region.style.colorScheme = 'dark';
+			const { node: own } = setup(region);
+			own.style.colorScheme = 'light';
+			const portals = [same, own].map((node) => new PortalController({ getNode: () => node }));
+
+			portals.forEach((portal) => portal.attach());
+			expect(same.style.colorScheme).toBe('');
+			expect(own.style.colorScheme).toBe('light');
+
+			portals.forEach((portal) => portal.destroy());
+			expect(own.style.colorScheme).toBe('light');
+		});
+
+		it('sets none when the carried dark class already gives the node the scheme', () => {
+			addRule(`.dark { color-scheme: dark; }`);
+			const region = document.createElement('section');
+			region.classList.add('dark');
+			const { node } = setup(region);
+
+			new PortalController({ getNode: () => node }).attach();
+
+			expect(node.classList.contains('dark')).toBe(true);
+			expect(node.style.colorScheme).toBe('');
+			expect(getComputedStyle(node).colorScheme).toBe('dark');
+		});
+	});
 });

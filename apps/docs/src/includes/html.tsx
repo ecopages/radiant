@@ -1,9 +1,11 @@
 import { eco } from '@ecopages/core';
-import { Head } from '@/includes/head';
 import type { HtmlTemplateProps } from '@ecopages/core';
 import type { JsxRenderable } from '@ecopages/jsx';
+import { colorSchemeBootScript } from '@ecopages/radiant-ui/helpers';
+import { Head } from '@/includes/head';
+import { DOCS_COLOR_SCHEME_OPTIONS } from '@/lib/color-scheme';
 
-const themeScript = `(function(){const s=localStorage.getItem('theme');const p=s==='light'||s==='dark'||s==='system'?s:'system';const t=p==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p;document.documentElement.setAttribute('data-theme',t);if(t==='dark'){document.documentElement.classList.add('dark')}else{document.documentElement.classList.remove('dark')}})();`;
+const themeScript = colorSchemeBootScript(DOCS_COLOR_SCHEME_OPTIONS);
 
 const HtmlTemplate = eco.component<HtmlTemplateProps<JsxRenderable>, JsxRenderable>({
 	dependencies: {
@@ -11,9 +13,6 @@ const HtmlTemplate = eco.component<HtmlTemplateProps<JsxRenderable>, JsxRenderab
 		scripts: [
 			{
 				content: themeScript,
-				attributes: {
-					defer: '',
-				},
 			},
 		],
 	},

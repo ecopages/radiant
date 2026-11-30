@@ -15,8 +15,10 @@ export type PortalControllerConfig = {
 };
 
 const DARK_CLASS = 'dark';
+const LIGHT_CLASS = 'light';
 const THEME_ATTRIBUTE = 'data-theme';
 const DIR_ATTRIBUTE = 'dir';
+const COLOR_SCHEME_PROPERTY = 'color-scheme';
 const KNOB_PREFIX = '--rui-';
 
 /** What `attach()` put on the node, so `destroy()` takes back exactly that. */
@@ -24,6 +26,7 @@ type CarriedTheme = {
 	dark: boolean;
 	attribute: boolean;
 	direction: boolean;
+	colorScheme: boolean;
 	properties: string[];
 };
 
@@ -38,6 +41,19 @@ const origins = new WeakMap<Node, Comment>();
 function carryDirection(node: HTMLElement, source: Element | null): boolean {
 	if (node.hasAttribute(DIR_ATTRIBUTE) || !source?.closest(`[${DIR_ATTRIBUTE}]`)) return false;
 	node.setAttribute(DIR_ATTRIBUTE, isRtl(source) ? 'rtl' : 'ltr');
+	return true;
+}
+
+/**
+ * Sets `scheme`, the `color-scheme` the node resolved in its old place, inline on `node` and returns whether it did.
+ *
+ * @remarks Only when the node, now in its container, resolves another scheme and has no inline `color-scheme`. Theme
+ * colors switch with `light-dark()`, so a node opened from a dark region of a light page keeps the dark values
+ * whatever marked the region: an inline `color-scheme`, a class or an attribute rule.
+ */
+function carryColorScheme(node: HTMLElement, scheme: string): boolean {
+	if (node.style.colorScheme || getComputedStyle(node).colorScheme === scheme) return false;
+	node.style.colorScheme = scheme;
 	return true;
 }
 
@@ -67,9 +83,10 @@ export function portalOrigin(node: Node): Comment | null {
  * `attach()` leaves a comment where the node was and appends the node to the container, so `destroy()` restores
  * the original position among its siblings. Attaching again with the same node, or destroying twice, changes nothing; attaching again after the getter returns another node puts the old one back and mounts the new one.
  *
- * Theming rule: a node that leaves its ancestors loses what they set, so `attach()` carries four things onto
- * the node and `destroy()` removes them again. They are the `dark` class and the `data-theme` attribute of the
- * nearest ancestor that has them, every `--rui-*` custom property that an ancestor sets inline (nearest wins), and,
+ * Theming rule: a node that leaves its ancestors loses what they set, so `attach()` carries five things onto
+ * the node and `destroy()` removes them again. They are the `dark` class when the nearest ancestor marked `dark` or
+ * `light` is marked `dark`, the `data-theme` attribute of the nearest ancestor that has it, every `--rui-*` custom property that an ancestor sets inline (nearest wins), the
+ * `color-scheme` the node resolved in its old place, set inline when the container resolves another one, and,
  * when an ancestor has a `dir` attribute, the direction of its old place (`isRtl`), or of `getDirectionSource()`,
  * as `dir="rtl"` or `dir="ltr"`, so a surface opened from a right-to-left section stays right to left and `:dir()`
  * rules match it.
@@ -124,8 +141,10 @@ export class PortalController implements Controller {
 		}
 		const placeholder = document.createComment('rui-portal');
 		node.before(placeholder);
+		const scheme = getComputedStyle(node).colorScheme;
 		const theme = this.carryTheme(node);
 		(this.config.getContainer?.() ?? document.body).appendChild(node);
+		theme.colorScheme = carryColorScheme(node, scheme);
 		this.mounted = { node, placeholder, theme };
 		origins.set(node, placeholder);
 	}
@@ -140,6 +159,7 @@ export class PortalController implements Controller {
 		if (theme.dark) node.classList.remove(DARK_CLASS);
 		if (theme.attribute) node.removeAttribute(THEME_ATTRIBUTE);
 		if (theme.direction) node.removeAttribute(DIR_ATTRIBUTE);
+		if (theme.colorScheme) node.style.removeProperty(COLOR_SCHEME_PROPERTY);
 		theme.properties.forEach((name) => node.style.removeProperty(name));
 		if (placeholder.parentNode) {
 			placeholder.replaceWith(node);
@@ -151,14 +171,15 @@ export class PortalController implements Controller {
 			dark: false,
 			attribute: false,
 			direction: carryDirection(node, this.config.getDirectionSource?.() ?? node.parentElement),
+			colorScheme: false,
 			properties: [],
 		};
 		const seen = new Set<string>();
+		if (inheritsDark(node)) {
+			node.classList.add(DARK_CLASS);
+			carried.dark = true;
+		}
 		for (let ancestor = node.parentElement; ancestor; ancestor = ancestor.parentElement) {
-			if (!carried.dark && !node.classList.contains(DARK_CLASS) && ancestor.classList.contains(DARK_CLASS)) {
-				node.classList.add(DARK_CLASS);
-				carried.dark = true;
-			}
 			const theme = ancestor.getAttribute(THEME_ATTRIBUTE);
 			if (theme !== null && !carried.attribute && !node.hasAttribute(THEME_ATTRIBUTE)) {
 				node.setAttribute(THEME_ATTRIBUTE, theme);
@@ -174,6 +195,15 @@ export class PortalController implements Controller {
 		}
 		return carried;
 	}
+}
+
+/** Whether the node has no scheme class of its own and the nearest ancestor marked `dark` or `light` is `dark`. */
+function inheritsDark(node: HTMLElement): boolean {
+	if (node.classList.contains(DARK_CLASS) || node.classList.contains(LIGHT_CLASS)) {
+		return false;
+	}
+	const marked = node.parentElement?.closest(`.${DARK_CLASS}, .${LIGHT_CLASS}`);
+	return marked?.classList.contains(DARK_CLASS) ?? false;
 }
 
 /**

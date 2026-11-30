@@ -1,7 +1,7 @@
 import { userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { syncExamples } from '../src/components/primitive-example/mount-example';
-import { until, untilFrame } from './until';
+import { fakeTimers, until, untilFrame } from './until';
 
 const pages = import.meta.glob('../src/content/components/controllers/*.mdx', {
 	query: '?raw',
@@ -33,8 +33,15 @@ function press(target: Element, type: string, x: number, y = 0, timeStamp?: numb
 
 const status = (root: HTMLElement) => root.querySelector('[data-status]')!;
 
+function centerOf(element: Element): { x: number; y: number } {
+	const { left, top, width, height } = element.getBoundingClientRect();
+	return { x: left + width / 2, y: top + height / 2 };
+}
+
 afterEach(() => {
 	vi.restoreAllMocks();
+	vi.useRealTimers();
+	localStorage.clear();
 	document.body.innerHTML = '';
 	document.documentElement.removeAttribute('style');
 });
@@ -335,5 +342,150 @@ describe('controller page examples', () => {
 
 		await until(() => expect(status(root).textContent).toContain('Microphone access was denied'));
 		expect(record.disabled).toBe(false);
+	});
+
+	test('SelectionController toggles, extends with Shift, selects all and keeps the checkbox in step', async () => {
+		const root = await mountExample('selection');
+		const options = [...root.querySelectorAll<HTMLElement>('[role="option"]')];
+		const all = root.querySelector<HTMLInputElement>('[data-select-all]')!;
+		const selected = () =>
+			options
+				.filter((option) => option.getAttribute('aria-selected') === 'true')
+				.map((option) => option.dataset.value);
+
+		options[1].click();
+		expect(selected()).toEqual(['banana']);
+		expect(all.indeterminate).toBe(true);
+		expect(status(root).textContent).toBe('Selected: banana');
+
+		await userEvent.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+		expect(selected()).toEqual(['banana', 'cherry', 'date']);
+		await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}');
+		expect(selected()).toEqual(['banana', 'cherry']);
+
+		options[0].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+		expect(selected()).toEqual(['apple', 'banana']);
+
+		await userEvent.keyboard('{Control>}a{/Control}');
+		expect(selected()).toEqual(['apple', 'banana', 'cherry', 'date', 'fig']);
+		expect(all.checked).toBe(true);
+		expect(all.indeterminate).toBe(false);
+
+		all.click();
+		expect(selected()).toEqual([]);
+		expect(status(root).textContent).toBe('Nothing selected');
+	});
+
+	test('HoldController deletes after the delay, cancels a moved press and takes a keyboard click', async () => {
+		fakeTimers();
+		const root = await mountExample('hold');
+		const button = root.querySelector('button')!;
+		const { x, y } = centerOf(button);
+
+		press(button, 'pointerdown', x, y);
+		expect(button.hasAttribute('data-holding')).toBe(true);
+		expect(button.style.getPropertyValue('--hold-delay')).toBe('1000ms');
+		expect(status(root).textContent).toBe('Keep holding');
+		vi.advanceTimersByTime(1000);
+		expect(status(root).textContent).toBe('Deleted');
+		expect(button.hasAttribute('data-held')).toBe(true);
+		press(button, 'pointerup', x, y);
+		expect(button.hasAttribute('data-holding')).toBe(false);
+
+		press(button, 'pointerdown', x, y);
+		press(button, 'pointerup', x, y);
+		vi.advanceTimersByTime(0);
+		button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+		expect(status(root).textContent).toBe('Hold the button to delete');
+
+		press(button, 'pointerdown', x, y);
+		press(button, 'pointermove', x + 30, y);
+		expect(status(root).textContent).toBe('Canceled');
+		press(button, 'pointerup', x + 30, y);
+
+		button.click();
+		expect(status(root).textContent).toBe('Deleted');
+	});
+
+	test('RepeatController steps on press, repeats while held, stops at the bound and steps on Enter', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+		const root = await mountExample('repeat');
+		const [decrease, increase] = root.querySelectorAll('button');
+		const value = root.querySelector('[data-value]')!;
+		const up = centerOf(increase);
+		const down = centerOf(decrease);
+
+		press(increase, 'pointerdown', up.x, up.y);
+		expect(value.textContent).toBe('51');
+		vi.advanceTimersByTime(500 + 50 * 3);
+		expect(value.textContent).toBe('54');
+		press(increase, 'pointerup', up.x, up.y);
+		vi.advanceTimersByTime(500);
+		expect(value.textContent).toBe('54');
+
+		press(decrease, 'pointerdown', down.x, down.y);
+		vi.advanceTimersByTime(500 + 50 * 100);
+		expect(value.textContent).toBe('0');
+		press(decrease, 'pointerup', down.x, down.y);
+
+		increase.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		expect(value.textContent).toBe('1');
+	});
+
+	test('AnnouncerController announces a repeat again, joins messages within the gap and interrupts with the assertive region', async () => {
+		const root = await mountExample('announcer');
+		const [save, sync, remove] = root.querySelectorAll('button');
+		expect(root.querySelectorAll('[aria-live]')).toHaveLength(2);
+
+		save.click();
+		await until(() => expect(status(root).textContent).toBe('1. polite: Saved'));
+		save.click();
+		await until(() => expect(status(root).textContent).toBe('2. polite: Saved'));
+		sync.click();
+		await until(() => expect(status(root).textContent).toBe('3. polite: Saved. Synced'));
+		remove.click();
+		await until(() => expect(status(root).textContent).toBe('4. assertive: Item deleted'));
+	});
+
+	test('PreferenceController falls back on an unknown saved value, saves the choice and follows another tab', async () => {
+		const key = 'radiant-ui-docs:example-density';
+		localStorage.setItem(key, 'huge');
+		const root = await mountExample('preference');
+		const box = root.querySelector<HTMLElement>('[data-box]')!;
+		const compact = root.querySelector<HTMLButtonElement>('button[value="compact"]')!;
+		expect(box.getAttribute('data-density')).toBe('comfortable');
+
+		compact.click();
+		expect(box.getAttribute('data-density')).toBe('compact');
+		expect(box.textContent).toBe('data-density="compact"');
+		expect(compact.getAttribute('aria-pressed')).toBe('true');
+		expect(localStorage.getItem(key)).toBe('compact');
+
+		localStorage.setItem(key, 'spacious');
+		window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'spacious', storageArea: localStorage }));
+		expect(box.getAttribute('data-density')).toBe('spacious');
+		expect(compact.getAttribute('aria-pressed')).toBe('false');
+	});
+
+	test('ColorSchemeController applies the choice to the box, not the page, saves it and follows another tab', async () => {
+		const key = 'radiant-ui-docs:example-color-scheme';
+		localStorage.setItem(key, 'sepia');
+		const root = await mountExample('color-scheme');
+		const box = root.querySelector<HTMLElement>('[data-box]')!;
+		expect(box.getAttribute('data-color-scheme')).toBe('system');
+		expect(box.style.colorScheme).toBe('light dark');
+
+		box.querySelector<HTMLButtonElement>('button[value="dark"]')!.click();
+		expect(box.style.colorScheme).toBe('dark');
+		expect(box.classList.contains('dark')).toBe(true);
+		expect(localStorage.getItem(key)).toBe('dark');
+		expect(status(root).textContent).toBe('Chose dark, showing dark');
+		expect(document.documentElement.style.colorScheme).toBe('');
+
+		localStorage.setItem(key, 'light');
+		window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'light', storageArea: localStorage }));
+		expect(box.style.colorScheme).toBe('light');
+		expect(box.classList.contains('light')).toBe(true);
+		expect(box.classList.contains('dark')).toBe(false);
 	});
 });
