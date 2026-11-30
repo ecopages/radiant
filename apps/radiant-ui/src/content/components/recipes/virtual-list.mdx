@@ -70,6 +70,13 @@ A `mount` function wires the controller to one element and returns the cleanup t
 
 The stylesheet is the `virtual-list.css` tab in the files above. The scroller has a fixed height, the spacer inside it is `position: relative` and gets its height from `total`, and each row is absolutely positioned and moved to its offset with `transform`, so a new range moves no other row. The stand-in layer is an absolutely positioned sibling of the list, at the same origin, so a stand-in the browser reveals sits where its row will be. The selectors are scoped to the example on this site; drop the scope in your own project.
 
+## Accessibility
+
+- Each row carries `aria-setsize` and `aria-posinset`, so a screen reader announces its place in the whole list, not among the rendered rows.
+- The scroller has `role="region"`, a name and `tabindex="0"`, so the keyboard can reach it and scroll it; nothing inside it is focusable.
+- The stand-in layer has `aria-hidden="true"`. A stand-in that find in page reveals shows until the next frame, and a screen reader should not read it beside its row.
+- The controller writes no ARIA; the recipe sets all of the above.
+
 ## What to watch for
 
 - **Measure every rendered row, on every range.** A row of the estimated height needs no measuring, but a row that wraps does, and only measuring tells which. When the scroller changes width the controller reports the range again, so the rows are drawn and measured again at their new heights.

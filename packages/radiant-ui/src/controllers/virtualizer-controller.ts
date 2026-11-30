@@ -24,7 +24,7 @@ export type VirtualRange = {
 export type VirtualFindable = {
 	/** The text of the row at `index`, which its stand-in holds. */
 	text: (index: number) => string;
-	/** A positioned element at the scroller's start, such as the one sized to `total`. Read on `attach()`. */
+	/** A positioned element at the scroller's start, such as the one sized to `total`. Read on `attach()` and `refresh()`. */
 	getLayer: () => HTMLElement;
 };
 
@@ -40,7 +40,7 @@ export type VirtualizerControllerConfig = {
 	overscan?: number;
 	/** Scroll along the inline axis instead of the block axis. Read on `attach()`. */
 	horizontal?: boolean;
-	/** Receives the range to render on `attach()`, and each time it or an offset in it changes. */
+	/** Receives the range to render on `attach()` and `refresh()`, when the viewport resizes, and each time the range, an offset in it or `total` changes. */
 	onRange: (range: VirtualRange) => void;
 	/** Renders a `hidden="until-found"` stand-in for each row that is not rendered, so find in page reaches it. */
 	findable?: VirtualFindable;
@@ -98,7 +98,12 @@ export class VirtualizerController implements Controller {
 	private flushQueued = false;
 	private viewportSize = { width: 0, height: 0 };
 	private range: { start: number; end: number } | null = null;
-	private pending: { index: number; align: Exclude<VirtualAlign, 'auto'> } | null = null;
+	/**
+	 * The item `scrollToIndex` put in place and where, kept for two frames so measurements put it back there.
+	 *
+	 * @remarks `auto` resolves to the nearer edge when it scrolls, and to the start once the item turns out taller than the viewport.
+	 */
+	private pending: { index: number; align: Exclude<VirtualAlign, 'auto'>; auto: boolean } | null = null;
 	private pendingFrame = 0;
 	private expectedOffset = 0;
 	private layer: HTMLElement | null = null;
@@ -195,7 +200,11 @@ export class VirtualizerController implements Controller {
 		}
 		this.scrollToOffset(offset, behavior);
 		if (behavior !== 'smooth') {
-			this.pending = { index, align: align === 'auto' ? (item.start < view.start ? 'start' : 'end') : align };
+			this.pending = {
+				index,
+				align: align !== 'auto' ? align : item.start < view.start ? 'start' : 'end',
+				auto: align === 'auto',
+			};
 			this.pendingFrame = requestAnimationFrame(() => {
 				this.pendingFrame = requestAnimationFrame(() => (this.pending = null));
 			});
@@ -263,7 +272,6 @@ export class VirtualizerController implements Controller {
 	private flush(): void {
 		this.flushQueued = false;
 		if (!this.scroller) {
-			this.queued.clear();
 			return;
 		}
 		const viewStart = this.view().start;
@@ -289,13 +297,10 @@ export class VirtualizerController implements Controller {
 			this.offsets[index + 1] = this.offsets[index]! + this.sizes[index]!;
 		}
 		if (this.pending) {
-			const offset = alignVirtualOffset(
-				this.item(this.pending.index),
-				this.pending.align,
-				this.view(),
-				this.total(),
-			);
-			this.scrollToOffset(offset, 'instant');
+			const item = this.item(this.pending.index);
+			const view = this.view();
+			const align = this.pending.auto && item.size > view.size ? 'start' : this.pending.align;
+			this.scrollToOffset(alignVirtualOffset(item, align, view, this.total()), 'instant');
 		} else if (shiftAbove !== 0) {
 			this.scrollToOffset(viewStart + shiftAbove, 'instant');
 		}

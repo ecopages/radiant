@@ -99,7 +99,7 @@ describe.each<Form>(['plain', 'radiant'])('virtual list, %s form', (form) => {
 		const shown = row(list, 6001)!;
 		expect(topIn(scroller, shown)).toBeGreaterThan(0);
 		expect(topIn(scroller, shown)).toBeLessThan(scroller.clientHeight);
-		await untilFrame(() => expect(standIn.getAttribute('hidden')).toBe(''));
+		expect(standIn.getAttribute('hidden')).toBe('');
 	});
 
 	test('removes every listener and stand-in when the element leaves, and a fresh copy works', async () => {

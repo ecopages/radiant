@@ -138,6 +138,21 @@ describe('VirtualizerController', () => {
 		controller.destroy();
 	});
 
+	it('keeps a row taller than the viewport at the start after scrolling to it with auto', async () => {
+		const { scroller, controller, last } = mount(1000, { sizeOf: (index) => (index === 100 ? 300 : 20) });
+		controller.attach();
+		await microtask();
+
+		controller.scrollToIndex(100);
+		await microtask();
+		await microtask();
+		const row = last().items.find((item) => item.index === 100)!;
+		expect(row.size).toBe(300);
+		expect(scroller.scrollTop).toBe(row.start);
+
+		controller.destroy();
+	});
+
 	it('keeps a scrolled-to row aligned once the rows around it are measured', async () => {
 		const { scroller, controller, last } = mount(1000, { sizeOf: () => 30 });
 		controller.attach();
@@ -206,6 +221,46 @@ describe('VirtualizerController', () => {
 
 		controller.destroy();
 		expect(layer.children).toHaveLength(0);
+	});
+
+	it('scrolls the inline axis right to left and measures rows by width', async () => {
+		const scroller = document.createElement('div');
+		scroller.style.cssText = 'width: 100px; height: 40px; overflow: auto; direction: rtl;';
+		const spacer = document.createElement('div');
+		spacer.style.cssText = 'position: relative; height: 1px;';
+		scroller.append(spacer);
+		document.body.append(scroller);
+		const ranges: VirtualRange[] = [];
+		const controller: VirtualizerController = new VirtualizerController({
+			getScroller: () => scroller,
+			getCount: () => 1000,
+			estimate: () => 20,
+			horizontal: true,
+			onRange: (range) => {
+				ranges.push(range);
+				spacer.style.width = `${range.total}px`;
+				const rows = range.items.map((item) => {
+					const row = document.createElement('div');
+					row.style.cssText = `position: absolute; inset-inline-start: ${item.start}px; width: 30px; height: 1px;`;
+					return row;
+				});
+				spacer.replaceChildren(...rows);
+				rows.forEach((row, position) => controller.measure(range.items[position]!.index, row));
+			},
+		});
+
+		controller.attach();
+		expect(ranges.at(-1)).toMatchObject({ start: 0, end: 9 });
+		await microtask();
+		expect(ranges.at(-1)!.items[1]).toEqual({ index: 1, start: 30, size: 30 });
+
+		controller.scrollToIndex(50, { align: 'start' });
+		await microtask();
+		const row = ranges.at(-1)!.items.find((item) => item.index === 50)!;
+		expect(scroller.scrollLeft).toBe(-row.start);
+		expect(ranges.at(-1)!.start).toBe(46);
+
+		controller.destroy();
 	});
 
 	it('reads the count again on refresh', () => {

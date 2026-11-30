@@ -49,8 +49,8 @@ virtualizer.attach();
 | `estimate`    | `(index) => px`, the size of an item that has not been measured.                                                                                    |
 | `overscan`    | Items rendered past each edge of the viewport. Default `4`.                                                                                         |
 | `horizontal`  | Scroll along the inline axis instead of the block axis, right to left too. Read on `attach()`.                                                      |
-| `onRange`     | Receives `{ start, end, items, total }` on `attach()` and each time the range or an offset in it changes. `end` is exclusive.                       |
-| `findable`    | `{ text, getLayer }`: a `hidden="until-found"` stand-in holding `text(index)` for each row that is not rendered, in the positioned `getLayer()`.   |
+| `onRange`     | Receives `{ start, end, items, total }` on `attach()` and `refresh()`, when the viewport resizes, and each time the range, an offset in it or `total` changes. `end` is exclusive.                       |
+| `findable`    | `{ text, getLayer }`: a `hidden="until-found"` stand-in holding `text(index)` for each row that is not rendered, in the positioned `getLayer()`, read on `attach()` and `refresh()`.   |
 
 Each item of `items` is `{ index, start, size }`: where the row starts along the axis and its size, in px. `total` is the size of all items end to end, the length to give the element the rows sit in.
 
@@ -78,7 +78,7 @@ With a host, `createVirtualizerController(host, config)` does the same on connec
 
 ## Accessibility: what the controller does and what you must provide
 
-It renders no rows and writes no ARIA. The rows in the page are not the whole list, so give each `aria-setsize` and `aria-posinset` (a list or listbox), or `aria-rowcount` on the table and `aria-rowindex` on each row (a table or grid). Give the scroller `tabindex="0"` and a name when nothing inside it is focusable, so the keyboard can scroll it. Keyboard navigation across rows that are not rendered is yours: move the active index, call `scrollToIndex` and focus the row once it is rendered.
+It renders no rows and writes no ARIA. The rows in the page are not the whole list, so give each `aria-setsize` and `aria-posinset` (a list or listbox), or `aria-rowcount` on the table and `aria-rowindex` on each row (a table or grid). Give the scroller `tabindex="0"` and a name when nothing inside it is focusable, so the keyboard can scroll it. Keyboard navigation across rows that are not rendered is yours: move the active index, call `scrollToIndex` and focus the row once it is rendered. With `findable`, put the stand-in layer inside an `aria-hidden` element: a stand-in the browser reveals shows until the next frame, and a screen reader should not read it beside its row.
 
 ## Protected hooks
 
