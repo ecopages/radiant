@@ -148,6 +148,7 @@ const sortable = new SortableController({
 	announce: (message) => announcer.announce(message),
 	onChange: ({ item, to }) => {
 		list.insertBefore(item, [...list.children].filter((child) => child !== item)[to] ?? null);
+		item.focus();
 	},
 });
 sortable.attach();
