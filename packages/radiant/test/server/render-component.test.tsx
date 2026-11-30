@@ -460,7 +460,7 @@ describe('render-component server helpers', () => {
 			},
 		);
 
-		expect(result.markup).toContain('Count: 7');
+		expect(result.markup).toContain('Count: <!--[-->7<!--]-->');
 		expect(prepared?.updates).toEqual([7]);
 		expect(source.listenerCount()).toBe(0);
 	});

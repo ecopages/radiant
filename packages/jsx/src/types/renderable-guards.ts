@@ -193,6 +193,16 @@ export function isIterableRenderable(value: unknown): value is Iterable<unknown>
 }
 
 /**
+ * Whether `value` renders as a list of children rather than as one node or template.
+ *
+ * @remarks Hydration and the SSR serializer must agree on it: a list's range comments, if any, belong to its
+ * reactive items, while any other value at a range comment owns that range.
+ */
+export function isListRenderable(value: unknown): value is Iterable<unknown> {
+	return isIterableRenderable(value) && !isTemplateResultLike(value) && !isJsxNodeLike(value);
+}
+
+/**
  * Returns `true` when `value` is an iterable JSX child.
  *
  * @remarks Strings and functions are excluded: strings are atomic text nodes;

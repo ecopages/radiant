@@ -1,4 +1,6 @@
 /** @jsxImportSource ../src */
+import { state } from '@ecopages/signals';
+import { MapItems } from '../src/map-items.ts';
 import type { JsxRenderable } from '../src/types/index.ts';
 
 export type HydrateScenario = {
@@ -95,6 +97,44 @@ export const HYDRATE_SCENARIOS: HydrateScenario[] = [
 						data-c="c"
 					/>
 				))}
+			</section>
+		),
+	},
+	{
+		name: 'reactive-list',
+		description:
+			'A MapItems list over a signal, the only child of its parent. Its rows reconnect in place rather than being rebuilt.',
+		reconnects: true,
+		build: () => (
+			<div class="list">
+				<MapItems each={state(items)}>
+					{(item: Item) => (
+						<article class="card" data-id={String(item.id)}>
+							<h3 class="card__title">{item.name}</h3>
+						</article>
+					)}
+				</MapItems>
+			</div>
+		),
+	},
+	{
+		name: 'reactive-list-siblings',
+		description:
+			'The same reactive list between static siblings, so its range needs boundary comments in the SSR markup.',
+		reconnects: true,
+		build: () => (
+			<section class="list">
+				<h2 class="list__title">Purchases</h2>
+				<MapItems each={state(items)}>
+					{(item: Item) => (
+						<article class="card" data-id={String(item.id)}>
+							<h3 class="card__title">{item.name}</h3>
+						</article>
+					)}
+				</MapItems>
+				<footer class="list__footer" data-count={String(items.length)}>
+					End
+				</footer>
 			</section>
 		),
 	},

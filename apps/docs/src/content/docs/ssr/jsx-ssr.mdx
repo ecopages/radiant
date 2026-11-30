@@ -47,6 +47,8 @@ Hydrated output embeds binding descriptors for dynamic parts such as:
 
 Those markers let `hydrate(...)` attach listeners and property wiring without rebuilding the existing DOM tree.
 
+A reactive child (a signal, a binding or `MapItems`) that sits beside other nodes is also wrapped in `<!--[-->` and `<!--]-->` comments, as in `<p>Count: <!--[-->15<!--]--></p>`. They tell the client where the server's content for that child ends, even when the client's value has changed since the server rendered it, and hydration removes them. A reactive child that is its element's only content needs none.
+
 ## Client Attach Step
 
 The normal client follow-up is:

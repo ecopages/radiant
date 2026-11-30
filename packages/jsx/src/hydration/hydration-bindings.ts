@@ -50,6 +50,8 @@ export type TemplateHydrationIndexPlan = {
  * @remarks
  * A hyphenated template is a custom-element subtree root and contributes
  * nothing to the parent namespace. Counting it would shift every later marker.
+ * A reactive value contributes nothing either: the server renders its snapshot in
+ * a namespace of its own, so a client snapshot of another size cannot shift them.
  */
 export function countHydrationMarkers(value: JsxRenderable): number {
 	if (value === undefined || value === null || value === false || value === true) {
@@ -92,7 +94,8 @@ export function countHydrationMarkers(value: JsxRenderable): number {
  *
  * Mirrors the index advancement in `serializeRenderable(..., { mode: 'hydrate' })`:
  * slots are visited in value order, an attribute consumes exactly one index, and a
- * child consumes however many its whole subtree emitted. Hydration can therefore
+ * child consumes however many its whole subtree emitted, which is none for a reactive
+ * child or a custom-element subtree ({@link countHydrationMarkers}). Hydration can therefore
  * resolve a nested template's markers without having walked the tree in DOM order.
  *
  * @param template Template whose slots are being placed.
@@ -169,91 +172,6 @@ export function serializeBindingDescriptor(kind: BindingKind, name: string): str
 	return `${kind}:${name}`;
 }
 
-/**
- * Walks the subtree rooted at `target` and invokes `visit` for every attribute
- * whose name starts with {@link ATTRIBUTE_BINDING_PREFIX}.
- *
- * Attributes are iterated in reverse index order so that callers may safely call
- * `removeAttribute` inside `visit` without corrupting the live `NamedNodeMap`.
- *
- * @param intoCustomElements Also walk nested custom elements, whose markers belong to their own namespaces.
- *
- * @remarks
- * Incomplete SSR DOM shims may omit a real `NamedNodeMap`/`HTMLCollection`. Those
- * hosts have no Attr markers to recover, so the walk is a no-op.
- */
-export function visitHydrationBindingMarkers(
-	target: HTMLElement,
-	visit: (element: Element, attribute: Attr) => void,
-	intoCustomElements = false,
-): boolean {
-	if (!isNamedNodeMapLike(target.attributes)) {
-		return false;
-	}
-
-	let foundHydrationMarker = false;
-	const walk = (element: Element): void => {
-		const attributes = listHydrationBindingAttributes(element);
-
-		for (let index = attributes.length - 1; index >= 0; index -= 1) {
-			const attribute = attributes[index];
-
-			if (!attribute) {
-				continue;
-			}
-
-			foundHydrationMarker = true;
-			visit(element, attribute);
-		}
-
-		if (!intoCustomElements && element !== target && isCustomElementSubtreeRoot(element.localName)) {
-			return;
-		}
-
-		const children = element.children;
-
-		for (let index = 0; index < children.length; index += 1) {
-			const child = getChildElementAt(children, index);
-
-			if (child) {
-				walk(child);
-			}
-		}
-	};
-
-	walk(target);
-
-	return foundHydrationMarker;
-}
-
-/**
- * Collects Attr nodes that carry hydration markers on `element`.
- *
- * @remarks
- * Requires a real `NamedNodeMap`-shaped `attributes` list. Map-backed SSR shims
- * and missing attribute bags are treated as empty — calling `Array.from` on a
- * `Map` would otherwise yield `[name, value]` tuples and crash on `.name`.
- */
-function listHydrationBindingAttributes(element: Element): Attr[] {
-	const namedAttributes = element.attributes;
-
-	if (!isNamedNodeMapLike(namedAttributes)) {
-		return [];
-	}
-
-	const markers: Attr[] = [];
-
-	for (let index = 0; index < namedAttributes.length; index += 1) {
-		const attribute = namedAttributes.item(index) ?? namedAttributes[index];
-
-		if (attribute && typeof attribute.name === 'string' && attribute.name.startsWith(ATTRIBUTE_BINDING_PREFIX)) {
-			markers.push(attribute);
-		}
-	}
-
-	return markers;
-}
-
 function isNamedNodeMapLike(value: NamedNodeMap | undefined | null): value is NamedNodeMap {
 	return Boolean(value && typeof value.length === 'number' && typeof value.item === 'function');
 }
@@ -268,10 +186,10 @@ function getChildElementAt(children: HTMLCollection, index: number): Element | n
 
 /**
  * Returns `true` when `target` contains at least one element with a hydration-binding
- * attribute marker.
+ * attribute marker, without looking inside nested custom elements.
  *
- * Used by `hydrate` to decide whether the DOM was produced by an SSR pass that
- * embedded binding descriptors, or whether a full client render is needed instead.
+ * A host library uses it to tell server output that carries binding descriptors from
+ * markup it should render over; fragment hydration uses it to find markers it left behind.
  *
  * @remarks Lives apart from the DOM renderer so a host library can check for server output before any view is
  * built, without importing the renderer.
@@ -279,5 +197,58 @@ function getChildElementAt(children: HTMLCollection, index: number): Element | n
  * @param target Root element to inspect.
  */
 export function hasHydrationMarkers(target: HTMLElement): boolean {
-	return visitHydrationBindingMarkers(target, () => undefined);
+	return containsHydrationMarker(target, false);
+}
+
+/**
+ * Whether `target` or an element inside it carries a hydration marker, stopping at the first one found.
+ *
+ * @remarks Incomplete SSR DOM shims may omit a real `NamedNodeMap`, or hand back a `Map` of attributes; those hosts
+ * have no Attr markers to recover, so the answer is `false`. Children may be array-like without `item()`.
+ *
+ * @param intoCustomElements Whether to look inside nested custom elements. A nested custom element's own
+ * attributes are always read.
+ */
+export function containsHydrationMarker(target: Element, intoCustomElements: boolean): boolean {
+	return (
+		isNamedNodeMapLike(target.attributes) &&
+		(hasHydrationMarkerAttribute(target) || childContainsHydrationMarker(target, intoCustomElements))
+	);
+}
+
+function childContainsHydrationMarker(element: Element, intoCustomElements: boolean): boolean {
+	const children = element.children;
+
+	for (let index = 0; index < children.length; index += 1) {
+		const child = getChildElementAt(children, index);
+
+		if (
+			child &&
+			(hasHydrationMarkerAttribute(child) ||
+				((intoCustomElements || !isCustomElementSubtreeRoot(child.localName)) &&
+					childContainsHydrationMarker(child, intoCustomElements)))
+		) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+function hasHydrationMarkerAttribute(element: Element): boolean {
+	const attributes = element.attributes;
+
+	if (!isNamedNodeMapLike(attributes)) {
+		return false;
+	}
+
+	for (let index = 0; index < attributes.length; index += 1) {
+		const attribute = attributes.item(index) ?? attributes[index];
+
+		if (typeof attribute?.name === 'string' && attribute.name.startsWith(ATTRIBUTE_BINDING_PREFIX)) {
+			return true;
+		}
+	}
+
+	return false;
 }

@@ -503,7 +503,7 @@ flowchart TD
 	View["JSX view"] --> R2S["renderToString(view, { mode })"]
 	R2S --> Walk["serializeRenderable:<br/>walks template results depth first"]
 	Walk --> Kind{"element"}
-	Kind -->|"intrinsic"| Html["static strings and escaped values;<br/>hydrate mode adds data-radiant-jsx-bind-N<br/>and child-range comments"]
+	Kind -->|"intrinsic"| Html["static strings and escaped values;<br/>hydrate mode adds data-radiant-jsx-bind-N<br/>and range comments around reactive children"]
 	Kind -->|"custom element (tag with -)"| CE["construct it, apply attributes"]
 	CE --> Hook{"render hook installed?<br/>withServerCustomElementRenderHook"}
 	Hook -->|"yes, such as Radiant's bridge"| HookMarkup["the hook returns the host's markup;<br/>children as light DOM (renderServerLightDom)<br/>or as a value"]
@@ -522,6 +522,14 @@ Property bindings are client-only in generic JSX SSR. A `prop:*` value may be an
 
 Adjacent text child bindings that SSR collapses into one text node are split into independent ranges during hydration. Empty reactive children between text bindings retain their position when they later produce content.
 
+A reactive child (a signal, a binding or `MapItems`) can hold a different value on the client than the server rendered, for example after a client-side navigation that kept a store. Hydration therefore never sizes a reactive child from the client's snapshot:
+
+- A child that is its element's only content, such as `<ol>{rows}</ol>`, owns every node of that element. The server emits nothing extra.
+- A reactive child beside other nodes, such as `<p>Count: {count}</p>`, is wrapped in `<!--[-->` and `<!--]-->` in hydrate mode, and owns what they enclose. The comments are removed during hydration.
+- The server renders a reactive child's snapshot in a marker namespace of its own, so a snapshot with more or fewer rows does not shift the `data-radiant-jsx-bind-N` indexes after it.
+
+The child then reconnects its current snapshot to those server nodes, then subscribes. When the snapshot matches what the server rendered, its nodes are kept in place, with their focus and listeners. When it does not, the child renders its snapshot over the server nodes it owns, and leaves its siblings alone.
+
 ### Hydration Root Shapes
 
 `hydrate(...)` reconnects a template or iterable root in place. A reactive wrapper hydrates its current snapshot, then subscribes. Any other shape falls back to a full client render.
@@ -537,7 +545,7 @@ Adjacent text child bindings that SSR collapses into one text node are split int
 
 Iterable fragment hydration supports lists of intrinsic template children (for example `<> <button/> <span/> </>`), including subscribable child bindings inside those templates and nested lists such as `<>{items.map(renderItem)}<footer/></>`. Each recovered child template stays in the root's ownership tree, so `unmount()` and later replacement renders dispose subscriptions and native listeners.
 
-Keyed identity is retained for keyed entries even when a list also has unkeyed entries. A mixed keyed/unkeyed list hydrates with keyed and positional ownership, so a later update does not rebuild keyed nodes when an unkeyed sibling changes. Bare reactive children at the fragment root and DOM/script child-count mismatches fall back to a full client render. If an earlier sibling had already subscribed when that fallback happens, that sibling is disposed first. Incomplete recovery inside a single template disposes parts that already subscribed before falling back.
+Keyed identity is retained for keyed entries even when a list also has unkeyed entries. A mixed keyed/unkeyed list hydrates with keyed and positional ownership, so a later update does not rebuild keyed nodes when an unkeyed sibling changes. A reactive child at the fragment root reconnects like any other reactive child. DOM/script child-count mismatches fall back to a full client render. If an earlier sibling had already subscribed when that fallback happens, that sibling is disposed first. Incomplete recovery inside a single template disposes parts that already subscribed before falling back.
 
 Global SSR marker indexes are shared across both recovery paths via `planTemplateHydrationIndices(...)` in `hydration-bindings.ts`, so fragment children resolve `data-radiant-jsx-bind-*` attributes against the same namespace used by `renderToString(..., { mode: 'hydrate' })`.
 
@@ -559,7 +567,7 @@ When a page's own bindings are absent, the page can still reconnect after a nest
 
 `bench:hydrate` renders fixtures in Node, bundles the measurement code for the browser, and runs each scenario in its own browser context so a leaking shape cannot inflate the next one. It reports:
 
-- `medianMs` / `minMs` — time inside `hydrate(...)` only; parsing and teardown are outside the timer.
+- `medianMs` / `minMs` — time inside `hydrate(...)` only; parsing and teardown are outside the timer. With `BENCH_LAYOUT=1` the timer also covers the layout that hydration causes, which is fairer when one shape reuses server nodes and another replaces them.
 - `drift` — median of the later rounds over the earlier ones. Rounds are identical and each is unmounted, so a value meaningfully above `1` means hydration left state behind.
 - `reconnected` — whether SSR nodes survived. Each scenario declares what it expects and the run **fails** on a mismatch, because a shape that silently falls back to a full client render still produces plausible-looking numbers.
 
@@ -584,7 +592,7 @@ flowchart TD
 
 **1. Serialize.** `serializeRenderable(...)` walks the JSX tree depth-first. Each attribute interpolation that needs a marker calls `takeNextHydrationMarkerIndex(...)` and writes `data-radiant-jsx-bind-N="kind:name"` through `resolveHydrationMarkerAttributeName(...)`.
 
-**2. Index contract.** `hydration-bindings.ts` owns the marker prefix, descriptor format, index advancement, and DOM walks. Iterable hydration advances `nextBindingIndex` with `countHydrationMarkers(...)` per child. Each recovered child template then calls `planTemplateHydrationIndices(template, bindingBaseIndex)` so fragment siblings stay aligned with the same global namespace.
+**2. Index contract.** `hydration-bindings.ts` owns the marker prefix, descriptor format, index advancement, and DOM walks. Iterable hydration advances `nextBindingIndex` with `countHydrationMarkers(...)` per child. Each recovered child template then calls `planTemplateHydrationIndices(template, bindingBaseIndex)` so fragment siblings stay aligned with the same global namespace. A reactive child takes no indexes from its parent's namespace: its snapshot starts a namespace of its own at `0`, on the server and on the client.
 
 **3. Recover.** `hydrate(...)` dispatches on root shape as in [Hydration Root Shapes](#hydration-root-shapes). A markerless page root may use a nested element that owns its content through its own client root as its recovery signal when its static markup matches. Failed recovery disposes any parts that already subscribed, then falls back to a full client render.
 
@@ -642,7 +650,7 @@ For that fragment, attribute markers are allocated like this:
 
 Iterable hydration assigns each child `bindingBaseIndex` by counting prior siblings with `countHydrationMarkers(...)`, so sibling templates reuse the same numbering that `renderToString(..., { mode: 'hydrate' })` wrote into the HTML.
 
-Attribute markers cover dynamic attributes, listeners and `ref` callbacks (`ref:ref`, with no value). Subscribable child text such as `{boundCount}` does not use `data-radiant-jsx-bind-*`; template compilation places comment markers around the child range, and iterable hydration reconnects those ranges during `hydrateTemplateInstance(...)`. Children of `textarea`, `title`, `style`, and `script` cannot use comment anchors — Chromium treats those comments as literal text — so compilation uses a locator attribute that is stripped from the blueprint, and hydration reconnects those slots as text-content parts.
+Attribute markers cover dynamic attributes, listeners and `ref` callbacks (`ref:ref`, with no value). Subscribable child text such as `{boundCount}` does not use `data-radiant-jsx-bind-*`; template compilation places comment markers around the child range in its blueprint, and iterable hydration reconnects those ranges during `hydrateTemplateInstance(...)`. In the server HTML a reactive child is either its element's only content or sits between `<!--[-->` and `<!--]-->` comments, as [SSR And Hydration](#ssr-and-hydration) describes. Children of `textarea`, `title`, `style`, and `script` cannot use comment anchors — Chromium treats those comments as literal text — so compilation uses a locator attribute that is stripped from the blueprint, and hydration reconnects those slots as text-content parts.
 
 A hyphenated tag is a custom-element subtree root, registered or not. The serializer and the client marker counter share that rule, so a nested custom element's own parts never take indexes from the parent namespace. An unregistered hyphenated tag serializes without parent markers. Nested registered hosts fork a fresh binding namespace during SSR so each host hydrates independently; see `withServerHydrationBindingState(...)` and framework bridges such as Radiant's element SSR hook. JSX children applied to a nested custom element as light DOM are serialized as plain markup without markers; when the server host matches the authored template, parent hydration reconnects that light DOM in place. A hook that hands an element its children as a value (see [Children as a value](#children-as-a-value)) lets the element serialize and hydrate them in its own namespace instead.
 

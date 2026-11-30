@@ -8,7 +8,8 @@ import { getCompiledTemplate } from './template-compiler.ts';
 import { CHILD_BINDING_END_PREFIX, CHILD_BINDING_START_PREFIX } from './constants.ts';
 import type { JsxKey, JsxRenderable, TemplateResultLike } from '../types/index.ts';
 import { mountReactiveChildSource, updateRangeContent } from './child-range-update.ts';
-import { countHydratedRangeNodes, isEmptyTextNode } from './hydration-planning.ts';
+import { getRangeParent } from './child-range.ts';
+import { countHydratedRangeNodes, isEmptyTextNode, takeHydratedChildNodes } from './hydration-planning.ts';
 import { disposeMountedRangeContent } from './mounted-disposal.ts';
 import { createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
 import {
@@ -22,6 +23,7 @@ import {
 	unwrapKeyedValue,
 } from './runtime-helpers.ts';
 import type {
+	ChildRange,
 	MountedKeyedList,
 	MountedMixedList,
 	MountedRangeContent,
@@ -35,10 +37,12 @@ import type {
  * The goal is to preserve SSR DOM identity where possible while still restoring
  * the richer runtime structures needed for subscriptions, grouped children, and
  * nested template updates.
+ *
+ * @remarks A reactive value reconnects its current snapshot to the server nodes, then subscribes. The server
+ * rendered its snapshot in a marker namespace of its own, so the snapshot hydrates from index 0.
  */
 export function hydrateMountedRangeContent(
-	startMarker: Text,
-	endMarker: Text,
+	range: ChildRange,
 	value: unknown,
 	existingNodes: readonly Node[],
 	rootTarget: HTMLElement,
@@ -48,26 +52,20 @@ export function hydrateMountedRangeContent(
 
 	if (isReactiveChildSource(nextValue)) {
 		return mountReactiveChildSource(
-			{ end: endMarker, start: startMarker },
+			range,
 			nextValue,
 			mountedContentFromNodes(existingNodes),
 			rootTarget,
+			(snapshot) =>
+				hydrateMountedRangeContentSnapshot(range, unwrapKeyedValue(snapshot), existingNodes, rootTarget, 0),
 		);
 	}
 
-	return hydrateMountedRangeContentSnapshot(
-		startMarker,
-		endMarker,
-		nextValue,
-		existingNodes,
-		rootTarget,
-		bindingBaseIndex,
-	);
+	return hydrateMountedRangeContentSnapshot(range, nextValue, existingNodes, rootTarget, bindingBaseIndex);
 }
 
 function hydrateMountedRangeContentSnapshot(
-	startMarker: Text,
-	endMarker: Text,
+	range: ChildRange,
 	nextValue: unknown,
 	existingNodes: readonly Node[],
 	rootTarget: HTMLElement,
@@ -90,7 +88,7 @@ function hydrateMountedRangeContentSnapshot(
 
 	if (iterableChildren) {
 		const hydratedListState = hydrateListRangeContent(
-			endMarker,
+			range,
 			iterableChildren,
 			existingNodes,
 			rootTarget,
@@ -110,13 +108,7 @@ function hydrateMountedRangeContentSnapshot(
 	}
 
 	return runRangePass((deferredProperties) =>
-		updateRangeContent(
-			{ end: endMarker, start: startMarker },
-			nextValue,
-			bootstrapMounted,
-			rootTarget,
-			deferredProperties,
-		),
+		updateRangeContent(range, nextValue, bootstrapMounted, rootTarget, deferredProperties),
 	);
 }
 
@@ -425,7 +417,7 @@ export function fillsRenderedElement(template: TemplateResultLike): boolean {
  *   siblings.
  */
 function hydrateListRangeContent(
-	endMarker: Text,
+	range: ChildRange,
 	children: readonly unknown[],
 	existingNodes: readonly Node[],
 	rootTarget: HTMLElement,
@@ -441,33 +433,27 @@ function hydrateListRangeContent(
 	for (const child of children) {
 		const keyedChild = isKeyedJsxValue(child) ? child : undefined;
 		const childValue = keyedChild ? keyedChild.value : child;
-		const childNodeCount = countHydratedRangeNodes(childValue);
-		const childNodes = existingNodes.slice(nextNodeIndex, nextNodeIndex + childNodeCount);
+		const { nodes: childNodes, span } = takeHydratedChildNodes(childValue, existingNodes, nextNodeIndex);
 
-		if (childNodes.length !== childNodeCount) {
+		if (nextNodeIndex + span > existingNodes.length) {
 			disposeHydratedListRecords(adopted);
 			return undefined;
 		}
 
 		const record = createHydratedRangeRecord(
 			childNodes,
-			existingNodes[nextNodeIndex + childNodeCount] ?? endMarker,
+			existingNodes[nextNodeIndex + span] ?? range.end,
+			getRangeParent(range),
 		);
-		record.mounted = hydrateMountedRangeContent(
-			record.start,
-			record.end,
-			childValue,
-			childNodes,
-			rootTarget,
-			nextBindingIndex,
-		);
-		nextNodeIndex += childNodeCount;
+		record.mounted = hydrateMountedRangeContent(record, childValue, childNodes, rootTarget, nextBindingIndex);
+		nextNodeIndex += span;
 		// Children are laid out in SSR order, so each consumes the slice of the global
 		// marker namespace that its own subtree emitted.
 		nextBindingIndex += countHydrationMarkers(childValue as JsxRenderable);
 		adopted.push(record);
 
 		if (keyedChild) {
+			record.value = childValue;
 			keyedRecords.set(keyedChild.key, record);
 		}
 

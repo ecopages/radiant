@@ -11,6 +11,8 @@ export type HydrateScenarioResult = {
 };
 
 type RunOptions = {
+	/** Forces layout inside the timer, so replaced nodes pay for the layout they cause. */
+	layout?: boolean;
 	measuredRounds: number;
 	warmupRounds: number;
 };
@@ -44,6 +46,10 @@ function measureScenario(html: string, build: () => unknown, options: RunOptions
 		const startedAt = performance.now();
 
 		root.hydrate(build() as never);
+
+		if (options.layout) {
+			void container.offsetHeight;
+		}
 
 		const elapsed = performance.now() - startedAt;
 

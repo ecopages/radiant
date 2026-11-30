@@ -165,7 +165,7 @@ describe('Radiant JSX runtime', () => {
 			expect(html).not.toContain('style=');
 			expect(html).not.toMatch(/\shidden\b/);
 			expect(html).toContain('class="a"');
-			expect(html).toContain('BeforeAfter');
+			expect(html).toContain(mode === 'plain' ? 'BeforeAfter' : 'Before<!--[--><!--]-->After');
 		}
 
 		expect(renderToString(jsx('textarea', { children: bound(fn) }))).not.toContain('secret');

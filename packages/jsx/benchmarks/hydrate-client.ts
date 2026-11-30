@@ -20,6 +20,7 @@ import type { HydrateScenarioResult } from './hydrate-client-entry.ts';
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const measuredRounds = Number(process.env.BENCH_ROUNDS ?? '15');
 const warmupRounds = Number(process.env.BENCH_WARMUP ?? '5');
+const layout = process.env.BENCH_LAYOUT === '1';
 
 const fixtures = Object.fromEntries(
 	HYDRATE_SCENARIOS.map((scenario) => [scenario.name, renderToString(scenario.build(), { mode: 'hydrate' })]),
@@ -59,9 +60,9 @@ try {
 					globalThis.__runHydrateBench(
 						name as string,
 						html as string,
-						options as { measuredRounds: number; warmupRounds: number },
+						options as { layout: boolean; measuredRounds: number; warmupRounds: number },
 					),
-				[scenario.name, fixtures[scenario.name] ?? '', { measuredRounds, warmupRounds }] as const,
+				[scenario.name, fixtures[scenario.name] ?? '', { layout, measuredRounds, warmupRounds }] as const,
 			),
 		);
 
