@@ -233,3 +233,29 @@
 .primitive-example :where(button[data-copy-state='error']) {
 	border-color: var(--error);
 }
+
+.primitive-example :where([data-example='hold'] button) {
+	background-image: linear-gradient(var(--primary), var(--primary));
+	background-position: left bottom;
+	background-repeat: no-repeat;
+	background-size: 0 3px;
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.primitive-example :where([data-example='hold'] button[data-holding]) {
+	background-size: 100% 3px;
+	transition: background-size var(--hold-delay) linear;
+}
+
+.primitive-example :where([data-example='repeat'] button) {
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.primitive-example :where([role='option'][aria-selected='true']) {
+	background: var(--primary);
+	color: var(--on-primary);
+}
