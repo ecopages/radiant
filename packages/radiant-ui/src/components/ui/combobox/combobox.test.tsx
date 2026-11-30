@@ -93,7 +93,7 @@ describe('RuiCombobox', () => {
 		cleanup();
 	});
 
-	it('keeps the typed filter when the selection is set to an equal value', async () => {
+	it('keeps the typed filter of a multiple selection when the selection is set programmatically', async () => {
 		const { host, cleanup } = mount(<RuiCombobox selectionMode="multiple" options={OPTIONS} value="de" />);
 		await settled();
 
@@ -108,7 +108,7 @@ describe('RuiCombobox', () => {
 		expect(input.value).toBe('ita');
 		combobox.value = ['it'];
 		await settled();
-		expect(input.value).toBe('');
+		expect(input.value).toBe('ita');
 		cleanup();
 	});
 

@@ -226,4 +226,20 @@ describe('RuiSlider legacy range attributes', () => {
 
 		expect(slider.value).toEqual([20, 80]);
 	});
+
+	it('ignores an autofilled string for an authored range that is autofilled before the first update', async () => {
+		const form = document.createElement('form');
+		document.body.append(form);
+		const slider = document.createElement('rui-slider') as RuiSliderElement;
+		slider.setAttribute('name', 'budget');
+		slider.setAttribute('range-min', '20');
+		slider.setAttribute('range-max', '80');
+		form.append(slider);
+
+		slider.formStateRestoreCallback('40', 'autocomplete');
+		await settled();
+
+		expect(slider.value).toEqual([20, 80]);
+		expect(slider.hasAttribute('value')).toBe(true);
+	});
 });

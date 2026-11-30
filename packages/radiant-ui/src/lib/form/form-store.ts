@@ -547,7 +547,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			}
 		}
 		for (const name of names) {
-			const native = found.get(name)?.message ? undefined : this.readNativeError(name);
+			const native = found.get(name)?.message ? undefined : this.readNativeError(name, disabled);
 			this.validatedNative.set(name, native?.type ?? null);
 			if (native) {
 				found.set(name, native);
@@ -600,8 +600,8 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	 * and a rule or resolver message wins. Reads `validity` data only; it never
 	 * calls `checkValidity()`, which fires an `invalid` event.
 	 */
-	private readNativeError(name: string): FieldError | undefined {
-		if (this.isDisabled(name)) {
+	private readNativeError(name: string, disabled?: ReadonlySet<string>): FieldError | undefined {
+		if (disabled ? disabled.has(name) : this.isDisabled(name)) {
 			return undefined;
 		}
 		const reported = this.fields.has(name) ? undefined : this.ownRead(this.reportedNative, name);

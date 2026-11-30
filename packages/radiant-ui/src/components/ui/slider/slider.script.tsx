@@ -400,9 +400,11 @@ export class RuiSlider extends FormAssociatedElement {
 
 	/**
 	 * @remarks Autofill hands a range one string, which cannot carry both ends, so it
-	 * is ignored; a saved state restores both.
+	 * is ignored; a saved state restores both. The authored range is adopted first, so a restore before the first
+	 * update knows whether the host is a range.
 	 */
 	override formStateRestoreCallback(state: FormValue, mode: FormStateRestoreMode): void {
+		this.adoptAuthoredAttributes();
 		if (mode === 'autocomplete' && this.currentValues().length === 2) {
 			return;
 		}

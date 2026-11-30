@@ -130,24 +130,28 @@ export class ChipList implements Controller {
 		}
 	}
 
-	/** The chip that holds focus, with its position among the chips, or `null` when focus is elsewhere. */
-	private focusedChip(): { value: string | null; index: number } | null {
+	/** The values of the chips in order and the position of the one that holds focus, or `null` when focus is elsewhere. */
+	private focusedChip(): { values: Array<string | null>; index: number } | null {
 		const tags = this.getTags();
 		const index = tags.findIndex((tag) => tag === document.activeElement || tag.contains(document.activeElement));
-		return index === -1 ? null : { value: tags[index].getAttribute('data-value'), index };
+		return index === -1 ? null : { values: tags.map((tag) => tag.getAttribute('data-value')), index };
 	}
 
 	/**
 	 * Gives focus back after the chips were painted again: to the chip that still stands for the same value, else
-	 * to the chip that took the removed one's place, else the one before it, else the fallback.
+	 * to the nearest chip after it that survived, else the nearest one before it, else the fallback.
 	 */
-	private restoreFocus({ value, index }: { value: string | null; index: number }): void {
+	private restoreFocus({ values, index }: { values: Array<string | null>; index: number }): void {
 		const tags = this.getTags();
-		const target =
-			tags.find((tag) => tag.getAttribute('data-value') === value) ??
-			tags[index] ??
-			tags[index - 1] ??
-			this.config.getFocusFallback();
+		const survivor = (position: number) => tags.find((tag) => tag.getAttribute('data-value') === values[position]);
+		let target: HTMLElement | null | undefined = survivor(index);
+		for (let position = index + 1; !target && position < values.length; position++) {
+			target = survivor(position);
+		}
+		for (let position = index - 1; !target && position >= 0; position--) {
+			target = survivor(position);
+		}
+		target ??= this.config.getFocusFallback();
 		if (!target || this.config.isDisabled()) {
 			return;
 		}

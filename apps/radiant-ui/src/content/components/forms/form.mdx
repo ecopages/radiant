@@ -93,7 +93,7 @@ Load `@ecopages/radiant-ui/styles.css` once in your app to style the form and ev
 
 `RuiForm` always contains a native `<form>`. These are two channels:
 
-- **Store** (`onSubmit` / `rui-submit`): named field values from the active store. The built-in store omits disabled controls, and the disabled options of a checkbox group, as `FormData` does. Disabled elements of an array leave holes, so the others keep their index, and `JSON.stringify` writes a hole as `null`. A submission reads which controls are disabled once, when it starts, and validates and submits exactly those; a control enabled or disabled while validation is pending counts from the next submission.
+- **Store** (`onSubmit` / `rui-submit`): named field values from the active store. The built-in store omits disabled controls, and the disabled options of a checkbox group, as `FormData` does. Disabled elements of an array leave holes, so the others keep their index, and `JSON.stringify` writes a hole as `null`. A submission reads which controls are disabled once, when it starts, and validates, native validity included, and submits exactly those; a control enabled or disabled while validation is pending counts from the next submission.
 - **Listed controls** (`new FormData(form)` and `action` / `method` navigation): only what the browser lists
 
 `onSubmit` skips native navigation. `action` / `method` without `onSubmit` POSTs listed controls only.

@@ -75,6 +75,27 @@ describe('RuiListbox', () => {
 		cleanup();
 	});
 
+	it('has no tab stop and uses the fallback anchor when no option is available', async () => {
+		const { host, cleanup } = mount(
+			<form>
+				<RuiListbox name="fruit" required>
+					<RuiListboxOption value="banana" disabled>
+						Banana
+					</RuiListboxOption>
+				</RuiListbox>
+			</form>,
+		);
+		await settled();
+
+		const [option] = optionsOf(host);
+		expect(option.tabIndex).toBe(-1);
+
+		(host.querySelector('form') as HTMLFormElement).reportValidity();
+
+		expect(document.activeElement).not.toBe(option);
+		cleanup();
+	});
+
 	it('renders an embedded listbox without a host and keeps its options out of the tab order', async () => {
 		const { host, cleanup } = mount(
 			<RuiListbox embedded value="apple">

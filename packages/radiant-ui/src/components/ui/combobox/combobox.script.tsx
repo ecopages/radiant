@@ -444,11 +444,13 @@ export class RuiCombobox extends MultiValueFormControl {
 	}
 
 	/**
-	 * @remarks Until the host has initialized, text the visitor typed before its script loaded is kept: only a
-	 * selected value in single mode replaces it, with its label. Once it has, the input follows the selection
-	 * only when the selection changed since the last sync, so writing an equal selection, as the form does after a
-	 * reset, or changing another property keeps the text the visitor is typing. A form reset or restore passes
-	 * `force` to write the input from the selection regardless.
+	 * @remarks In multiple mode the input holds the filter query, not the selection, so only a form reset or
+	 * restore, which passes `force`, clears it; a programmatic selection change updates the selection and chips and
+	 * leaves the query alone. In single mode the input shows the selected label. Until the host has initialized, text
+	 * the visitor typed before its script loaded is kept: only a selected value replaces it. Once it has, the input
+	 * follows the selection only when the selection changed since the last sync, so writing an equal selection, as
+	 * the form does after a reset, or changing another property keeps the text the visitor is typing. A reset or
+	 * restore writes the input from the selection regardless.
 	 */
 	private syncFromValue(force = false): void {
 		const input = this.getInput();
@@ -456,20 +458,21 @@ export class RuiCombobox extends MultiValueFormControl {
 			return;
 		}
 
-		const selectedValues = this.collection.getSelectedValues();
-		const selected = selectedValues[0] ?? '';
-		const selection = `${this.selectionMode}:${selectedValues.join('\u0000')}`;
-		const unchanged = selection === this.syncedSelection;
-		this.syncedSelection = selection;
-		if (!this.initialized && (this.isMultiple() || !selected)) {
-			return;
-		}
-		if (!force && unchanged) {
+		if (this.isMultiple()) {
+			this.syncedSelection = undefined;
+			if (force) {
+				input.value = '';
+			}
 			return;
 		}
 
-		if (this.isMultiple()) {
-			input.value = '';
+		const selected = this.collection.getSelectedValues()[0] ?? '';
+		const unchanged = selected === this.syncedSelection;
+		this.syncedSelection = selected;
+		if (!this.initialized && !selected) {
+			return;
+		}
+		if (!force && unchanged) {
 			return;
 		}
 		input.value = selected ? this.collection.labelForValue(selected) : '';

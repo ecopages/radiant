@@ -421,6 +421,29 @@ describe('RuiSelect', () => {
 		});
 	});
 
+	describe('chip focus after several chips are removed at once', () => {
+		it('moves focus to the nearest surviving chip before the removed ones', async () => {
+			const options = [...OPTIONS, { value: 'fox', label: 'Fox' }, { value: 'owl', label: 'Owl' }];
+			const { host, cleanup } = mount(
+				<RuiSelect selectionMode="multiple" value="cat,dog,fox,owl" options={options} />,
+			);
+			await settled();
+			const select = host.querySelector('rui-select') as RuiSelectElement;
+			const chips = () =>
+				Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
+			chips()[0].focus();
+			await browserUserEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+			expect(document.activeElement).toBe(chips()[3]);
+
+			select.value = ['cat'];
+			await settled();
+
+			expect(chips().map((chip) => chip.dataset.value)).toEqual(['cat']);
+			expect(document.activeElement).toBe(chips()[0]);
+			cleanup();
+		});
+	});
+
 	describe('Tab in an open popup with an active option', () => {
 		async function openWithKeyboard(element: JsxRenderable) {
 			const mounted = mount(

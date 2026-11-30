@@ -167,7 +167,7 @@ export class RuiListbox extends MultiValueFormControl {
 			const isSelected = selected.has(getListboxOptionValue(option));
 			option.setAttribute('aria-selected', String(isSelected));
 		}
-		if (this.effectiveDisabled) {
+		if (this.effectiveDisabled || !tabStop) {
 			for (const option of options) option.tabIndex = -1;
 			return;
 		}

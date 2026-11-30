@@ -87,3 +87,27 @@ it('keeps text typed into a multiple Combobox after the reset and before the ref
 	expect(input.value).toBe('tra');
 	expect(Array.from(new FormData(form))).toEqual([['topics', 'news']]);
 });
+
+it('keeps text typed into a multiple Combobox when the refresh restores a different selection', async () => {
+	const form = await mount(
+		<RuiForm defaultValues={{ topics: ['news'] }}>
+			<RuiField>
+				<RuiCombobox name="topics" selectionMode="multiple" options={options} />
+			</RuiField>
+		</RuiForm>,
+	);
+	const combobox = form.querySelector('rui-combobox') as HTMLElement & { value: string[] };
+	const input = form.querySelector('[data-combobox-input]') as HTMLInputElement;
+	(form.closest('rui-form') as HTMLElement & { defaultValues: Record<string, unknown> }).defaultValues = {
+		topics: ['travel'],
+	};
+	await settle();
+
+	form.reset();
+	input.value = 'tra';
+	input.dispatchEvent(new Event('input', { bubbles: true }));
+	await settle();
+
+	expect(combobox.value).toEqual(['travel']);
+	expect(input.value).toBe('tra');
+});

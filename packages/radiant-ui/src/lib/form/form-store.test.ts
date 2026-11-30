@@ -1132,6 +1132,31 @@ describe('FormStore', () => {
 			expect(onValid.mock.calls[0]?.[0]).toEqual({ name: 'Ada', nickname: 'Al' });
 		});
 
+		it('checks the native validity of a field that is disabled while the resolver is pending', async () => {
+			let release: () => void = () => {};
+			const gate = new Promise<void>((resolve) => (release = resolve));
+			const resolver: Resolver = async (values) => {
+				await gate;
+				return { values, errors: {} };
+			};
+			const store = new FormStore({ resolver });
+			let nameDisabled = false;
+			register(store, 'name', () => '', {
+				getDisabled: () => nameDisabled,
+				getValidity: () => ({ type: 'valueMissing', message: 'Required' }),
+			});
+			const onValid = vi.fn();
+			const onInvalid = vi.fn();
+
+			const submitted = store.handleSubmit(onValid, onInvalid);
+			nameDisabled = true;
+			release();
+			await submitted;
+
+			expect(onValid).not.toHaveBeenCalled();
+			expect(onInvalid).toHaveBeenCalledTimes(1);
+		});
+
 		it('settles a submission whose disabled reader throws', async () => {
 			const store = new FormStore();
 			const failure = new Error('disabled reader failed');
