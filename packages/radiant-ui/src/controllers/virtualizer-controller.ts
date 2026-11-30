@@ -70,7 +70,8 @@ const DEFAULT_OVERSCAN = 4;
  * `hidden="until-found"` while its row is not rendered and with `hidden` while it is. Find in page matches the text of
  * a stand-in and fires `beforematch` on it; the controller then moves the stand-in to the row's offset and scrolls the
  * row to the center, where the browser shows the match, and hides the stand-in again on the next frame, once the row
- * is rendered. A stand-in costs one element per item, so it suits lists of thousands, not millions.
+ * is rendered. Keep the stand-ins displayed: a rule such as `[hidden] { display: none }` that reaches them hides them
+ * from find in page. A stand-in costs one element per item, so it suits lists of thousands, not millions.
  *
  * @example
  * ```ts
@@ -109,6 +110,12 @@ export class VirtualizerController implements Controller {
 	private layer: HTMLElement | null = null;
 	private standIns: HTMLElement[] = [];
 	private readonly standInIndex = new Map<Element, number>();
+	/**
+	 * The stand-in find in page is revealing, left `until-found` until the next frame.
+	 *
+	 * @remarks The browser stops revealing a match whose stand-in stops being `until-found` during `beforematch`.
+	 */
+	private revealing = -1;
 
 	constructor(private readonly config: VirtualizerControllerConfig) {}
 
@@ -156,6 +163,8 @@ export class VirtualizerController implements Controller {
 			return;
 		}
 		this.removeStandIns();
+		cancelAnimationFrame(this.pendingFrame);
+		this.pending = null;
 		this.range = null;
 		this.layout();
 		this.update(true);
@@ -168,10 +177,11 @@ export class VirtualizerController implements Controller {
 	 * Call it for each row the component renders from `onRange`. The new offsets are reported in a microtask, so
 	 * measuring from `onRange` does not call `onRange` again before it returns. The controller does not observe the
 	 * rows; when the viewport changes size it reports the range again, so the rows are rendered and measured again.
-	 * Does nothing before `attach()` or after `destroy()`.
+	 * An element with no layout box, such as one inside a `display: none` panel, keeps the estimate. Does nothing
+	 * before `attach()` or after `destroy()`.
 	 */
 	measure(index: number, element: Element): void {
-		if (!this.scroller) {
+		if (!this.scroller || element.getClientRects().length === 0) {
 			return;
 		}
 		const rect = element.getBoundingClientRect();
@@ -239,8 +249,12 @@ export class VirtualizerController implements Controller {
 		standIn.style.insetBlockStart = this.config.horizontal ? '0' : `${start}px`;
 		standIn.style.insetInlineStart = this.config.horizontal ? `${start}px` : '0';
 		standIn.style[this.config.horizontal ? 'width' : 'height'] = `${size}px`;
+		this.revealing = index;
 		this.scrollToIndex(index, { align: 'center' });
-		requestAnimationFrame(() => standIn.setAttribute('hidden', this.standInHidden(index)));
+		requestAnimationFrame(() => {
+			this.revealing = -1;
+			standIn.setAttribute('hidden', this.standInHidden(index));
+		});
 	};
 
 	private layout(): void {
@@ -268,7 +282,14 @@ export class VirtualizerController implements Controller {
 		}
 	}
 
-	/** Applies the queued measurements, keeps the rows in view in place, and reports the range with new offsets. */
+	/**
+	 * Applies the queued measurements, keeps the rows in view in place, and reports the range with new offsets.
+	 *
+	 * @remarks
+	 * Only items that end above the viewport shift the scroll position; one the viewport starts inside grows below
+	 * the part in view. The range is reported before the scroll correction, so the component sizes its spacer to the
+	 * new total first and the browser does not clamp the correction to the old one.
+	 */
 	private flush(): void {
 		this.flushQueued = false;
 		if (!this.scroller) {
@@ -282,7 +303,7 @@ export class VirtualizerController implements Controller {
 			if (previous === undefined || previous === size) {
 				continue;
 			}
-			if (this.offsets[index]! < viewStart) {
+			if (this.offsets[index + 1]! <= viewStart) {
 				shiftAbove += size - previous;
 			}
 			this.sizes[index] = size;
@@ -296,15 +317,20 @@ export class VirtualizerController implements Controller {
 		for (let index = first; index < this.sizes.length; index += 1) {
 			this.offsets[index + 1] = this.offsets[index]! + this.sizes[index]!;
 		}
+		let target: number | null = null;
 		if (this.pending) {
 			const item = this.item(this.pending.index);
 			const view = this.view();
 			const align = this.pending.auto && item.size > view.size ? 'start' : this.pending.align;
-			this.scrollToOffset(alignVirtualOffset(item, align, view, this.total()), 'instant');
+			target = alignVirtualOffset(item, align, view, this.total());
 		} else if (shiftAbove !== 0) {
-			this.scrollToOffset(viewStart + shiftAbove, 'instant');
+			target = viewStart + shiftAbove;
 		}
 		this.update(true);
+		if (target !== null) {
+			this.scrollToOffset(target, 'instant');
+			this.update();
+		}
 	}
 
 	private update(force = false): void {
@@ -387,7 +413,9 @@ export class VirtualizerController implements Controller {
 			}
 		}
 		for (let index = next.start; index < next.end; index += 1) {
-			this.standIns[index]!.setAttribute('hidden', '');
+			if (index !== this.revealing) {
+				this.standIns[index]!.setAttribute('hidden', '');
+			}
 		}
 	}
 

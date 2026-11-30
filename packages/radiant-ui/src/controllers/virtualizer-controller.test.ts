@@ -210,6 +210,7 @@ describe('VirtualizerController', () => {
 		expect(standIns[3]!.getAttribute('hidden')).toBe('');
 
 		standIns[500]!.dispatchEvent(new Event('beforematch', { bubbles: true }));
+		expect(standIns[500]!.getAttribute('hidden')).toBe('until-found');
 		expect(scroller.scrollTop).toBe(500 * 20 + 10 - 50);
 		expect(last().items.some((item) => item.index === 500)).toBe(true);
 		expect(standIns[500]!.style.insetBlockStart).toBe('10000px');
@@ -259,6 +260,67 @@ describe('VirtualizerController', () => {
 		const row = ranges.at(-1)!.items.find((item) => item.index === 50)!;
 		expect(scroller.scrollLeft).toBe(-row.start);
 		expect(ranges.at(-1)!.start).toBe(46);
+
+		controller.destroy();
+	});
+
+	it('keeps the estimate for a row with no layout box, so a list in a hidden panel renders once shown', async () => {
+		const panel = document.createElement('div');
+		panel.hidden = true;
+		document.body.append(panel);
+		const { scroller, controller, last } = mount(3, { overscan: 0, sizeOf: () => 30 });
+		panel.append(scroller);
+		controller.attach();
+		await microtask();
+		expect(last()).toMatchObject({ start: 0, end: 1, total: 60 });
+
+		panel.hidden = false;
+		await frame();
+		expect(last()).toMatchObject({ start: 0, end: 3, total: 90 });
+
+		controller.destroy();
+	});
+
+	it('aligns a row to the end past the old total once measurements grow it', async () => {
+		const { scroller, controller, last } = mount(100, { sizeOf: (index) => (index === 96 ? 80 : 20) });
+		controller.attach();
+
+		controller.scrollToIndex(99, { align: 'end' });
+		await microtask();
+		await microtask();
+		expect(last().total).toBe(2060);
+		expect(scroller.scrollTop).toBe(1960);
+
+		controller.destroy();
+	});
+
+	it('drops a pending alignment on refresh, so a removed row does not move the scroll position', async () => {
+		let count = 100;
+		const { scroller, controller } = mount(0, { getCount: () => count, sizeOf: () => 30 });
+		controller.attach();
+
+		controller.scrollToIndex(99, { align: 'end' });
+		count = 80;
+		controller.refresh();
+		await microtask();
+		await microtask();
+		expect(Number.isFinite(scroller.scrollTop)).toBe(true);
+		expect(scroller.scrollTop).toBeGreaterThan(0);
+
+		controller.destroy();
+	});
+
+	it('keeps the viewport inside a row it starts in when that row grows', async () => {
+		const { scroller, spacer, controller } = mount(1000);
+		controller.attach();
+		await scrollTo(scroller, 110);
+		const row = document.createElement('div');
+		row.style.cssText = 'position: absolute; top: 100px; height: 120px;';
+		spacer.append(row);
+
+		controller.measure(5, row);
+		await microtask();
+		expect(scroller.scrollTop).toBe(110);
 
 		controller.destroy();
 	});

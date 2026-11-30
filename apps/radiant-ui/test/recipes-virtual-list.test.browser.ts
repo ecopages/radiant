@@ -38,7 +38,7 @@ describe.each<Form>(['plain', 'radiant'])('virtual list, %s form', (form) => {
 		expect(status.textContent).toBe(`${rows.length} of 10,000 lines in the page`);
 	});
 
-	test('keeps the scroller at its own height and the rows at its edge inside the docs frame', async () => {
+	test('keeps the scroller at its own height, the rows at its edge and the stand-ins findable inside the docs frame', async () => {
 		const root = await mountForm('virtual-list', form);
 		const frame = createFrame(exampleFrameOptions('stack'), '');
 		document.body.append(frame);
@@ -47,6 +47,7 @@ describe.each<Form>(['plain', 'radiant'])('virtual list, %s form', (form) => {
 		const { scroller, list } = parts(root);
 		expect(scroller.getBoundingClientRect().height).toBeLessThan(400);
 		expect(topIn(scroller, list.firstElementChild!)).toBe(0);
+		expect(getComputedStyle(parts(root).layer.children[6000]!).display).not.toBe('none');
 
 		const scrolled = once(scroller, 'scroll');
 		scroller.scrollTop = 100;
@@ -99,7 +100,7 @@ describe.each<Form>(['plain', 'radiant'])('virtual list, %s form', (form) => {
 		const shown = row(list, 6001)!;
 		expect(topIn(scroller, shown)).toBeGreaterThan(0);
 		expect(topIn(scroller, shown)).toBeLessThan(scroller.clientHeight);
-		expect(standIn.getAttribute('hidden')).toBe('');
+		await untilFrame(() => expect(standIn.getAttribute('hidden')).toBe(''));
 	});
 
 	test('removes every listener and stand-in when the element leaves, and a fresh copy works', async () => {

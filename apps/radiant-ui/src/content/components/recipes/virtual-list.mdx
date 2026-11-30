@@ -81,5 +81,6 @@ The stylesheet is the `virtual-list.css` tab in the files above. The scroller ha
 
 - **Measure every rendered row, on every range.** A row of the estimated height needs no measuring, but a row that wraps does, and only measuring tells which. When the scroller changes width the controller reports the range again, so the rows are drawn and measured again at their new heights.
 - **Rows render from the range, not from the DOM.** Replacing the rows on each range is the simplest correct render. A recipe that keeps row elements and reuses them for other lines must measure each one again for its new line.
+- **Keep the stand-ins displayed.** A rule such as `[hidden] { display: none }` that reaches a stand-in hides it from find in page, so the stylesheet gives `[hidden='until-found']` in the layer `display: block`; the docs frame around this example has such a rule.
 - **Find in page costs one element per line.** The stand-ins are cheap, since a hidden element is not laid out, but they are elements: fine for thousands of lines, not for millions. Leave `findable` out where the browser's find does not matter.
 - **Offsets start at the scroller's edge.** Put nothing before the spacer inside the scroller, and give the scroller no padding along the axis, or the offsets the controller reports are off by that much.

@@ -44,6 +44,12 @@
 	list-style: none;
 }
 
+:is(virtual-list-element, div[data-example='virtual-list']:not(.primitive-example))
+	[data-findable]
+	> [hidden='until-found'] {
+	display: block;
+}
+
 :is(virtual-list-element, div[data-example='virtual-list']:not(.primitive-example)) li {
 	position: absolute;
 	inset-block-start: 0;

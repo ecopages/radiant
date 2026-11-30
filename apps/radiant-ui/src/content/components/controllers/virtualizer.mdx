@@ -64,11 +64,12 @@ Each item of `items` is `{ index, start, size }`: where the row starts along the
 
 ## Behavior
 
-- When an item above the viewport changes size, the scroll position moves by the difference, so the rows in view stay put.
+- When an item that ends above the viewport changes size, the scroll position moves by the difference, so the rows in view stay put. An item the viewport starts inside grows below the part in view.
+- A row with no layout box, such as one inside a `display: none` panel, keeps its estimate when measured.
 - When the viewport changes size, the range is reported again even when it is the same, so the component renders and measures the rows again, since they may wrap differently. The controller does not observe the rows themselves.
 - For two frames after `scrollToIndex`, measurements put the item back where `align` says, so an estimate that was off does not leave it misplaced. A smooth scroll is not corrected.
 - Measured sizes are kept by index. After an insert or a reorder, measure the rendered rows again.
-- With `findable`, find in page matches the text of a stand-in and fires `beforematch` on it. The controller moves the stand-in to its row's offset, scrolls the row to the center, and hides the stand-in again on the next frame, once the row is rendered. A stand-in is one element per item, so it suits thousands of rows, not millions.
+- With `findable`, find in page matches the text of a stand-in and fires `beforematch` on it. The controller moves the stand-in to its row's offset, scrolls the row to the center, and hides the stand-in again on the next frame, once the row is rendered. Keep the stand-ins displayed: a rule such as `[hidden] { display: none }` that reaches them hides them from find in page. A stand-in is one element per item, so it suits thousands of rows, not millions.
 
 ## Lifecycle
 
