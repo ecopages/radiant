@@ -367,8 +367,8 @@
 		background-color: var(--macos-classic-face);
 		color: var(--macos-classic-text);
 		top: 0.1875rem;
-		left: 0.375rem;
-		right: auto;
+		inset-inline-start: 0.375rem;
+		inset-inline-end: auto;
 		width: 0.75rem;
 		height: 0.75rem;
 		font-size: 0;
@@ -589,7 +589,7 @@
 	}
 
 	:root .rui-tree ul {
-		border-left: 0;
+		border-inline-start: 0;
 	}
 
 	:root .rui-tree__node {
@@ -619,8 +619,20 @@
 		transform: none;
 	}
 
+	:root .rui-disclosure__icon--chevron {
+		--inline-sign: 1;
+	}
+
+	:root .rui-disclosure__icon--chevron:dir(rtl) {
+		--inline-sign: -1;
+	}
+
+	/**
+	 * @remarks The triangle points to the inline end, so it turns clockwise to point down in a left-to-right layout
+	 * and counterclockwise in a right-to-left one.
+	 */
 	:root .rui-disclosure__trigger[aria-expanded='true'] .rui-disclosure__icon--chevron {
-		transform: rotate(90deg);
+		transform: rotate(calc(90deg * var(--inline-sign)));
 	}
 
 	:root .rui-disclosure__trigger:hover {
@@ -663,7 +675,7 @@
 	:root .rui-grid__row:first-child .rui-grid__cell,
 	:root .rui-treegrid__row--header .rui-treegrid__cell {
 		@apply font-normal;
-		border-right: 1px solid var(--macos-classic-shadow);
+		border-inline-end: 1px solid var(--macos-classic-shadow);
 		border-bottom: 1px solid var(--macos-classic-dark);
 		background-color: var(--macos-classic-face);
 		color: var(--macos-classic-text);
@@ -721,7 +733,7 @@
 	}
 
 	:root .rui-treegrid__row[aria-expanded='true'] .rui-treegrid__cell:first-child::before {
-		transform: rotate(90deg);
+		transform: rotate(calc(90deg * var(--inline-sign)));
 	}
 
 	:root .rui-alert,
@@ -766,7 +778,7 @@
 	}
 
 	:root .rui-alert--inline.rui-alert--dismissible .rui-alert__close {
-		@apply absolute -left-2 -top-2 size-7 rounded-full border text-on-surface;
+		@apply absolute -start-2 -top-2 size-7 rounded-full border text-on-surface;
 		z-index: 1;
 		border-color: var(--macos-classic-dark);
 		background-color: var(--macos-classic-face);
@@ -931,8 +943,7 @@
 
 :root::-webkit-scrollbar-button:end:vertical,
 :root *::-webkit-scrollbar-button:end:vertical {
-	border-left: 1px solid var(--macos-classic-dark);
-	border-right: 1px solid var(--macos-classic-dark);
+	border-inline: 1px solid var(--macos-classic-dark);
 	border-bottom: 1px solid var(--macos-classic-dark);
 }
 
@@ -997,8 +1008,7 @@
 
 :root::-webkit-scrollbar-track:vertical,
 :root *::-webkit-scrollbar-track:vertical {
-	border-left: 1px solid var(--macos-classic-dark);
-	border-right: 1px solid var(--macos-classic-dark);
+	border-inline: 1px solid var(--macos-classic-dark);
 	box-shadow:
 		inset 1px 1px 0 var(--macos-classic-shadow),
 		inset -1px 2px 0 var(--macos-classic-light),
@@ -1031,8 +1041,7 @@
 
 :root::-webkit-scrollbar-thumb:vertical,
 :root *::-webkit-scrollbar-thumb:vertical {
-	border-left: 1px solid var(--macos-classic-dark);
-	border-right: 1px solid var(--macos-classic-dark);
+	border-inline: 1px solid var(--macos-classic-dark);
 	border-top: 1px solid var(--macos-classic-scrollbar-edge);
 	background:
 		linear-gradient(
@@ -1120,7 +1129,7 @@
 :root::-webkit-scrollbar-corner,
 :root *::-webkit-scrollbar-corner {
 	border-top: 1px solid var(--macos-classic-dark);
-	border-left: 1px solid var(--macos-classic-dark);
+	border-inline-start: 1px solid var(--macos-classic-dark);
 	box-shadow: inset 1px 1px 0 var(--macos-classic-light);
 	background: var(--macos-classic-container);
 }

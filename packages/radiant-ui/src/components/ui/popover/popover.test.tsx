@@ -277,3 +277,49 @@ describe('rui-popover reads its portaled surface from the popover controller', (
 		});
 	});
 });
+
+describe('rui-popover direction', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('lays a portaled surface out right to left when its trigger sits in a right-to-left section', async () => {
+		const container = document.createElement('div');
+		container.dir = 'rtl';
+		document.body.append(container);
+		createRoot(container).render(
+			<RuiPopover trigger={<button type="button">Open</button>}>
+				<p>Inside</p>
+			</RuiPopover>,
+		);
+		const host = container.querySelector('rui-popover') as RuiPopoverElement;
+		await host.updateComplete;
+
+		host.setOpen(true);
+		await host.updateComplete;
+
+		const surface = document.querySelector('[data-ref="surface"]') as HTMLElement;
+		expect(surface.parentElement).toBe(document.body);
+		expect(getComputedStyle(surface).direction).toBe('rtl');
+		expect(surface.matches(':dir(rtl)')).toBe(true);
+	});
+
+	it('takes the direction of an external anchor in a right-to-left section', async () => {
+		const container = document.createElement('div');
+		const section = document.createElement('section');
+		section.dir = 'rtl';
+		section.innerHTML = '<button type="button" id="rtl-anchor">Open</button>';
+		document.body.append(container, section);
+		createRoot(container).render(<RuiPopover anchor="#rtl-anchor">Body</RuiPopover>);
+		const host = container.querySelector('rui-popover') as RuiPopoverElement;
+		await host.updateComplete;
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		host.setOpen(true);
+		await host.updateComplete;
+
+		const surface = document.querySelector('[data-ref="surface"]') as HTMLElement;
+		expect(surface.parentElement).toBe(document.body);
+		expect(getComputedStyle(surface).direction).toBe('rtl');
+	});
+});

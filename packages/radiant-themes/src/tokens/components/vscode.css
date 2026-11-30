@@ -241,7 +241,7 @@
 	}
 
 	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
-		@apply relative border-0 border-r border-border text-sm font-normal opacity-100;
+		@apply relative border-0 border-e border-border text-sm font-normal opacity-100;
 		height: 2.1875rem;
 		margin-bottom: -1px;
 		padding-inline: 0.625rem;

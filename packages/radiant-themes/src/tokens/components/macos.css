@@ -258,14 +258,14 @@
 	}
 
 	:root .rui-switch__thumb {
-		left: 1px;
+		inset-inline-start: 1px;
 		box-shadow:
 			0 0 0 0.5px rgb(0 0 0 / 0.1),
 			0 1px 2px rgb(0 0 0 / 0.25);
 	}
 
 	:root .rui-switch__input:checked + .rui-switch__track .rui-switch__thumb {
-		right: 1px;
+		inset-inline-end: 1px;
 	}
 
 	/**
@@ -642,7 +642,7 @@
 	:root .rui-table__cell,
 	:root .rui-grid__cell {
 		@apply border-b-transparent text-on-surface;
-		border-right-color: transparent;
+		border-inline-end-color: transparent;
 		background-color: var(--macos-surface);
 	}
 
@@ -650,7 +650,7 @@
 	:root .rui-grid__row:first-child .rui-grid__cell {
 		@apply font-semibold;
 		border-bottom-color: var(--macos-grid);
-		border-right-color: var(--macos-grid);
+		border-inline-end-color: var(--macos-grid);
 	}
 
 	:root .rui-table__row:nth-child(even) > .rui-table__cell,

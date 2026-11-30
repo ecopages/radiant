@@ -560,23 +560,24 @@ export class RuiSidebar extends RadiantElement {
 	}
 
 	/**
-	 * @remarks Left and Right go through `logicalArrowKey`, so in a right-to-left layout ArrowLeft widens the pane
-	 * as ArrowRight does in a left-to-right one.
+	 * @remarks Left and Right move the separator, as in `RuiWindowSplitter`: read through `logicalArrowKey`, the key
+	 * toward the inline end widens a pane at the inline start (`side="left"`) and narrows one at the inline end
+	 * (`side="right"`). In a left-to-right layout ArrowLeft widens a right-side pane, and in a right-to-left one
+	 * ArrowLeft widens a left-side pane, so the keys agree with a drag of the handle.
 	 */
 	@onEvent({ ref: 'handle', type: 'keydown' })
 	onHandleKeydown(event: Event): void {
 		const keyboardEvent = event as KeyboardEvent;
 		const current = this.paneWidth();
-		const horizontal = isHorizontalSide(this.side);
-		const prevKey = horizontal ? 'ArrowLeft' : 'ArrowUp';
-		const nextKey = horizontal ? 'ArrowRight' : 'ArrowDown';
+		const step = keyboardEvent.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP;
+		const widthTowardInlineEnd = this.side === 'right' ? -step : step;
 		const key = logicalArrowKey(keyboardEvent.key, this);
 		let next = current;
 
-		if (key === prevKey) {
-			next = current - (keyboardEvent.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP);
-		} else if (key === nextKey) {
-			next = current + (keyboardEvent.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP);
+		if (key === 'ArrowLeft') {
+			next = current - widthTowardInlineEnd;
+		} else if (key === 'ArrowRight') {
+			next = current + widthTowardInlineEnd;
 		} else if (keyboardEvent.key === 'Home') {
 			next = this.minWidth;
 		} else if (keyboardEvent.key === 'End') {

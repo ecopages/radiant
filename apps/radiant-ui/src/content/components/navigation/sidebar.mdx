@@ -131,7 +131,7 @@ The `layout="docs"` site header row and body row are capped at `--rui-sidebar-co
 | `default-width` (`defaultWidth`) | `number` | | Initial width in px. |
 | `width` | `number` | | Controlled width. |
 | `min-width` (`minWidth`) / `max-width` (`maxWidth`) | `number` | | Width bounds. |
-| `resizable` | `boolean` | `false` | Draggable resize handle. |
+| `resizable` | `boolean` | `false` | Draggable resize handle. Left and Right move the separator, as a drag does, so in a left-to-right layout ArrowLeft widens a `side="right"` pane; Shift takes larger steps, Home and End go to the minimum and maximum width. |
 | `default-open` (`defaultOpen`) | `boolean` | `true` | Initial open state (desktop). |
 | `mobile-default-open` (`mobileDefaultOpen`) | `boolean` | `false` | Open state on mobile when uncontrolled (mount and when the viewport crosses into mobile). |
 | `open` | `boolean` | | Controlled open state. Viewport crossings do not override this. |

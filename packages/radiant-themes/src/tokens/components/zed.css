@@ -198,7 +198,7 @@
 	}
 
 	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
-		@apply relative rounded-none border-0 border-r border-border font-normal;
+		@apply relative rounded-none border-0 border-e border-border font-normal;
 		margin-bottom: -1px;
 		background-color: transparent;
 		color: var(--color-zed-text-muted);
@@ -336,7 +336,7 @@
 	:root .rui-table__selection-cell,
 	:root .rui-table__empty-state,
 	:root .rui-table__empty-state-spacer {
-		@apply border-r-0 py-0 text-left;
+		@apply border-e-0 py-0 text-start;
 		height: var(--size-control-md);
 		padding-inline: var(--space-control-x);
 		border-color: var(--color-zed-border-subtle);

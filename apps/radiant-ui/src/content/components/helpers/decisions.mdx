@@ -82,7 +82,7 @@ import {
 
 ## Floating position
 
-`computeFloatingCoords(anchor, size, placement, gap, viewport, direction)` returns the fixed coordinates of a surface beside an anchor rect, flipping to the opposite side when it overflows and clamping on the cross axis. `computeFloatingPosition` also returns the resolved placement, which names a physical side. `direction` (`'ltr'` by default, or `'rtl'`) is the anchor's writing direction, which an `inline-start` or `inline-end` placement resolves against. The caller passes the viewport, so nothing here reads `window`; `applyFloatingPosition` in `@ecopages/radiant-ui/controllers` does that for an element.
+`computeFloatingCoords(anchor, size, placement, gap, viewport, direction)` returns the fixed coordinates of a surface beside an anchor rect, flipping to the opposite side when it overflows and clamping on the cross axis. `computeFloatingPosition` also returns the resolved placement, which names a physical side. `direction` (`'ltr'` by default, or `'rtl'`) is the anchor's writing direction, which an `inline-start` or `inline-end` side resolves against, and which swaps `-start` and `-end` on `top` and `bottom` when it is `'rtl'`, so a right-to-left `bottom-start` resolves to `bottom-end`. The caller passes the viewport, so nothing here reads `window`; `applyFloatingPosition` in `@ecopages/radiant-ui/controllers` does that for an element.
 
 ```ts
 const anchor = button.getBoundingClientRect();

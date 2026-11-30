@@ -230,5 +230,48 @@ describe('PortalController', () => {
 			expect(node.style.getPropertyValue('--other')).toBe('');
 			expect(node.style.color).toBe('');
 		});
+
+		it('keeps the direction the node resolved under a dir ancestor, and removes it on destroy', () => {
+			const section = document.createElement('section');
+			section.dir = 'rtl';
+			const { node } = setup(section);
+			const portal = new PortalController({ getNode: () => node });
+
+			portal.attach();
+			expect(node.parentNode).toBe(document.body);
+			expect(node.getAttribute('dir')).toBe('rtl');
+			expect(getComputedStyle(node).direction).toBe('rtl');
+			expect(node.matches(':dir(rtl)')).toBe(true);
+
+			portal.destroy();
+			expect(node.hasAttribute('dir')).toBe(false);
+		});
+
+		it('takes the direction of the element getDirectionSource returns', () => {
+			const anchor = document.createElement('button');
+			anchor.dir = 'rtl';
+			document.body.append(anchor);
+			const { node } = setup();
+
+			new PortalController({ getNode: () => node, getDirectionSource: () => anchor }).attach();
+
+			expect(node.getAttribute('dir')).toBe('rtl');
+		});
+
+		it('leaves a dir the node already has, and sets none when no ancestor has one', () => {
+			const rtl = document.createElement('div');
+			rtl.dir = 'rtl';
+			const { node: own } = setup(rtl);
+			own.dir = 'ltr';
+			const { node: plain } = setup();
+			const portals = [own, plain].map((node) => new PortalController({ getNode: () => node }));
+
+			portals.forEach((portal) => portal.attach());
+			expect(own.getAttribute('dir')).toBe('ltr');
+			expect(plain.hasAttribute('dir')).toBe(false);
+
+			portals.forEach((portal) => portal.destroy());
+			expect(own.getAttribute('dir')).toBe('ltr');
+		});
 	});
 });

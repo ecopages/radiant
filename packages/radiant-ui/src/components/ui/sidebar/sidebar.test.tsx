@@ -364,30 +364,45 @@ describe('RuiSidebar composition', () => {
 		cleanup();
 	});
 
-	it('widens the pane with ArrowLeft on the resize handle in a right-to-left layout', async () => {
-		const { host, cleanup } = mount(
-			<RuiSidebar
-				id="primary-sidebar"
-				collapsible="off"
-				defaultWidth={220}
-				resizable
-				mobileBreakpoint={0}
-				label="Primary"
-			>
-				<span>content</span>
-			</RuiSidebar>,
-		);
-		host.dir = 'rtl';
-		await settled();
-		const handle = host.querySelector('[data-ref="handle"]') as HTMLElement;
-		const before = Number.parseFloat(paneWidthVar(host));
+	it.each([
+		['left', 'ltr', 'ArrowRight'],
+		['right', 'ltr', 'ArrowLeft'],
+		['left', 'rtl', 'ArrowLeft'],
+		['right', 'rtl', 'ArrowRight'],
+	] as const)(
+		'moves the separator of the %s pane in a %s layout: %s widens it and the other arrow narrows it',
+		async (side, dir, widenKey) => {
+			const { host, cleanup } = mount(
+				<RuiSidebar
+					id="primary-sidebar"
+					side={side}
+					collapsible="off"
+					defaultWidth={220}
+					resizable
+					mobileBreakpoint={0}
+					label="Primary"
+				>
+					<span>content</span>
+				</RuiSidebar>,
+			);
+			host.dir = dir;
+			await settled();
+			const handle = host.querySelector('[data-ref="handle"]') as HTMLElement;
+			const narrowKey = widenKey === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+			const press = (key: string) => handle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
 
-		handle.focus();
-		handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+			const start = Number.parseFloat(paneWidthVar(host));
 
-		expect(Number.parseFloat(paneWidthVar(host))).toBeGreaterThan(before);
-		cleanup();
-	});
+			handle.focus();
+			press(widenKey);
+			expect(Number.parseFloat(paneWidthVar(host))).toBeGreaterThan(start);
+
+			press(narrowKey);
+			press(narrowKey);
+			expect(Number.parseFloat(paneWidthVar(host))).toBeLessThan(start);
+			cleanup();
+		},
+	);
 
 	it.each([
 		['left', 'ltr', 40, 1],

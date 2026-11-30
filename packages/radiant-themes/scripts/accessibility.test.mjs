@@ -27,6 +27,9 @@ const optionalThemes = [
 const classicControlThemes = new Set(['windows95', 'macos-classic']);
 const listboxCssPath = path.join(uiRoot, 'dist/components/ui/listbox/listbox.css');
 const tabsCssPath = path.join(uiRoot, 'dist/components/ui/tabs/tabs.css');
+const switchCssPath = path.join(uiRoot, 'dist/components/ui/switch/switch.css');
+const disclosureCssPath = path.join(uiRoot, 'dist/components/ui/disclosure/disclosure.css');
+const treegridCssPath = path.join(uiRoot, 'dist/components/ui/treegrid/treegrid.css');
 const contrastPairs = [
 	['on-background', 'background'],
 	['on-surface', 'surface'],
@@ -822,6 +825,91 @@ test('a palette switches its colors on color-scheme, whatever marks dark mode', 
 		await page.emulateMedia({ colorScheme: 'dark' });
 		assert.equal(await resolve({}), dark, 'no marker follows a dark system');
 		assert.equal(await resolve({ className: 'light' }), light, '.light pins the light values on a dark system');
+	} finally {
+		await browser.close();
+	}
+});
+
+/** The gap, in pixels, a theme leaves before an unchecked thumb and after a checked one, along the inline axis. */
+const switchThumbGaps = { github: [0, 0], material: [6, 2], macos: [1, 1] };
+
+test('a switch thumb moves to the inline end in both directions under themes that place it', async () => {
+	const browser = await chromium.launch({ headless: true });
+	try {
+		const page = await browser.newPage();
+		const switchCss = await readFile(switchCssPath, 'utf8');
+		for (const [theme, [uncheckedGap, checkedGap]] of Object.entries(switchThumbGaps)) {
+			const css = await readThemeCss(theme);
+			const switchMarkup = (checked) => `
+				<label class="rui-switch">
+					<input class="rui-switch__input" type="checkbox" role="switch" ${checked ? 'checked' : ''}>
+					<span class="rui-switch__track"><span class="rui-switch__thumb"></span></span>
+				</label>
+			`;
+			await page.setContent(`
+				<style>${css}\n${switchCss}</style>
+				${['ltr', 'rtl'].map((dir) => `<div dir="${dir}">${switchMarkup(false)}${switchMarkup(true)}</div>`).join('')}
+			`);
+			const gaps = await page.evaluate(() =>
+				Array.from(document.querySelectorAll('.rui-switch__track'), (track) => {
+					const box = track.getBoundingClientRect();
+					const thumb = track.querySelector('.rui-switch__thumb').getBoundingClientRect();
+					const paddingLeft = box.left + track.clientLeft;
+					const paddingRight = paddingLeft + track.clientWidth;
+					return {
+						left: Math.round(thumb.left - paddingLeft),
+						right: Math.round(paddingRight - thumb.right),
+					};
+				}),
+			);
+			assert.deepEqual(
+				gaps,
+				[
+					{ left: uncheckedGap, right: gaps[0].right },
+					{ left: gaps[1].left, right: checkedGap },
+					{ left: gaps[0].right, right: uncheckedGap },
+					{ left: checkedGap, right: gaps[1].left },
+				],
+				`${theme} places the thumb from the inline start when unchecked and the inline end when checked`,
+			);
+		}
+	} finally {
+		await browser.close();
+	}
+});
+
+test('Mac OS Classic disclosure triangles turn down from the inline end in both directions', async () => {
+	const browser = await chromium.launch({ headless: true });
+	try {
+		const page = await browser.newPage();
+		const css = await readThemeCss('macos-classic');
+		const componentCss = `${await readFile(disclosureCssPath, 'utf8')}\n${await readFile(treegridCssPath, 'utf8')}`;
+		const markup = (dir) => `
+			<div dir="${dir}">
+				<button class="rui-disclosure__trigger" aria-expanded="true">
+					<span class="rui-disclosure__icon rui-disclosure__icon--chevron"></span>
+				</button>
+				<div class="rui-treegrid__row" aria-expanded="true"><div class="rui-treegrid__cell">Folder</div></div>
+			</div>
+		`;
+		await page.setContent(`<style>${css}\n${componentCss}</style>${markup('ltr')}${markup('rtl')}`);
+		const turns = await page.evaluate(() =>
+			Array.from(document.querySelectorAll('[dir]'), (section) => {
+				const sine = (transform) => Math.round(new DOMMatrix(transform).b);
+				return {
+					disclosure: sine(
+						getComputedStyle(section.querySelector('.rui-disclosure__icon--chevron')).transform,
+					),
+					treegrid: sine(
+						getComputedStyle(section.querySelector('.rui-treegrid__cell'), '::before').transform,
+					),
+				};
+			}),
+		);
+		assert.deepEqual(turns, [
+			{ disclosure: 1, treegrid: 1 },
+			{ disclosure: -1, treegrid: -1 },
+		]);
 	} finally {
 		await browser.close();
 	}

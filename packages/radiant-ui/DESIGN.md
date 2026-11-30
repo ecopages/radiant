@@ -123,7 +123,7 @@ Radiant UI ships only the `default` theme: Radiant Default colors, near-Zed spac
 
 Layout mirrors in a right-to-left page with no extra class:
 
-- Use logical properties and Tailwind's logical utilities: `margin-inline-start`, `inset-inline-end`, `border-inline-start`, `ms-`, `pe-`, `start-`, `end-`, `border-s`, `rounded-e-`, `text-start`. `component-logical-properties.ssr.test.ts` fails on a physical inline property or utility in component CSS. Centre with `inset-0 m-auto` or `inset-x-0 mx-auto`, not `left-1/2` and a translate.
+- Use logical properties and Tailwind's logical utilities: `margin-inline-start`, `inset-inline-end`, `border-inline-start`, `ms-`, `pe-`, `start-`, `end-`, `border-s`, `rounded-e-`, `text-start`. `component-logical-properties.ssr.test.ts` fails on a physical inline property or utility, or a four-value `margin`, `padding` or `inset` with different right and left values, in component CSS and in the `@ecopages/radiant-themes` sources. Centre with `inset-0 m-auto` or `inset-x-0 mx-auto`, not `left-1/2` and a translate.
 - A transform or rotation along the inline axis multiplies by `--inline-sign`, set on the element that moves: `1`, and `-1` under `:dir(rtl)` (carousel track, mobile sidebar, tree and treegrid carets). Set both values on that element, so a nested `dir="ltr"` does not inherit `-1`. `:dir()` follows the `dir` attribute, not a `direction` set in CSS.
 - Mirror directional icons only: an SVG chevron or arrow for previous and next takes `rui-icon--directional` (`RuiIconChevronLeft` and `RuiIconChevronRight` do), or `scale: -1 1` under `:dir(rtl)`. The `‹` and `›` text glyphs mirror on their own (Unicode bidi mirroring). Other icons keep their orientation.
 - Pointer geometry and swipe edges read the computed direction in the script (`isRtl`).
@@ -173,7 +173,7 @@ Size variants should **set** the same variable on that root (`--rui-avatar-size`
 
 Do not declare the same public property on a descendant: that assignment wins over an inherited host override.
 
-A portaled surface leaves its ancestors, so `PortalController` carries their `dark` class, `data-theme` attribute and inline `--rui-*` custom properties onto it while it is portaled; ancestor stylesheet rules do not travel, which is why a portaled surface's defaults and overrides live on the surface class.
+A portaled surface leaves its ancestors, so `PortalController` carries their `dark` class, `data-theme` attribute, inline `--rui-*` custom properties and resolved direction (when an ancestor sets `dir`) onto it while it is portaled; ancestor stylesheet rules do not travel, which is why a portaled surface's defaults and overrides live on the surface class.
 
 `:root` remaps of `--rui-*` knobs do **not** win when the host/surface also assigns the property. Tell consumers to override on the host or surface. Global mood still goes through theme roles (`--primary`, `--space-inset`).
 

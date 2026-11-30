@@ -75,7 +75,7 @@ describe('computeFloatingCoords', () => {
 	});
 });
 
-describe('computeFloatingPosition with an inline side', () => {
+describe('computeFloatingPosition in a writing direction', () => {
 	const anchor = rect(300, 200, 80, 32);
 
 	it.each([
@@ -83,6 +83,11 @@ describe('computeFloatingPosition with an inline side', () => {
 		['inline-end-start', 'rtl', 'left-start'],
 		['inline-start', 'ltr', 'left'],
 		['inline-start-end', 'rtl', 'right-end'],
+		['bottom-start', 'rtl', 'bottom-end'],
+		['top-end', 'rtl', 'top-start'],
+		['bottom-start', 'ltr', 'bottom-start'],
+		['bottom', 'rtl', 'bottom'],
+		['left-start', 'rtl', 'left-start'],
 	] as const)('places %s in a %s layout as %s', (placement, direction, physical) => {
 		const result = computeFloatingPosition(anchor, size, placement, gap, viewport, direction);
 		expect(result).toEqual(computeFloatingPosition(anchor, size, physical, gap, viewport));
