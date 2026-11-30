@@ -37,6 +37,14 @@ describe('RuiCombobox', () => {
 		document.body.innerHTML = '';
 	});
 
+	it('leaves its query input unmarked, so the field never reads it as the control before the host upgrades', async () => {
+		const { host, cleanup } = mount(<RuiCombobox value="de" options={OPTIONS} placeholder="Country" />);
+		await settled();
+
+		expect(host.querySelector('[data-combobox-input]')?.hasAttribute('data-rui-control')).toBe(false);
+		cleanup();
+	});
+
 	it('resolves the input from option values rather than raw data-value only', async () => {
 		const { host, cleanup } = mount(<RuiCombobox value="de" options={OPTIONS} placeholder="Country" />);
 		await settled();

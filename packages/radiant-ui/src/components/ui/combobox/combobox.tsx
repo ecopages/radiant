@@ -39,8 +39,6 @@ export function RuiComboboxInput({ placeholder, disabled, class: className, ...p
 			type="text"
 			data-combobox-input
 			data-autocomplete-input
-			data-rui-control
-			data-rui-control-type="text"
 			class={cx('rui-combobox__input', className)}
 			placeholder={placeholder}
 			disabled={disabled}
