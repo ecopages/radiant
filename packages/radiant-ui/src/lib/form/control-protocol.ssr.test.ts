@@ -5,6 +5,7 @@ import {
 	getAriaControlTarget,
 	getAriaControlTargets,
 	isNativeTextControl,
+	readControlEdited,
 	readControlValue,
 	readControlValidity,
 	registerFieldControl,
@@ -176,5 +177,17 @@ describe('field control protocol on the SSR DOM', () => {
 
 		expect(() => readControlValidity(host)).not.toThrow();
 		expect(readControlValidity(host)).toBeNull();
+	});
+
+	it('reads nothing as edited, since the SSR DOM has no default state', () => {
+		const field = document.createElement('div');
+		field.innerHTML = `
+			<input data-rui-control value="a" />
+			<select data-rui-control><option value="a">A</option></select>
+		`;
+		const [input, select] = [field.querySelector('input'), field.querySelector('select')];
+
+		expect(readControlEdited(input as HTMLElement)).toBe(false);
+		expect(readControlEdited(select as HTMLElement)).toBe(false);
 	});
 });

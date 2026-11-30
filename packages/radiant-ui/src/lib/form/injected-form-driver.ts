@@ -201,12 +201,47 @@ export class InjectedFormDriver implements FormDriver {
 		};
 	}
 
-	/** Write the store's value at the entry's path into its control, even when the store holds nothing. */
+	/**
+	 * Write the store's value at the entry's path into its control, even when the store holds nothing, unless the
+	 * visitor edited the control before the form wrote it: then the control's value is published instead.
+	 */
 	private seed(entry: BoundField): void {
+		if (entry.registration.getEdited?.()) {
+			const value = this.state.getValue(entry.name);
+			entry.lastSeen = value;
+			this.adopt(entry, value);
+			return;
+		}
+		this.seedFromStore(entry);
+	}
+
+	/** Write the store's value at the entry's path into its control, even when the store holds nothing. */
+	private seedFromStore(entry: BoundField): void {
 		const value = this.state.getValue(entry.name);
 		entry.lastSeen = value;
 		this.writeToControl(entry, value);
 		this.scheduleFactReport(entry);
+	}
+
+	/**
+	 * Publish what the visitor typed into a control before it registered, as a user change.
+	 *
+	 * @remarks A value the store already holds writes nothing and marks nothing changed, as a change event for it
+	 * would not. A store that rejects the write is reported with `reportError` and the control keeps its text, so the
+	 * next change retries.
+	 */
+	private adopt(entry: BoundField, stored: unknown): void {
+		const held = entry.registration.getValue();
+		if (isSameValue(held, stored)) {
+			entry.baseline = held;
+			this.scheduleFactReport(entry);
+			return;
+		}
+		try {
+			this.pushUserChange(entry.name, entry);
+		} catch (error) {
+			reportError(error);
+		}
 	}
 
 	/**
@@ -248,7 +283,8 @@ export class InjectedFormDriver implements FormDriver {
 	/**
 	 * @remarks The store owns values, so a rename never writes one: the control is
 	 * rebound to the new path and seeded from the store, even when the store holds
-	 * nothing there. Deleting the old path is the host's decision.
+	 * nothing there, and even when the visitor edited it before the form wrote it.
+	 * Deleting the old path is the host's decision.
 	 */
 	private renameEntry(entry: BoundField, to: string): void {
 		if (!entry.live || entry.name === to) {
@@ -262,7 +298,7 @@ export class InjectedFormDriver implements FormDriver {
 		entry.lastFact = undefined;
 		this.fields.set(to, entry);
 		this.scheduleWithdrawal(from);
-		this.seed(entry);
+		this.seedFromStore(entry);
 		this.bump();
 	}
 

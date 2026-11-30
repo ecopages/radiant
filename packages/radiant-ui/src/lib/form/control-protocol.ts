@@ -433,15 +433,115 @@ export function isFieldValueEvent(root: HTMLElement, event: Event): boolean {
 	if (CONTROL_VALUE_ADAPTERS.get(control.localName)?.events !== 'members') {
 		return target === control;
 	}
-	if (!control.contains(target) || !isNativeFormMember(target)) {
-		return false;
-	}
-	const nestedHost = target.closest(hostControlSelector());
-	return nestedHost === null || CONTROL_VALUE_ADAPTERS.get(nestedHost.localName)?.events === 'members';
+	return isHostMember(control, target);
 }
 
 function isNativeFormMember(node: Element): boolean {
 	return isNativeInput(node) || isNativeTextarea(node) || isNativeSelect(node);
+}
+
+/**
+ * Whether `node` is a native input of `control`, a host whose adapter declares `events: 'members'`, and not of a
+ * nested host that keeps its own value.
+ */
+function isHostMember(control: HTMLElement, node: Element): boolean {
+	if (!control.contains(node) || !isNativeFormMember(node)) {
+		return false;
+	}
+	const nestedHost = node.closest(hostControlSelector());
+	return nestedHost === null || CONTROL_VALUE_ADAPTERS.get(nestedHost.localName)?.events === 'members';
+}
+
+/**
+ * The native elements whose own state says what a control holds: the control itself when it is one, else the member
+ * inputs of a host that declares `events: 'members'`. A host that keeps its value in a property has none.
+ */
+function nativeMembers(control: HTMLElement): HTMLElement[] {
+	const host = resolveControlHost(control);
+	if (CONTROL_VALUE_ADAPTERS.get(host.localName)?.events === 'members') {
+		return Array.from(host.querySelectorAll<HTMLElement>('input, select, textarea')).filter((node) =>
+			isHostMember(host, node),
+		);
+	}
+	return isNativeFormMember(control) ? [control] : [];
+}
+
+/** A single select shows its first enabled option when none is marked selected, which is not a change. */
+function isSelectEdited(select: HTMLSelectElement): boolean {
+	const options: unknown = Reflect.get(select, 'options');
+	if (!options || typeof options !== 'object' || !(Symbol.iterator in options)) {
+		return false;
+	}
+	const list = Array.from(options as Iterable<HTMLOptionElement>);
+	if (select.multiple) {
+		return list.some((option) => option.selected !== option.defaultSelected);
+	}
+	const marked = list.filter((option) => option.defaultSelected);
+	const expected =
+		marked.at(-1) ?? (select.size > 1 ? undefined : list.find((option) => !option.matches(':disabled')));
+	return list.some((option) => option.selected !== (option === expected));
+}
+
+/**
+ * @remarks The minimal SSR DOM has no default state, so a property it lacks reads as `undefined`, which is never an
+ * edit.
+ */
+function isMemberEdited(node: HTMLElement): boolean {
+	if (isNativeSelect(node)) {
+		return isSelectEdited(node);
+	}
+	const [current, declared] =
+		isNativeInput(node) && (node.type === 'checkbox' || node.type === 'radio')
+			? [Reflect.get(node, 'checked'), Reflect.get(node, 'defaultChecked')]
+			: [Reflect.get(node, 'value'), Reflect.get(node, 'defaultValue')];
+	return declared !== undefined && current !== declared;
+}
+
+/**
+ * Whether the browser restored or autofilled a form-associated host, which marks itself `:state(restored)`.
+ *
+ * @remarks Reads as not restored where the platform has no `:state()` selector, as on the server and in older
+ * browsers. The SSR DOM shim defines `CSS` without `supports`.
+ */
+function isRestoredHost(host: HTMLElement): boolean {
+	return (
+		typeof CSS !== 'undefined' &&
+		typeof CSS.supports === 'function' &&
+		CSS.supports('selector(:state(restored))') &&
+		host.matches(':state(restored)')
+	);
+}
+
+/**
+ * The controls a form wrote through {@link writeControlValue}, each with whether the browser had restored it by then.
+ *
+ * @remarks Script cannot tell a typed value from one it assigned, so the record belongs to the control: a control a
+ * form wrote and that moves to another field, or another store, is not read as edited there. It holds the host and
+ * its native members, so a native input moved out of its host keeps it. A restore that comes after the write still
+ * counts, as the browser restores a host while it upgrades, after the form seeded it unupgraded.
+ */
+const writtenControls = new WeakMap<HTMLElement, boolean>();
+
+/**
+ * Whether the visitor changed a control's native state from what its markup declared, which is what a browser form
+ * resets to.
+ *
+ * @remarks A control the form already wrote through {@link writeControlValue} does not read as edited, unless the
+ * browser restored it after that write. Reads the control's own `value` against `defaultValue`, `checked` against
+ * `defaultChecked`, and a select's options against `defaultSelected`, or the member inputs of a host that declares `events: 'members'`
+ * (`rui-checkbox`, `rui-radio-group`, `rui-number-field`). A form-associated host with no native member, which
+ * keeps its value in a property (Slider, Date Input, Knob, Select, Combobox, Listbox, Tag Group), reads as edited
+ * when the browser restored it, as a native control keeps what the browser restored. Any other host never reads as
+ * edited, so the form seeds it.
+ */
+export function readControlEdited(control: HTMLElement): boolean {
+	const host = resolveControlHost(control);
+	const restored = isRestoredHost(host);
+	const restoredAtWrite = writtenControls.get(host) ?? writtenControls.get(control);
+	if (restoredAtWrite !== undefined) {
+		return restored && !restoredAtWrite;
+	}
+	return restored || nativeMembers(control).some(isMemberEdited);
 }
 
 export function readControlValue(control: HTMLElement): unknown {
@@ -609,9 +709,19 @@ function writeSelectValue(control: HTMLSelectElement, value: unknown): void {
 	}
 }
 
+/**
+ * Writes a value into a control through its adapter or its native property.
+ *
+ * @remarks Records the control and its native members as written, so {@link readControlEdited} no longer reads them
+ * as the visitor's.
+ */
 export function writeControlValue(control: HTMLElement, value: unknown): void {
+	const host = resolveControlHost(control);
+	const restored = isRestoredHost(host);
+	for (const node of [host, control, ...nativeMembers(control)]) {
+		writtenControls.set(node, restored);
+	}
 	if (isNativeInput(control)) {
-		const host = resolveControlHost(control);
 		const adapter = host === control ? undefined : CONTROL_VALUE_ADAPTERS.get(host.localName);
 		if (adapter) {
 			adapter.write(host, value);
@@ -643,7 +753,6 @@ export function writeControlValue(control: HTMLElement, value: unknown): void {
 		return;
 	}
 
-	const host = resolveControlHost(control);
 	CONTROL_VALUE_ADAPTERS.get(host.localName)?.write(host, value);
 }
 

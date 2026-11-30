@@ -8,6 +8,16 @@ export type FormValue = File | string | FormData | null;
 export type FormStateRestoreMode = 'restore' | 'autocomplete';
 
 /**
+ * Whether the platform has custom states in the `:state()` form: the server has no `CSS.supports`, and older
+ * ones accept only the `--` prefixed form, which `:state(restored)` does not match.
+ */
+function supportsCustomStates(): boolean {
+	return (
+		typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('selector(:state(restored))')
+	);
+}
+
+/**
  * Base class for a form-associated custom element (FACE): a host that lists on
  * native `FormData`, follows fieldset disability, and restores on form reset
  * like a native control.
@@ -36,6 +46,9 @@ export type FormStateRestoreMode = 'restore' | 'autocomplete';
  * arrive, or by a browser restore that comes first, which adopts the authored attributes before it
  * captures the state and writes the saved one.
  * Later writes, like `input.value = x` on a native input, do not move it.
+ *
+ * A host the browser restored or autofilled, and not yet reset, matches `:state(restored)` where the platform has
+ * custom states. A form reads it to take the restored value over the one it holds.
  *
  * `attachInternals()` is skipped when the DOM lacks it (the SSR DOM shim), so
  * {@link internals} is `undefined` on the server.
@@ -150,6 +163,7 @@ export abstract class FormAssociatedElement extends RadiantElement {
 		if (this.#reset) {
 			this.restoreFormState(this.#reset.state);
 		}
+		this.internals?.states?.delete('restored');
 		this.syncFormValue();
 	}
 
@@ -166,7 +180,7 @@ export abstract class FormAssociatedElement extends RadiantElement {
 	 * and checks validity afterwards. In `'autocomplete'` mode the browser passes the
 	 * autofilled string, not a saved state, so a subclass whose {@link formState} is not
 	 * parseable from its submission string overrides this too. The reset value is not
-	 * moved.
+	 * moved. A restored host matches `:state(restored)` until the form resets it.
 	 */
 	formStateRestoreCallback(state: FormValue, _mode: FormStateRestoreMode): void {
 		if (state === null) {
@@ -177,6 +191,9 @@ export abstract class FormAssociatedElement extends RadiantElement {
 			this.#reset = { state: this.formState() };
 		}
 		this.restoreFormState(state);
+		if (supportsCustomStates()) {
+			this.internals?.states.add('restored');
+		}
 		this.syncFormValue();
 	}
 

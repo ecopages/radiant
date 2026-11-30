@@ -4,6 +4,7 @@ import { resolveSsrContextValue } from '@ecopages/radiant/context';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { nonEmpty } from '@/lib/non-empty';
 import { announceControlConnect } from '@/lib/form/control-protocol';
+import { adoptPreUpgradeCheck } from '../shared/adopt-pre-upgrade-check';
 import { checkboxGroupContext, groupCheckboxState } from './checkbox-group-context';
 
 export type RuiCheckboxProps = {
@@ -111,7 +112,7 @@ export class RuiCheckbox extends RadiantElement {
 	@bindTo({ ref: 'input', prop: 'value' })
 	value: string;
 
-	@prop({ type: String, defaultValue: '' })
+	@prop({ type: String, reflect: true, defaultValue: '' })
 	@bindTo({
 		ref: 'input',
 		attr: 'name',
@@ -154,6 +155,11 @@ export class RuiCheckbox extends RadiantElement {
 		this.checked = state.checked;
 		this.getRef<HTMLInputElement>('input')?.toggleAttribute('checked', state.checked);
 		this.disabled = state.disabled;
+	}
+
+	override connectedCallback(): void {
+		adoptPreUpgradeCheck(this);
+		super.connectedCallback();
 	}
 
 	protected override onConnected(): void {

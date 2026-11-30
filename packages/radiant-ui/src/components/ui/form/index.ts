@@ -32,6 +32,7 @@ export type { FieldRules, FieldValues, Resolver, ValidationMode, FormState, Fiel
 export {
 	findFieldControl,
 	isNativeTextControl,
+	readControlName,
 	readControlValue,
 	registerFieldControl,
 	writeControlValue,

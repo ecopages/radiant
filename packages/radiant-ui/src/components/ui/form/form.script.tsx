@@ -336,8 +336,9 @@ export class RuiForm extends RadiantElement {
 	 * Moves every registration to the name its control carries now, before the form reads values, errors or rules by
 	 * name.
 	 *
-	 * @remarks A native input renamed by a rerender announces nothing, so a submission and `focusField` resolve the keys
-	 * first, as a store change and every handle call but `unregister()` do.
+	 * @remarks A field reports a rename of its control as it happens, so a submission and `focusField` mostly find the
+	 * keys current already. They resolve the keys first all the same, as a store change and every handle call but
+	 * `unregister()` do, for a control host whose name changes without reaching its `name` attribute.
 	 */
 	private resolveKeys(): void {
 		for (const entry of [...this.registrations]) {

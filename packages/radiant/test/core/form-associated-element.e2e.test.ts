@@ -262,6 +262,33 @@ describe('FormAssociatedElement validity', () => {
 		expect(new FormData(form).get('tone')).toBe('teal');
 	});
 
+	test('marks the host :state(restored) once the browser restores or autofills it, and clears it on reset', async () => {
+		const form = await mount('<fae-tone name="tone"></fae-tone><fae-tone name="other"></fae-tone>');
+		const [host, untouched] = Array.from(form.querySelectorAll<ToneControl>('fae-tone'));
+		expect(host!.matches(':state(restored)')).toBe(false);
+
+		host!.formStateRestoreCallback('red', 'restore');
+
+		expect(host!.matches(':state(restored)')).toBe(true);
+		expect(untouched!.matches(':state(restored)')).toBe(false);
+
+		form.reset();
+
+		expect(host!.matches(':state(restored)')).toBe(false);
+
+		host!.formStateRestoreCallback('teal', 'autocomplete');
+		expect(host!.matches(':state(restored)')).toBe(true);
+	});
+
+	test('does not mark the host restored when the browser saved no state', async () => {
+		const form = await mount('<fae-tone name="tone"></fae-tone>');
+		const host = form.querySelector('fae-tone') as ToneControl;
+
+		host.formStateRestoreCallback(null, 'restore');
+
+		expect(host.matches(':state(restored)')).toBe(false);
+	});
+
 	test('keeps the markup value as the reset value when the browser restores before the first update', async () => {
 		const form = document.createElement('form');
 		form.innerHTML = '<fae-tone name="tone" value="red"></fae-tone>';

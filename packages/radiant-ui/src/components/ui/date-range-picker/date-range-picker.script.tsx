@@ -128,7 +128,7 @@ export class RuiDateRangePicker extends RadiantElement {
 	@bindTo({ selector: '[data-range-end]', attr: 'name' })
 	endName: string;
 
-	@prop({ type: String, defaultValue: '' }) name: string;
+	@prop({ type: String, reflect: true, defaultValue: '' }) name: string;
 	@prop({ type: Number, attribute: 'visible-months', defaultValue: 2 })
 	visibleMonths: number;
 	@prop({ type: Boolean, defaultValue: false }) portal: boolean;

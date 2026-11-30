@@ -136,8 +136,11 @@ export type RuiNumberFieldViewProps = JsxCustomElementAttributes<RuiNumberFieldE
 
 /**
  * Number field on a native number input. When `children` is omitted, renders the default group with
- * `[data-number-field-input]` holding `value`; compose `RuiNumberFieldSteppers` beside it for stepper buttons, and hide
- * the native spin buttons in your own CSS if you do. Composed children write `value` on their own input.
+ * `[data-number-field-input]` holding `value`; compose `RuiNumberFieldSteppers` beside it for stepper buttons. Composed
+ * children write `value` on their own input.
+ *
+ * @remarks Once `rui-number-field` is defined, a field that holds stepper buttons hides the input's native spin
+ * buttons, so it shows one set. Leave the stepper buttons out to keep the native ones.
  *
  * @cssclass rui-number-field - Root field wrapper (`data-ref="root"` is presentation only).
  */

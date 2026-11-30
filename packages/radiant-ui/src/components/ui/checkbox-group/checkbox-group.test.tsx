@@ -148,3 +148,22 @@ describe('RuiCheckboxGroup submission names', () => {
 		]);
 	});
 });
+
+describe('RuiCheckboxGroup over hand-written markup', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('reports the value of the host, not the default of an input its checkbox has not bound yet', async () => {
+		await customElements.whenDefined('rui-checkbox-group');
+		await customElements.whenDefined('rui-checkbox');
+		const group = document.createElement('rui-checkbox-group') as HTMLElement & { value: string[] };
+		group.innerHTML = `<rui-checkbox value="melee"><input type="checkbox" data-ref="input" data-rui-control /></rui-checkbox>`;
+		document.body.append(group);
+
+		group.querySelector('input')!.click();
+		await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+
+		expect(group.value).toEqual(['melee']);
+	});
+});

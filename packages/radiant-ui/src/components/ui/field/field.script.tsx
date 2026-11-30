@@ -23,6 +23,7 @@ import {
 	isFieldValueEvent,
 	paintsOwnFieldAria,
 	readControlDisabled,
+	readControlEdited,
 	readControlName,
 	readControlValue,
 	readControlValidity,
@@ -173,13 +174,16 @@ export class RuiField extends RadiantElement {
 	 * needs the key.
 	 *
 	 * @remarks The name lives on the control. Before the field is registered, it reads the name when the form becomes
-	 * ready, when a control connects and on the control's events, so a control named later is registered then.
+	 * ready, when a control connects, on the control's events and when its `name` attribute changes, so a control named
+	 * later is registered then.
 	 */
 	private resolveFieldName(): string {
 		return readControlName(findFieldControl(this));
 	}
 
 	private registration?: FormFieldHandle;
+	private nameObserver?: MutationObserver;
+	private watchedControl: HTMLElement | null = null;
 	/**
 	 * @remarks Set while `register` runs: registering publishes the form context synchronously, and this field must not
 	 * register again inside that publish before the handle is returned.
@@ -224,8 +228,42 @@ export class RuiField extends RadiantElement {
 	}
 
 	override disconnectedCallback(): void {
+		this.watchName(null);
 		this.releaseRegistration();
 		super.disconnectedCallback();
+	}
+
+	/**
+	 * Watches the `name` attribute of the resolved control, and nothing else, so a rename takes effect at once instead of
+	 * at the field's next sync.
+	 *
+	 * @remarks The observer is created on the first control a connected field in a ready form watches, never on the
+	 * server, and is disconnected when the control changes or the field disconnects. It takes no `subtree` or
+	 * `childList`: only the control's own attribute. A host whose `name` is a property must reflect it to the attribute.
+	 */
+	private watchName(control: HTMLElement | null): void {
+		const target = this.isConnected && this.currentFormContext?.ready ? control : null;
+		if (target === this.watchedControl) {
+			return;
+		}
+		this.nameObserver?.disconnect();
+		this.watchedControl = target;
+		if (target) {
+			this.nameObserver ??= new MutationObserver(() => this.onControlRenamed());
+			this.nameObserver.observe(target, { attributes: true, attributeFilter: ['name'] });
+		}
+	}
+
+	/**
+	 * Has the form read the name its control carries now, which moves or releases the registration, or registers the
+	 * field when a control just gained one.
+	 */
+	private onControlRenamed(): void {
+		if (this.registeredWithForm) {
+			this.registration?.refresh();
+		} else {
+			this.registerIfNamed();
+		}
 	}
 
 	/**
@@ -327,6 +365,10 @@ export class RuiField extends RadiantElement {
 				if (control) {
 					focusFieldControl(control);
 				}
+			},
+			getEdited: () => {
+				const control = findFieldControl(this);
+				return control !== null && readControlEdited(control);
 			},
 			setValue: (value) => {
 				const control = findFieldControl(this);
@@ -454,6 +496,7 @@ export class RuiField extends RadiantElement {
 	/** Paints the field from the form's presentation and its own props, and changes no registration. */
 	private syncField(): void {
 		const controlHost = findFieldControl(this);
+		this.watchName(controlHost);
 		const fieldName = this.presentationKey(controlHost);
 		const formCtx = this.currentFormContext;
 		const ariaTargets = controlHost ? getAriaControlTargets(controlHost) : [];

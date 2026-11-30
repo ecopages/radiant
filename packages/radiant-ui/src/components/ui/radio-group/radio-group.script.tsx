@@ -81,7 +81,7 @@ export class RuiRadioGroup extends RadiantElement {
 	declare readonly [JSX_PROPS]?: RuiRadioGroupProps;
 
 	@prop({ type: String, reflect: true, defaultValue: '' }) value: string;
-	@prop({ type: String, defaultValue: '' }) name: string;
+	@prop({ type: String, reflect: true, defaultValue: '' }) name: string;
 
 	@prop({ type: String, defaultValue: '' })
 	@bindTo({
@@ -145,8 +145,31 @@ export class RuiRadioGroup extends RadiantElement {
 		}
 	}
 
+	private adoptedPick = false;
+
+	/**
+	 * Takes a radio the visitor picked before this host upgraded as the group's `value`, the first time the radios are
+	 * synced.
+	 *
+	 * @remarks The pick must be read before the first sync, which writes every radio from `value`. A pick differs from
+	 * the radio's `checked` attribute, its default state, so a form finds a group the visitor changed by `checked`
+	 * against `defaultChecked`.
+	 */
+	private adoptPick(): void {
+		const radios = this.radioTargets;
+		if (this.adoptedPick || radios.length === 0) {
+			return;
+		}
+		this.adoptedPick = true;
+		const picked = radios.findLast((radio) => radio.checked && !radio.defaultChecked);
+		if (picked) {
+			this.value = picked.value;
+		}
+	}
+
 	@onUpdated(['value', 'name', 'disabled'])
 	syncRadios(): void {
+		this.adoptPick();
 		const groupName = this.name || this.getAttribute('name') || 'rui-radio-group';
 
 		for (const radio of this.radioTargets) {

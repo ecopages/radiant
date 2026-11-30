@@ -1,8 +1,10 @@
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
+import { RuiDateInputElement } from '../../components/ui/date-input';
 import {
 	findFieldControl,
 	isFieldValueEvent,
+	readControlEdited,
 	readControlValidity,
 	readControlValue,
 	registerFieldControl,
@@ -300,5 +302,184 @@ describe('field control protocol in the browser', () => {
 
 			expect(readControlValidity(host)).toEqual({ type: 'customError', message: 'From adapter' });
 		});
+	});
+});
+
+void RuiDateInputElement;
+
+describe('readControlEdited', () => {
+	function field(markup: string): HTMLElement {
+		const root = document.createElement('div');
+		root.innerHTML = markup;
+		document.body.append(root);
+		return root;
+	}
+
+	it('compares a text control with the value its markup declared', () => {
+		const root = field('<input data-rui-control value="server"><textarea data-rui-control>server</textarea>');
+		const input = root.querySelector('input') as HTMLInputElement;
+		const textarea = root.querySelector('textarea') as HTMLTextAreaElement;
+		expect(readControlEdited(input)).toBe(false);
+		expect(readControlEdited(textarea)).toBe(false);
+
+		input.value = 'typed';
+		textarea.value = 'typed';
+
+		expect(readControlEdited(input)).toBe(true);
+		expect(readControlEdited(textarea)).toBe(true);
+		root.remove();
+	});
+
+	it('compares a checkbox with its markup default', () => {
+		const root = field('<input type="checkbox" data-rui-control checked>');
+		const input = root.querySelector('input') as HTMLInputElement;
+		expect(readControlEdited(input)).toBe(false);
+
+		input.checked = false;
+
+		expect(readControlEdited(input)).toBe(true);
+		root.remove();
+	});
+
+	it('does not read the first option a single select shows by default as an edit', () => {
+		const root = field(
+			'<select data-rui-control><option value="a">A</option><option value="b">B</option></select>',
+		);
+		const select = root.querySelector('select') as HTMLSelectElement;
+		expect(readControlEdited(select)).toBe(false);
+
+		select.value = 'b';
+		expect(readControlEdited(select)).toBe(true);
+
+		select.value = 'a';
+		expect(readControlEdited(select)).toBe(false);
+		root.remove();
+	});
+
+	it('skips a disabled option when it works out which option a single select shows by default', () => {
+		const root = field(
+			'<select data-rui-control><option value="a" disabled>A</option><optgroup disabled><option value="b">B</option></optgroup><option value="c">C</option></select>',
+		);
+		const select = root.querySelector('select') as HTMLSelectElement;
+
+		expect(select.value).toBe('c');
+		expect(readControlEdited(select)).toBe(false);
+		root.remove();
+	});
+
+	it('follows the option a single select marks selected', () => {
+		const root = field(
+			'<select data-rui-control><option value="a">A</option><option value="b" selected>B</option></select>',
+		);
+		const select = root.querySelector('select') as HTMLSelectElement;
+		expect(readControlEdited(select)).toBe(false);
+
+		select.value = 'a';
+
+		expect(readControlEdited(select)).toBe(true);
+		root.remove();
+	});
+
+	it('shows nothing selected in a list box until the visitor picks', () => {
+		const root = field(
+			'<select data-rui-control size="3"><option value="a">A</option><option value="b">B</option></select>',
+		);
+		const select = root.querySelector('select') as HTMLSelectElement;
+		expect(readControlEdited(select)).toBe(false);
+
+		select.options[0]!.selected = true;
+
+		expect(readControlEdited(select)).toBe(true);
+		root.remove();
+	});
+
+	it('compares every option of a multiple select', () => {
+		const root = field(
+			'<select data-rui-control multiple><option value="a" selected>A</option><option value="b">B</option></select>',
+		);
+		const select = root.querySelector('select') as HTMLSelectElement;
+		expect(readControlEdited(select)).toBe(false);
+
+		select.options[1]!.selected = true;
+
+		expect(readControlEdited(select)).toBe(true);
+		root.remove();
+	});
+
+	it('reads the member inputs of a host that declares them, and none for a host that keeps a property', () => {
+		registerFieldControl('x-edited-members', { read: () => '', write: () => {}, events: 'members' });
+		registerFieldControl('x-edited-property', { read: () => '', write: () => {} });
+		const root = field(
+			'<x-edited-members data-rui-control><input value="a"></x-edited-members><x-edited-property data-rui-control><input value="a"></x-edited-property>',
+		);
+		const members = root.querySelector('x-edited-members') as HTMLElement;
+		const property = root.querySelector('x-edited-property') as HTMLElement;
+		for (const input of root.querySelectorAll('input')) {
+			input.value = 'typed';
+		}
+
+		expect(readControlEdited(members)).toBe(true);
+		expect(readControlEdited(property)).toBe(false);
+		root.remove();
+	});
+
+	it('reads a restored form-associated host as edited until the form writes it', () => {
+		const root = field('<rui-date-input data-rui-control name="when"></rui-date-input>');
+		const host = root.querySelector('rui-date-input') as HTMLElement & {
+			formStateRestoreCallback(state: string, mode: 'restore'): void;
+		};
+		expect(readControlEdited(host)).toBe(false);
+
+		host.formStateRestoreCallback('2026-08-20', 'restore');
+		expect(readControlEdited(host)).toBe(true);
+
+		writeControlValue(host, '2026-01-01');
+		expect(readControlEdited(host)).toBe(false);
+		root.remove();
+	});
+
+	it('does not read a control the form wrote as edited, on any field it moves to', () => {
+		const root = field('<input data-rui-control value="server">');
+		const input = root.querySelector('input') as HTMLInputElement;
+
+		writeControlValue(input, 'from the store');
+
+		expect(readControlEdited(input)).toBe(false);
+		root.remove();
+	});
+
+	it('reads a host the browser restored after the form wrote it as edited, and one written after the restore as not', () => {
+		const root = field('<rui-date-input data-rui-control name="when"></rui-date-input>');
+		const host = root.querySelector('rui-date-input') as HTMLElement & {
+			formStateRestoreCallback(state: string, mode: 'restore'): void;
+		};
+
+		writeControlValue(host, '2026-01-01');
+		expect(readControlEdited(host)).toBe(false);
+
+		host.formStateRestoreCallback('2026-08-20', 'restore');
+		expect(readControlEdited(host)).toBe(true);
+
+		writeControlValue(host, '2026-08-20');
+		expect(readControlEdited(host)).toBe(false);
+		root.remove();
+	});
+
+	it('does not read the native input of a written Number Field as edited when it moves alone', () => {
+		const root = field(
+			'<rui-number-field data-rui-control name="width"><input data-number-field-input type="number" value="4"></rui-number-field>',
+		);
+		const host = root.querySelector('rui-number-field') as HTMLElement;
+		const input = root.querySelector('input') as HTMLInputElement;
+
+		writeControlValue(host, 8);
+		expect(input.value).toBe('8');
+		const other = field('');
+		other.append(input);
+		input.setAttribute('data-rui-control', '');
+
+		expect(readControlEdited(input)).toBe(false);
+		root.remove();
+		other.remove();
 	});
 });
