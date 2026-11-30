@@ -158,8 +158,22 @@ export {
 	type SortableMessages,
 } from './controllers/sortable-messages';
 export { SwipeController, createSwipeController, type SwipeControllerConfig } from './controllers/swipe-controller';
+export {
+	HoldController,
+	createHoldController,
+	type HoldControllerConfig,
+	type HoldEnd,
+	type HoldEndReason,
+} from './controllers/hold-controller';
+export { RepeatController, createRepeatController, type RepeatControllerConfig } from './controllers/repeat-controller';
 export type { SortableAxis, SortableRect } from './controllers/sortable-order';
-export type { SwipeAxis, SwipeDecisionOptions, SwipeDirection, SwipeOptions } from './controllers/swipe-direction';
+export type {
+	SwipeAxis,
+	SwipeDecisionOptions,
+	SwipeDirection,
+	SwipeOptions,
+	SwipeVelocity,
+} from './controllers/swipe-direction';
 export {
 	findFirstFocusableCandidate,
 	getFocusableElements,

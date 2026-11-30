@@ -1,5 +1,6 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
+import { createRepeatController } from '../../../controllers/repeat-controller';
 import { nonEmpty } from '@/lib/non-empty';
 import { uniqueId } from '@/lib/unique-id';
 import { syncFieldLabel } from '../shared/field-label';
@@ -42,10 +43,10 @@ function numberAttribute(value: number | undefined): string | undefined {
  *   `name`, `min`, `max`, `step`, `disabled` and `readonly`.
  *
  * Optional:
- * - `[data-number-field-action="decrement"]` — stepper button. Host sets `disabled` and `aria-label`, and a click
- *   calls `stepDown()` on the input.
- * - `[data-number-field-action="increment"]` — stepper button. Host sets `disabled` and `aria-label`, and a click
- *   calls `stepUp()` on the input.
+ * - `[data-number-field-action="decrement"]` — stepper button. Host sets `disabled` and `aria-label`; a press calls
+ *   `stepDown()` on the input and repeats while held, through a `RepeatController`.
+ * - `[data-number-field-action="increment"]` — stepper button. Host sets `disabled` and `aria-label`; a press calls
+ *   `stepUp()` on the input and repeats while held.
  * - `[data-number-field-group]` — presentation wrapper; not queried by the host.
  *
  * Author `disabled` and `readOnly` on the host, not on the input.
@@ -64,9 +65,9 @@ function numberAttribute(value: number | undefined): string | undefined {
  * @attr {string} increment-aria-label - Accessible name for the increment stepper. Default: `Increment`.
  * @attr {string} decrement-aria-label - Accessible name for the decrement stepper. Default: `Decrement`.
  *
- * @fires input - The input's own `input`, which bubbles through the host. A stepper click dispatches it on the input
- *   after it steps the value.
- * @fires change - The input's own `change`, which bubbles through the host, and a stepper click's.
+ * @fires input - The input's own `input`, which bubbles through the host. Each stepper step dispatches it on the
+ *   input after it moves the value.
+ * @fires change - The input's own `change`, which bubbles through the host, and each stepper step's.
  *
  * @remarks
  * Minimum tree: `[data-number-field-input]` with optional `[data-number-field-action]` buttons. BEM classes live on
@@ -106,6 +107,29 @@ export class RuiNumberField extends RadiantElement {
 	@prop({ type: String, attribute: 'decrement-aria-label', defaultValue: '' }) decrementAriaLabel: string;
 
 	private readonly uid = uniqueId('rui-number-field');
+
+	/**
+	 * @remarks
+	 * Each stepper steps on press and keeps stepping while held, as a native spin button does, and stops at a bound
+	 * because a step that does not move the value returns `false`. The host is the target and the handle is the button
+	 * an event reached, so a button rendered after connect, and every button of an action, steps.
+	 */
+	constructor() {
+		super();
+		for (const [action, direction] of [
+			['decrement', 'stepDown'],
+			['increment', 'stepUp'],
+		] as const) {
+			createRepeatController(this, {
+				getTarget: () => this,
+				getHandle: (target) => {
+					const button = target?.closest<HTMLElement>(`[data-number-field-action="${action}"]`);
+					return button && this.contains(button) ? button : null;
+				},
+				onStep: () => this.stepInput(direction),
+			});
+		}
+	}
 
 	/**
 	 * The number the input holds, `undefined` while it holds none. Writing it writes the input.
@@ -179,27 +203,20 @@ export class RuiNumberField extends RadiantElement {
 		this.syncSteppers();
 	}
 
-	@onEvent({ selector: '[data-number-field-action="decrement"]', type: 'click' })
-	decrement(): void {
-		this.stepInput('stepDown');
-	}
-
-	@onEvent({ selector: '[data-number-field-action="increment"]', type: 'click' })
-	increment(): void {
-		this.stepInput('stepUp');
-	}
-
-	private stepInput(direction: 'stepUp' | 'stepDown'): void {
+	/** Steps the input once and reports whether the value moved. */
+	private stepInput(direction: 'stepUp' | 'stepDown'): boolean {
 		const input = this.getInput();
 		if (!input || input.disabled || input.readOnly) {
-			return;
+			return false;
 		}
 		const before = input.value;
 		input[direction]();
-		if (input.value !== before) {
-			input.dispatchEvent(new Event('input', { bubbles: true }));
-			input.dispatchEvent(new Event('change', { bubbles: true }));
+		if (input.value === before) {
+			return false;
 		}
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		return true;
 	}
 }
 

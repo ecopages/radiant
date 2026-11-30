@@ -1,6 +1,6 @@
 import { RadiantController, controller, onEvent, query } from '@ecopages/radiant';
 import { createPointerDragController } from '@ecopages/radiant-ui/controllers';
-import { resolveSwipeDirection } from '@ecopages/radiant-ui/helpers';
+import { createVelocityTracker, resolveSwipeDirection } from '@ecopages/radiant-ui/helpers';
 
 @controller('swipe-card')
 export class SwipeCardController extends RadiantController {
@@ -8,6 +8,7 @@ export class SwipeCardController extends RadiantController {
 	@query('[data-dismiss]') private dismissButton!: HTMLElement;
 	@query('[data-restore]') private restoreButton!: HTMLElement;
 	@query('[data-status]') private status!: HTMLElement;
+	private readonly speed = createVelocityTracker();
 
 	constructor(host: Element) {
 		super(host);
@@ -15,15 +16,25 @@ export class SwipeCardController extends RadiantController {
 			getTarget: () => this.card,
 			capture: false,
 			canStart: (event) => !(event.target instanceof Element && event.target.closest('button')),
-			onStart: () => {
+			onStart: ({ event, x }) => {
+				this.speed.reset();
+				this.speed.add(event.timeStamp, x);
 				this.card.dataset.dragging = '';
 			},
-			onMove: ({ dx }) => this.follow(dx),
-			onEnd: ({ reason, dx, dy, elapsedMs }) => {
+			onMove: ({ dx, event, x }) => {
+				this.speed.add(event.timeStamp, x);
+				this.follow(dx);
+			},
+			onEnd: ({ reason, dx, dy, event, x }) => {
 				delete this.card.dataset.dragging;
+				this.speed.add(event.timeStamp, x);
 				const direction =
 					reason === 'release'
-						? resolveSwipeDirection(dx, dy, { minVelocity: 0.5, dominance: 2, elapsedMs })
+						? resolveSwipeDirection(dx, dy, {
+								minVelocity: 0.5,
+								dominance: 2,
+								velocity: { x: this.speed.velocity(event.timeStamp), y: 0 },
+							})
 						: null;
 				if (!direction) {
 					this.follow(0);

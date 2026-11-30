@@ -41,6 +41,13 @@ export {
 	type TreeNode,
 	type TreePosition,
 } from './lib/tree-collection';
+export {
+	inputHints,
+	type EnterKeyHint,
+	type InputHintKind,
+	type InputHints,
+	type InputHintsOptions,
+} from './lib/input-hints';
 export { isCssSafeId, uniqueId } from './lib/unique-id';
 export {
 	MAX_VALUE_FRACTION_DIGITS,
@@ -85,7 +92,15 @@ export {
 	type SwipeDecisionOptions,
 	type SwipeDirection,
 	type SwipeOptions,
+	type SwipeVelocity,
 } from './controllers/swipe-direction';
+export {
+	createVelocityTracker,
+	projectDistance,
+	rubberBand,
+	type VelocityTracker,
+	type VelocityTrackerOptions,
+} from './controllers/momentum';
 export {
 	bufferedEnd,
 	clampSeek,
