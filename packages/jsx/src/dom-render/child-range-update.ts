@@ -503,16 +503,55 @@ function removeRangeRecord(record: MountedRangeRecord): void {
  * flushing it keeps a list whose rows each hold a signal child linear. A change of the source during that same pass
  * appends to the same queue, after the first mount's writes. Any other change is independent of whatever pass happens
  * to be running: it flushes by itself, so it is applied when `set()` returns.
- *
- * @param hydrate Reconnects the first value to the server nodes already in the range, in place of rendering it
- * over `current`.
  */
 export function mountReactiveChildSource(
 	range: ChildRange,
 	source: ReactiveChildSource,
 	current: MountedRangeContent,
 	rootTarget: HTMLElement,
-	hydrate?: (value: unknown) => MountedRangeContent,
+): MountedSubscription {
+	return openReactiveChildSubscription(range, source, current, rootTarget, (value, mounted, deferredProperties) =>
+		updateRangeContent(range, value, mounted, rootTarget, deferredProperties),
+	);
+}
+
+/**
+ * Mounts a signal-like child source over server nodes: `hydrate` reconnects its first value to them, then the range
+ * follows the source as {@link mountReactiveChildSource} does.
+ *
+ * @remarks The first value can come from a notification the source sends while it is being subscribed, or from the
+ * read that follows; whichever comes first is hydrated, so the server nodes are adopted rather than replaced.
+ */
+export function hydrateReactiveChildSource(
+	range: ChildRange,
+	source: ReactiveChildSource,
+	current: MountedRangeContent,
+	rootTarget: HTMLElement,
+	hydrate: (value: unknown) => MountedRangeContent,
+): MountedSubscription {
+	return openReactiveChildSubscription(range, source, current, rootTarget, (value) => hydrate(value));
+}
+
+type RangeUpdate = (
+	value: unknown,
+	mounted: MountedRangeContent,
+	deferredProperties: DeferredPropertyBinding[],
+) => MountedRangeContent;
+
+/**
+ * Subscribes a range to `source`, then applies the source's current value.
+ *
+ * @remarks `applyFirst` applies the first value the range receives, whether a notification sent while subscribing
+ * or the read that follows, and any value the source emits while that first application runs; every later value
+ * reconciles with {@link updateRangeContent}. The first application
+ * joins the pass that is running, and later ones join only that pass's queue, flushing by themselves otherwise.
+ */
+function openReactiveChildSubscription(
+	range: ChildRange,
+	source: ReactiveChildSource,
+	current: MountedRangeContent,
+	rootTarget: HTMLElement,
+	applyFirst: RangeUpdate,
 ): MountedSubscription {
 	const subscriptionSerial = 1;
 	const mountedSubscription: MountedSubscription = {
@@ -524,30 +563,18 @@ export function mountReactiveChildSource(
 	};
 
 	let mountQueue: DeferredPropertyBinding[] | undefined;
-	let hydrateFirst = hydrate;
+	let nextUpdate: RangeUpdate = applyFirst;
 
 	const applyValue = (nextValue: unknown) => {
 		const queue = mountQueue;
-		const run = queue
+		const runPass = queue
 			? (mount: (deferredProperties: DeferredPropertyBinding[]) => void) => runPassOf(queue, mount)
 			: runRangePass;
 
-		run((deferredProperties) => {
+		runPass((deferredProperties) => {
 			mountQueue ??= deferredProperties;
-
-			if (hydrateFirst) {
-				mountedSubscription.mounted = hydrateFirst(nextValue);
-				hydrateFirst = undefined;
-				return;
-			}
-
-			mountedSubscription.mounted = updateRangeContent(
-				range,
-				nextValue,
-				mountedSubscription.mounted,
-				rootTarget,
-				deferredProperties,
-			);
+			mountedSubscription.mounted = nextUpdate(nextValue, mountedSubscription.mounted, deferredProperties);
+			nextUpdate = (value, mounted, queued) => updateRangeContent(range, value, mounted, rootTarget, queued);
 		});
 	};
 

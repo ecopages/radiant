@@ -7,7 +7,7 @@ import { createBoundaryMarker } from './dom-operations.ts';
 import { isCustomElementSubtreeRoot } from '../hydration/hydration-subtree-policy.ts';
 import { hydrateMountedRangeContent } from './hydration-mounted-range.ts';
 import { disposeMountedRangeContent, disposeTemplateInstance } from './mounted-disposal.ts';
-import { createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
+import { bracketNodes, createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
 import { getKeyedChildren, isReactiveChildSource, unwrapKeyedValue } from './runtime-helpers.ts';
 import { isKeyedJsxValue } from '../types/renderable-guards.ts';
@@ -138,46 +138,29 @@ function isRangedChild(value: unknown): boolean {
 function reconcileRangedChild(
 	value: unknown,
 	existingNodes: readonly ChildNode[],
-	parent: Node,
+	parent: ParentNode,
 	referenceNode: Node | null,
 	rootTarget: HTMLElement,
 	bindingBaseIndex: number,
 ): HydratedIterableChild {
-	const startMarker = createBoundaryMarker();
-	const endMarker = createBoundaryMarker();
-
-	if (existingNodes.length === 0) {
-		parent.insertBefore(startMarker, referenceNode);
-		parent.insertBefore(endMarker, referenceNode);
-	} else {
-		existingNodes[0]?.before(startMarker);
-		existingNodes[existingNodes.length - 1]?.after(endMarker);
-	}
-
-	const mounted = hydrateMountedRangeContent(
-		{ end: endMarker, start: startMarker },
-		value,
-		existingNodes,
-		rootTarget,
-		bindingBaseIndex,
-	);
-
-	if (isReactiveChildSource(value)) {
-		const nodes: ChildNode[] = [];
-		for (let node: ChildNode | null = startMarker; node; node = node === endMarker ? null : node.nextSibling) {
-			nodes.push(node);
-		}
-
-		return { mounted, nodes };
-	}
-
+	const range = bracketNodes(parent, existingNodes, referenceNode);
+	const mounted = hydrateMountedRangeContent(range, value, existingNodes, rootTarget, bindingBaseIndex);
+	const keepsMarkers = isReactiveChildSource(value);
+	const stop = keepsMarkers ? range.end.nextSibling : range.end;
 	const nodes: ChildNode[] = [];
-	for (let node = startMarker.nextSibling; node && node !== endMarker; node = node.nextSibling) {
+
+	for (
+		let node = keepsMarkers ? range.start : range.start.nextSibling;
+		node && node !== stop;
+		node = node.nextSibling
+	) {
 		nodes.push(node);
 	}
 
-	startMarker.remove();
-	endMarker.remove();
+	if (!keepsMarkers) {
+		range.start.remove();
+		range.end.remove();
+	}
 
 	return { mounted, nodes };
 }

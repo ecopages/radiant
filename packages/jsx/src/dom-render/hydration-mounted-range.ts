@@ -7,7 +7,7 @@ import { takesChildrenValue } from '../factory/jsx-factory.ts';
 import { getCompiledTemplate } from './template-compiler.ts';
 import { CHILD_BINDING_END_PREFIX, CHILD_BINDING_START_PREFIX } from './constants.ts';
 import type { JsxKey, JsxRenderable, TemplateResultLike } from '../types/index.ts';
-import { mountReactiveChildSource, updateRangeContent } from './child-range-update.ts';
+import { hydrateReactiveChildSource, updateRangeContent } from './child-range-update.ts';
 import { getRangeParent } from './child-range.ts';
 import { countHydratedRangeNodes, isEmptyTextNode, takeHydratedChildNodes } from './hydration-planning.ts';
 import { disposeMountedRangeContent } from './mounted-disposal.ts';
@@ -51,13 +51,12 @@ export function hydrateMountedRangeContent(
 	const nextValue = unwrapKeyedValue(value);
 
 	if (isReactiveChildSource(nextValue)) {
-		return mountReactiveChildSource(
+		return hydrateReactiveChildSource(
 			range,
 			nextValue,
 			mountedContentFromNodes(existingNodes),
 			rootTarget,
-			(snapshot) =>
-				hydrateMountedRangeContentSnapshot(range, unwrapKeyedValue(snapshot), existingNodes, rootTarget, 0),
+			(value) => hydrateMountedRangeContentSnapshot(range, unwrapKeyedValue(value), existingNodes, rootTarget, 0),
 		);
 	}
 

@@ -2,7 +2,9 @@ import { state, type State } from '@ecopages/signals';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { createRoot, MapItems } from '../src/index.ts';
 import { jsx, jsxs } from '../src/jsx-runtime.ts';
+import { containsHydrationMarker } from '../src/hydration/hydration-bindings.ts';
 import { renderToString } from '../src/ssr/server-render.ts';
+import { toTemplateResultLike } from '../src/types/renderable-guards.ts';
 import type { JsxRenderable } from '../src/types/index.ts';
 
 type Item = { id: string; title: string };
@@ -294,6 +296,18 @@ describe('reactive range comments in hydrate HTML', () => {
 		);
 	});
 
+	test('a bound attribute on the parent does not stop a slot from being its only content', () => {
+		expect(renderToString(jsx('p', { class: state('a'), children: state('x') }), { mode: 'hydrate' })).toBe(
+			'<p data-radiant-jsx-bind-0="attr:class" class="a">x</p>',
+		);
+	});
+
+	test('a slot after a void element shares its parent', () => {
+		const template = toTemplateResultLike({ strings: ['<p><br>', '</p>'], values: [state('x')] });
+
+		expect(renderToString(template, { mode: 'hydrate' })).toBe('<p><br><!--[-->x<!--]--></p>');
+	});
+
 	test('the rows inside a reactive range take marker indexes from their own namespace', () => {
 		const html = renderToString(
 			jsx('ol', { children: [rows(state(items('ab'))), jsx('li', { class: 'tail', children: 'tail' })] }),
@@ -303,5 +317,166 @@ describe('reactive range comments in hydrate HTML', () => {
 		expect(html).toBe(
 			'<ol><!--[--><li data-radiant-jsx-bind-0="attr:class" class="row">A</li><li data-radiant-jsx-bind-1="attr:class" class="row">B</li><!--]--><li data-radiant-jsx-bind-0="attr:class" class="tail">tail</li></ol>',
 		);
+	});
+});
+
+describe('hydration writes and marker checks', () => {
+	beforeEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	test("a hydrated reactive child's first change, made while another root renders, applies before set() returns", () => {
+		const view = (content: State<JsxRenderable>) => jsx('p', { class: 'k', children: content });
+		const container = serverContainer(renderToString(view(state<JsxRenderable>('x')), { mode: 'hydrate' }));
+		const content = state<JsxRenderable>('x');
+		let attached: Element | null = null;
+		let attachedWhenSetReturned: Element | null = null;
+
+		createRoot(container).hydrate(view(content));
+
+		const other = document.createElement('div');
+		document.body.append(other);
+		createRoot(other).render(
+			jsx('div', {
+				children: {
+					get: () => {
+						content.set(jsx('span', { ref: (node: Element | null) => (attached = node) }));
+						attachedWhenSetReturned = attached;
+						return 'other';
+					},
+					subscribe: () => () => undefined,
+				},
+			}),
+		);
+
+		const span = container.querySelector('span');
+		expect(span).not.toBeNull();
+		expect(attachedWhenSetReturned).toBe(span);
+	});
+
+	test('a source that notifies while it is being subscribed has its server nodes adopted, not replaced', () => {
+		let value: JsxRenderable = jsx('span', { title: 'before', children: 'x' });
+		let notify: ((next: JsxRenderable) => void) | undefined;
+		const eager = {
+			get: () => value,
+			subscribe: (listener: (next: JsxRenderable) => void) => {
+				notify = listener;
+				listener(value);
+				return () => undefined;
+			},
+		};
+		const view = () => jsx('p', { class: 'k', children: eager });
+		const container = serverContainer(renderToString(view(), { mode: 'hydrate' }));
+		const serverSpan = container.querySelector('span');
+
+		createRoot(container).hydrate(view());
+
+		expect(container.querySelector('span')).toBe(serverSpan);
+
+		value = jsx('span', { title: 'after', children: 'x' });
+		notify?.(value);
+
+		expect(container.querySelector('span')).toBe(serverSpan);
+		expect(serverSpan?.getAttribute('title')).toBe('after');
+	});
+
+	test('a source that emits again while its first value hydrates keeps the server nodes', () => {
+		let notify: ((next: JsxRenderable) => void) | undefined;
+		const title = state('before');
+		let emitWhileHydrating = false;
+		const span = (): JsxRenderable =>
+			jsx('span', {
+				title: {
+					get: () => {
+						if (emitWhileHydrating) {
+							emitWhileHydrating = false;
+							notify?.(span());
+						}
+						return title.get();
+					},
+					subscribe: (listener: (next: string) => void) => title.subscribe(listener),
+				},
+				children: 'x',
+			});
+		const eager = {
+			get: () => span(),
+			subscribe: (listener: (next: JsxRenderable) => void) => {
+				notify = listener;
+				return () => undefined;
+			},
+		};
+		const view = () => jsx('p', { class: 'k', children: eager });
+		const container = serverContainer(renderToString(view(), { mode: 'hydrate' }));
+		const serverSpan = container.querySelector('span');
+		emitWhileHydrating = true;
+
+		createRoot(container).hydrate(view());
+
+		expect(container.querySelector('span')).toBe(serverSpan);
+
+		title.set('after');
+
+		expect(container.querySelectorAll('span')).toHaveLength(1);
+		expect(container.querySelector('span')?.getAttribute('title')).toBe('after');
+	});
+
+	test('a getter that emits synchronously while it is read leaves no stale inner subscription', () => {
+		const inner = state<JsxRenderable>('inner');
+		let notify: ((next: JsxRenderable) => void) | undefined;
+		const source = {
+			get: () => {
+				notify?.(inner);
+				return 'done';
+			},
+			subscribe: (listener: (next: JsxRenderable) => void) => {
+				notify = listener;
+				return () => undefined;
+			},
+		};
+		const container = serverContainer('');
+
+		createRoot(container).render(jsx('p', { children: source }));
+
+		expect(container.textContent).toBe('done');
+
+		inner.set(null);
+
+		expect(container.textContent).toBe('done');
+	});
+
+	test('hydration writes no attribute the server already rendered with the same value', () => {
+		const view = (className: State<string>) => jsx('p', { class: className, title: 'note', children: 'text' });
+		const container = serverContainer(renderToString(view(state('a')), { mode: 'hydrate' }));
+		const observer = new MutationObserver(() => undefined);
+		const attributeWrites = () =>
+			observer
+				.takeRecords()
+				.map((record) => record.attributeName ?? '')
+				.filter((name) => !name.startsWith('data-radiant-jsx-bind-'));
+		observer.observe(container, { attributes: true, subtree: true });
+		const className = state('a');
+
+		createRoot(container).hydrate(view(className));
+
+		expect(attributeWrites()).toEqual([]);
+
+		className.set('b');
+		const updated = attributeWrites();
+		observer.disconnect();
+
+		expect(updated).toEqual(['class']);
+	});
+
+	test(`the marker check reads a nested custom element's own attributes, and looks inside it only when asked`, () => {
+		const container = serverContainer(
+			'<section><x-card><span data-radiant-jsx-bind-0="attr:title" title="t"></span></x-card></section>',
+		);
+		const host = serverContainer(
+			'<section><x-card data-radiant-jsx-bind-0="attr:title" title="t"></x-card></section>',
+		);
+
+		expect(containsHydrationMarker(container, false)).toBe(false);
+		expect(containsHydrationMarker(container, true)).toBe(true);
+		expect(containsHydrationMarker(host, false)).toBe(true);
 	});
 });

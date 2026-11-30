@@ -27,16 +27,8 @@ export function mountedContentFromNodes(nodes: readonly Node[]): MountedRangeCon
  * @param referenceNode Node before which the new boundary pair is inserted.
  */
 export function createRangeRecord(parentNode: ParentNode, referenceNode: ChildNode | null): MountedRangeRecord {
-	const start = createBoundaryMarker();
-	const end = createBoundaryMarker();
-	parentNode.insertBefore(start, referenceNode);
-	parentNode.insertBefore(end, referenceNode);
-	return {
-		end,
-		mounted: { kind: 'empty' },
-		start,
-		value: undefined,
-	};
+	const { end, start } = bracketNodes(parentNode, [], referenceNode);
+	return { end, mounted: { kind: 'empty' }, start, value: undefined };
 }
 
 /**
@@ -55,17 +47,26 @@ export function createHydratedRangeRecord(
 	referenceNode: Node | null,
 	parentNode: ParentNode | null,
 ): MountedRangeRecord {
+	const { end, start } = parentNode
+		? bracketNodes(parentNode, existingNodes, referenceNode)
+		: { end: createBoundaryMarker(), start: createBoundaryMarker() };
+
+	return { end, mounted: { kind: 'empty' }, start, value: undefined };
+}
+
+/**
+ * Inserts a pair of boundary markers around `nodes` in `parentNode`, or both before `referenceNode` when `nodes` is
+ * empty, at the end of `parentNode` when that is `null` too.
+ */
+export function bracketNodes(
+	parentNode: ParentNode,
+	nodes: readonly Node[],
+	referenceNode: Node | null,
+): { end: Text; start: Text } {
 	const start = createBoundaryMarker();
 	const end = createBoundaryMarker();
-	const record: MountedRangeRecord = { end, mounted: { kind: 'empty' }, start, value: undefined };
-
-	if (!parentNode) {
-		return record;
-	}
-
-	const first = existingNodes[0];
-	const last = existingNodes[existingNodes.length - 1];
-	parentNode.insertBefore(start, first ?? referenceNode);
+	const last = nodes[nodes.length - 1];
+	parentNode.insertBefore(start, nodes[0] ?? referenceNode);
 	parentNode.insertBefore(end, last ? last.nextSibling : referenceNode);
-	return record;
+	return { end, start };
 }
