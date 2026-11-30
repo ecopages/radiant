@@ -71,6 +71,18 @@ const preview: Preview = {
 				dynamicTitle: true,
 			},
 		},
+		ruiDirection: {
+			name: 'Direction',
+			defaultValue: 'ltr',
+			toolbar: {
+				icon: 'transfer',
+				items: [
+					{ value: 'ltr', title: 'Left to right' },
+					{ value: 'rtl', title: 'Right to left' },
+				],
+				dynamicTitle: true,
+			},
+		},
 	},
 	decorators: [
 		(Story, context) => {
