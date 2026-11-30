@@ -1,5 +1,5 @@
 import { createRoot } from '@ecopages/jsx';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RuiNumberField } from './number-field';
 import { RuiNumberFieldDecrementButton, RuiNumberFieldGroup, RuiNumberFieldIncrementButton } from './number-field';
 import { RuiNumberFieldInput, RuiNumberFieldSteppers } from './number-field';
@@ -16,7 +16,21 @@ async function settled(): Promise<void> {
 	await tick();
 }
 
+/** A primary-button mouse event at the centre of `target`, where a real press on it lands. */
+function pointerAt(target: Element, type: string): PointerEvent {
+	const rect = target.getBoundingClientRect();
+	return new PointerEvent(type, {
+		bubbles: true,
+		pointerId: 1,
+		button: 0,
+		pointerType: 'mouse',
+		clientX: rect.left + rect.width / 2,
+		clientY: rect.top + rect.height / 2,
+	});
+}
+
 afterEach(() => {
+	vi.useRealTimers();
 	document.body.innerHTML = '';
 });
 
@@ -226,6 +240,55 @@ describe('RuiNumberField steppers', () => {
 
 		expect(input.value).toBe('10');
 		expect(events).toEqual([]);
+	});
+
+	it('repeat while held: increment held for the delay plus three intervals adds four steps', async () => {
+		const { host, input } = await mountHtml(markup('0'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const changes: number[] = [];
+		host.addEventListener('change', () => changes.push(host.value!));
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+		const press = (type: string) => increment.dispatchEvent(pointerAt(increment, type));
+
+		press('pointerdown');
+		vi.advanceTimersByTime(500 + 3 * 50);
+		press('pointerup');
+		increment.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+		vi.advanceTimersByTime(1000);
+
+		expect(input.value).toBe('4');
+		expect(changes).toEqual([1, 2, 3, 4]);
+	});
+
+	it('stop repeating at the bound', async () => {
+		const { host, input } = await mountHtml(markup('8'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const stepUp = vi.spyOn(input, 'stepUp');
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+
+		increment.dispatchEvent(pointerAt(increment, 'pointerdown'));
+		vi.advanceTimersByTime(2000);
+		increment.dispatchEvent(pointerAt(increment, 'pointerup'));
+
+		expect(input.value).toBe('10');
+		expect(stepUp).toHaveBeenCalledTimes(3);
+	});
+
+	it('step from every button of an action', async () => {
+		const { host, input } = await mountHtml(`
+			<rui-number-field name="n" min-value="0" max-value="10">
+				<input data-number-field-input type="number" value="3" />
+				<button type="button" data-number-field-action="increment"></button>
+				<button type="button" data-number-field-action="increment"><span>+</span></button>
+			</rui-number-field>
+		`);
+		const second = host.querySelectorAll('[data-number-field-action="increment"]')[1]!;
+
+		(second as HTMLButtonElement).click();
+		second.querySelector('span')!.dispatchEvent(pointerAt(second, 'pointerdown'));
+		second.dispatchEvent(pointerAt(second, 'pointerup'));
+
+		expect(input.value).toBe('5');
 	});
 
 	it('are disabled with a disabled field', async () => {
