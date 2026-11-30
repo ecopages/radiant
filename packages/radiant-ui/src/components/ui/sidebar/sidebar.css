@@ -378,6 +378,11 @@
 		@apply hidden size-4 shrink-0;
 	}
 
+	.rui-sidebar__trigger-glyph--collapse:dir(rtl),
+	.rui-sidebar__trigger-glyph--expand:dir(rtl) {
+		scale: -1 1;
+	}
+
 	rui-sidebar-trigger[placement='header'] .rui-sidebar__trigger-glyph--collapse,
 	rui-sidebar-trigger:not([placement='header'], [placement='inset'])[data-sidebar-state='expanded']
 		.rui-sidebar__trigger-glyph--collapse,
@@ -484,26 +489,23 @@
 	 * exit duration (a delayed visibility transition) and ignores pointer events immediately.
 	 * Transitions apply only under `[data-motion]`, which the host sets after first paint and
 	 * withholds for a frame when the viewport crosses the breakpoint, so neither plays an animation.
-	 * `--rui-sidebar-slide` is -1 for the left side and 1 for the right, flipped under RTL because
-	 * the pane sits on the inline start edge.
+	 * `--rui-sidebar-slide` is -1 toward the inline start (`left`) and 1 toward the inline end (`right`), times
+	 * `--inline-sign` (1, or -1 under `:dir(rtl)`), because the pane sits on the inline start or end edge.
 	 */
 	.rui-sidebar[data-mobile='true'] {
 		@apply fixed inset-0 z-(--z-modal) flex min-w-0 bg-transparent;
 		--rui-sidebar-enter: var(--duration-slow);
 		--rui-sidebar-exit: var(--duration-normal);
-		--rui-sidebar-slide: -1;
-	}
-
-	.rui-sidebar[data-mobile='true'][data-side='right'] {
-		--rui-sidebar-slide: 1;
+		--inline-sign: 1;
+		--rui-sidebar-slide: calc(-1 * var(--inline-sign));
 	}
 
 	.rui-sidebar[data-mobile='true']:dir(rtl) {
-		--rui-sidebar-slide: 1;
+		--inline-sign: -1;
 	}
 
-	.rui-sidebar[data-mobile='true'][data-side='right']:dir(rtl) {
-		--rui-sidebar-slide: -1;
+	.rui-sidebar[data-mobile='true'][data-side='right'] {
+		--rui-sidebar-slide: var(--inline-sign);
 	}
 
 	.rui-sidebar[data-mobile='true'][data-state='collapsed'] {

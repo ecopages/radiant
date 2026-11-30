@@ -119,6 +119,21 @@ describe('rui-toaster', () => {
 			expect(element.dataset.swiping).toBe('false');
 		});
 
+		it('swipes out toward the inline end, the left edge, in a right-to-left layout', async () => {
+			document.documentElement.dir = 'rtl';
+			onTestFinished(() => document.documentElement.removeAttribute('dir'));
+			const element = await mountToast();
+
+			pointer(element, 'pointerdown', 100);
+			pointer(document, 'pointermove', 120);
+			expect(element.style.getPropertyValue('--rui-toast-swipe-x')).toBe('0px');
+			pointer(document, 'pointermove', 40);
+			pointer(document, 'pointerup', 40);
+
+			expect(element.dataset.swipeOut).toBe('true');
+			expect(element.dataset.swipeDirection).toBe('left');
+		});
+
 		it('does not start from a button inside the toast', async () => {
 			const element = await mountToast();
 			const button = element.appendChild(document.createElement('button'));

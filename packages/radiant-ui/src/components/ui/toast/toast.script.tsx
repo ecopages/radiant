@@ -13,6 +13,7 @@ import {
 	splitToastPosition,
 } from './toast-context';
 import { createPointerDragController, type PointerDragEndReason } from '../../../controllers/pointer-drag-controller';
+import { isRtl } from '../../../controllers/direction';
 import { toastState } from './toast-state';
 
 /**
@@ -367,14 +368,26 @@ export class RuiToast extends RadiantElement<RuiToastBindings> {
 	}
 
 	private isSwipeReversing(amount: { x: number; y: number }): boolean {
-		const { x, y } = splitToastPosition(this.position);
+		const { y } = splitToastPosition(this.position);
 		if (this.swipeAxis === 'y')
 			return (y === 'bottom' ? amount.y < 0 : amount.y > 0) && Math.abs(amount.y) < TOAST_SWIPE_THRESHOLD;
+		const edge = this.screenEdge();
 		return (
-			x !== 'center' &&
-			(x === 'start' ? amount.x > 0 : amount.x < 0) &&
+			edge !== null &&
+			(edge === 'left' ? amount.x > 0 : amount.x < 0) &&
 			Math.abs(amount.x) < TOAST_SWIPE_THRESHOLD
 		);
+	}
+
+	/**
+	 * The screen edge a start or end toaster sits on, or `null` for a centred one.
+	 *
+	 * @remarks The toaster takes `start` and `end` as inline sides, so a right-to-left layout puts `start` on the right.
+	 */
+	private screenEdge(): 'left' | 'right' | null {
+		const { x } = splitToastPosition(this.position);
+		if (x === 'center') return null;
+		return (x === 'start') === isRtl(this) ? 'right' : 'left';
 	}
 
 	private setSwipeTranslation(amount: { x: number; y: number }): void {
@@ -412,19 +425,13 @@ export class RuiToast extends RadiantElement<RuiToastBindings> {
 	}
 
 	private dismissFromSwipe(swipe: { x: number; y: number }): void {
-		const { x, y } = splitToastPosition(this.position);
+		const { y } = splitToastPosition(this.position);
 		this.swipeOutDirection =
 			this.swipeAxis === 'y'
 				? y === 'bottom'
 					? 'down'
 					: 'up'
-				: x === 'start'
-					? 'left'
-					: x === 'end'
-						? 'right'
-						: swipe.x < 0
-							? 'left'
-							: 'right';
+				: (this.screenEdge() ?? (swipe.x < 0 ? 'left' : 'right'));
 		this.swipeOut = true;
 		this.syncDomState();
 		this.beginRemove();

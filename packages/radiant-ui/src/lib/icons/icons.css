@@ -11,4 +11,9 @@
 		width: var(--size-icon-md);
 		height: var(--size-icon-md);
 	}
+
+	/** A chevron or arrow that means previous or next mirrors in a right-to-left layout. */
+	.rui-icon--directional:dir(rtl) {
+		scale: -1 1;
+	}
 }
