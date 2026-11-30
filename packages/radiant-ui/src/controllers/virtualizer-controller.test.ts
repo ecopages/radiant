@@ -325,6 +325,62 @@ describe('VirtualizerController', () => {
 		controller.destroy();
 	});
 
+	it('cancels a scroll correction when onRange destroys the controller', async () => {
+		const scroller = document.createElement('div');
+		scroller.style.cssText = 'height: 100px; overflow: auto;';
+		const spacer = document.createElement('div');
+		spacer.style.position = 'relative';
+		scroller.append(spacer);
+		document.body.append(scroller);
+		let closeOnGrowth = false;
+		const controller: VirtualizerController = new VirtualizerController({
+			getScroller: () => scroller,
+			getCount: () => 100,
+			estimate: () => 20,
+			onRange: (range) => {
+				spacer.style.height = `${range.total}px`;
+				if (closeOnGrowth && range.total > 2000) {
+					controller.destroy();
+					return;
+				}
+				const rows = range.items.map((item) => {
+					const row = document.createElement('div');
+					row.style.cssText = `position: absolute; top: ${item.start}px; height: ${item.index === 96 ? 80 : 20}px;`;
+					return row;
+				});
+				spacer.replaceChildren(...rows);
+				rows.forEach((row, position) => controller.measure(range.items[position]!.index, row));
+			},
+		});
+		controller.attach();
+		closeOnGrowth = true;
+
+		controller.scrollToIndex(99, { align: 'end' });
+		await microtask();
+		await microtask();
+		expect(scroller.scrollTop).toBe(1900);
+	});
+
+	it('leaves the matched stand-in until found while the rows it renders are measured', async () => {
+		const layer = document.createElement('div');
+		const { spacer, controller } = mount(1000, {
+			sizeOf: () => 30,
+			findable: { text: (index) => `Row ${index}`, getLayer: () => layer },
+		});
+		spacer.append(layer);
+		controller.attach();
+		const standIn = layer.children[500]!;
+
+		standIn.dispatchEvent(new Event('beforematch', { bubbles: true }));
+		await microtask();
+		await microtask();
+		expect(standIn.getAttribute('hidden')).toBe('until-found');
+		await frame();
+		expect(standIn.getAttribute('hidden')).toBe('');
+
+		controller.destroy();
+	});
+
 	it('reads the count again on refresh', () => {
 		let count = 10;
 		const layer = document.createElement('div');

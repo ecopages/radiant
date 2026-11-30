@@ -288,7 +288,8 @@ export class VirtualizerController implements Controller {
 	 * @remarks
 	 * Only items that end above the viewport shift the scroll position; one the viewport starts inside grows below
 	 * the part in view. The range is reported before the scroll correction, so the component sizes its spacer to the
-	 * new total first and the browser does not clamp the correction to the old one.
+	 * new total first and the browser does not clamp the correction to the old one. `onRange` may destroy the
+	 * controller, which cancels the correction.
 	 */
 	private flush(): void {
 		this.flushQueued = false;
@@ -327,7 +328,7 @@ export class VirtualizerController implements Controller {
 			target = viewStart + shiftAbove;
 		}
 		this.update(true);
-		if (target !== null) {
+		if (target !== null && this.scroller) {
 			this.scrollToOffset(target, 'instant');
 			this.update();
 		}
@@ -409,7 +410,9 @@ export class VirtualizerController implements Controller {
 		}
 		if (previous) {
 			for (let index = previous.start; index < previous.end; index += 1) {
-				this.standIns[index]!.setAttribute('hidden', this.standInHidden(index));
+				if (index !== this.revealing) {
+					this.standIns[index]!.setAttribute('hidden', this.standInHidden(index));
+				}
 			}
 		}
 		for (let index = next.start; index < next.end; index += 1) {
