@@ -229,7 +229,7 @@ Do not set `role`, `aria-expanded`, or `tabIndex` on the trigger. Nested hosts: 
 | `input` | none | Fired on each toggle, remove or clear, after `value` is updated. |
 | `change` | none | Fired right after `input` on the same interaction. |
 
-Read the value from the control (`host.value`); the events carry no `detail`. Both fire on the host after `value` is updated, and a programmatic write (property, attribute, store, reset) dispatches nothing. Act only when `event.target` is the host: a nested part's events can reach a listener above the host. The search input's own events and a nested `rui-tag-group`'s are not the select's value events.
+Read the value from the control (`host.value`); the events carry no `detail`. Both fire on the host after `value` is updated, and a programmatic write (property, attribute, store, reset) dispatches nothing. Act only when `event.target` is the host: a nested part's events can reach a listener above the host. The search input's own events are not the select's value events.
 
 ### View helpers
 

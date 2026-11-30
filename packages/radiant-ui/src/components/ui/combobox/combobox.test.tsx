@@ -173,6 +173,90 @@ describe('RuiCombobox', () => {
 		cleanup();
 	});
 
+	describe('chips of a multiple selection', () => {
+		async function mountChips(props: { disabled?: boolean } = {}) {
+			const mounted = mount(
+				<form>
+					<RuiCombobox
+						name="countries"
+						selectionMode="multiple"
+						value="de,it"
+						options={OPTIONS}
+						placeholder="Countries"
+						disabled={props.disabled}
+					/>
+				</form>,
+			);
+			await settled();
+			const combobox = mounted.host.querySelector('rui-combobox') as RuiComboboxElement;
+			const removed: string[] = [];
+			combobox.addEventListener('rui-remove', (event) => removed.push((event as CustomEvent).detail.value));
+			const chips = () =>
+				Array.from(
+					mounted.host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'),
+				);
+			return { ...mounted, combobox, removed, chips };
+		}
+
+		it('paints the chips without a tag group or listbox host, so only the combobox is in the form', async () => {
+			const { host, chips, cleanup } = await mountChips();
+			const form = host.querySelector('form') as HTMLFormElement;
+
+			expect(host.querySelector('rui-tag-group, rui-listbox')).toBeNull();
+			expect(chips().map((chip) => chip.dataset.value)).toEqual(['de', 'it']);
+			expect(chips().map((chip) => chip.getAttribute('role'))).toEqual(['listitem', 'listitem']);
+			expect(host.querySelector('[data-rui-managed-list]')?.getAttribute('role')).toBe('list');
+			expect(
+				Array.from(form.elements, (element) => element.localName).filter((name) => name.includes('-')),
+			).toEqual(['rui-combobox']);
+			expect(new FormData(form).getAll('countries')).toEqual(['de', 'it']);
+			cleanup();
+		});
+
+		it('removes a chip with its button and announces it with rui-remove', async () => {
+			const { host, combobox, removed, chips, cleanup } = await mountChips();
+
+			chips()[0].querySelector<HTMLElement>('[data-tag-remove]')!.click();
+			await settled();
+
+			expect(combobox.value).toEqual(['it']);
+			expect(removed).toEqual(['de']);
+			expect(chips().map((chip) => chip.dataset.value)).toEqual(['it']);
+			expect(new FormData(host.querySelector('form') as HTMLFormElement).getAll('countries')).toEqual(['it']);
+			cleanup();
+		});
+
+		it('moves between the chips with the arrow keys and removes the focused one with Delete', async () => {
+			const { combobox, removed, chips, cleanup } = await mountChips();
+			const [first, second] = chips();
+			first.focus();
+
+			await userEvent.keyboard('{ArrowRight}');
+			expect(document.activeElement).toBe(second);
+			await userEvent.keyboard('{Delete}');
+			await settled();
+
+			expect(combobox.value).toEqual(['de']);
+			expect(removed).toEqual(['it']);
+			cleanup();
+		});
+
+		it('keeps the chips of a disabled combobox out of the tab order and does not remove one', async () => {
+			const { combobox, removed, chips, cleanup } = await mountChips({ disabled: true });
+			const [first] = chips();
+
+			expect(chips().map((chip) => chip.tabIndex)).toEqual([-1, -1]);
+			expect(first.querySelector<HTMLButtonElement>('[data-tag-remove]')!.disabled).toBe(true);
+			first.focus();
+			await userEvent.keyboard('{Backspace}');
+			await settled();
+
+			expect(combobox.value).toEqual(['de', 'it']);
+			expect(removed).toEqual([]);
+			cleanup();
+		});
+	});
+
 	it('keeps chips when Escape runs on a closed multiple-mode combobox with empty text', async () => {
 		const { host, cleanup } = mount(
 			<RuiCombobox selectionMode="multiple" value="de,it" options={OPTIONS} placeholder="Countries" />,
@@ -444,7 +528,7 @@ describe('RuiCombobox', () => {
 			const tag = 'rui-combobox-late-empty';
 			const stage = document.createElement('div');
 			document.body.append(stage);
-			stage.innerHTML = `<${tag}><div data-ref="root"><input data-combobox-input /><div data-combobox-listbox hidden><rui-listbox embedded><div role="listbox"></div></rui-listbox></div></div></${tag}>`;
+			stage.innerHTML = `<${tag}><div data-ref="root"><input data-combobox-input /><div data-combobox-listbox hidden><div role="listbox"></div></div></div></${tag}>`;
 			const input = stage.querySelector('[data-combobox-input]') as HTMLInputElement;
 			input.focus();
 			input.value = 'chair';
