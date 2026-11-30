@@ -64,7 +64,7 @@ import {
 
 ## Collection
 
-`createTreeCollection(nodes)` builds a `TreeCollection` from a flat list of `TreeNode`s: `{ key, parent, branch }`. A `parent` that is `null`, absent or not in the list makes a node top-level, and `branch: true` marks an empty or lazily loaded folder. Keys can be any value a `Map` takes, such as strings or elements, and must be unique; a later duplicate replaces the earlier node. Children keep the order they are listed in, and a parent cycle is broken by making one node of it top-level.
+`createTreeCollection(nodes)` builds a `TreeCollection` from a flat list of `TreeNode`s: `{ key, parent, branch }`. A `parent` that is `null`, absent or not in the list makes a node top-level, and `branch: true` marks an empty or lazily loaded folder. Keys can be strings, elements or any other value a `Map` takes, except `null`, which `children(null)` uses for the top level. They must be unique; a later duplicate replaces the earlier node. Children keep the order they are listed in, and a parent cycle is broken by making one node of it top-level.
 
 The calls below use this collection:
 

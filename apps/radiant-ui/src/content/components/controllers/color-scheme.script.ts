@@ -20,15 +20,23 @@ export function mount(root: HTMLElement): () => void {
 	});
 	scheme.attach();
 
+	const listeners = new AbortController();
 	for (const button of buttons) {
-		button.addEventListener('click', () => {
-			const value = COLOR_SCHEME_PREFERENCES.find((preference) => preference === button.value);
-			if (value) {
-				scheme.set(value);
-			}
-		});
+		button.addEventListener(
+			'click',
+			() => {
+				const value = COLOR_SCHEME_PREFERENCES.find((preference) => preference === button.value);
+				if (value) {
+					scheme.set(value);
+				}
+			},
+			{ signal: listeners.signal },
+		);
 	}
-	return () => scheme.destroy();
+	return () => {
+		listeners.abort();
+		scheme.destroy();
+	};
 }
 
 mountExample('color-scheme', mount);

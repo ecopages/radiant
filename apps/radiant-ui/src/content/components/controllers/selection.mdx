@@ -105,22 +105,33 @@ export function mount(root: HTMLElement): () => void {
 	roving.attach();
 	roving.sync();
 
-	list.addEventListener('click', (event) => {
-		const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
-		if (option) {
-			selection.click(option, event);
-			option.focus();
-		}
-	});
-	list.addEventListener('keydown', (event) => {
-		const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
-		if (option && (event.key === 'Enter' || event.key === ' ')) {
-			event.preventDefault();
-			selection.activate(option);
-		}
-	});
-	all.addEventListener('change', () => (all.checked ? selection.selectAll() : selection.clear()));
+	const listeners = new AbortController();
+	const { signal } = listeners;
+	list.addEventListener(
+		'click',
+		(event) => {
+			const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
+			if (option) {
+				selection.click(option, event);
+				option.focus();
+			}
+		},
+		{ signal },
+	);
+	list.addEventListener(
+		'keydown',
+		(event) => {
+			const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
+			if (option && (event.key === 'Enter' || event.key === ' ')) {
+				event.preventDefault();
+				selection.activate(option);
+			}
+		},
+		{ signal },
+	);
+	all.addEventListener('change', () => (all.checked ? selection.selectAll() : selection.clear()), { signal });
 	return () => {
+		listeners.abort();
 		roving.destroy();
 		selection.destroy();
 	};
@@ -163,7 +174,7 @@ In multiple mode a plain click toggles, so the list works on touch without a mod
 - Choosing or toggling sets the anchor and remembers the selection at that moment; extending does not. A range is that selection plus every selectable item from the anchor to the target, so Shift+ArrowDown twice then Shift+ArrowUp once selects one item less.
 - Without an anchor, or when the value changed since the controller last reported it, the current value becomes the base of the range, and without an anchor the target starts it.
 - `selectAll()` and `clear()` make their result the base of the next range, so a later Shift+click starts from it and does not bring back what was cleared.
-- An item `isSelectable` refuses keeps its state: a selected one stays selected through a range, a clear and a toggle, and select all skips it.
+- An item `isSelectable` refuses cannot be chosen or toggled, and select all skips it. A selected one stays selected through a range, a clear and a toggle of another item in multiple mode; in single mode, choosing or toggling another item replaces it.
 - Extending and select all work only in multiple mode, and nothing selects in `none`. `onChange` runs only when the values differ from `getValue()`.
 
 ## Lifecycle

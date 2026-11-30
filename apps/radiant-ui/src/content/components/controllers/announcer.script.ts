@@ -3,6 +3,7 @@ import { mountExample } from '../../../components/primitive-example/mount-exampl
 
 export function mount(root: HTMLElement): () => void {
 	const status = root.querySelector('[data-status]')!;
+	const listeners = new AbortController();
 	let heard = 0;
 
 	const announcer = new AnnouncerController({ getContainer: () => root });
@@ -22,15 +23,23 @@ export function mount(root: HTMLElement): () => void {
 	});
 	regions.attach();
 
-	root.querySelector('[data-save]')!.addEventListener('click', () => announcer.announce('Saved'));
-	root.querySelector('[data-sync]')!.addEventListener('click', () => {
-		announcer.announce('Saved');
-		announcer.announce('Synced');
-	});
-	root.querySelector('[data-delete]')!.addEventListener('click', () =>
-		announcer.announce('Item deleted', { assertive: true }),
+	const { signal } = listeners;
+	root.querySelector('[data-save]')!.addEventListener('click', () => announcer.announce('Saved'), { signal });
+	root.querySelector('[data-sync]')!.addEventListener(
+		'click',
+		() => {
+			announcer.announce('Saved');
+			announcer.announce('Synced');
+		},
+		{ signal },
+	);
+	root.querySelector('[data-delete]')!.addEventListener(
+		'click',
+		() => announcer.announce('Item deleted', { assertive: true }),
+		{ signal },
 	);
 	return () => {
+		listeners.abort();
 		regions.destroy();
 		announcer.destroy();
 	};

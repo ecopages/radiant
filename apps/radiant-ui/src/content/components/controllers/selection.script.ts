@@ -41,22 +41,33 @@ export function mount(root: HTMLElement): () => void {
 	roving.attach();
 	roving.sync();
 
-	list.addEventListener('click', (event) => {
-		const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
-		if (option) {
-			selection.click(option, event);
-			option.focus();
-		}
-	});
-	list.addEventListener('keydown', (event) => {
-		const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
-		if (option && (event.key === 'Enter' || event.key === ' ')) {
-			event.preventDefault();
-			selection.activate(option);
-		}
-	});
-	all.addEventListener('change', () => (all.checked ? selection.selectAll() : selection.clear()));
+	const listeners = new AbortController();
+	const { signal } = listeners;
+	list.addEventListener(
+		'click',
+		(event) => {
+			const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
+			if (option) {
+				selection.click(option, event);
+				option.focus();
+			}
+		},
+		{ signal },
+	);
+	list.addEventListener(
+		'keydown',
+		(event) => {
+			const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
+			if (option && (event.key === 'Enter' || event.key === ' ')) {
+				event.preventDefault();
+				selection.activate(option);
+			}
+		},
+		{ signal },
+	);
+	all.addEventListener('change', () => (all.checked ? selection.selectAll() : selection.clear()), { signal });
 	return () => {
+		listeners.abort();
 		roving.destroy();
 		selection.destroy();
 	};

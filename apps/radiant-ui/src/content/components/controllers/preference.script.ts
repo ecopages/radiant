@@ -22,15 +22,23 @@ export function mount(root: HTMLElement): () => void {
 	});
 	density.attach();
 
+	const listeners = new AbortController();
 	for (const button of buttons) {
-		button.addEventListener('click', () => {
-			const value = DENSITIES.find((candidate) => candidate === button.value);
-			if (value) {
-				density.set(value);
-			}
-		});
+		button.addEventListener(
+			'click',
+			() => {
+				const value = DENSITIES.find((candidate) => candidate === button.value);
+				if (value) {
+					density.set(value);
+				}
+			},
+			{ signal: listeners.signal },
+		);
 	}
-	return () => density.destroy();
+	return () => {
+		listeners.abort();
+		density.destroy();
+	};
 }
 
 mountExample('preference', mount);

@@ -68,6 +68,8 @@ A `ColorSchemePreference` is what the visitor chose: `system`, `light` or `dark`
 `classes` and `attribute` are the `ColorSchemeMarkers`, which the controller takes too. Pass the controller the same options, so the two agree; the script cannot run the controller's `apply` function, nor target an element other than `<html>`.
 
 ```ts
+import { colorSchemeBootScript } from '@ecopages/radiant-ui/helpers';
+
 // the dependencies of an Ecopages html template
 dependencies: { scripts: [{ content: colorSchemeBootScript({ storageKey: 'theme', attribute: 'data-theme' }) }] }
 ```

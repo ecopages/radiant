@@ -79,15 +79,23 @@ export function mount(root: HTMLElement): () => void {
 	});
 	scheme.attach();
 
+	const listeners = new AbortController();
 	for (const button of buttons) {
-		button.addEventListener('click', () => {
-			const value = COLOR_SCHEME_PREFERENCES.find((preference) => preference === button.value);
-			if (value) {
-				scheme.set(value);
-			}
-		});
+		button.addEventListener(
+			'click',
+			() => {
+				const value = COLOR_SCHEME_PREFERENCES.find((preference) => preference === button.value);
+				if (value) {
+					scheme.set(value);
+				}
+			},
+			{ signal: listeners.signal },
+		);
 	}
-	return () => scheme.destroy();
+	return () => {
+		listeners.abort();
+		scheme.destroy();
+	};
 }
 ```
 
@@ -98,16 +106,25 @@ export function mount(root: HTMLElement): () => void {
 A site switch targets `<html>`, the default, and pairs the controller with [`colorSchemeBootScript`](/docs/helpers/color-scheme) inline in `<head>`, with the same options, so the saved scheme applies before first paint and before any module loads:
 
 ```ts
+import { createColorSchemeController } from '@ecopages/radiant-ui/controllers';
+import { colorSchemeBootScript } from '@ecopages/radiant-ui/helpers';
+
 const options = { storageKey: 'theme', attribute: 'data-theme' } as const;
 
 // the <head> of every page, as a blocking inline script
 const bootScript = colorSchemeBootScript(options);
 
-// the toggle, in a RadiantElement subclass
-this.scheme = createColorSchemeController(this, {
+// the toggle, a RadiantElement subclass with a `value`
+private readonly scheme = createColorSchemeController(this, {
 	...options,
-	onChange: ({ value }) => (this.value = value),
+	onChange: ({ value }) => {
+		this.value = value;
+	},
 });
+
+protected override onConnected(): void {
+	this.value = this.scheme.get().value;
+}
 ```
 
 This docs site does exactly that: its theme toggle in the header is a `ColorSchemeController` with `attribute: 'data-theme'`, which Tailwind's `dark` variant selects on.

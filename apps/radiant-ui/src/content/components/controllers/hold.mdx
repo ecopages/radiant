@@ -68,10 +68,18 @@ export function mount(root: HTMLElement): () => void {
 	});
 	hold.attach();
 
-	button.addEventListener('click', (event) => {
-		status.textContent = event.detail === 0 ? 'Deleted' : 'Hold the button to delete';
-	});
-	return () => hold.destroy();
+	const listeners = new AbortController();
+	button.addEventListener(
+		'click',
+		(event) => {
+			status.textContent = event.detail === 0 ? 'Deleted' : 'Hold the button to delete';
+		},
+		{ signal: listeners.signal },
+	);
+	return () => {
+		listeners.abort();
+		hold.destroy();
+	};
 }
 ```
 

@@ -50,6 +50,7 @@ import { AnnouncerController, MutationController } from '@ecopages/radiant-ui/co
 
 export function mount(root: HTMLElement): () => void {
 	const status = root.querySelector('[data-status]')!;
+	const listeners = new AbortController();
 	let heard = 0;
 
 	const announcer = new AnnouncerController({ getContainer: () => root });
@@ -69,15 +70,23 @@ export function mount(root: HTMLElement): () => void {
 	});
 	regions.attach();
 
-	root.querySelector('[data-save]')!.addEventListener('click', () => announcer.announce('Saved'));
-	root.querySelector('[data-sync]')!.addEventListener('click', () => {
-		announcer.announce('Saved');
-		announcer.announce('Synced');
-	});
-	root.querySelector('[data-delete]')!.addEventListener('click', () =>
-		announcer.announce('Item deleted', { assertive: true }),
+	const { signal } = listeners;
+	root.querySelector('[data-save]')!.addEventListener('click', () => announcer.announce('Saved'), { signal });
+	root.querySelector('[data-sync]')!.addEventListener(
+		'click',
+		() => {
+			announcer.announce('Saved');
+			announcer.announce('Synced');
+		},
+		{ signal },
+	);
+	root.querySelector('[data-delete]')!.addEventListener(
+		'click',
+		() => announcer.announce('Item deleted', { assertive: true }),
+		{ signal },
 	);
 	return () => {
+		listeners.abort();
 		regions.destroy();
 		announcer.destroy();
 	};
@@ -137,8 +146,11 @@ const sortable = new SortableController({
 	getContainer: () => list,
 	getItems: () => [...list.children] as HTMLElement[],
 	announce: (message) => announcer.announce(message),
-	onChange: ({ item, to }) => list.insertBefore(item, [...list.children].filter((child) => child !== item)[to] ?? null),
+	onChange: ({ item, to }) => {
+		list.insertBefore(item, [...list.children].filter((child) => child !== item)[to] ?? null);
+	},
 });
+sortable.attach();
 ```
 
 [SortableController](/docs/controllers/sortable) and [CopyController](/docs/controllers/copy) both take it. [RuiTagGroup](/docs/data-display/tag-group) announces its reorder steps through one.
