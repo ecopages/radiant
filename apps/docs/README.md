@@ -14,6 +14,8 @@ Pages live in section folders: `src/content/docs/<section>/<slug>.mdx` is served
 
 Fenced code blocks get a Copy button from `rehype-pretty-code` and `transformerCopyButton`. `src/mdx/rehype-pretty-copy-compatibility.ts` moves the button next to the `pre` inside its figure, and the click handler lives in `src/layouts/base-layout/code-copy.ts`, registered by the base layout script. The button text changes to Copied or Try again for 1.2 s while its accessible name stays "Copy code"; the result is announced through the visually hidden `role="status"` region that `BaseLayout` renders at the end of every page body, so it survives browser-router navigation. `src/mdx/rehype-heading-ids.ts` gives headings build-time ids so `#fragment` links land correctly. Previous and next links render on the server from `src/layouts/docs-layout/components/docs-pagination`.
 
+The theme toggle (`src/components/theme-toggle`) saves `system`, `light` or `dark` with `ColorSchemeController` from `@ecopages/radiant-ui/controllers` and follows another tab's choice; `src/includes/html.tsx` applies the saved scheme before first paint with `colorSchemeBootScript`. Both take their options from `src/lib/color-scheme.ts`: the `theme` storage key and the resolved scheme in `data-theme`, which Tailwind's `dark` variant selects on.
+
 `pnpm --filter radiant-docs test` runs the Node and browser (Chromium) Vitest projects; `test:e2e` builds and checks the site.
 
 ## Agent-facing exports
