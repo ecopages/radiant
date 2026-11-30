@@ -33,7 +33,7 @@ function physicalInlineUsage(css: string): string[] {
 	}
 	for (const [, utilities] of source.matchAll(/@apply\s+([^;]+);/g)) {
 		for (const token of utilities.split(/\s+/)) {
-			const arbitrary = token.match(/(?:^|:)!?\[([a-z-]+):([^\]]*)\]!?$/);
+			const arbitrary = token.match(/(?:^|:)!?\[([a-z-]+):(.*)\]!?$/);
 			if (arbitrary) {
 				if (isPhysicalDeclaration(arbitrary[1], arbitrary[2])) found.push(token);
 				continue;
@@ -88,12 +88,12 @@ describe('component stylesheets in a right-to-left layout', () => {
 	});
 
 	it('reads an important utility and an arbitrary property', () => {
-		const fixture = `.rui-fixture { @apply text-left! !pl-2 [padding-left:1rem] md:[text-align:right] [padding-inline:1rem]; }`;
+		const fixture = `.rui-fixture { @apply text-left! !pl-2 [padding-left:theme(spacing[2.5])] md:[text-align:right] [padding-inline:1rem]; }`;
 
 		expect(physicalInlineUsage(fixture)).toEqual([
 			'text-left!',
 			'!pl-2',
-			'[padding-left:1rem]',
+			'[padding-left:theme(spacing[2.5])]',
 			'md:[text-align:right]',
 		]);
 	});

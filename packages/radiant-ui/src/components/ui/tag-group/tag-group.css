@@ -71,11 +71,12 @@ rui-tag-group {
 		transform: translate(var(--sortable-dx, 0), var(--sortable-dy, 0));
 	}
 
-	.rui-tag[data-sortable-drop] {
+	/* The drop marker follows the group's direction, which also decides where the arrows move a lifted tag. */
+	rui-tag-group {
 		--inline-sign: 1;
 	}
 
-	.rui-tag[data-sortable-drop]:dir(rtl) {
+	rui-tag-group:dir(rtl) {
 		--inline-sign: -1;
 	}
 
