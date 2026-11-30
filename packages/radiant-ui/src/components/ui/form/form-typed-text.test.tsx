@@ -278,7 +278,7 @@ describe.each(STORES)('typed text over server markup, %s store', (kind) => {
 			{ phone: 'from the store' },
 			<RuiField>
 				<x-masked-host name="phone">
-					<input value="server" />
+					<input data-rui-control value="server" />
 				</x-masked-host>
 			</RuiField>,
 			(host) => {
@@ -297,7 +297,7 @@ describe.each(STORES)('typed text over server markup, %s store', (kind) => {
 			{ phone: 'from the store' },
 			<RuiField>
 				<x-masked-host name="phone">
-					<input value="server" />
+					<input data-rui-control value="server" />
 				</x-masked-host>
 			</RuiField>,
 		);
@@ -812,6 +812,7 @@ type OwnedInputHost = {
 	store: Record<string, unknown>;
 	render: () => JsxRenderable;
 	seeded: unknown;
+	edit?: (host: HTMLElement) => void;
 };
 
 const OWNED_INPUT_HOSTS: OwnedInputHost[] = [
@@ -848,6 +849,41 @@ const OWNED_INPUT_HOSTS: OwnedInputHost[] = [
 		seeded: ['travel'],
 	},
 	{
+		name: 'a multiple combobox whose query the visitor typed',
+		store: { pick: ['news'] },
+		render: () => <RuiCombobox name="pick" selectionMode="multiple" options={RESTORE_OPTIONS} />,
+		seeded: ['news'],
+		edit: (host) => {
+			query<HTMLInputElement>(host, '[data-combobox-input]').value = 'tra';
+		},
+	},
+	{
+		name: 'a select whose search input is authored with text',
+		store: { pick: ['travel'] },
+		render: () => (
+			<RuiSelect name="pick" value="news">
+				<RuiSelectControl>
+					<RuiSelectTrigger>
+						<RuiSelectValue />
+					</RuiSelectTrigger>
+					<RuiSelectToggle />
+				</RuiSelectControl>
+				<RuiSelectListbox>
+					<RuiAutocomplete>
+						<RuiSelectSearch aria-label="Search" value="tra" />
+						<RuiAutocompleteCollection>
+							<RuiListbox embedded>
+								<RuiListboxOption value="news">News</RuiListboxOption>
+								<RuiListboxOption value="travel">Travel</RuiListboxOption>
+							</RuiListbox>
+						</RuiAutocompleteCollection>
+					</RuiAutocomplete>
+				</RuiSelectListbox>
+			</RuiSelect>
+		),
+		seeded: ['travel'],
+	},
+	{
 		name: 'a date field',
 		store: { pick: '2026-01-01' },
 		render: () => <RuiDateField name="pick" value="2026-08-20" locale="en-US" />,
@@ -861,9 +897,9 @@ const OWNED_INPUT_HOSTS: OwnedInputHost[] = [
 	},
 ];
 
-describe.each(STORES)('a host that owns native inputs and rewrites them as it upgrades, %s store', (kind) => {
-	it.each(OWNED_INPUT_HOSTS)('seeds $name the visitor did not edit', async ({ store, render, seeded }) => {
-		const mounted = await mountTyped(kind, store, <RuiField>{render()}</RuiField>, undefined, {
+describe.each(STORES)('a host with native inputs that are not its value, %s store', (kind) => {
+	it.each(OWNED_INPUT_HOSTS)('seeds $name', async ({ store, render, seeded, edit }) => {
+		const mounted = await mountTyped(kind, store, <RuiField>{render()}</RuiField>, edit, {
 			hostsFirst: true,
 		});
 

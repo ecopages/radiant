@@ -450,8 +450,7 @@ export class RuiCombobox extends MultiValueFormControl {
 	 * the visitor typed before its script loaded is kept: only a selected value replaces it. Once it has, the input
 	 * follows the selection only when the selection changed since the last sync, so writing an equal selection, as
 	 * the form does after a reset, or changing another property keeps the text the visitor is typing. A reset or
-	 * restore writes the input from the selection regardless. The label the host first shows is the input's default
-	 * value, as the server markup would declare it, so the form does not read it as text the visitor typed.
+	 * restore writes the input from the selection regardless.
 	 */
 	private syncFromValue(force = false): void {
 		const input = this.getInput();
@@ -476,11 +475,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		if (!force && unchanged) {
 			return;
 		}
-		const label = selected ? this.collection.labelForValue(selected) : '';
-		if (!this.initialized) {
-			input.defaultValue = label;
-		}
-		input.value = label;
+		input.value = selected ? this.collection.labelForValue(selected) : '';
 	}
 
 	/** @remarks The chips move focus when the removed chip held it; the input takes it only when focus is nowhere. */

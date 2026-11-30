@@ -406,25 +406,60 @@ describe('readControlEdited', () => {
 		root.remove();
 	});
 
-	it('reads the native inputs a host owns whatever events it reports its value with, and not those of a nested host', () => {
+	it('reads the marked native inputs a host owns whatever events it reports its value with', () => {
 		registerFieldControl('x-edited-members', { read: () => '', write: () => {}, events: 'members' });
 		registerFieldControl('x-edited-host', { read: () => '', write: () => {} });
-		registerFieldControl('x-edited-nested', { read: () => '', write: () => {} });
 		const root = field(
-			'<x-edited-members data-rui-control><input value="a"></x-edited-members><x-edited-host data-rui-control><input value="a"></x-edited-host><x-edited-host data-rui-control><x-edited-nested><input value="a"></x-edited-nested></x-edited-host>',
+			'<x-edited-members data-rui-control><input value="a"></x-edited-members><x-edited-host data-rui-control><input data-rui-control value="a"></x-edited-host><x-edited-host data-rui-control><input value="a"></x-edited-host>',
 		);
-		const [members, host, outer] = Array.from(root.querySelectorAll<HTMLElement>('[data-rui-control]'));
-		const typed = (control: HTMLElement | undefined, selector = 'input') => {
+		const [members, marked, unmarked] = Array.from(
+			root.querySelectorAll<HTMLElement>('x-edited-members, x-edited-host'),
+		);
+		for (const control of [members, marked, unmarked]) {
 			expect(readControlEdited(control!)).toBe(false);
-			control!.querySelector<HTMLInputElement>(selector)!.value = 'typed';
-		};
-		typed(members);
-		typed(host);
-		typed(outer);
+			control!.querySelector<HTMLInputElement>('input')!.value = 'typed';
+		}
 
 		expect(readControlEdited(members!)).toBe(true);
-		expect(readControlEdited(host!)).toBe(true);
-		expect(readControlEdited(outer!)).toBe(false);
+		expect(readControlEdited(marked!)).toBe(true);
+		expect(readControlEdited(unmarked!)).toBe(false);
+		root.remove();
+	});
+
+	it('stops at the nearest host that reports its own value', () => {
+		registerFieldControl('x-edited-outer', { read: () => '', write: () => {} });
+		registerFieldControl('x-edited-settings', { read: () => '', write: () => {} });
+		const root = field(
+			'<x-edited-outer data-rui-control><x-edited-settings><rui-checkbox><input type="checkbox" data-rui-control></rui-checkbox></x-edited-settings></x-edited-outer>',
+		);
+		const outer = root.querySelector('x-edited-outer') as HTMLElement;
+		const settings = root.querySelector('x-edited-settings') as HTMLElement;
+		const box = root.querySelector('input') as HTMLInputElement;
+		box.checked = true;
+
+		expect(readControlEdited(outer)).toBe(false);
+		expect(readControlEdited(settings)).toBe(true);
+		root.remove();
+	});
+
+	it('does not read a native input the form wrote as edited when it moves into another host', () => {
+		registerFieldControl('x-edited-writer', {
+			read: () => '',
+			write: (host, value) => {
+				host.querySelector('input')!.value = String(value);
+			},
+		});
+		const root = field(
+			'<x-edited-writer data-rui-control><input data-rui-control value="a"></x-edited-writer><x-edited-writer data-rui-control></x-edited-writer>',
+		);
+		const [first, second] = Array.from(root.querySelectorAll<HTMLElement>('x-edited-writer'));
+		const input = first!.querySelector('input') as HTMLInputElement;
+
+		writeControlValue(first!, 'from the store');
+		second!.append(input);
+
+		expect(input.value).toBe('from the store');
+		expect(readControlEdited(second!)).toBe(false);
 		root.remove();
 	});
 

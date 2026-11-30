@@ -42,7 +42,7 @@ async function mount() {
 	return {
 		field: host.querySelector('rui-field')!,
 		control: host.querySelector('.rui-combobox__control')!,
-		target: host.querySelector('[data-rui-control]')!,
+		target: host.querySelector('[data-combobox-input]')!,
 		error: borderColor(reference),
 	};
 }
