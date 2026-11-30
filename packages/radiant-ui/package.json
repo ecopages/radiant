@@ -45,9 +45,9 @@
 		"typecheck": "tsc --noEmit -p tsconfig.app.json"
 	},
 	"peerDependencies": {
-		"@ecopages/jsx": ">=0.15.1",
-		"@ecopages/radiant": ">=0.15.1",
-		"@ecopages/signals": ">=0.15.1"
+		"@ecopages/jsx": ">=0.15.2",
+		"@ecopages/radiant": ">=0.15.2",
+		"@ecopages/signals": ">=0.15.2"
 	},
 	"devDependencies": {
 		"@babel/core": "^7.28.0",
