@@ -50,9 +50,11 @@ import {
 
 In a pattern `0` is a digit slot, `a` a letter and `*` any character; `{text}` is fixed text, `[...]` an optional section and `\` escapes the next character. Other characters are literals. `parseMaskPattern` turns a pattern into tokens that the other helpers use.
 
-Two reads, two writes. `extractMaskInput` and `formatWithMask` work on the characters typed into the slots only. `extractUnmaskedValue` and `formatUnmaskedValue` work on the unmasked value, which also holds the `{text}`, so a mask `+{7} 000` shows `+7 123` for the unmasked `7123`. `applyInputMask` reads raw text that the user typed or pasted: it places the characters one by one as IMask does: each goes to the first slot that takes it, an optional slot that does not fit is passed, and a character no slot takes is dropped. `0[a]0` reads `12` as `12`, and `[0]{AB}-00` reads `AB1` as `AB-1`.
+Two reads, two writes. `extractMaskInput` and `formatWithMask` work on a flat string of slot characters. `formatWithMask` fills eligible slots in pattern order, so it can fill an optional slot that the original display skipped. `extractUnmaskedValue` and `formatUnmaskedValue` also carry the `{text}`. For `[0]{AB}-00`, the unmasked `AB12` keeps the digits after `AB` and formats as `AB-12`.
 
-When `RuiInput` edits a masked value, generated literals stay in the display and slot characters shift as needed. A range selection removes only the slot characters it covers. The caret follows filled slots across literals, including supplementary Unicode characters such as `🟢`. A leading literal appears once the first slot is filled. Typing fixed text can show its prefix earlier, as with `7` in `+{7} 000`. `RuiInput` leaves provisional IME text alone and formats it when composition ends.
+`applyInputMask` reads raw text in pattern order. It skips an optional slot when the character does not fit and drops a character that fits no available token. For `0[a]0`, `12` stays `12`. Typing `A` for `{AB}-00` displays `A`. A following digit completes the fixed text and fills the next slot. Typing the separator in `000[-00]` gives `123-` before the optional digits are entered.
+
+When `RuiInput` edits a masked value, it uses each character's position in the pattern. For example, deleting `AB-1` from `AB-12` in `[0]{AB}-00` leaves `AB-2`. The caret follows filled slots across literals, including supplementary Unicode characters such as `🟢`. `RuiInput` formats IME text when composition ends.
 
 <HelperResults
 	rows={[
