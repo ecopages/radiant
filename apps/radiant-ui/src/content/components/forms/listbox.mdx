@@ -203,4 +203,5 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 - Options expose `role="option"` with `aria-selected` for the current choice.
 - Multiple mode exposes `aria-multiselectable="true"`. The visual indicator is decorative; selection remains on `aria-selected`.
 - Arrow keys move focus between options. In multiple mode they do not toggle; Space or Enter does.
+- Typing a character moves focus to the next option whose label starts with it, and characters typed quickly match a prefix. In single mode this selects the option, like the arrow keys.
 - Provide a `label` or external heading so users know what the list represents.

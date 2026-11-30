@@ -1,6 +1,7 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import { createSwipeController } from '../../../controllers/swipe-controller';
+import { isRtl, logicalArrowKey } from '../../../controllers/direction';
 import { uniqueId } from '@/lib/unique-id';
 import { CarouselAutoplay } from './carousel-autoplay';
 import {
@@ -194,7 +195,7 @@ export class RuiCarousel extends RadiantElement {
 			getHandle: () => this.viewportTarget,
 			exclude: (target) => this.isSwipeExcludedTarget(target),
 			onSwipe: (direction) => {
-				const forward = getComputedStyle(this).direction === 'rtl' ? 'right' : 'left';
+				const forward = isRtl(this) ? 'right' : 'left';
 				this.userNavigate(direction === forward ? 1 : -1);
 			},
 		});
@@ -577,9 +578,10 @@ export class RuiCarousel extends RadiantElement {
 			return;
 		}
 
-		if (event.key === 'ArrowRight') {
+		const key = logicalArrowKey(event.key, this);
+		if (key === 'ArrowRight') {
 			nextIndex = advanceIndex({ ...this.windowParams(slides.length, nextIndex), slidesPerGroup: 1 }, 1);
-		} else if (event.key === 'ArrowLeft') {
+		} else if (key === 'ArrowLeft') {
 			nextIndex = advanceIndex({ ...this.windowParams(slides.length, nextIndex), slidesPerGroup: 1 }, -1);
 		} else if (event.key === 'Home') {
 			nextIndex = 0;

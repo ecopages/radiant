@@ -2,6 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, event, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { createPointerDragController } from '../../../controllers/pointer-drag-controller';
+import { isRtl, logicalArrowKey } from '../../../controllers/direction';
 
 export type RuiWindowSplitterProps = {
 	/** Primary pane size as a percentage. Default: `50`. */
@@ -165,10 +166,11 @@ export class RuiWindowSplitter extends RadiantElement {
 	onKeydown(event: KeyboardEvent): void {
 		const delta = event.shiftKey ? 10 : 2;
 		const horizontal = isHorizontalSplit(this.orientation);
-		if ((horizontal && event.key === 'ArrowLeft') || (!horizontal && event.key === 'ArrowUp')) {
+		const key = logicalArrowKey(event.key, this);
+		if ((horizontal && key === 'ArrowLeft') || (!horizontal && key === 'ArrowUp')) {
 			event.preventDefault();
 			this.updateValue(clampSplitterValue(this.value - delta));
-		} else if ((horizontal && event.key === 'ArrowRight') || (!horizontal && event.key === 'ArrowDown')) {
+		} else if ((horizontal && key === 'ArrowRight') || (!horizontal && key === 'ArrowDown')) {
 			event.preventDefault();
 			this.updateValue(clampSplitterValue(this.value + delta));
 		} else if (event.key === 'Home') {
@@ -191,7 +193,8 @@ export class RuiWindowSplitter extends RadiantElement {
 		if (this.orientation === 'vertical') {
 			this.updateValue(clampSplitterValue(((y - rect.top) / rect.height) * 100));
 		} else {
-			this.updateValue(clampSplitterValue(((x - rect.left) / rect.width) * 100));
+			const offset = isRtl(this) ? rect.right - x : x - rect.left;
+			this.updateValue(clampSplitterValue((offset / rect.width) * 100));
 		}
 	}
 }

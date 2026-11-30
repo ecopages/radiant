@@ -3,7 +3,7 @@ import { bindTo, customElement, onEvent, onUpdated, prop } from '@ecopages/radia
 import { uniqueId } from '@/lib/unique-id';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { syncFieldLabel } from '../shared/field-label';
-import { getListboxOptionValue } from '../shared/listbox-option';
+import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import { announceControlConnect } from '@/lib/form/control-protocol';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
@@ -99,13 +99,14 @@ export class RuiListbox extends MultiValueFormControl {
 
 	private readonly uid = uniqueId('rui-listbox');
 	private readonly roving = createRovingController(this, {
-		getItems: () => this.getOptions(),
+		getItems: () => this.getOptions().filter((option) => !option.hidden),
 		getTarget: (): HTMLElement => this,
 		orientation: 'vertical',
 		getEnabled: () => !this.effectiveDisabled,
 		onMove: (option) => {
 			if (this.selectionMode !== 'multiple') this.select(option);
 		},
+		typeahead: { getLabel: getListboxOptionLabel },
 	});
 
 	protected override validationAnchor(): HTMLElement {

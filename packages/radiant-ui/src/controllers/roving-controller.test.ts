@@ -195,6 +195,30 @@ describe('RovingController on plain elements', () => {
 		controller.destroy();
 	});
 
+	it('mirrors Left and Right when the target lays out right to left, and only on the horizontal axis', () => {
+		const { root, items, controller } = mount();
+		root.dir = 'rtl';
+		controller.attach();
+		controller.sync();
+		items[0].focus();
+
+		press(items[0], 'ArrowLeft');
+		expect(document.activeElement).toBe(items[1]);
+		press(items[1], 'ArrowRight');
+		expect(document.activeElement).toBe(items[0]);
+		controller.destroy();
+
+		const vertical = mount({ orientation: 'vertical' });
+		vertical.root.dir = 'rtl';
+		vertical.controller.attach();
+		vertical.controller.sync();
+		vertical.items[0].focus();
+		expect(press(vertical.items[0], 'ArrowLeft').defaultPrevented).toBe(false);
+		press(vertical.items[0], 'ArrowDown');
+		expect(document.activeElement).toBe(vertical.items[1]);
+		vertical.controller.destroy();
+	});
+
 	it('leaves arrows of the other axis alone', () => {
 		const { items, controller } = mount();
 		controller.attach();
@@ -290,6 +314,75 @@ describe('RovingController on plain elements', () => {
 		press(items[0], 'ArrowRight');
 		expect(controller.getActive()).toBe(items[1]);
 		controller.destroy();
+	});
+
+	describe('typeahead', () => {
+		const labels = ['Spain', 'Sweden', 'Switzerland'];
+		const mountLabelled = (config: Partial<RovingControllerConfig> = {}) => {
+			const mounted = mount(
+				{ typeahead: { getLabel: (item) => item.textContent ?? '' }, ...config },
+				labels.length,
+			);
+			mounted.items.forEach((item, index) => {
+				item.textContent = labels[index];
+			});
+			mounted.controller.attach();
+			mounted.controller.sync();
+			mounted.items[0].focus();
+			return mounted;
+		};
+
+		it('moves focus and the tab stop to the item a typed character finds, and calls onMove', () => {
+			const onMove = vi.fn();
+			const { items, controller } = mountLabelled({ onMove });
+
+			const event = press(items[0], 's');
+
+			expect(event.defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(items[1]);
+			expect(tabStops(items)).toEqual([-1, 0, -1]);
+			expect(onMove).toHaveBeenCalledWith(items[1], event);
+			controller.destroy();
+		});
+
+		it('is off without the option', () => {
+			const { items, controller } = mount({}, 2);
+			items[1].textContent = 'b';
+			controller.attach();
+			controller.sync();
+			items[0].focus();
+
+			expect(press(items[0], 'b').defaultPrevented).toBe(false);
+			expect(document.activeElement).toBe(items[0]);
+			controller.destroy();
+		});
+
+		it('leaves keys with Ctrl, Alt or Meta, keys typed in a text field and handled keys alone', () => {
+			const { items, controller } = mountLabelled();
+			const field = document.createElement('input');
+			items[0].append(field);
+
+			for (const modifier of ['altKey', 'ctrlKey', 'metaKey'] as const) {
+				const event = new KeyboardEvent('keydown', {
+					key: 's',
+					bubbles: true,
+					cancelable: true,
+					[modifier]: true,
+				});
+				items[0].dispatchEvent(event);
+				expect(event.defaultPrevented).toBe(false);
+			}
+			field.focus();
+			expect(press(field, 's').defaultPrevented).toBe(false);
+			expect(document.activeElement).toBe(field);
+
+			items[0].focus();
+			const handled = new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true });
+			handled.preventDefault();
+			items[0].dispatchEvent(handled);
+			expect(document.activeElement).toBe(items[0]);
+			controller.destroy();
+		});
 	});
 
 	it('reports the moved-to item and the event through onMove, and not for an unhandled key', () => {

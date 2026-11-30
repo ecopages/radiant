@@ -4,6 +4,7 @@ import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { uniqueId } from '@/lib/unique-id';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { createSortableController, type SortableChange } from '../../../controllers/sortable-controller';
+import { createAnnouncerController } from '../../../controllers/announcer-controller';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import { announceControlConnect } from '@/lib/form/control-protocol';
 import { createManagedTag } from '../shared/chip-list';
@@ -90,8 +91,8 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * to lift it, arrows to move, Space or Enter to drop and Escape to cancel; the host moves the node (or reorders the
  * `setItems()` list), focuses it, and emits `rui-reorder`. Space lifts instead of selecting, so selection stays on
  * click and Enter. `value` is the selection and does not change with the order: read the order from the DOM or from
- * `rui-reorder`. Steps are announced through a visually hidden `[data-tag-announcer]` live region the host appends
- * to itself on the first announcement. While a tag is lifted the arrows belong to the sort, not to roving focus.
+ * `rui-reorder`. Steps are announced through the polite region of an `AnnouncerController`, which the host appends
+ * to itself while `reorderable` is on, so a repeated step, such as a second cancel, is announced again. While a tag is lifted the arrows belong to the sort, not to roving focus.
  */
 @customElement('rui-tag-group')
 export class RuiTagGroup extends MultiValueFormControl {
@@ -137,30 +138,14 @@ export class RuiTagGroup extends MultiValueFormControl {
 		liftKeys: [' '],
 		getEnabled: () => this.reorderable && !this.effectiveDisabled,
 		getLabel: (tag) => this.getTagLabel(tag),
-		announce: (message) => this.announce(message),
+		announce: (message) => this.announcer.announce(message),
 		onChange: (change) => this.reorderTag(change),
 	});
 
-	/**
-	 * The polite live region for reorder messages.
-	 *
-	 * @remarks Created when `reorderable` is on, before the first message: a screen reader ignores a live region that is inserted already holding text.
-	 */
-	private ensureAnnouncer(): HTMLElement {
-		let region = this.querySelector<HTMLElement>('[data-tag-announcer]');
-		if (!region) {
-			region = document.createElement('span');
-			region.setAttribute('data-tag-announcer', '');
-			region.className = 'rui-tag-group__announcer';
-			region.setAttribute('aria-live', 'polite');
-			this.append(region);
-		}
-		return region;
-	}
-
-	private announce(message: string): void {
-		this.ensureAnnouncer().textContent = message;
-	}
+	/** @remarks Its regions exist only while `reorderable` is on, prepared before the first reorder message. */
+	private readonly announcer = createAnnouncerController(this, {
+		getContainer: () => (this.reorderable ? this : null),
+	});
 
 	private reorderTag({ item, from, to }: SortableChange): void {
 		const value = this.getTagValue(item);
@@ -329,9 +314,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 	}
 
 	private initialize(): void {
-		if (this.reorderable) {
-			this.ensureAnnouncer();
-		}
+		this.announcer.prepare();
 		this.syncManagedList();
 		this.ensureTagIds();
 		this.syncList();
@@ -350,9 +333,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 
 	@onUpdated(['value', 'label', 'effectiveDisabled', 'selectionMode', 'derivedItems', 'reorderable'])
 	onPropsUpdated(): void {
-		if (this.reorderable) {
-			this.ensureAnnouncer();
-		}
+		this.announcer.prepare();
 		this.syncManagedList();
 		this.syncList();
 		this.syncTags();

@@ -20,23 +20,8 @@ import { collapsedStackHeight, expandedStackHeight, expandedToastOffset } from '
 import { toastState } from './toast-state';
 import { EventListenerController, createEventListenerController } from '../../../controllers/event-listener-controller';
 import { ResizeController } from '../../../controllers/resize-controller';
+import { createAnnouncerController, joinSentences } from '../../../controllers/announcer-controller';
 import { RuiToast } from './toast.script';
-
-/**
- * Time the live region stays empty before the next announcement is written.
- *
- * @remarks Browsers update the accessibility tree after a task, so clearing and refilling the
- * region in one task (or one microtask apart) looks like no change and repeats are dropped. A
- * gap long enough for an accessibility tree update makes the refill a real text change.
- */
-const ANNOUNCEMENT_GAP_MS = 100;
-
-/** Joins announcement parts into sentences without doubling terminal punctuation. */
-function joinSentences(parts: string[]): string {
-	return parts
-		.map((part, index) => (index === parts.length - 1 || /[.!?]$/.test(part) ? part : `${part}.`))
-		.join(' ');
-}
 
 export type RuiToasterProps = {
 	/** Corner / edge placement. Default: `bottom-end`. */
@@ -118,12 +103,13 @@ function isInsideToaster(node: EventTarget | null, root: Element): boolean {
  * matched root — used by docs canvas demos so toasts render inside the preview.
  * Document-level events: `rui-toast-show`, `rui-toast-dismiss`.
  *
- * Non-error toasts are announced through a polite live region that is cleared and, after a short
- * gap, set again: repeated messages announce again, a toast updated in place (same `id`, as
- * `toast.promise` does) announces its new text, and toasts created during the gap are announced
- * together. A toast already on screen that turns into an `error` (a rejected `toast.promise`) is
- * announced from a sibling assertive region, because switching an existing node to `role="alert"`
- * is not reliably announced. A toast can pass `announcement` (plain text) to override what is read, and
+ * Non-error toasts are announced through the polite region of an `AnnouncerController`, which
+ * clears it and writes after a short gap: repeated messages announce again, a toast updated in place
+ * (same `id`, as `toast.promise` does) announces its new text, and toasts created during the gap are
+ * announced together. A toast already on screen that turns into an `error` (a rejected
+ * `toast.promise`) is announced from its assertive region, because switching an existing node to
+ * `role="alert"` is not reliably announced. The regions are siblings of the stack, so an error
+ * toast's own `role="alert"` stays out of them. A toast can pass `announcement` (plain text) to override what is read, and
  * `closeLabel` to rename its close button (default `Close toast`). Not yet verified with
  * screen readers: NVDA with Firefox, JAWS with Chrome, VoiceOver with Safari.
  */
@@ -150,29 +136,24 @@ export class RuiToaster extends RadiantElement {
 	@state toasts: ToastRecord[] = [];
 
 	/**
-	 * Text of the non-error toasts created since the last announcement, rendered into a polite live
-	 * region that is a sibling of the stack.
-	 *
 	 * @remarks
 	 * Error toasts are `role="alert"` and announce themselves, so they must not sit inside a polite
 	 * live region (NVDA and JAWS can announce a nested alert twice). The stack itself therefore has
-	 * no live attribute and the other variants are announced from this region instead.
+	 * no live attribute, and the other variants are announced from the announcer's regions, which
+	 * are appended to the host after the stack.
 	 */
-	@state announcement = '';
-
-	/** Text of toasts updated in place to `error`, rendered into an assertive live region. */
-	@state alertAnnouncement = '';
+	private readonly announcer = createAnnouncerController(this, {
+		getContainer: () => this,
+		className: 'rui-toaster-announcer',
+	});
 
 	/**
 	 * @remarks Keyed by record object: `toastState.create` replaces the record whenever a toast is
 	 * shown, including an update in place by `id`, while other publishes keep the same objects.
 	 */
 	private readonly announcedRecords = new WeakSet<ToastRecord>();
-	private pendingAnnouncements: string[] = [];
-	private pendingAlerts: string[] = [];
 	/** Ids of the toasts on screen at the previous publish, to tell an update in place from a new toast. */
 	private shownIds = new Set<string>();
-	private announcementTimer: ReturnType<typeof setTimeout> | null = null;
 
 	private expanded = false;
 	private interacting = false;
@@ -217,12 +198,12 @@ export class RuiToaster extends RadiantElement {
 		this.unsubscribe = null;
 		this.pointerReleaseListener.destroy();
 		if (this.layoutFrame != null) cancelAnimationFrame(this.layoutFrame);
-		if (this.announcementTimer != null) clearTimeout(this.announcementTimer);
-		this.announcementTimer = null;
-		this.pendingAnnouncements = [];
-		this.pendingAlerts = [];
 		this.resetLayoutState();
 		super.disconnectedCallback();
+	}
+
+	protected override onConnected(): void {
+		this.announcer.prepare();
 	}
 
 	@onUpdated(['position', 'duration', 'visibleToasts', 'closeButton', 'expand', 'gap', 'offset', 'container'])
@@ -262,16 +243,13 @@ export class RuiToaster extends RadiantElement {
 	}
 
 	/**
-	 * Queues the text of every toast shown since the last publish and flushes them as one
-	 * announcement.
+	 * Announces the text of every toast shown since the last publish.
 	 *
 	 * @remarks
-	 * Screen readers announce a live region only when its text changes, so the region is cleared
-	 * first and set again after {@link ANNOUNCEMENT_GAP_MS}: repeated messages ("Saved", "Saved")
-	 * announce again, and toasts shown before the flush are joined into one announcement instead
-	 * of the last one overwriting the rest. A toast may supply `announcement` as plain text. A new
-	 * error toast is skipped because its `role="alert"` announces it on insertion; an error that
-	 * replaces a toast already on screen goes to the assertive region instead.
+	 * The announcer joins the toasts shown within its gap into one announcement and announces a
+	 * repeated message again. A toast may supply `announcement` as plain text. A new error toast is
+	 * skipped because its `role="alert"` announces it on insertion; an error that replaces a toast
+	 * already on screen goes to the assertive region instead.
 	 */
 	private announceNewToasts(toasts: ToastRecord[]): void {
 		for (const toast of [...toasts].reverse()) {
@@ -279,23 +257,10 @@ export class RuiToaster extends RadiantElement {
 			this.announcedRecords.add(toast);
 			const text = toast.announcement ?? this.toastText(toast);
 			if (!text) continue;
-			if (toast.variant !== 'error') this.pendingAnnouncements.push(text);
-			else if (this.shownIds.has(String(toast.id))) this.pendingAlerts.push(text);
+			if (toast.variant !== 'error') this.announcer.announce(text);
+			else if (this.shownIds.has(String(toast.id))) this.announcer.announce(text, { assertive: true });
 		}
 		this.shownIds = new Set(toasts.filter((toast) => !toast.delete).map((toast) => String(toast.id)));
-		if (this.announcementTimer != null) return;
-		const polite = this.pendingAnnouncements.length > 0;
-		const assertive = this.pendingAlerts.length > 0;
-		if (!polite && !assertive) return;
-		if (polite) this.announcement = '';
-		if (assertive) this.alertAnnouncement = '';
-		this.announcementTimer = setTimeout(() => {
-			this.announcementTimer = null;
-			if (this.pendingAnnouncements.length > 0) this.announcement = joinSentences(this.pendingAnnouncements);
-			if (this.pendingAlerts.length > 0) this.alertAnnouncement = joinSentences(this.pendingAlerts);
-			this.pendingAnnouncements = [];
-			this.pendingAlerts = [];
-		}, ANNOUNCEMENT_GAP_MS);
 	}
 
 	/** @remarks A title that is not a string (JSX passed at runtime) yields no text; use `announcement`. */
@@ -601,12 +566,6 @@ export class RuiToaster extends RadiantElement {
 
 		return (
 			<section class="rui-toaster-region" aria-label="Notifications" tabIndex={-1}>
-				<div class="rui-toaster-announcer" aria-live="polite" aria-atomic="true">
-					{this.announcement}
-				</div>
-				<div class="rui-toaster-announcer" data-assertive aria-live="assertive" aria-atomic="true">
-					{this.alertAnnouncement}
-				</div>
 				<ol
 					class="rui-toaster"
 					data-ref="list"

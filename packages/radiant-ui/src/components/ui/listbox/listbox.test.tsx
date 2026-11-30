@@ -50,6 +50,47 @@ describe('RuiListbox', () => {
 		cleanup();
 	});
 
+	it('moves focus to and selects the option a typed character finds', async () => {
+		const { host, cleanup } = mount(
+			<RuiListbox value="apple">
+				<RuiListboxOption value="apple">Apple</RuiListboxOption>
+				<RuiListboxOption value="banana">Banana</RuiListboxOption>
+				<RuiListboxOption value="cherry">Cherry</RuiListboxOption>
+			</RuiListbox>,
+		);
+		await settled();
+		const options = optionsOf(host);
+		options[0].focus();
+
+		options[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true, cancelable: true }));
+
+		expect(document.activeElement).toBe(options[2]);
+		expect((host.querySelector('rui-listbox') as RuiListboxElement).value).toEqual(['cherry']);
+		cleanup();
+	});
+
+	it('skips hidden options when typing', async () => {
+		const { host, cleanup } = mount(
+			<RuiListbox value="apple">
+				<RuiListboxOption value="apple">Apple</RuiListboxOption>
+				<RuiListboxOption value="banana" hidden>
+					Banana
+				</RuiListboxOption>
+				<RuiListboxOption value="blueberry">Blueberry</RuiListboxOption>
+			</RuiListbox>,
+		);
+		await settled();
+		const options = optionsOf(host);
+		options[0].focus();
+
+		options[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true, cancelable: true }));
+
+		expect(document.activeElement).toBe(options[2]);
+		expect((host.querySelector('rui-listbox') as RuiListboxElement).value).toEqual(['blueberry']);
+		cleanup();
+	});
+
+
 	it('takes the first visible enabled option as tab stop and validation anchor when nothing is selected', async () => {
 		const { host, cleanup } = mount(
 			<form>
