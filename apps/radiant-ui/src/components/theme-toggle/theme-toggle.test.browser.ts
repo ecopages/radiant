@@ -56,8 +56,20 @@ describe('theme toggle', () => {
 
 	it('follows a choice saved in another tab', async () => {
 		const toggle = await mount();
+		localStorage.setItem('theme', 'dark');
 		window.dispatchEvent(
 			new StorageEvent('storage', { key: 'theme', newValue: 'dark', storageArea: localStorage }),
+		);
+		expect(toggle.value).toBe('dark');
+		expect(root.getAttribute('data-theme')).toBe('dark');
+	});
+
+	it("keeps a shared link's mode when another tab saves a choice", async () => {
+		history.replaceState(history.state, '', `/?${DOCS_MODE_QUERY_KEY}=dark`);
+		const toggle = await mount();
+		localStorage.setItem('theme', 'light');
+		window.dispatchEvent(
+			new StorageEvent('storage', { key: 'theme', newValue: 'light', storageArea: localStorage }),
 		);
 		expect(toggle.value).toBe('dark');
 		expect(root.getAttribute('data-theme')).toBe('dark');

@@ -90,8 +90,19 @@ describe('ColorSchemeController', () => {
 		expect(root.classList.contains('light')).toBe(true);
 	});
 
+	it('does not run apply for a system change while a scheme is pinned', async () => {
+		const apply = vi.fn();
+		const controller = mount({ apply });
+		controller.set('light');
+		apply.mockClear();
+		await emulateSystem('dark');
+		await vi.waitFor(() => expect(controller.get().system).toBe('dark'));
+		expect(apply).not.toHaveBeenCalled();
+	});
+
 	it('follows another tab', () => {
 		const controller = mount();
+		localStorage.setItem(KEY, 'dark');
 		window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'dark', storageArea: localStorage }));
 		expect(controller.get().value).toBe('dark');
 		expect(root.style.colorScheme).toBe('dark');

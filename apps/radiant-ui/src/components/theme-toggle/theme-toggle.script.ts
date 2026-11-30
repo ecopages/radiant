@@ -20,7 +20,10 @@ export class ThemeToggle extends RuiCycleToggleElement {
 
 	private readonly scheme = createColorSchemeController(this, {
 		...DOCS_COLOR_SCHEME_OPTIONS,
-		onChange: ({ value }) => {
+		onChange: ({ value, reason }) => {
+			if (reason === 'storage' && readDocsThemeModeOverride()) {
+				return false;
+			}
 			this.value = value;
 			this.resync();
 		},

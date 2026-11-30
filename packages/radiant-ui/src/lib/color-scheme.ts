@@ -75,8 +75,9 @@ export type ColorSchemeBootOptions = ColorSchemeMarkers & {
  * The script is written without whitespace because it sits inline in every page's `<head>`.
  *
  * @example
- * ```tsx
- * <script dangerouslySetInnerHTML={{ __html: colorSchemeBootScript({ attribute: 'data-theme' }) }} />
+ * ```ts
+ * // an Ecopages html template
+ * dependencies: { scripts: [{ content: colorSchemeBootScript({ attribute: 'data-theme' }) }] }
  * ```
  */
 export function colorSchemeBootScript(options: ColorSchemeBootOptions = {}): string {

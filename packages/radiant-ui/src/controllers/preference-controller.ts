@@ -91,7 +91,7 @@ export class PreferenceController<V extends string> implements Controller {
 					event.storageArea === localStorage &&
 					(event.key === this.config.storageKey || event.key === null)
 				) {
-					this.change(this.parse(event.newValue), { reason: 'storage', save: false });
+					this.change(this.parse(readSaved(this.config.storageKey)), { reason: 'storage', save: false });
 				}
 			},
 		});

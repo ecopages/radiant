@@ -97,7 +97,7 @@ export class ColorSchemeController implements Controller {
 			getTarget: () => this.systemQuery,
 			type: 'change',
 			listener: () => {
-				if (this.target) {
+				if (this.target && this.preference.get() === 'system') {
 					this.apply(this.target);
 				}
 			},

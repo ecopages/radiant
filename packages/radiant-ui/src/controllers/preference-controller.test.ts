@@ -33,6 +33,8 @@ describe('PreferenceController', () => {
 	}
 
 	function saveFromAnotherTab(newValue: string | null): void {
+		if (newValue === null) localStorage.removeItem(KEY);
+		else localStorage.setItem(KEY, newValue);
 		window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue, storageArea: localStorage }));
 	}
 
@@ -87,15 +89,14 @@ describe('PreferenceController', () => {
 		expect(onChange).not.toHaveBeenCalled();
 	});
 
-	it('follows a save from another tab without saving it again', () => {
+	it('follows a save from another tab and applies what storage holds now', () => {
 		const onChange = vi.fn();
 		const controller = mount({ onChange });
-		const setItem = vi.spyOn(Storage.prototype, 'setItem');
 		saveFromAnotherTab('compact');
 		expect(controller.get()).toBe('compact');
 		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
 		expect(onChange).toHaveBeenCalledWith({ value: 'compact', previous: 'comfortable', reason: 'storage' });
-		expect(setItem).not.toHaveBeenCalled();
+		expect(onChange).toHaveBeenCalledOnce();
 	});
 
 	it('falls back to the default when another tab saves an unknown value or clears storage', () => {
@@ -141,10 +142,10 @@ describe('PreferenceController', () => {
 		const controller = mount();
 		controller.set('compact');
 		controller.destroy();
+		expect(localStorage.getItem(KEY)).toBe('compact');
 		saveFromAnotherTab('comfortable');
 		expect(controller.get()).toBe('compact');
 		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
-		expect(localStorage.getItem(KEY)).toBe('compact');
 		expect(controller.set('comfortable')).toBe(false);
 	});
 
