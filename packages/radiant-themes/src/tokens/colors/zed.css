@@ -5,49 +5,24 @@
  */
 :where(:root),
 :root[data-rui-theme='zed'] {
-	--color-zed-background: #fafafa;
-	--color-zed-panel: #ebebec;
-	--color-zed-elevated: #dcdcdd;
-	--color-zed-border: #c9c9ca;
-	--color-zed-border-subtle: #dcdcdd;
-	--color-zed-border-strong: #8a8a90;
-	--color-zed-text: #383a41;
-	--color-zed-text-muted: #5d5f68;
+	--color-zed-background: light-dark(#fafafa, #282c33);
+	--color-zed-panel: light-dark(#ebebec, #2f343e);
+	--color-zed-elevated: light-dark(#dcdcdd, #363c46);
+	--color-zed-border: light-dark(#c9c9ca, #464b57);
+	--color-zed-border-subtle: light-dark(#dcdcdd, #363c46);
+	--color-zed-border-strong: light-dark(#8a8a90, #7d8392);
+	--color-zed-text: light-dark(#383a41, #dce0e5);
+	--color-zed-text-muted: light-dark(#5d5f68, #a9afbc);
 
-	--color-zed-accent: #5c78e2;
-	--color-zed-accent-solid: #4a62cf;
-	--color-zed-accent-hover: #3f56bd;
-	--color-zed-accent-text: #3b55c4;
-	--color-zed-green: #669f59;
-	--color-zed-red: #d36151;
-	--color-zed-amber: #dec184;
-	--color-zed-purple: #a449ab;
-	--color-zed-teal: #3882b7;
-
-	--color-zed-hover: color-mix(in srgb, var(--color-zed-accent) 10%, transparent);
-	--color-zed-selected: color-mix(in srgb, var(--color-zed-accent) 15%, transparent);
-}
-
-:where(.dark),
-:root.dark[data-rui-theme='zed'] {
-	--color-zed-background: #282c33;
-	--color-zed-panel: #2f343e;
-	--color-zed-elevated: #363c46;
-	--color-zed-border: #464b57;
-	--color-zed-border-subtle: #363c46;
-	--color-zed-border-strong: #7d8392;
-	--color-zed-text: #dce0e5;
-	--color-zed-text-muted: #a9afbc;
-
-	--color-zed-accent: #74ade8;
-	--color-zed-accent-solid: #74ade8;
-	--color-zed-accent-hover: #8bbcee;
-	--color-zed-accent-text: #74ade8;
-	--color-zed-green: #a1c181;
-	--color-zed-red: #d07277;
-	--color-zed-amber: #dfc184;
-	--color-zed-purple: #b477cf;
-	--color-zed-teal: #6eb4bf;
+	--color-zed-accent: light-dark(#5c78e2, #74ade8);
+	--color-zed-accent-solid: light-dark(#4a62cf, #74ade8);
+	--color-zed-accent-hover: light-dark(#3f56bd, #8bbcee);
+	--color-zed-accent-text: light-dark(#3b55c4, #74ade8);
+	--color-zed-green: light-dark(#669f59, #a1c181);
+	--color-zed-red: light-dark(#d36151, #d07277);
+	--color-zed-amber: light-dark(#dec184, #dfc184);
+	--color-zed-purple: light-dark(#a449ab, #b477cf);
+	--color-zed-teal: light-dark(#3882b7, #6eb4bf);
 
 	--color-zed-hover: color-mix(in srgb, var(--color-zed-accent) 10%, transparent);
 	--color-zed-selected: color-mix(in srgb, var(--color-zed-accent) 15%, transparent);

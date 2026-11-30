@@ -102,7 +102,10 @@ test('published default theme keeps its Radiant Default color and geometry contr
 	assert.match(colors, /oklch\(from var\(--rui-primary\)/);
 	assert.match(colors, /--rui-secondary:\s*oklch/);
 	assert.match(colors, /oklch\(from var\(--rui-secondary\)/);
-	assert.match(roles, /--rui-border-color:\s*oklch\(from var\(--color-rui-default-900\) l c h\)/);
+	assert.match(
+		roles,
+		/--rui-border-color:\s*light-dark\(\s*oklch\(from var\(--color-rui-default-900\) l c h\),\s*oklch\(from var\(--color-rui-default-50\) l c h\)\s*\)/,
+	);
 	assert.match(roles, /--border:\s*oklch\(from var\(--rui-border-color\) l c h \/ var\(--rui-border-alpha\)\)/);
 	assert.match(spacingScale, /--rui-density:\s*1/);
 	assert.match(spacing, /--space-1:\s*calc\(0\.25rem \* var\(--rui-density\)\)/);
@@ -191,11 +194,11 @@ test('compiled radiant-ui.css declares every semantic --color-* alias on :root',
 	assert.deepEqual(missing, []);
 });
 
-test('semantic.css declares the :root/.dark alias block from its @theme inline block', () => {
+test('semantic.css declares the :root/.dark/.light alias block from its @theme inline block', () => {
 	const source = readFileSync(new URL('../src/styles/tokens/semantic.css', import.meta.url), 'utf8');
 	const declarations = (block) => block.match(/--color-[\w-]+:[^;]+;/g)?.map((d) => d.replace(/\s+/g, ' '));
 	const theme = declarations(/@theme inline \{([\s\S]*?)\n\}/.exec(source)?.[1] ?? '');
-	const roots = declarations(/:where\(:root, \.dark\) \{([\s\S]*?)\n\}/.exec(source)?.[1] ?? '');
+	const roots = declarations(/:where\(:root, \.dark, \.light\) \{([\s\S]*?)\n\}/.exec(source)?.[1] ?? '');
 
 	assert.ok(theme?.length > 50);
 	assert.deepEqual(roots, theme, 'run `pnpm --filter @ecopages/radiant-ui generate:exports`');
@@ -340,6 +343,8 @@ const weeks = helpers.buildCalendarMonth(2026, 10, { locale: 'en-US', value: '20
 assert.ok(weeks.flat().some((cell) => cell.iso === '2026-11-14' && cell.isSelected));
 assert.equal(helpers.textContains('Crème brûlée', 'creme'), true);
 assert.equal(helpers.cycleValue(['a', 'b'], 'b'), 'a');
+assert.equal(helpers.resolveColorScheme('system', true), 'dark');
+assert.match(helpers.colorSchemeBootScript({ attribute: 'data-theme' }), /prefers-color-scheme/);
 assert.deepEqual(helpers.reorder(['a', 'b', 'c'], 0, 2), ['b', 'c', 'a']);
 assert.match(helpers.uniqueId('rui'), /^rui-/);
 `,

@@ -1,57 +1,87 @@
 :where(:root),
 :root[data-rui-theme='github'] {
-	--gray-50: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 4%);
-	--gray-100: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 9%);
-	--gray-200: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 18%);
-	--gray-300: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 32%);
-	--gray-400: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 48%);
-	--gray-500: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 62%);
-	--gray-600: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 72%);
-	--gray-700: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 80%);
-	--gray-800: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 88%);
-	--gray-900: color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 94%);
-	--gray-950: var(--color-github-fg);
+	--gray-50: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 4%),
+		color-mix(in oklab, var(--color-github-canvas), white 96%)
+	);
+	--gray-100: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 9%),
+		color-mix(in oklab, var(--color-github-canvas), white 91%)
+	);
+	--gray-200: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 18%),
+		color-mix(in oklab, var(--color-github-canvas), white 82%)
+	);
+	--gray-300: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 32%),
+		color-mix(in oklab, var(--color-github-canvas), white 68%)
+	);
+	--gray-400: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 48%),
+		color-mix(in oklab, var(--color-github-canvas), white 52%)
+	);
+	--gray-500: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 62%),
+		color-mix(in oklab, var(--color-github-canvas), white 38%)
+	);
+	--gray-600: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 72%),
+		color-mix(in oklab, var(--color-github-canvas), white 28%)
+	);
+	--gray-700: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 80%),
+		color-mix(in oklab, var(--color-github-canvas), white 20%)
+	);
+	--gray-800: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 88%),
+		color-mix(in oklab, var(--color-github-canvas), white 12%)
+	);
+	--gray-900: light-dark(
+		color-mix(in oklab, var(--color-github-canvas), var(--color-github-fg) 94%),
+		color-mix(in oklab, var(--color-github-canvas), white 6%)
+	);
+	--gray-950: light-dark(var(--color-github-fg), var(--color-github-canvas));
 
 	--primary: var(--color-github-blue);
 	--on-primary: white;
 	--primary-light: var(--color-github-blue-light);
-	--primary-dark: #0550ae;
+	--primary-dark: light-dark(#0550ae, #1158c7);
 	--primary-container: var(--color-github-accent-subtle);
 	--on-primary-container: var(--color-github-accent-on-subtle);
-	--secondary: var(--color-github-subtle);
+	--secondary: light-dark(var(--color-github-subtle), var(--color-github-muted));
 	--on-secondary: var(--color-github-fg);
-	--secondary-light: var(--color-github-white);
-	--secondary-dark: var(--color-github-muted);
+	--secondary-light: light-dark(var(--color-github-white), var(--color-github-border));
+	--secondary-dark: light-dark(var(--color-github-muted), var(--color-github-subtle));
 	--secondary-container: var(--color-github-muted);
 	--on-secondary-container: var(--color-github-fg);
 	--tertiary: var(--color-github-purple);
-	--on-tertiary: white;
-	--tertiary-container: color-mix(in oklab, var(--color-github-purple), white 90%);
-	--on-tertiary-container: color-mix(in oklab, var(--color-github-purple), black 60%);
-	--error: var(--color-github-red);
-	--on-error: white;
+	--on-tertiary: light-dark(white, #1b1031);
+	--tertiary-container: light-dark(color-mix(in oklab, var(--color-github-purple), white 90%), #35205c);
+	--on-tertiary-container: light-dark(color-mix(in oklab, var(--color-github-purple), black 60%), #e2d5ff);
+	--error: light-dark(var(--color-github-red), #ff7b72);
+	--on-error: light-dark(white, #3d0b09);
 	--error-light: color-mix(in oklab, var(--color-github-red), white 30%);
 	--error-dark: color-mix(in oklab, var(--color-github-red), black 30%);
-	--error-container: color-mix(in oklab, var(--color-github-red), white 91%);
-	--on-error-container: color-mix(in oklab, var(--color-github-red), black 60%);
-	--success: var(--color-github-green);
-	--on-success: white;
+	--error-container: light-dark(color-mix(in oklab, var(--color-github-red), white 91%), #5a1115);
+	--on-error-container: light-dark(color-mix(in oklab, var(--color-github-red), black 60%), #ffdcd7);
+	--success: light-dark(var(--color-github-green), #3fb950);
+	--on-success: light-dark(white, #071b0b);
 	--success-light: color-mix(in oklab, var(--color-github-green), white 30%);
 	--success-dark: color-mix(in oklab, var(--color-github-green), black 30%);
-	--success-container: color-mix(in oklab, var(--color-github-green), white 90%);
-	--on-success-container: color-mix(in oklab, var(--color-github-green), black 60%);
-	--info: var(--color-github-blue);
-	--on-info: white;
+	--success-container: light-dark(color-mix(in oklab, var(--color-github-green), white 90%), #0f3d1e);
+	--on-success-container: light-dark(color-mix(in oklab, var(--color-github-green), black 60%), #aff5b4);
+	--info: light-dark(var(--color-github-blue), var(--color-github-blue-light));
+	--on-info: light-dark(white, #071d37);
 	--info-light: var(--color-github-blue-light);
 	--info-dark: color-mix(in oklab, var(--color-github-blue), black 45%);
-	--info-container: color-mix(in oklab, var(--color-github-blue), white 90%);
-	--on-info-container: color-mix(in oklab, var(--color-github-blue), black 60%);
-	--warning: var(--color-github-orange);
-	--on-warning: white;
+	--info-container: light-dark(color-mix(in oklab, var(--color-github-blue), white 90%), #0c2d6b);
+	--on-info-container: light-dark(color-mix(in oklab, var(--color-github-blue), black 60%), #d1e7ff);
+	--warning: light-dark(var(--color-github-orange), #e3b341);
+	--on-warning: light-dark(white, #211500);
 	--warning-light: color-mix(in oklab, var(--color-github-orange), white 30%);
 	--warning-dark: color-mix(in oklab, var(--color-github-orange), black 30%);
-	--warning-container: color-mix(in oklab, var(--color-github-orange), white 88%);
-	--on-warning-container: color-mix(in oklab, var(--color-github-orange), black 60%);
+	--warning-container: light-dark(color-mix(in oklab, var(--color-github-orange), white 88%), #4d2d00);
+	--on-warning-container: light-dark(color-mix(in oklab, var(--color-github-orange), black 60%), #ffdf8b);
 	--neutral: var(--color-github-muted-fg);
 	--surface: var(--color-github-canvas);
 	--on-surface: var(--color-github-fg);
@@ -70,81 +100,10 @@
 	--rui-border-color: var(--color-github-border);
 	--rui-control-border-color: color-mix(in srgb, var(--color-github-border-strong) 75%, var(--color-github-fg));
 	--border: color-mix(in srgb, var(--rui-border-color) var(--rui-border-alpha), transparent);
-	--focus-ring: var(--color-github-blue);
-	--on-focus-ring: white;
-	--link: var(--color-github-blue);
-	--overlay: oklch(0% 0 0 / 0.45);
-	--background-code: var(--color-github-subtle);
-	--on-background-code: var(--color-github-fg);
-}
-
-:where(.dark),
-:root.dark[data-rui-theme='github'] {
-	--gray-50: color-mix(in oklab, var(--color-github-canvas), white 96%);
-	--gray-100: color-mix(in oklab, var(--color-github-canvas), white 91%);
-	--gray-200: color-mix(in oklab, var(--color-github-canvas), white 82%);
-	--gray-300: color-mix(in oklab, var(--color-github-canvas), white 68%);
-	--gray-400: color-mix(in oklab, var(--color-github-canvas), white 52%);
-	--gray-500: color-mix(in oklab, var(--color-github-canvas), white 38%);
-	--gray-600: color-mix(in oklab, var(--color-github-canvas), white 28%);
-	--gray-700: color-mix(in oklab, var(--color-github-canvas), white 20%);
-	--gray-800: color-mix(in oklab, var(--color-github-canvas), white 12%);
-	--gray-900: color-mix(in oklab, var(--color-github-canvas), white 6%);
-	--gray-950: var(--color-github-canvas);
-	--primary: var(--color-github-blue);
-	--on-primary: white;
-	--primary-light: var(--color-github-blue-light);
-	--primary-dark: #1158c7;
-	--primary-container: var(--color-github-accent-subtle);
-	--on-primary-container: var(--color-github-accent-on-subtle);
-	--secondary: var(--color-github-muted);
-	--on-secondary: var(--color-github-fg);
-	--secondary-light: var(--color-github-border);
-	--secondary-dark: var(--color-github-subtle);
-	--secondary-container: var(--color-github-muted);
-	--on-secondary-container: var(--color-github-fg);
-	--tertiary: var(--color-github-purple);
-	--on-tertiary: #1b1031;
-	--tertiary-container: #35205c;
-	--on-tertiary-container: #e2d5ff;
-	--error: #ff7b72;
-	--on-error: #3d0b09;
-	--error-container: #5a1115;
-	--on-error-container: #ffdcd7;
-	--success: #3fb950;
-	--on-success: #071b0b;
-	--success-container: #0f3d1e;
-	--on-success-container: #aff5b4;
-	--info: var(--color-github-blue-light);
-	--on-info: #071d37;
-	--info-container: #0c2d6b;
-	--on-info-container: #d1e7ff;
-	--warning: #e3b341;
-	--on-warning: #211500;
-	--warning-container: #4d2d00;
-	--on-warning-container: #ffdf8b;
-	--neutral: var(--color-github-muted-fg);
-	--surface: var(--color-github-canvas);
-	--on-surface: var(--color-github-fg);
-	--surface-container-lowest: var(--color-github-canvas);
-	--on-surface-container-lowest: var(--color-github-fg);
-	--surface-container-low: var(--color-github-subtle);
-	--on-surface-container-low: var(--color-github-fg);
-	--surface-container: var(--color-github-muted);
-	--on-surface-container: var(--color-github-fg);
-	--surface-container-high: color-mix(in oklab, var(--color-github-muted), var(--color-github-border) 35%);
-	--on-surface-container-high: var(--color-github-fg);
-	--surface-container-highest: var(--color-github-border);
-	--on-surface-container-highest: var(--color-github-fg);
-	--background: var(--color-github-canvas);
-	--on-background: var(--color-github-fg);
-	--rui-border-color: var(--color-github-border);
-	--rui-control-border-color: color-mix(in srgb, var(--color-github-border-strong) 75%, var(--color-github-fg));
-	--border: color-mix(in srgb, var(--rui-border-color) var(--rui-border-alpha), transparent);
-	--focus-ring: var(--color-github-blue-light);
-	--on-focus-ring: #071d37;
-	--link: var(--color-github-blue-light);
-	--overlay: oklch(0% 0 0 / 0.7);
+	--focus-ring: light-dark(var(--color-github-blue), var(--color-github-blue-light));
+	--on-focus-ring: light-dark(white, #071d37);
+	--link: light-dark(var(--color-github-blue), var(--color-github-blue-light));
+	--overlay: light-dark(oklch(0% 0 0 / 0.45), oklch(0% 0 0 / 0.7));
 	--background-code: var(--color-github-subtle);
 	--on-background-code: var(--color-github-fg);
 }

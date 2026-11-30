@@ -2,8 +2,8 @@
 
 /**
  * `inline` makes utilities (`bg-primary`, `@apply bg-primary`) read the palette
- * variable (`var(--primary)`) where they are used, so a nested `.dark` section
- * restyles them.
+ * variable (`var(--primary)`) where they are used, so a nested region with its own
+ * `color-scheme` restyles them.
  */
 @theme inline {
 	--color-transparent: transparent;
@@ -104,13 +104,15 @@
 /**
  * `@theme inline` omits these aliases from the compiled `:root`, so they are
  * declared here for direct `var(--color-*)` readers. Declaring them on
- * `:root` and `.dark` makes every alias exist on a light page and re-resolve
- * against the dark palette inside a nested `.dark` section.
+ * `:root` makes every alias exist; the palette tokens hold `light-dark()`, so the
+ * inherited aliases resolve against the `color-scheme` of the element that uses them.
+ * Declaring them on `.dark` and `.light` too makes a section that overrides a role
+ * (`--primary`) re-resolve the alias against its own override.
  *
  * Generated from the `@theme inline` block above by `scripts/generate-exports.ts`
  * (run as part of `build:lib`); edit the aliases there, not here.
  */
-:where(:root, .dark) {
+:where(:root, .dark, .light) {
 	--color-transparent: transparent;
 	--color-gray-50: var(--gray-50);
 	--color-gray-100: var(--gray-100);

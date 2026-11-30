@@ -58,6 +58,12 @@ export {
 export { createCanvasSurface, type CanvasSurface } from './controllers/audio-visualizer-canvas';
 export { wave, type WaveOptions } from './controllers/audio-visualizer-wave';
 export {
+	ColorSchemeController,
+	createColorSchemeController,
+	type ColorSchemeControllerConfig,
+	type ColorSchemeState,
+} from './controllers/color-scheme-controller';
+export {
 	COPY_STATE_ATTRIBUTE,
 	CopyController,
 	createCopyController,
@@ -109,6 +115,14 @@ export {
 	type MutationControllerConfig,
 } from './controllers/mutation-controller';
 export type { RuiPlacement } from './controllers/placement';
+export {
+	PreferenceController,
+	createPreferenceController,
+	type PreferenceChange,
+	type PreferenceChangeReason,
+	type PreferenceControllerConfig,
+	type PreferenceSetOptions,
+} from './controllers/preference-controller';
 export {
 	PointerDragController,
 	createPointerDragController,

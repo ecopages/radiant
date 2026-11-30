@@ -20,6 +20,19 @@ export {
 } from './lib/typeahead';
 export { cycleValue } from './lib/cycle-value';
 export {
+	COLOR_SCHEME_PREFERENCES,
+	DEFAULT_COLOR_SCHEME_ATTRIBUTE,
+	DEFAULT_COLOR_SCHEME_CLASSES,
+	DEFAULT_COLOR_SCHEME_STORAGE_KEY,
+	colorSchemeBootScript,
+	colorSchemeValue,
+	resolveColorScheme,
+	type ColorSchemeBootOptions,
+	type ColorSchemeMarkers,
+	type ColorSchemePreference,
+	type ResolvedColorScheme,
+} from './lib/color-scheme';
+export {
 	inputHints,
 	type EnterKeyHint,
 	type InputHintKind,

@@ -99,6 +99,7 @@ export function applyDesignTokens(globals: DesignTokenGlobals): void {
 	const colorMode = String(globals.ruiColorMode ?? 'light');
 	root.dataset.ruiTheme = theme;
 	root.classList.toggle('dark', colorMode === 'dark');
+	root.classList.toggle('light', colorMode === 'light');
 	syncThemeStylesheet(THEME_SHEETS[theme]);
 }
 

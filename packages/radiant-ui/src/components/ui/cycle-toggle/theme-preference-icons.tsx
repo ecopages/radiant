@@ -1,6 +1,8 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 
-export type ThemePreference = 'system' | 'light' | 'dark';
+import type { ColorSchemePreference } from '@/lib/color-scheme';
+
+export type ThemePreference = ColorSchemePreference;
 
 const themeLabels: Record<ThemePreference, string> = {
 	system: 'System',

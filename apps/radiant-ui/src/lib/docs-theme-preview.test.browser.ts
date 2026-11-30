@@ -26,7 +26,7 @@ import {
 	keepDocsThemeStylesheetLast,
 	readDocsThemeSelection,
 	readDocsDefaultThemeTuning,
-	readDocsThemeMode,
+	readDocsThemeModeOverride,
 	writeDocsDefaultThemeTuning,
 	writeDocsThemeMode,
 	updateDocsThemeSelection,
@@ -307,7 +307,7 @@ describe('docs-theme-preview', () => {
 		);
 
 		expect(readDocsThemeSelection()).toEqual({ colors: 'cloudflare' });
-		expect(readDocsThemeMode()).toBe('dark');
+		expect(readDocsThemeModeOverride()).toBe('dark');
 		expect(readDocsDefaultThemeTuning()).toEqual({
 			...DOCS_DEFAULT_THEME_TUNING,
 			primaryHue: 310,
