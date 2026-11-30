@@ -3,7 +3,7 @@
 	"type": "module",
 	"private": true,
 	"scripts": {
-		"dev": "pnpm --filter @ecopages/radiant-ui build:lib && pnpm --filter @ecopages/radiant-themes build:lib && pnpm run sync:theme-assets && pnpm run sync:font-assets && pnpm run generate:llms && ecopages dev",
+		"dev": "pnpm --filter-prod \"@ecopages/radiant-themes...\" build:lib && pnpm run sync:theme-assets && pnpm run sync:font-assets && pnpm run generate:llms && ecopages dev",
 		"build": "pnpm --filter @ecopages/radiant-ui build:lib && pnpm --filter @ecopages/radiant-themes build:lib && pnpm run sync:theme-assets && pnpm run sync:font-assets && pnpm run generate:llms && pnpm run generate:redirects && ecopages build",
 		"preview": "pnpm run generate:llms && pnpm run generate:redirects && ecopages preview",
 		"typecheck": "tsc --noEmit",
