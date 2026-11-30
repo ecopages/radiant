@@ -557,16 +557,20 @@ const writtenControls = new WeakMap<HTMLElement, boolean>();
  * Whether the visitor changed a control's native state from what its markup declared, which is what a browser form
  * resets to.
  *
- * @remarks A control the form already wrote through {@link writeControlValue} does not read as edited, unless the
- * browser restored it after that write. Reads the control's own `value` against `defaultValue`, `checked` against
- * `defaultChecked`, and a select's options against `defaultSelected`, or the marked native inputs a host owns
- * (`data-rui-control`), whatever `events` its adapter declares, and every native input of a host that declares
- * `events: 'members'` (`rui-checkbox`, `rui-radio-group`, `rui-number-field`). A search or filter input of a host, such
- * as a Combobox query, is not marked and is not read. A native input the form wrote is not read, wherever it moves. A
- * form-associated host with no native input to read, which keeps its value in a property (Slider, Date Input, Knob,
- * Select, Combobox, Listbox, Tag Group), reads as edited
- * when the browser restored it, as a native control keeps what the browser restored. Any other host never reads as
- * edited, so the form seeds it.
+ * @remarks What is read depends on the control:
+ *
+ * - A native input, select or textarea: its `value` against `defaultValue`, `checked` against `defaultChecked`, and a
+ *   select's options against `defaultSelected`.
+ * - A host that is not form-associated: the native inputs it owns that carry `data-rui-control`, whatever `events` its
+ *   adapter declares, and every owned input of a host that declares `events: 'members'` (`rui-checkbox`,
+ *   `rui-radio-group`, `rui-number-field`). A host with neither never reads as edited, so the form seeds it.
+ * - A form-associated host (`FormAssociatedElement`: Slider, Date Input, Knob, Select, Combobox, Listbox, Tag Group):
+ *   none of its inputs, such as a Select search or a Combobox query. It reads as edited only when the browser restored
+ *   it (`:state(restored)`), as a native control keeps what the browser restored.
+ * - A custom element that is not defined yet: nothing, until it upgrades.
+ *
+ * A control the form already wrote through {@link writeControlValue} reads as edited only when the browser restored it
+ * after that write, and a native input the form wrote is not read, wherever it moves.
  */
 export function readControlEdited(control: HTMLElement): boolean {
 	const host = resolveControlHost(control);
