@@ -205,7 +205,8 @@ const checkboxDisabled = disabledMembers('input[type="checkbox"]');
  * form leaves out of its form data.
  *
  * @remarks A group that is disabled as a whole keeps its full value, so the form and a supplied store decide
- * what to do with a disabled control.
+ * what to do with a disabled control. A value several checkboxes share stays while one of them is enabled, as
+ * that one submits it.
  */
 const checkboxGroupValueAdapter: ControlValueAdapter = {
 	...stringArrayValueAdapter,
@@ -214,14 +215,15 @@ const checkboxGroupValueAdapter: ControlValueAdapter = {
 		if (Reflect.get(host, 'disabled') === true) {
 			return selected;
 		}
-		const unavailable = new Set<unknown>();
+		const disabled = new Set<unknown>();
+		const enabled = new Set<unknown>();
 		for (const checkbox of host.querySelectorAll('rui-checkbox')) {
 			const input = checkbox.querySelector<HTMLInputElement>('input[type="checkbox"]');
-			if (input && isDisabledElement(input)) {
-				unavailable.add(Reflect.get(checkbox, 'value'));
+			if (input) {
+				(isDisabledElement(input) ? disabled : enabled).add(Reflect.get(checkbox, 'value'));
 			}
 		}
-		return selected.filter((value) => !unavailable.has(value));
+		return selected.filter((value) => enabled.has(value) || !disabled.has(value));
 	},
 };
 

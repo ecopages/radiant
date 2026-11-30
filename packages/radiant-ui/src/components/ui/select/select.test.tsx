@@ -374,6 +374,51 @@ describe('RuiSelect', () => {
 		});
 	});
 
+	describe('chip ids and focus', () => {
+		const ANIMALS = [...OPTIONS, { value: 'fox', label: 'Fox' }];
+		const chipsOf = (host: ParentNode) =>
+			Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
+
+		it('gives the chips of two selects different ids', async () => {
+			const { host, cleanup } = mount(
+				<>
+					<RuiSelect selectionMode="multiple" value="cat,dog" options={ANIMALS} />
+					<RuiSelect selectionMode="multiple" value="cat,dog" options={ANIMALS} />
+				</>,
+			);
+			await settled();
+
+			const ids = chipsOf(host).map((chip) => chip.id);
+			expect(ids).toHaveLength(4);
+			expect(new Set(ids).size).toBe(4);
+			cleanup();
+		});
+
+		it('moves focus to the next chip, then the previous one, then the trigger when the focused chip is removed', async () => {
+			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog,fox" options={ANIMALS} />);
+			await settled();
+			const trigger = host.querySelector('[data-select-trigger]') as HTMLElement;
+
+			chipsOf(host)[0].focus();
+			await browserUserEvent.keyboard('{ArrowRight}');
+			await browserUserEvent.keyboard('{Backspace}');
+			await settled();
+			expect(document.activeElement).toBe(chipsOf(host)[1]);
+			expect(chipsOf(host)[1].dataset.value).toBe('fox');
+
+			await browserUserEvent.keyboard('{Backspace}');
+			await settled();
+			expect(document.activeElement).toBe(chipsOf(host)[0]);
+			expect(chipsOf(host)[0].dataset.value).toBe('cat');
+
+			await browserUserEvent.keyboard('{Backspace}');
+			await settled();
+			expect(chipsOf(host)).toHaveLength(0);
+			expect(document.activeElement).toBe(trigger);
+			cleanup();
+		});
+	});
+
 	describe('Tab in an open popup with an active option', () => {
 		async function openWithKeyboard(element: JsxRenderable) {
 			const mounted = mount(

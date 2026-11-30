@@ -93,6 +93,25 @@ describe('RuiCombobox', () => {
 		cleanup();
 	});
 
+	it('keeps the typed filter when the selection is set to an equal value', async () => {
+		const { host, cleanup } = mount(<RuiCombobox selectionMode="multiple" options={OPTIONS} value="de" />);
+		await settled();
+
+		const combobox = host.querySelector('rui-combobox') as HTMLElement & { value: string[] };
+		const input = host.querySelector('[data-combobox-input]') as HTMLInputElement;
+		await userEvent.type(input, 'ita');
+		await settled();
+
+		combobox.value = ['de'];
+		await settled();
+
+		expect(input.value).toBe('ita');
+		combobox.value = ['it'];
+		await settled();
+		expect(input.value).toBe('');
+		cleanup();
+	});
+
 	it('opens on the next Tab after selecting closes the listbox with the input focused', async () => {
 		const { host, cleanup } = mount(
 			<>
@@ -223,6 +242,38 @@ describe('RuiCombobox', () => {
 			expect(removed).toEqual(['de']);
 			expect(chips().map((chip) => chip.dataset.value)).toEqual(['it']);
 			expect(new FormData(host.querySelector('form') as HTMLFormElement).getAll('countries')).toEqual(['it']);
+			cleanup();
+		});
+
+		it('gives the chips of two comboboxes different ids', async () => {
+			const { host, cleanup } = mount(
+				<>
+					<RuiCombobox selectionMode="multiple" value="de,it" options={OPTIONS} />
+					<RuiCombobox selectionMode="multiple" value="de,it" options={OPTIONS} />
+				</>,
+			);
+			await settled();
+
+			const ids = Array.from(host.querySelectorAll<HTMLElement>('[data-rui-managed-list] [data-tag]'), (chip) => chip.id);
+			expect(ids).toHaveLength(4);
+			expect(new Set(ids).size).toBe(4);
+			cleanup();
+		});
+
+		it('moves focus to the next chip, then the previous one, then the input when the focused chip is removed', async () => {
+			const { host, chips, cleanup } = await mountChips();
+			const input = host.querySelector('[data-combobox-input]') as HTMLInputElement;
+
+			chips()[0].focus();
+			await userEvent.keyboard('{Delete}');
+			await settled();
+			expect(chips().map((chip) => chip.dataset.value)).toEqual(['it']);
+			expect(document.activeElement).toBe(chips()[0]);
+
+			await userEvent.keyboard('{Delete}');
+			await settled();
+			expect(chips()).toHaveLength(0);
+			expect(document.activeElement).toBe(input);
 			cleanup();
 		});
 

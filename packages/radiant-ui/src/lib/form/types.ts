@@ -99,8 +99,9 @@ export type FieldRegistrationHandle = {
 	/** Remove this registration; a no-op once removed. */
 	unregister(): void;
 	/**
-	 * Write the form's value for this registration into its control again and report the
-	 * control's validity. Call it when the control appeared after the registration.
+	 * Write the form's value for this registration into its control, unless the control already
+	 * holds it, and report the control's validity. Call it when the control appeared after the
+	 * registration.
 	 */
 	refresh(): void;
 };

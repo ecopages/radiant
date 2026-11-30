@@ -1,5 +1,6 @@
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { afterEach, expect, it } from 'vitest';
+import { RuiCombobox } from '../combobox';
 import { RuiDateInput } from '../date-input';
 import { RuiField } from '../field';
 import { RuiInput } from '../input';
@@ -66,4 +67,23 @@ it('returns every control to the store defaults after the native reset of the fo
 		['when', '2026-08-20'],
 		['topics', 'news'],
 	]);
+});
+
+it('keeps text typed into a multiple Combobox after the reset and before the refresh', async () => {
+	const form = await mount(
+		<RuiForm defaultValues={{ topics: ['news'] }}>
+			<RuiField>
+				<RuiCombobox name="topics" selectionMode="multiple" options={options} />
+			</RuiField>
+		</RuiForm>,
+	);
+	const input = form.querySelector('[data-combobox-input]') as HTMLInputElement;
+
+	form.reset();
+	input.value = 'tra';
+	input.dispatchEvent(new Event('input', { bubbles: true }));
+	await settle();
+
+	expect(input.value).toBe('tra');
+	expect(Array.from(new FormData(form))).toEqual([['topics', 'news']]);
 });

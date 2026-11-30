@@ -110,7 +110,11 @@ export class RuiListbox extends MultiValueFormControl {
 
 	protected override validationAnchor(): HTMLElement {
 		const options = this.getOptions();
-		return options.find((option) => option.tabIndex === 0) ?? options[0] ?? super.validationAnchor();
+		return (
+			options.find((option) => option.tabIndex === 0) ??
+			options.find(isAvailableOption) ??
+			super.validationAnchor()
+		);
 	}
 
 	protected override onConnected(): void {
@@ -157,7 +161,8 @@ export class RuiListbox extends MultiValueFormControl {
 		}
 		const options = this.getOptions();
 		const selected = new Set(this.getSelectedValues());
-		const tabStop = options.find((option) => selected.has(getListboxOptionValue(option))) ?? options[0];
+		const available = options.filter(isAvailableOption);
+		const tabStop = available.find((option) => selected.has(getListboxOptionValue(option))) ?? available[0];
 		for (const option of options) {
 			const isSelected = selected.has(getListboxOptionValue(option));
 			option.setAttribute('aria-selected', String(isSelected));
@@ -202,6 +207,11 @@ export class RuiListbox extends MultiValueFormControl {
 			return;
 		}
 	}
+}
+
+/** @remarks An option the author hid or marked `aria-disabled="true"` cannot take focus, so it is never a tab stop. */
+function isAvailableOption(option: HTMLElement): boolean {
+	return !option.hidden && option.getAttribute('aria-disabled') !== 'true';
 }
 
 declare global {

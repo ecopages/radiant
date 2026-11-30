@@ -1064,7 +1064,7 @@ describe('FormStore', () => {
 			});
 		}
 
-		it('validates and submits the same fields when a field is enabled while the resolver is pending', async () => {
+		it('neither validates nor submits a field that is enabled while the resolver is pending', async () => {
 			let release: () => void = () => {};
 			const gates: Array<Promise<void>> = [new Promise<void>((resolve) => (release = resolve))];
 			const rulesResolver = createRulesResolver();
@@ -1087,9 +1087,49 @@ describe('FormStore', () => {
 			release();
 			await submitted;
 
-			expect(onValid).not.toHaveBeenCalled();
-			expect(onInvalid).toHaveBeenCalledTimes(1);
-			expect(onInvalid.mock.calls[0]?.[0].nickname?.message).toBe('Nickname is required');
+			expect(onInvalid).not.toHaveBeenCalled();
+			expect(onValid).toHaveBeenCalledTimes(1);
+			expect(onValid.mock.calls[0]?.[0]).toEqual({ name: 'Ada' });
+		});
+
+		it('does not race a field that is enabled in a nested microtask during validation', async () => {
+			const rulesResolver = createRulesResolver();
+			let nicknameDisabled = true;
+			const resolver: Resolver = async (values, context, options) => {
+				await Promise.resolve().then(() => Promise.resolve());
+				nicknameDisabled = false;
+				return rulesResolver(values, context, options);
+			};
+			const store = new FormStore({ resolver, defaultValues: { name: 'Ada', nickname: '' } });
+			register(store, 'name', () => 'Ada');
+			register(store, 'nickname', () => '', {
+				rules: { required: 'Nickname is required' },
+				getDisabled: () => nicknameDisabled,
+			});
+			const onValid = vi.fn();
+			const onInvalid = vi.fn();
+
+			await store.handleSubmit(onValid, onInvalid);
+
+			expect(onInvalid).not.toHaveBeenCalled();
+			expect(onValid.mock.calls[0]?.[0]).toEqual({ name: 'Ada' });
+		});
+
+		it('settles in one pass when the resolver toggles a field disabled state', async () => {
+			let nicknameDisabled = false;
+			const resolver = vi.fn<Resolver>(async (values) => {
+				nicknameDisabled = !nicknameDisabled;
+				return { values, errors: {} };
+			});
+			const store = new FormStore({ resolver, defaultValues: { name: 'Ada', nickname: 'Al' } });
+			register(store, 'name', () => 'Ada');
+			register(store, 'nickname', () => 'Al', { getDisabled: () => nicknameDisabled });
+			const onValid = vi.fn();
+
+			await store.handleSubmit(onValid);
+
+			expect(resolver).toHaveBeenCalledTimes(1);
+			expect(onValid.mock.calls[0]?.[0]).toEqual({ name: 'Ada', nickname: 'Al' });
 		});
 
 		it('settles a submission whose disabled reader throws', async () => {

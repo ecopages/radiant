@@ -1,5 +1,6 @@
 import { isServer } from '@ecopages/radiant/is-server';
 import { createRuiIconX } from '@/lib/icons/x';
+import { uniqueId } from '@/lib/unique-id';
 import type { Controller } from '../../../controllers/controller';
 import { EventListenerController } from '../../../controllers/event-listener-controller';
 import { RovingController } from '../../../controllers/roving-controller';
@@ -33,6 +34,8 @@ export type ChipListConfig = {
 	/** The `[data-tag-group]` node the parent's view stamped around its chips. */
 	getContainer: () => HTMLElement | null;
 	isDisabled: () => boolean;
+	/** Where focus goes when the chip that held it is removed and no chip is left. */
+	getFocusFallback: () => HTMLElement | null;
 };
 
 /**
@@ -41,10 +44,12 @@ export type ChipListConfig = {
  * @remarks A parent that owns its selection paints its chips itself, so no chip host sits inside its form: a host
  * would be form-associated. It replaces the authored `[data-tag-list]` with a managed one, and dispatches a bubbling
  * `rui-remove` event from the container when a chip is removed, by its remove button or with Backspace or Delete.
- * The parent updates its value and paints the chips again. The container may arrive after the parent connected,
+ * The parent updates its value and paints the chips again, and focus that sat on a chip follows the value, or moves
+ * to the next chip, the previous one or the parent's fallback. The container may arrive after the parent connected,
  * so `sync()` attaches the listeners.
  */
 export class ChipList implements Controller {
+	private readonly uid = uniqueId('rui-chips');
 	private readonly roving: RovingController;
 	private readonly listener: EventListenerController<HTMLElement, 'click' | 'keydown'>;
 
@@ -96,8 +101,12 @@ export class ChipList implements Controller {
 			.querySelector<HTMLElement>('[data-tag-list]:not([data-rui-managed-list])')
 			?.toggleAttribute('hidden', true);
 		let list = container.querySelector<HTMLElement>('[data-rui-managed-list]');
+		const heldFocus = this.focusedChip();
 		if (items.length === 0) {
 			list?.remove();
+			if (heldFocus) {
+				this.restoreFocus(heldFocus);
+			}
 			return;
 		}
 		if (!list) {
@@ -115,13 +124,44 @@ export class ChipList implements Controller {
 			list.removeAttribute('aria-disabled');
 		}
 		list.replaceChildren(...items.map((item) => createManagedTag(item)));
-		this.syncTags(container);
+		this.syncTags();
+		if (heldFocus) {
+			this.restoreFocus(heldFocus);
+		}
 	}
 
-	private syncTags(container: HTMLElement): void {
+	/** The chip that holds focus, with its position among the chips, or `null` when focus is elsewhere. */
+	private focusedChip(): { value: string | null; index: number } | null {
+		const tags = this.getTags();
+		const index = tags.findIndex((tag) => tag === document.activeElement || tag.contains(document.activeElement));
+		return index === -1 ? null : { value: tags[index].getAttribute('data-value'), index };
+	}
+
+	/**
+	 * Gives focus back after the chips were painted again: to the chip that still stands for the same value, else
+	 * to the chip that took the removed one's place, else the one before it, else the fallback.
+	 */
+	private restoreFocus({ value, index }: { value: string | null; index: number }): void {
+		const tags = this.getTags();
+		const target =
+			tags.find((tag) => tag.getAttribute('data-value') === value) ??
+			tags[index] ??
+			tags[index - 1] ??
+			this.config.getFocusFallback();
+		if (!target || this.config.isDisabled()) {
+			return;
+		}
+		if (tags.includes(target)) {
+			this.roving.focus(target);
+		} else {
+			target.focus();
+		}
+	}
+
+	private syncTags(): void {
 		const disabled = this.config.isDisabled();
 		this.getTags().forEach((tag, index) => {
-			if (!tag.id) tag.id = `${container.id || 'rui-chips'}-tag-${index}`;
+			if (!tag.id) tag.id = `${this.uid}-tag-${index}`;
 			tag.setAttribute('role', 'listitem');
 			tag.setAttribute('aria-selected', 'true');
 			if (disabled) tag.tabIndex = -1;

@@ -165,3 +165,30 @@ it('leaves a disabled option of a checkbox group out of both the submitted value
 	await expect.poll(() => submitted).toEqual([{ topics: ['news'] }]);
 	expect(new FormData(form).getAll('topics')).toEqual(['news']);
 });
+
+it('submits a value that an enabled checkbox of the group shares with a disabled one', async () => {
+	const submitted: unknown[] = [];
+	const form = await mount(
+		<RuiForm
+			defaultValues={{ topics: ['news'] }}
+			onSubmit={(values) => {
+				submitted.push(values);
+			}}
+		>
+			<RuiField>
+				<RuiCheckboxGroup name="topics" label="Topics" value={['news']}>
+					<RuiCheckboxGroupControl>
+						<RuiCheckbox value="news">News</RuiCheckbox>
+						<RuiCheckbox value="news" disabled>
+							News archive
+						</RuiCheckbox>
+					</RuiCheckboxGroupControl>
+				</RuiCheckboxGroup>
+			</RuiField>
+		</RuiForm>,
+	);
+
+	form.requestSubmit();
+	await expect.poll(() => submitted).toEqual([{ topics: ['news'] }]);
+	expect(new FormData(form).getAll('topics')).toEqual(['news']);
+});

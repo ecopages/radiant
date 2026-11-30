@@ -148,6 +148,7 @@ export class RuiSelect extends MultiValueFormControl {
 		new ChipList({
 			getContainer: () => this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]'),
 			isDisabled: () => this.effectiveDisabled,
+			getFocusFallback: () => this.getTrigger(),
 		}),
 	);
 	private readonly collection = new ListboxHost({

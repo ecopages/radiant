@@ -144,6 +144,7 @@ export class RuiCombobox extends MultiValueFormControl {
 
 	private open = false;
 	private initialized = false;
+	private syncedSelection: string | undefined;
 	/**
 	 * Set when typing left a query that no option matches and nothing is showing, so options that arrive next open
 	 * the listbox. Any opening or closing clears it, so a list the visitor dismissed stays closed.
@@ -155,6 +156,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		new ChipList({
 			getContainer: () => this.querySelector<HTMLElement>('[data-combobox-value] [data-tag-group]'),
 			isDisabled: () => this.effectiveDisabled,
+			getFocusFallback: () => this.getInput(),
 		}),
 	);
 	private readonly collection = new ListboxHost({
@@ -443,16 +445,26 @@ export class RuiCombobox extends MultiValueFormControl {
 
 	/**
 	 * @remarks Until the host has initialized, text the visitor typed before its script loaded is kept: only a
-	 * selected value in single mode replaces it, with its label.
+	 * selected value in single mode replaces it, with its label. Once it has, the input follows the selection
+	 * only when the selection changed since the last sync, so writing an equal selection, as the form does after a
+	 * reset, or changing another property keeps the text the visitor is typing. A form reset or restore passes
+	 * `force` to write the input from the selection regardless.
 	 */
-	private syncFromValue(): void {
+	private syncFromValue(force = false): void {
 		const input = this.getInput();
 		if (!input) {
 			return;
 		}
 
-		const selected = this.collection.getSelectedValues()[0] ?? '';
+		const selectedValues = this.collection.getSelectedValues();
+		const selected = selectedValues[0] ?? '';
+		const selection = `${this.selectionMode}:${selectedValues.join('\u0000')}`;
+		const unchanged = selection === this.syncedSelection;
+		this.syncedSelection = selection;
 		if (!this.initialized && (this.isMultiple() || !selected)) {
+			return;
+		}
+		if (!force && unchanged) {
 			return;
 		}
 
@@ -463,13 +475,16 @@ export class RuiCombobox extends MultiValueFormControl {
 		input.value = selected ? this.collection.labelForValue(selected) : '';
 	}
 
+	/** @remarks The chips move focus when the removed chip held it; the input takes it only when focus is nowhere. */
 	private removeSelectedValue(value: string): void {
 		if (this.effectiveDisabled || !this.collection.removeValue(value)) return;
 		this.collection.syncChips();
 		this.syncInput();
 		this.collection.syncOptionSelection();
 		this.commitSelection();
-		this.getInput()?.focus();
+		if (!document.activeElement || document.activeElement === document.body) {
+			this.getInput()?.focus();
+		}
 	}
 
 	private clearSelection(): void {
@@ -557,7 +572,7 @@ export class RuiCombobox extends MultiValueFormControl {
 
 	protected override restoreFormState(state: FormValue): void {
 		super.restoreFormState(state);
-		this.syncFromValue();
+		this.syncFromValue(true);
 		this.syncFilter();
 		this.setOpen(false);
 	}

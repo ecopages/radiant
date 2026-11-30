@@ -255,7 +255,12 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		return {
 			rename: (name) => this.renameEntry(entry, name),
 			unregister: () => this.removeEntry(entry),
-			refresh: () => entry.setValue(getPath(this.values, entry.name)),
+			refresh: () => {
+				const value = getPath(this.values, entry.name);
+				if (!isSameValue(entry.getValue(), value)) {
+					entry.setValue(value);
+				}
+			},
 		};
 	}
 
@@ -355,12 +360,13 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 
 	/** @remarks Omit disabled paths after reading live values so an enabled parent cannot put a disabled leaf back. */
 	getValues(): FieldValues {
+		return this.readValues(this.disabledNames());
+	}
+
+	private readValues(disabled: ReadonlySet<string>): FieldValues {
 		let next = this.values;
-		const disabled: string[] = [];
 		for (const [name, field] of this.fields) {
-			if (field.getDisabled?.()) {
-				disabled.push(name);
-			} else {
+			if (!disabled.has(name)) {
 				next = setPath(next, name, field.getValue());
 			}
 		}
@@ -374,8 +380,11 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		return this.fields.get(name)?.getDisabled?.() ?? false;
 	}
 
-	private hasEnabledErrors(paths = Object.keys(this.mergedErrors)): boolean {
-		return paths.some((path) => !this.isDisabled(path) && Object.hasOwn(this.mergedErrors, path));
+	private hasEnabledErrors(
+		paths = Object.keys(this.mergedErrors),
+		disabled: ReadonlySet<string> = this.disabledNames(),
+	): boolean {
+		return paths.some((path) => !disabled.has(path) && Object.hasOwn(this.mergedErrors, path));
 	}
 
 	/**
@@ -518,17 +527,22 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	}
 
 	async validateAll(): Promise<boolean> {
+		return this.validateFields(this.disabledNames());
+	}
+
+	/** @remarks `disabled` is read once by the caller, so the fields validated are the fields the caller then submits. */
+	private async validateFields(disabled: ReadonlySet<string>): Promise<boolean> {
 		const names = new Set([...this.fields.keys(), ...Object.keys(this.reportedNative)]);
 		for (const name of names) {
-			if (!this.isDisabled(name)) {
+			if (!disabled.has(name)) {
 				this.validatedPaths.add(name);
 			}
 		}
-		const values = this.getValues();
-		const result = await this.resolver(values, { fields: this.buildResolverFields() }, {});
+		const values = this.readValues(disabled);
+		const result = await this.resolver(values, { fields: this.buildResolverFields(disabled) }, {});
 		const found = new Map<string, FieldError>();
 		for (const [path, error] of Object.entries(result.errors)) {
-			if (error && !this.isDisabled(path)) {
+			if (error && !disabled.has(path)) {
 				found.set(path, error);
 			}
 		}
@@ -541,7 +555,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		}
 		this.setOwnErrors(Object.fromEntries(found));
 		this.notify();
-		return !this.hasEnabledErrors();
+		return !this.hasEnabledErrors(undefined, disabled);
 	}
 
 	/**
@@ -715,14 +729,16 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 
 		try {
 			let valid: boolean;
+			let disabled: ReadonlySet<string>;
 			try {
-				valid = await this.validateEnabledFields();
+				disabled = this.disabledNames();
+				valid = await this.validateEnabledFields(disabled);
 			} catch (error) {
 				onInvalid?.(this.errors, error);
 				return;
 			}
 			if (valid) {
-				await onValid(this.getValues());
+				await onValid(this.readValues(disabled));
 				return;
 			}
 			onInvalid?.(this.errors);
@@ -733,26 +749,21 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	}
 
 	/**
-	 * Touch and validate the enabled fields, again when a field was enabled or disabled while the
-	 * resolver was pending.
+	 * Touch and validate the fields enabled in `disabled`'s snapshot.
 	 *
-	 * @remarks The submitted values are read after the last pass, so they hold exactly the fields it validated.
+	 * @remarks A submission reads which fields are disabled once, when it starts, and uses that
+	 * snapshot for the fields the resolver validates and for the paths left out of the submitted
+	 * values. A field enabled or disabled while the resolver is pending takes effect on the next
+	 * submission, so a submission cannot race a state change or loop on a resolver that causes one.
 	 */
-	private async validateEnabledFields(): Promise<boolean> {
-		for (;;) {
-			const disabled = this.disabledNames();
-			for (const name of this.fields.keys()) {
-				if (!disabled.has(name)) {
-					this.touched = { ...this.touched, [name]: true };
-				}
-			}
-			this.notify();
-			const valid = await this.validateAll();
-			const after = this.disabledNames();
-			if (after.size === disabled.size && [...after].every((name) => disabled.has(name))) {
-				return valid;
+	private async validateEnabledFields(disabled: ReadonlySet<string>): Promise<boolean> {
+		for (const name of this.fields.keys()) {
+			if (!disabled.has(name)) {
+				this.touched = { ...this.touched, [name]: true };
 			}
 		}
+		this.notify();
+		return this.validateFields(disabled);
 	}
 
 	private disabledNames(): Set<string> {
@@ -797,10 +808,12 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		return next;
 	}
 
-	private buildResolverFields(): Record<string, { rules?: FieldRules }> {
+	private buildResolverFields(
+		disabled: ReadonlySet<string> = this.disabledNames(),
+	): Record<string, { rules?: FieldRules }> {
 		const fields: Record<string, { rules?: FieldRules }> = Object.create(null);
 		for (const [name, field] of this.fields) {
-			if (!field.getDisabled?.()) {
+			if (!disabled.has(name)) {
 				fields[name] = { rules: field.getRules?.() ?? field.rules };
 			}
 		}

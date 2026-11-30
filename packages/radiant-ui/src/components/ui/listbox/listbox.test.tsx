@@ -50,6 +50,31 @@ describe('RuiListbox', () => {
 		cleanup();
 	});
 
+	it('takes the first visible enabled option as tab stop and validation anchor when nothing is selected', async () => {
+		const { host, cleanup } = mount(
+			<form>
+				<RuiListbox name="fruit" required>
+					<RuiListboxOption value="apple" hidden>
+						Apple
+					</RuiListboxOption>
+					<RuiListboxOption value="banana" disabled>
+						Banana
+					</RuiListboxOption>
+					<RuiListboxOption value="cherry">Cherry</RuiListboxOption>
+				</RuiListbox>
+			</form>,
+		);
+		await settled();
+
+		const options = optionsOf(host);
+		expect(options.map((option) => option.tabIndex)).toEqual([-1, -1, 0]);
+
+		(host.querySelector('form') as HTMLFormElement).reportValidity();
+
+		expect(document.activeElement).toBe(options[2]);
+		cleanup();
+	});
+
 	it('renders an embedded listbox without a host and keeps its options out of the tab order', async () => {
 		const { host, cleanup } = mount(
 			<RuiListbox embedded value="apple">

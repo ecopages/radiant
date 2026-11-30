@@ -417,6 +417,12 @@ export class RuiSlider extends FormAssociatedElement {
 		this.syncValues(this.currentValues());
 	}
 
+	/** @remarks `range-min` and `range-max` are not props, so a restore before the first update adopts them here too. */
+	protected override adoptAuthoredAttributes(): void {
+		super.adoptAuthoredAttributes();
+		this.adoptLegacyRangeAttributes();
+	}
+
 	/** Reads authored `range-min` / `range-max` once when `value` is absent. */
 	private adoptLegacyRangeAttributes(): void {
 		if (this.hasAttribute('value')) {
