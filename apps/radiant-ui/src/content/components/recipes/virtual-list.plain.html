@@ -1,0 +1,14 @@
+<div data-example="virtual-list">
+	<div data-scroller role="region" aria-label="Build log" tabindex="0">
+		<div data-spacer>
+			<ul></ul>
+			<div data-findable aria-hidden="true"></div>
+		</div>
+	</div>
+	<form>
+		<label for="virtual-line">Go to line</label>
+		<input id="virtual-line" name="line" type="number" min="1" max="10000" value="5000" required />
+		<button type="submit">Go</button>
+	</form>
+	<p data-status></p>
+</div>

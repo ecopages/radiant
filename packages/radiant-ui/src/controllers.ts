@@ -149,6 +149,14 @@ export {
 	type StickToBottomState,
 } from './controllers/stick-to-bottom-controller';
 export { SwipeController, createSwipeController, type SwipeControllerConfig } from './controllers/swipe-controller';
+export {
+	VirtualizerController,
+	createVirtualizerController,
+	type VirtualFindable,
+	type VirtualizerControllerConfig,
+	type VirtualRange,
+} from './controllers/virtualizer-controller';
+export type { VirtualAlign, VirtualItem } from './controllers/virtual-range';
 export type { SortableAxis, SortableRect } from './controllers/sortable-order';
 export type { SwipeAxis, SwipeDecisionOptions, SwipeDirection, SwipeOptions } from './controllers/swipe-direction';
 export {
