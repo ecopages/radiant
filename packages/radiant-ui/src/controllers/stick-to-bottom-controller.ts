@@ -71,6 +71,7 @@ export class StickToBottomController implements Controller {
 	private atBottom = false;
 	private unseen = 0;
 	private lastOffset = 0;
+	private lastScrollHeight = 0;
 	private anchor: Element | null = null;
 	private anchorTop = 0;
 	private reported: StickToBottomState | null = null;
@@ -173,7 +174,7 @@ export class StickToBottomController implements Controller {
 			this.following = true;
 			this.unseen = 0;
 		}
-		this.lastOffset = offset;
+		this.remember();
 		this.atBottom = atBottom;
 		this.record();
 		this.report();
@@ -221,30 +222,45 @@ export class StickToBottomController implements Controller {
 	}
 
 	/**
-	 * Stops following when the scroller moved up past `threshold` since the controller last saw it.
+	 * Stops following when the scroller moved up since the controller last saw it, to more than `threshold` from the
+	 * end it had then, and is not at the end now.
 	 *
 	 * @remarks
 	 * A scroll moves the position before its `scroll` event is delivered, so content that changes in between would
-	 * otherwise pin and undo the reader's scroll up. The anchor remembered before that scroll is stale then, so the
-	 * caller records a new one instead of restoring it.
+	 * otherwise pin and undo the reader's scroll up. The distance is measured against the scroll height remembered
+	 * with the position, so several small scrolls add up, and content that grew since does not count. A position the
+	 * browser clamped after content was removed is at the end, so it keeps following. The anchor remembered before
+	 * the scroll is stale on a release, so the caller records a new one instead of restoring it.
 	 *
 	 * @returns Whether it stopped following.
 	 */
 	private releaseIfScrolledUp(): boolean {
-		const offset = this.scroller!.scrollTop;
-		if (!this.following || this.lastOffset - offset <= (this.config.threshold ?? DEFAULT_THRESHOLD_PX)) {
+		const { scrollTop, clientHeight } = this.scroller!;
+		const threshold = this.config.threshold ?? DEFAULT_THRESHOLD_PX;
+		if (
+			!this.following ||
+			scrollTop >= this.lastOffset ||
+			this.lastScrollHeight - scrollTop - clientHeight <= threshold ||
+			this.isAtBottom()
+		) {
 			return false;
 		}
 		this.following = false;
-		this.lastOffset = offset;
+		this.remember();
 		return true;
+	}
+
+	/** Remembers the scroll position and height the controller last saw, for `onScroll` and `releaseIfScrolledUp`. */
+	private remember(): void {
+		this.lastOffset = this.scroller!.scrollTop;
+		this.lastScrollHeight = this.scroller!.scrollHeight;
 	}
 
 	/** @remarks Scrolls with `behavior: 'instant'`, so a scroller with `scroll-behavior: smooth` reaches the end at once. */
 	private pin(): void {
 		const scroller = this.scroller!;
 		scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
-		this.lastOffset = scroller.scrollTop;
+		this.remember();
 		this.atBottom = true;
 	}
 
@@ -254,7 +270,7 @@ export class StickToBottomController implements Controller {
 			const delta = this.topOf(this.anchor) - this.anchorTop;
 			if (delta !== 0) {
 				scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'instant' });
-				this.lastOffset = scroller.scrollTop;
+				this.remember();
 			}
 		}
 		this.record();

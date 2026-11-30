@@ -103,6 +103,38 @@ describe('StickToBottomController', () => {
 		controller.destroy();
 	});
 
+	it('keeps following when removing an item clamps the position to the new end', async () => {
+		const { scroller, content, item, controller, max } = mount(10);
+		controller.attach();
+
+		content.lastElementChild!.remove();
+		await frame();
+		expect(controller.state.following).toBe(true);
+
+		content.append(item('New'));
+		await frame();
+		expect(scroller.scrollTop).toBe(max());
+		expect(controller.state.unseen).toBe(0);
+
+		controller.destroy();
+	});
+
+	it('adds up small scrolls up when content arrives before the last scroll event', async () => {
+		const { scroller, content, item, controller, max } = mount(10);
+		controller.attach();
+		await scrollTo(scroller, max() - 10);
+		expect(controller.state.following).toBe(true);
+		const reading = max() - 20;
+
+		scroller.scrollTop = reading;
+		content.append(item('New'));
+		await frame();
+		expect(scroller.scrollTop).toBe(reading);
+		expect(controller.state).toEqual({ following: false, atBottom: false, unseen: 1 });
+
+		controller.destroy();
+	});
+
 	it('stays pinned when an item grows by padding, and pins at once in a smooth-scrolling scroller', async () => {
 		const scroller = document.createElement('ul');
 		scroller.style.cssText = 'height: 100px; overflow-y: auto; margin: 0; padding: 0; scroll-behavior: smooth;';
