@@ -18,10 +18,13 @@ const THEME_TOGGLE_TAG = 'theme-toggle';
 export class ThemeToggle extends RuiCycleToggleElement {
 	declare readonly [JSX_PROPS]?: ThemeToggleProps;
 
+	/** Whether the page shows the mode a shared link asked for, which holds until the visitor chooses one. */
+	private showsSharedLinkMode = false;
+
 	private readonly scheme = createColorSchemeController(this, {
 		...DOCS_COLOR_SCHEME_OPTIONS,
 		onChange: ({ value, reason }) => {
-			if (reason === 'storage' && readDocsThemeModeOverride()) {
+			if (reason === 'storage' && this.showsSharedLinkMode) {
 				return false;
 			}
 			this.value = value;
@@ -37,6 +40,7 @@ export class ThemeToggle extends RuiCycleToggleElement {
 	 */
 	protected override onConnected(): void {
 		const override = readDocsThemeModeOverride();
+		this.showsSharedLinkMode = override !== undefined;
 		if (override) {
 			this.scheme.set(override, { reason: 'restore', save: false });
 		}
@@ -48,6 +52,7 @@ export class ThemeToggle extends RuiCycleToggleElement {
 	onCycleChange() {
 		const mode = COLOR_SCHEME_PREFERENCES.find((preference) => preference === this.value);
 		if (mode) {
+			this.showsSharedLinkMode = false;
 			this.scheme.set(mode);
 			writeDocsThemeMode(mode);
 		}

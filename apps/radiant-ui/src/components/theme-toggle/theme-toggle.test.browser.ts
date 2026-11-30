@@ -75,6 +75,17 @@ describe('theme toggle', () => {
 		expect(root.getAttribute('data-theme')).toBe('dark');
 	});
 
+	it('follows another tab after the visitor chose a mode, though the choice is now in the URL', async () => {
+		const toggle = await mount();
+		toggle.querySelector('button')!.click();
+		expect(window.location.search).toContain(DOCS_MODE_QUERY_KEY);
+		localStorage.setItem('theme', 'dark');
+		window.dispatchEvent(
+			new StorageEvent('storage', { key: 'theme', newValue: 'dark', storageArea: localStorage }),
+		);
+		expect(toggle.value).toBe('dark');
+	});
+
 	it("shows a shared link's mode without replacing the saved choice", async () => {
 		localStorage.setItem('theme', 'light');
 		history.replaceState(history.state, '', `/?${DOCS_MODE_QUERY_KEY}=dark`);

@@ -99,6 +99,16 @@ describe('PreferenceController', () => {
 		expect(onChange).toHaveBeenCalledOnce();
 	});
 
+	it('applies what storage holds, not the payload of a late event', () => {
+		const controller = mount();
+		localStorage.setItem(KEY, 'compact');
+		window.dispatchEvent(
+			new StorageEvent('storage', { key: KEY, newValue: 'comfortable', storageArea: localStorage }),
+		);
+		expect(controller.get()).toBe('compact');
+		expect(document.documentElement.getAttribute('data-density')).toBe('compact');
+	});
+
 	it('falls back to the default when another tab saves an unknown value or clears storage', () => {
 		const controller = mount();
 		saveFromAnotherTab('compact');
