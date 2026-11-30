@@ -31,6 +31,20 @@ describe('RovingController on plain elements', () => {
 	};
 	const tabStops = (items: HTMLElement[]) => items.map((item) => item.tabIndex);
 
+	it('writes tabindex on items that have no attribute, so any item can take focus', () => {
+		const root = document.createElement('div');
+		const items = Array.from({ length: 3 }, () => document.createElement('span'));
+		root.append(...items);
+		document.body.append(root);
+		const controller = new RovingController({ getItems: () => items, getTarget: () => root });
+
+		controller.sync();
+
+		expect(items.map((item) => item.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+		items[2].focus();
+		expect(document.activeElement).toBe(items[2]);
+	});
+
 	it('leaves Alt, Ctrl and Meta arrows and Home/End to the browser', () => {
 		const { items, controller } = mount();
 		controller.attach();

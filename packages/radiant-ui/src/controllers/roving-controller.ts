@@ -1,6 +1,7 @@
 import {
 	isRovingKeyIgnored,
 	navigateRovingTabindex,
+	setRovingTabindex,
 	type RovingNavResult,
 	type RovingOrientation,
 } from './roving-tabindex';
@@ -158,10 +159,7 @@ export class RovingController implements Controller {
 	private apply(items: HTMLElement[], active: HTMLElement | null): void {
 		this.active = active;
 		for (const item of items) {
-			const tabIndex = item === active ? 0 : -1;
-			if (item.tabIndex !== tabIndex) {
-				item.tabIndex = tabIndex;
-			}
+			setRovingTabindex(item, item === active);
 		}
 	}
 

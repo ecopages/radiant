@@ -401,8 +401,7 @@ describe('RuiSelect', () => {
 			await settled();
 			const trigger = host.querySelector('[data-select-trigger]') as HTMLElement;
 
-			chipsOf(host)[0].focus();
-			await browserUserEvent.keyboard('{ArrowRight}');
+			chipsOf(host)[1].focus();
 			await browserUserEvent.keyboard('{Backspace}');
 			await settled();
 			expect(document.activeElement).toBe(chipsOf(host)[1]);
@@ -431,8 +430,7 @@ describe('RuiSelect', () => {
 			const select = host.querySelector('rui-select') as RuiSelectElement;
 			const chips = () =>
 				Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
-			chips()[0].focus();
-			await browserUserEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+			chips()[3].focus();
 			expect(document.activeElement).toBe(chips()[3]);
 
 			select.value = ['cat'];
