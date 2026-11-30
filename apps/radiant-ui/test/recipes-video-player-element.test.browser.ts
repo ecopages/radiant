@@ -72,7 +72,7 @@ describe('video player (element)', () => {
 		await until(() => expect(seek(root).disabled).toBe(false));
 		expect(video(root)).toBe(player);
 		expect(player.src).toMatch(/^blob:/);
-		expect(root.querySelector('[data-stage]')!.getAttribute('data-state')).toBe('paused');
+		await until(() => expect(root.querySelector('[data-stage]')!.getAttribute('data-state')).toBe('paused'));
 	});
 });
 
