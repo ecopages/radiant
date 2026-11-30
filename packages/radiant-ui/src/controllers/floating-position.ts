@@ -2,7 +2,7 @@ import { DEFAULT_VIEWPORT_PADDING, computeFloatingPosition, toPhysicalPlacement 
 import { isRtl } from './direction';
 import { EventListenerController } from './event-listener-controller';
 import { ResizeController } from './resize-controller';
-import type { RuiPlacement } from './placement';
+import type { RuiPhysicalPlacement, RuiPlacement } from './placement';
 
 const matchAnchorWidthStylesApplied = new WeakMap<HTMLElement, true>();
 
@@ -79,7 +79,7 @@ export function applyFloatingPosition(
 	placement: RuiPlacement,
 	gap: number,
 	options: { matchAnchorWidth?: boolean } = {},
-): RuiPlacement {
+): RuiPhysicalPlacement {
 	const matchAnchorWidth = options.matchAnchorWidth === true;
 	const direction = isRtl(anchor) ? 'rtl' : 'ltr';
 	if (!floating.hasAttribute('data-placement')) {

@@ -6,6 +6,7 @@ import { parseCommaSeparated } from '@/lib/comma-separated';
 import { SIDEBAR_MOBILE_BREAKPOINT_PX } from '@/lib/viewport/breakpoints';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createPointerDragController } from '../../../controllers/pointer-drag-controller';
+import { isRtl, logicalArrowKey } from '../../../controllers/direction';
 
 export type RuiSidebarVariant = 'sidebar' | 'inset';
 export type RuiSidebarSide = 'left' | 'right';
@@ -200,7 +201,7 @@ export class RuiSidebar extends RadiantElement {
 			},
 			onMove: ({ dx, dy }) => {
 				const travel = isHorizontalSide(this.side) ? dx : dy;
-				this.applyWidth(this.dragStartSize + (this.side === 'right' ? -travel : travel), true);
+				this.applyWidth(this.dragStartSize + (this.paneOnRightEdge() ? -travel : travel), true);
 			},
 		});
 	}
@@ -549,6 +550,19 @@ export class RuiSidebar extends RadiantElement {
 		this.toggleEvent.emit({ open: next, state: paneState });
 	}
 
+	/**
+	 * Whether the pane sits on the physical right edge, so a drag to the left widens it.
+	 *
+	 * @remarks `side` names the inline start (`left`) or end (`right`), which swap in a right-to-left layout.
+	 */
+	private paneOnRightEdge(): boolean {
+		return (this.side === 'right') !== isRtl(this);
+	}
+
+	/**
+	 * @remarks Left and Right go through `logicalArrowKey`, so in a right-to-left layout ArrowLeft widens the pane
+	 * as ArrowRight does in a left-to-right one.
+	 */
 	@onEvent({ ref: 'handle', type: 'keydown' })
 	onHandleKeydown(event: Event): void {
 		const keyboardEvent = event as KeyboardEvent;
@@ -556,11 +570,12 @@ export class RuiSidebar extends RadiantElement {
 		const horizontal = isHorizontalSide(this.side);
 		const prevKey = horizontal ? 'ArrowLeft' : 'ArrowUp';
 		const nextKey = horizontal ? 'ArrowRight' : 'ArrowDown';
+		const key = logicalArrowKey(keyboardEvent.key, this);
 		let next = current;
 
-		if (keyboardEvent.key === prevKey) {
+		if (key === prevKey) {
 			next = current - (keyboardEvent.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP);
-		} else if (keyboardEvent.key === nextKey) {
+		} else if (key === nextKey) {
 			next = current + (keyboardEvent.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP);
 		} else if (keyboardEvent.key === 'Home') {
 			next = this.minWidth;

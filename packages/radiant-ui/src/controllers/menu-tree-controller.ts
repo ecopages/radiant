@@ -119,7 +119,7 @@ export class MenuTreeController implements Controller {
 		const menu = item?.closest<HTMLElement>('[role="menu"]');
 		if (!item || !menu) return false;
 		if (event.altKey || event.ctrlKey || event.metaKey) return false;
-		const handler = this.keyHandlers[logicalArrowKey(event.key, item)];
+		const handler = this.keyHandlers[logicalArrowKey(event.key, menu)];
 		const items = this.getFocusableItems(menu);
 		if (!handler) return this.findByTyping(event, item, items);
 		this.typeahead.reset();

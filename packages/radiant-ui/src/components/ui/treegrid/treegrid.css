@@ -55,11 +55,11 @@ rui-treegrid {
 		);
 	}
 
-	.rui-treegrid__row {
+	.rui-treegrid__row .rui-treegrid__cell:first-child {
 		--inline-sign: 1;
 	}
 
-	.rui-treegrid__row:dir(rtl) {
+	.rui-treegrid__row .rui-treegrid__cell:first-child:dir(rtl) {
 		--inline-sign: -1;
 	}
 

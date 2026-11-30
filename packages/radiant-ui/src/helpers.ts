@@ -58,11 +58,12 @@ export {
 	computeFloatingCoords,
 	computeFloatingPosition,
 	type FloatingCoords,
+	type FloatingDirection,
 	type FloatingPositionResult,
 	type FloatingSize,
 	type FloatingViewport,
 } from './controllers/floating-geometry';
-export type { RuiPlacement } from './controllers/placement';
+export type { RuiPhysicalPlacement, RuiPlacement } from './controllers/placement';
 export { pickReturnTarget, resolveTrapEdge, resolveTrapMove, type TrapMove } from './controllers/focus-trap-order';
 export {
 	findRectIndex,

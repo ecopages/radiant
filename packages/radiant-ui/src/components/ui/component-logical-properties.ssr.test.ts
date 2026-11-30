@@ -11,32 +11,38 @@ const PHYSICAL_VALUE = /^(?:left|right)\b/;
 const PHYSICAL_UTILITY =
 	/^-?(?:left|right|[mp][lr]|scroll-[mp][lr]|border-[lr]|rounded-(?:[lr]|tl|tr|bl|br))(?:-|$)|^(?:text|float|clear)-(?:left|right)$/;
 
+function isPhysicalDeclaration(property: string, value: string): boolean {
+	return PHYSICAL_PROPERTY.test(property) || (PHYSICAL_VALUE_PROPERTY.test(property) && PHYSICAL_VALUE.test(value));
+}
+
 /**
  * The physical inline declarations and Tailwind utilities in a stylesheet, as `property: value` or the utility name.
  *
  * @remarks A physical inline property does not mirror in a right-to-left layout, so component CSS uses the logical
  * one (`margin-inline-start`, `inset-inline-end`, `ms-`, `end-`, `text-start`). Custom properties are not read, so a
- * physical value kept for a computed transform origin passes. Comments are stripped first.
+ * physical value kept for a computed transform origin passes. Comments are stripped first. A utility is read after
+ * its variants and without a leading or trailing `!`; an arbitrary property such as `[padding-left:1rem]` is read as
+ * the declaration it emits.
  */
 function physicalInlineUsage(css: string): string[] {
 	const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
 	const found: string[] = [];
-	for (const [, property, value] of source.matchAll(/(?:^|[{;])\s*([a-z-]+)\s*:\s*([^;{}]+)/g)) {
+	for (const [, property, value] of source.matchAll(/(?:^|[{;}])\s*([a-z-]+)\s*:\s*([^;{}]+)/g)) {
 		const trimmed = value.trim();
-		if (
-			PHYSICAL_PROPERTY.test(property) ||
-			(PHYSICAL_VALUE_PROPERTY.test(property) && PHYSICAL_VALUE.test(trimmed))
-		) {
-			found.push(`${property}: ${trimmed}`);
-		}
+		if (isPhysicalDeclaration(property, trimmed)) found.push(`${property}: ${trimmed}`);
 	}
 	for (const [, utilities] of source.matchAll(/@apply\s+([^;]+);/g)) {
 		for (const token of utilities.split(/\s+/)) {
+			const arbitrary = token.match(/(?:^|:)!?\[([a-z-]+):([^\]]*)\]!?$/);
+			if (arbitrary) {
+				if (isPhysicalDeclaration(arbitrary[1], arbitrary[2])) found.push(token);
+				continue;
+			}
 			const utility = token
 				.replace(/\[[^\]]*\]/g, '[]')
 				.split(':')
 				.at(-1)!
-				.replace(/^!/, '');
+				.replace(/^!|!$/g, '');
 			if (PHYSICAL_UTILITY.test(utility)) found.push(token);
 		}
 	}
@@ -79,6 +85,30 @@ describe('component stylesheets in a right-to-left layout', () => {
 			'rounded-tr-control',
 			'left-[-13px]',
 		]);
+	});
+
+	it('reads an important utility and an arbitrary property', () => {
+		const fixture = `.rui-fixture { @apply text-left! !pl-2 [padding-left:1rem] md:[text-align:right] [padding-inline:1rem]; }`;
+
+		expect(physicalInlineUsage(fixture)).toEqual([
+			'text-left!',
+			'!pl-2',
+			'[padding-left:1rem]',
+			'md:[text-align:right]',
+		]);
+	});
+
+	it('reads a declaration that follows a nested rule', () => {
+		const fixture = `
+			.rui-fixture {
+				&::before {
+					color: red;
+				}
+				padding-right: 4px;
+			}
+		`;
+
+		expect(physicalInlineUsage(fixture)).toEqual(['padding-right: 4px']);
 	});
 
 	it('passes logical properties, symmetric utilities and custom properties', () => {

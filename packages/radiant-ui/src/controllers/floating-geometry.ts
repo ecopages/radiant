@@ -10,7 +10,7 @@ export type FloatingCoords = { x: number; y: number };
 /** The viewport a floating surface must fit in, with the padding to keep from its edges. */
 export type FloatingViewport = { width: number; height: number; padding: number };
 /** Where a floating surface goes and the physical placement it ended up with after a flip. */
-export type FloatingPositionResult = { coords: FloatingCoords; placement: RuiPlacement };
+export type FloatingPositionResult = { coords: FloatingCoords; placement: RuiPhysicalPlacement };
 /** The writing direction `inline-start` and `inline-end` placements resolve against. */
 export type FloatingDirection = 'ltr' | 'rtl';
 

@@ -71,11 +71,19 @@ rui-tag-group {
 		transform: translate(var(--sortable-dx, 0), var(--sortable-dy, 0));
 	}
 
+	.rui-tag[data-sortable-drop] {
+		--inline-sign: 1;
+	}
+
+	.rui-tag[data-sortable-drop]:dir(rtl) {
+		--inline-sign: -1;
+	}
+
 	.rui-tag[data-sortable-drop='before'] {
-		box-shadow: -3px 0 0 0 var(--primary);
+		box-shadow: calc(-3px * var(--inline-sign)) 0 0 0 var(--primary);
 	}
 
 	.rui-tag[data-sortable-drop='after'] {
-		box-shadow: 3px 0 0 0 var(--primary);
+		box-shadow: calc(3px * var(--inline-sign)) 0 0 0 var(--primary);
 	}
 }
