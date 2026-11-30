@@ -1,5 +1,14 @@
 # @ecopages/radiant
 
+## 0.15.1
+
+### Patch Changes
+
+- [#853](https://github.com/ecopages/radiant/pull/853) [`aa2af74`](https://github.com/ecopages/radiant/commit/aa2af746c367f3ec20dd554f6c1a7ac5d1e199b5) Thanks [@andeeplus](https://github.com/andeeplus)! - A `FormAssociatedElement` host the browser restored or autofilled matches `:state(restored)` until its form resets it, where the platform has custom states. Select the host with it in CSS, or read it to tell a restored value from one the page set.
+- Updated dependencies []:
+    - @ecopages/jsx@0.15.1
+    - @ecopages/signals@0.15.1
+
 ## 0.15.0
 
 ### Minor Changes
