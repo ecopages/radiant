@@ -99,6 +99,7 @@ describe('MenuTreeController', () => {
 		expect(tree.handleKeydown(keyEvent('ArrowRight', share))).toBe(true);
 		expect(share.getAttribute('aria-expanded')).toBe('true');
 		expect(submenu.hidden).toBe(false);
+		expect(submenu.dataset.placement).toBe('right-start');
 		expect(document.activeElement).toBe(email);
 
 		expect(tree.handleKeydown(keyEvent('ArrowLeft', email))).toBe(true);

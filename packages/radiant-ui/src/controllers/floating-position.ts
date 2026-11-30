@@ -1,4 +1,5 @@
-import { DEFAULT_VIEWPORT_PADDING, computeFloatingPosition } from './floating-geometry';
+import { DEFAULT_VIEWPORT_PADDING, computeFloatingPosition, toPhysicalPlacement } from './floating-geometry';
+import { isRtl } from './direction';
 import { EventListenerController } from './event-listener-controller';
 import { ResizeController } from './resize-controller';
 import type { RuiPlacement } from './placement';
@@ -65,9 +66,12 @@ function fixedOrigin(floating: HTMLElement): FixedOrigin {
  *
  * @remarks Coordinates are corrected for an ancestor that acts as the containing block of fixed elements; see `fixedOrigin`.
  *
- * Measuring below Measuring below forces the style update that captures the enter transition's starting values, so a
+ * Measuring below forces the style update that captures the enter transition's starting values, so a
  * surface that has never been positioned gets the requested `data-placement` first. The origin and shift the
  * enter transition starts from then face the anchor; the resolved placement overwrites it after a flip.
+ *
+ * An `inline-start` or `inline-end` placement resolves against the anchor's direction (`isRtl`), and
+ * `data-placement` and the return value name the physical side.
  */
 export function applyFloatingPosition(
 	anchor: HTMLElement,
@@ -77,8 +81,9 @@ export function applyFloatingPosition(
 	options: { matchAnchorWidth?: boolean } = {},
 ): RuiPlacement {
 	const matchAnchorWidth = options.matchAnchorWidth === true;
+	const direction = isRtl(anchor) ? 'rtl' : 'ltr';
 	if (!floating.hasAttribute('data-placement')) {
-		floating.setAttribute('data-placement', placement);
+		floating.setAttribute('data-placement', toPhysicalPlacement(placement, direction));
 	}
 	const origin = fixedOrigin(floating);
 	const anchorWidth = anchor.offsetWidth;
@@ -103,6 +108,7 @@ export function applyFloatingPosition(
 		placement,
 		gap,
 		{ width: window.innerWidth, height: window.innerHeight, padding: DEFAULT_VIEWPORT_PADDING },
+		direction,
 	);
 	Object.assign(floating.style, {
 		position: 'fixed',

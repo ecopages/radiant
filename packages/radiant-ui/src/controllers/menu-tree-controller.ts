@@ -34,7 +34,7 @@ type MenuKeyContext = {
  * `attach()` starts no listener: submenu popovers and timers exist only while a branch is open, and the owner
  * routes events to the `handle*` methods. A submenu opens only while attached, so an event the owner routes late,
  * after `destroy()`, opens nothing. Items are `role="menuitem"`, `menuitemcheckbox` and `menuitemradio`; only a
- * `menuitem` can own a submenu. Key presses with Alt, Ctrl or Meta held are left to the browser. A typed character
+ * `menuitem` can own a submenu. A submenu opens at the inline end of its item (`inline-end-start`). Key presses with Alt, Ctrl or Meta held are left to the browser. A typed character
  * moves focus to the next enabled item of the same menu whose text starts with it, and characters typed quickly
  * match a prefix (`createTypeahead`); any other handled key starts a new query, so a submenu does not continue
  * the parent menu's. `destroy()` closes every open branch and releases its popover and timers.
@@ -263,7 +263,7 @@ export class MenuTreeController implements Controller {
 				getAnchor: () => item,
 				getFloating: () => submenu,
 				getOpen: () => item.getAttribute('aria-expanded') === 'true',
-				getPlacement: () => 'right-start',
+				getPlacement: () => 'inline-end-start',
 				gap: SUBMENU_GAP,
 				portal: false,
 			});

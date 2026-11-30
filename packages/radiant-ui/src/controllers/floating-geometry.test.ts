@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeFloatingCoords } from './floating-geometry';
+import { computeFloatingCoords, computeFloatingPosition } from './floating-geometry';
 import type { RuiPlacement } from './placement';
 
 function rect(left: number, top: number, width: number, height: number): DOMRect {
@@ -72,5 +72,30 @@ describe('computeFloatingCoords', () => {
 			viewport,
 		);
 		expect(coords.y).toBe(viewport.padding);
+	});
+});
+
+describe('computeFloatingPosition with an inline side', () => {
+	const anchor = rect(300, 200, 80, 32);
+
+	it.each([
+		['inline-end-start', 'ltr', 'right-start'],
+		['inline-end-start', 'rtl', 'left-start'],
+		['inline-start', 'ltr', 'left'],
+		['inline-start-end', 'rtl', 'right-end'],
+	] as const)('places %s in a %s layout as %s', (placement, direction, physical) => {
+		const result = computeFloatingPosition(anchor, size, placement, gap, viewport, direction);
+		expect(result).toEqual(computeFloatingPosition(anchor, size, physical, gap, viewport));
+		expect(result.placement).toBe(physical);
+	});
+
+	it('resolves an inline side against left to right by default', () => {
+		expect(computeFloatingPosition(anchor, size, 'inline-end', gap, viewport).placement).toBe('right');
+	});
+
+	it('flips an inline-end placement to the other side when the inline end has no room', () => {
+		const result = computeFloatingPosition(rect(60, 200, 80, 32), size, 'inline-end-start', gap, viewport, 'rtl');
+		expect(result.placement).toBe('right-start');
+		expect(result.coords.x).toBe(60 + 80 + gap);
 	});
 });

@@ -123,7 +123,7 @@ Pointer hover and keyboard focus are separate states. A hovered branch can open 
 
 ## Placement
 
-<p>Use `bottom-start` for left-aligned triggers. Flip to `top-*` when the button sits near the viewport bottom.</p>
+<p>Use `bottom-start` for left-aligned triggers. Flip to `top-*` when the button sits near the viewport bottom. `inline-start` and `inline-end` name the side where the trigger's text starts and ends, so a menu beside its trigger mirrors in a right-to-left layout; submenus open at `inline-end-start`.</p>
 
 ## Portal
 
@@ -150,7 +150,7 @@ The trigger shares control geometry (`--size-control-md`, `--space-control-x`, `
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `open` | `boolean` | `false` | Whether the menu starts open. |
-| `placement` | `top` · … · `left-end` | `bottom-start` | Placement of the menu surface relative to its trigger. |
+| `placement` | `top` · … · `left-end` · `inline-start` · … · `inline-end-end` | `bottom-start` | Placement of the menu surface relative to its trigger. |
 
 ### Light-DOM contract
 
