@@ -1,11 +1,12 @@
 import { bindController, type Controller, type ControllerHost } from './controller';
 import { EventListenerController } from './event-listener-controller';
+import { MutationController } from './mutation-controller';
 
 /**
- * What changed a preference: a visitor's choice, a restore from somewhere other than storage (a shared link), or
- * another tab saving a new value.
+ * What changed a preference: a visitor's choice, a restore from somewhere other than storage (a shared link), another
+ * tab saving a new value, or another controller on this page writing one to the same target.
  */
-export type PreferenceChangeReason = 'user' | 'restore' | 'storage';
+export type PreferenceChangeReason = 'user' | 'restore' | 'storage' | 'page';
 
 /** A pending change of a preference, offered to `onChange` before it is applied. */
 export type PreferenceChange<V extends string> = {
@@ -35,8 +36,8 @@ export type PreferenceControllerConfig<V extends string> = {
 	/** The element that carries the attribute, resolved on every `attach()`. Defaults to `document.documentElement`. */
 	getTarget?: () => HTMLElement | null;
 	/**
-	 * Called with a pending change before it is applied, from `set()` and from another tab's save. Return `false` to
-	 * keep the current value.
+	 * Called with a pending change before it is applied, from `set()`, from another tab's save and from another
+	 * controller on this page. Return `false` to keep the current value.
 	 */
 	onChange?: (change: PreferenceChange<V>) => void | false;
 	/** Called with the value after it is written to the target, on `attach()` and after every accepted change. */
@@ -48,7 +49,9 @@ export type PreferenceControllerConfig<V extends string> = {
  *
  * @remarks
  * `attach()` reads the saved value and writes the attribute, so a page that ran a boot script first loses nothing. The
- * value is saved under `storageKey` and kept in step across tabs through the `storage` event. Blocked storage (a
+ * value is saved under `storageKey` and kept in step across tabs through the `storage` event. Controllers on one page
+ * that share a target and attribute, such as a toggle in the header and another in a drawer, keep in step through the
+ * attribute: a known value another one writes there is adopted, and one outside the list is ignored. Blocked storage (a
  * private window, a disabled setting) is not an error: the value is kept in memory for this page and not saved.
  *
  * The attribute and the saved value belong to the document, not the controller, so `destroy()` stops listening and
@@ -71,6 +74,7 @@ export class PreferenceController<V extends string> implements Controller {
 	private value: V;
 	private target: HTMLElement | null = null;
 	private listener: EventListenerController<Window, 'storage'> | null = null;
+	private observer: MutationController | null = null;
 
 	constructor(private readonly config: PreferenceControllerConfig<V>) {
 		this.value = config.defaultValue;
@@ -97,11 +101,26 @@ export class PreferenceController<V extends string> implements Controller {
 		});
 		this.listener.attach();
 		this.write(target);
+		this.observer = new MutationController({
+			getTarget: () => target,
+			options: { attributes: true, attributeFilter: [this.config.attribute] },
+			onMutate: () => {
+				const written = this.config.values.find(
+					(value) => value === target.getAttribute(this.config.attribute),
+				);
+				if (written) {
+					this.change(written, { reason: 'page', save: false });
+				}
+			},
+		});
+		this.observer.attach();
 	}
 
 	destroy(): void {
 		this.listener?.destroy();
 		this.listener = null;
+		this.observer?.destroy();
+		this.observer = null;
 		this.target = null;
 	}
 

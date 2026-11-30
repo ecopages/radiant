@@ -109,10 +109,10 @@ export function mount(root: HTMLElement): () => void {
 | `storageKey`   | The `localStorage` key the value is saved under.                                                                                                                            |
 | `attribute`    | The attribute the value is written to on the target, such as `data-density`.                                                                                               |
 | `getTarget`    | The element that carries the attribute, resolved on every `attach()`. Default `document.documentElement`.                                                                   |
-| `onChange`     | Called with a pending change, `{ value, previous, reason }`, before it is applied, from `set()` and from another tab's save. Return `false` to keep the current value.     |
+| `onChange`     | Called with a pending change, `{ value, previous, reason }`, before it is applied, from `set()`, from another tab's save and from another controller on the page. Return `false` to keep the current value.     |
 | `onApply`      | Called with the value and the target after the attribute is written, on `attach()` and after every accepted change.                                                         |
 
-`reason` is `user` (the default of `set()`), `restore` (a value restored from somewhere other than storage, such as a shared link) or `storage` (another tab saved a new value).
+`reason` is `user` (the default of `set()`), `restore` (a value restored from somewhere other than storage, such as a shared link), `storage` (another tab saved a new value) or `page` (another controller on this page wrote a new value to the same target and attribute).
 
 ## Methods
 
@@ -125,6 +125,7 @@ export function mount(root: HTMLElement): () => void {
 
 - `attach()` reads the saved value and writes the attribute, so it agrees with a boot script that wrote the attribute before the page loaded.
 - A save in another tab arrives through the `storage` event and goes through `onChange` with `reason: 'storage'`, without saving again. Clearing storage in another tab brings back `defaultValue`.
+- Two controllers on one page with the same target and attribute, such as a toggle in the header and another in a drawer, stay in step: when one writes a value from the list, the other adopts it through `onChange` with `reason: 'page'`, without saving. A value outside the list written to the attribute is ignored.
 - A saved value that is not in `values`, such as one an older version of the site wrote, gives `defaultValue`.
 - Blocked storage (a private window, a disabled setting) is not an error: the value is kept in memory for this page and not saved.
 

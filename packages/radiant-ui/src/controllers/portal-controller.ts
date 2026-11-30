@@ -15,6 +15,7 @@ export type PortalControllerConfig = {
 };
 
 const DARK_CLASS = 'dark';
+const LIGHT_CLASS = 'light';
 const THEME_ATTRIBUTE = 'data-theme';
 const DIR_ATTRIBUTE = 'dir';
 const COLOR_SCHEME_PROPERTY = 'color-scheme';
@@ -83,8 +84,8 @@ export function portalOrigin(node: Node): Comment | null {
  * the original position among its siblings. Attaching again with the same node, or destroying twice, changes nothing; attaching again after the getter returns another node puts the old one back and mounts the new one.
  *
  * Theming rule: a node that leaves its ancestors loses what they set, so `attach()` carries five things onto
- * the node and `destroy()` removes them again. They are the `dark` class and the `data-theme` attribute of the
- * nearest ancestor that has them, every `--rui-*` custom property that an ancestor sets inline (nearest wins), the
+ * the node and `destroy()` removes them again. They are the `dark` class when the nearest ancestor marked `dark` or
+ * `light` is marked `dark`, the `data-theme` attribute of the nearest ancestor that has it, every `--rui-*` custom property that an ancestor sets inline (nearest wins), the
  * `color-scheme` the node resolved in its old place, set inline when the container resolves another one, and,
  * when an ancestor has a `dir` attribute, the direction of its old place (`isRtl`), or of `getDirectionSource()`,
  * as `dir="rtl"` or `dir="ltr"`, so a surface opened from a right-to-left section stays right to left and `:dir()`
@@ -174,11 +175,11 @@ export class PortalController implements Controller {
 			properties: [],
 		};
 		const seen = new Set<string>();
+		if (inheritsDark(node)) {
+			node.classList.add(DARK_CLASS);
+			carried.dark = true;
+		}
 		for (let ancestor = node.parentElement; ancestor; ancestor = ancestor.parentElement) {
-			if (!carried.dark && !node.classList.contains(DARK_CLASS) && ancestor.classList.contains(DARK_CLASS)) {
-				node.classList.add(DARK_CLASS);
-				carried.dark = true;
-			}
 			const theme = ancestor.getAttribute(THEME_ATTRIBUTE);
 			if (theme !== null && !carried.attribute && !node.hasAttribute(THEME_ATTRIBUTE)) {
 				node.setAttribute(THEME_ATTRIBUTE, theme);
@@ -194,6 +195,15 @@ export class PortalController implements Controller {
 		}
 		return carried;
 	}
+}
+
+/** Whether the node has no scheme class of its own and the nearest ancestor marked `dark` or `light` is `dark`. */
+function inheritsDark(node: HTMLElement): boolean {
+	if (node.classList.contains(DARK_CLASS) || node.classList.contains(LIGHT_CLASS)) {
+		return false;
+	}
+	const marked = node.parentElement?.closest(`.${DARK_CLASS}, .${LIGHT_CLASS}`);
+	return marked?.classList.contains(DARK_CLASS) ?? false;
 }
 
 /**

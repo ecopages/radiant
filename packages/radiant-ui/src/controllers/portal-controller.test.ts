@@ -289,6 +289,22 @@ describe('PortalController', () => {
 			document.documentElement.removeAttribute('style');
 		});
 
+		it('does not carry dark from beyond a nearer light section', () => {
+			const outer = document.createElement('div');
+			outer.classList.add('dark');
+			const section = document.createElement('section');
+			section.classList.add('light');
+			outer.append(section);
+			const { node } = setup(outer);
+			section.append(node);
+			const portal = new PortalController({ getNode: () => node });
+
+			portal.attach();
+			expect(node.parentNode).toBe(document.body);
+			expect(node.classList.contains('dark')).toBe(false);
+			portal.destroy();
+		});
+
 		it('keeps the color-scheme the node resolved in its old place, and removes it on destroy', () => {
 			const region = document.createElement('section');
 			region.style.colorScheme = 'dark';
