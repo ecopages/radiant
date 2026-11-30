@@ -16,10 +16,11 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
  * tests run against the working tree, as before. The hook builds every package first, because a package's tests
  * import its dependencies from their built `dist`, which is stale until the build runs.
  *
- * Packages run one at a time, dependencies first, so a failure stops before the packages built on it run. Each runs
- * `test:prebuilt` when it has one, else `test:all`. A `test:all` that rebuilds workspace dependencies first (the
- * build cleans their `dist`) gets a `test:prebuilt` without that rebuild, so nothing in the hook deletes a `dist`
- * after `build:all` wrote it.
+ * Packages run one at a time, dependencies first, so a failure stops before the packages built on it run, and no two
+ * scripts rebuild a shared `dist` at once (a build cleans the `dist` it writes). Each runs `test:prebuilt` when it has
+ * one, else `test:all`: a `test:all` that only rebuilds workspace packages before its tests gets a `test:prebuilt`
+ * without that rebuild, which `build:all` already did. An end-to-end suite that builds a site or playground still
+ * rebuilds the packages it bundles.
  */
 function stagedPaths() {
 	const output = execFileSync('git', ['diff', '--cached', '--name-only', '--no-renames', '-z'], {
