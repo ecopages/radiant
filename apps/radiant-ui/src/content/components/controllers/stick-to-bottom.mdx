@@ -53,7 +53,8 @@ jump.addEventListener('click', () => stick.scrollToBottom({ behavior: 'smooth' }
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `scrollToBottom({ behavior? })` | Scrolls to the end, clears `unseen` and follows again. With `'smooth'`, content that changes size during the animation pins at once.    |
 | `release()`                     | Stops following without scrolling, as a scroll up would.                                                                                |
-| `state`                         | The current `{ following, atBottom, unseen }`.                                                                                          |
+
+The `state` property holds the current `{ following, atBottom, unseen }`.
 
 ## Behavior
 

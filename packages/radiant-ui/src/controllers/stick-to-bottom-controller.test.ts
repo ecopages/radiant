@@ -103,6 +103,22 @@ describe('StickToBottomController', () => {
 		controller.destroy();
 	});
 
+	it('lets go within the default threshold when a smaller threshold is set', async () => {
+		const { scroller, content } = mount(5);
+		const controller = new StickToBottomController({
+			getScroller: () => scroller,
+			getContent: () => content,
+			threshold: 4,
+		});
+		controller.attach();
+		const end = scroller.scrollTop;
+
+		await scrollTo(scroller, end - 10);
+		expect(controller.state).toMatchObject({ following: false, atBottom: false });
+
+		controller.destroy();
+	});
+
 	it('follows again after scrollToBottom, with unseen cleared', async () => {
 		const { scroller, content, item, controller, max } = mount(5);
 		controller.attach();
