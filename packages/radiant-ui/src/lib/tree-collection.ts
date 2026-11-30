@@ -152,25 +152,32 @@ export function createTreeCollection<N extends TreeNode<unknown>>(nodes: readonl
 }
 
 /**
- * Makes top-level each node that no walk from the top level reached, so a parent cycle cannot hide nodes or loop.
+ * Makes one node of each parent cycle top-level, so a cycle cannot hide nodes or loop.
  *
- * @remarks Detaches the first unreached node of each cycle, in the order the nodes were listed; the rest of the cycle
- * then hangs under it.
+ * @remarks An unreached node's parent chain never reaches the top level, so it ends in a cycle. The first node met
+ * twice on that chain is detached, and the rest of the cycle, with every node that hangs from it, stays under it.
  */
 function breakCycles<K, N>(entries: Map<K, TreeEntry<K, N>>, roots: K[], reached: Set<K>): void {
 	const reach = (key: K): void => {
 		reached.add(key);
 		entries.get(key)!.children.forEach(reach);
 	};
-	for (const [key, entry] of entries) {
+	for (const key of entries.keys()) {
 		if (reached.has(key)) {
 			continue;
 		}
-		const siblings = entries.get(entry.parent as K)!.children;
-		siblings.splice(siblings.indexOf(key), 1);
+		const chain = new Set<K>();
+		let node = key;
+		while (!chain.has(node)) {
+			chain.add(node);
+			node = entries.get(node)!.parent as K;
+		}
+		const entry = entries.get(node)!;
+		const parent = entries.get(entry.parent as K)!;
+		parent.children = parent.children.filter((child) => entries.get(child) !== entry);
 		entry.parent = null;
-		roots.push(key);
-		reach(key);
+		roots.push(node);
+		reach(node);
 	}
 }
 
@@ -337,10 +344,11 @@ export function toggleTreeChecked<K>(
 	{ strategy, checkable = () => true }: ToggleTreeCheckedOptions<K>,
 ): K[] {
 	if (strategy === 'independent') {
-		const set = new Set(checked);
+		const values = [...checked];
 		if (!checkable(key)) {
-			return [...set];
+			return values;
 		}
+		const set = new Set(values);
 		if (set.has(key)) {
 			set.delete(key);
 		} else {

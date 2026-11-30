@@ -78,6 +78,25 @@ describe('createTreeCollection', () => {
 		expect(cyclic.position('a')).toEqual({ index: 2, size: 2 });
 	});
 
+	it('keeps a descendant listed before the cycle it hangs from under its parent', () => {
+		const cyclic = createTreeCollection([
+			{ key: 'leaf', parent: 'a' },
+			{ key: 'a', parent: 'b' },
+			{ key: 'b', parent: 'a' },
+		]);
+		expect(cyclic.parent('leaf')).toBe('a');
+		expect(cyclic.children(null)).toEqual(['a']);
+	});
+
+	it('repairs a self-cycle on a NaN key', () => {
+		const cyclic = createTreeCollection([
+			{ key: Number.NaN, parent: Number.NaN },
+			{ key: 1, parent: Number.NaN },
+		]);
+		expect(cyclic.keys()).toEqual([Number.NaN, 1]);
+		expect(cyclic.parent(1)).toBeNaN();
+	});
+
 	it('takes any key a Map takes', () => {
 		const a = { name: 'a' };
 		const b = { name: 'b' };
@@ -186,5 +205,9 @@ describe('toggleTreeChecked', () => {
 		expect(toggleTreeChecked(tree, [], 'veg', { strategy: 'leaf', checkable })).toEqual(['leek']);
 		expect(toggleTreeChecked(tree, [], 'carrot', { strategy: 'leaf', checkable })).toEqual([]);
 		expect(toggleTreeChecked(tree, ['roots'], 'roots', { strategy: 'independent', checkable })).toEqual(['roots']);
+		expect(toggleTreeChecked(tree, ['roots', 'roots'], 'roots', { strategy: 'independent', checkable })).toEqual([
+			'roots',
+			'roots',
+		]);
 	});
 });

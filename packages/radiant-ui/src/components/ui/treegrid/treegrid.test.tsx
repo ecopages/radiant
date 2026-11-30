@@ -180,4 +180,34 @@ describe('RuiTreegrid rows', () => {
 
 		cleanup();
 	});
+
+	it('keeps the tab stop on the focused cell and the authored levels when rows change', async () => {
+		const { host, cleanup } = mount(
+			<RuiTreegrid label="Files" value="a">
+				<div role="row" data-row-id="a">
+					<div role="gridcell">a</div>
+				</div>
+				<div role="row" data-row-id="b" aria-expanded="true">
+					<div role="gridcell">b</div>
+				</div>
+				<div role="row" data-row-id="c" aria-level={3}>
+					<div role="gridcell">c</div>
+				</div>
+			</RuiTreegrid>,
+		);
+		await settled();
+
+		const cell = (id: string) => host.querySelector(`[data-row-id="${id}"] [role="gridcell"]`) as HTMLElement;
+		cell('a').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+		expect(document.activeElement).toBe(cell('b'));
+		const grid = host.querySelector('[role="treegrid"]')!;
+		grid.append(document.createElement('div'));
+		await settled();
+
+		expect(cell('b').tabIndex).toBe(0);
+		expect(cell('a').tabIndex).toBe(-1);
+		expect(host.querySelector('[data-row-id="c"]')!.getAttribute('aria-level')).toBe('3');
+
+		cleanup();
+	});
 });

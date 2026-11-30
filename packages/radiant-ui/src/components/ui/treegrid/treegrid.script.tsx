@@ -55,7 +55,7 @@ type TreegridCellContext = {
  * - `data-row-id` — row identity for `value` and `rui-change`.
  * - `aria-level` — 1-based depth, default `1`. A row's parent is the nearest row before it with a lower level.
  * - Host writes `aria-setsize` and `aria-posinset` (the row's place among the rows of its parent), and
- *   `data-depth` (`aria-level` minus one) with `--rui-treegrid-depth` for the default stylesheet.
+ *   `data-depth` (the row's level minus one) with `--rui-treegrid-depth` for the default stylesheet.
  *
  * Optional (expandable rows):
  * - `aria-expanded` on a data row — marks it a branch. The host sets `hidden` on every row under a collapsed
@@ -105,7 +105,7 @@ export class RuiTreegrid extends RadiantElement {
 			options: { childList: true, subtree: true },
 			onMutate: () => {
 				this.syncHierarchy();
-				this.syncSelection();
+				this.syncSelection(this.roving.getActive());
 			},
 		});
 	}
@@ -132,13 +132,16 @@ export class RuiTreegrid extends RadiantElement {
 		return readTreeHierarchy(this, ROWS).parent(row);
 	}
 
-	/** Writes each row's place in the hierarchy, read from the flat rows and their `aria-level`. */
+	/**
+	 * Writes each row's place in the hierarchy, read from the flat rows and their `aria-level`.
+	 *
+	 * @remarks `aria-level` stays as authored: it is the input, and rows that move later read it again.
+	 */
 	private syncHierarchy(): void {
 		const tree = readTreeHierarchy(this, ROWS);
 		for (const row of tree.keys()) {
 			const level = tree.level(row);
 			const { index, size } = tree.position(row);
-			row.setAttribute('aria-level', String(level));
 			row.setAttribute('aria-setsize', String(size));
 			row.setAttribute('aria-posinset', String(index));
 			row.setAttribute('data-depth', String(level - 1));
@@ -147,7 +150,8 @@ export class RuiTreegrid extends RadiantElement {
 		syncTreeExpanded(tree, ROWS);
 	}
 
-	private syncSelection(): void {
+	/** Writes `aria-selected` and moves the tab stop to `preferred`, else to the selected row's cell. */
+	private syncSelection(preferred?: HTMLElement | null): void {
 		const cells = this.getVisibleCells();
 		let active: HTMLElement | undefined;
 
@@ -164,7 +168,7 @@ export class RuiTreegrid extends RadiantElement {
 			}
 		}
 
-		this.roving.sync(active);
+		this.roving.sync(preferred ?? active);
 	}
 
 	protected override onConnected(): void {
