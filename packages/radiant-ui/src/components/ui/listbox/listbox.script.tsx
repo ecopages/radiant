@@ -166,7 +166,10 @@ export class RuiListbox extends RadiantElement {
 	private sync(): void {
 		const options = this.getOptions();
 		const selected = new Set(this.value);
-		const tabStop = options.find((option) => selected.has(getListboxOptionValue(option))) ?? options[0];
+		const tabStop =
+			options.find((option) => option === document.activeElement) ??
+			options.find((option) => selected.has(getListboxOptionValue(option))) ??
+			options[0];
 		for (const option of options) {
 			const isSelected = selected.has(getListboxOptionValue(option));
 			option.setAttribute('aria-selected', String(isSelected));

@@ -72,7 +72,8 @@ export function extendSelection<V>(
 	const start = anchor === null || !order.includes(anchor) ? end : order.indexOf(anchor);
 	const range = order.slice(Math.min(start, end), Math.max(start, end) + 1).filter(selectable);
 	const kept = additive ? values : values.filter((value) => !selectable(value));
-	return [...kept, ...range.filter((value) => !kept.includes(value))];
+	const present = new Set(kept);
+	return [...kept, ...range.filter((value) => !present.has(value))];
 }
 
 /**
@@ -91,7 +92,8 @@ export function selectAllState<V>(
 	{ selectable = always }: SelectionOptions<V> = {},
 ): boolean | 'mixed' {
 	const candidates = order.filter(selectable);
-	const count = candidates.filter((value) => values.includes(value)).length;
+	const selected = new Set(values);
+	const count = candidates.filter((value) => selected.has(value)).length;
 	if (count === 0) {
 		return false;
 	}

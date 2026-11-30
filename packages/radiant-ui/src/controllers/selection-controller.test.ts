@@ -125,6 +125,37 @@ describe('SelectionController', () => {
 		single.cleanup();
 	});
 
+	it('starts the next range from the result of select all or clear', () => {
+		const { controller, item, value, cleanup } = setup();
+		controller.toggle(item('a'));
+		controller.toggle(item('b'));
+		controller.selectAll();
+		controller.clear();
+		controller.extend(item('d'));
+		expect(value()).toEqual(['b', 'd']);
+		cleanup();
+	});
+
+	it('keeps a selected item that became disabled when a range shrinks', () => {
+		const { controller, item, value, cleanup } = setup();
+		item('c').removeAttribute('aria-disabled');
+		controller.toggle(item('a'));
+		controller.extend(item('d'));
+		expect(value()).toEqual(['a', 'b', 'c', 'd']);
+		item('c').setAttribute('aria-disabled', 'true');
+		controller.extend(item('b'));
+		expect(value()).toEqual(['a', 'c', 'b']);
+		cleanup();
+	});
+
+	it('selects every item on select all even when values repeat', () => {
+		const { controller, item, value, cleanup } = setup();
+		item('e').dataset.value = 'a';
+		controller.selectAll();
+		expect(value()).toEqual(['a', 'b', 'd']);
+		cleanup();
+	});
+
 	it('ignores input while disabled and never selects a disabled item', () => {
 		let enabled = false;
 		const host = setup();

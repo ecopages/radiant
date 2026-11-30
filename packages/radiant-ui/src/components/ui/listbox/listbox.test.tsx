@@ -230,6 +230,8 @@ describe('RuiListbox range selection', () => {
 
 		expect(document.activeElement).toBe(option(host, 'banana'));
 		expect(listbox.value).toEqual(['apple', 'banana']);
+		expect(option(host, 'banana').tabIndex).toBe(0);
+		expect(option(host, 'apple').tabIndex).toBe(-1);
 		cleanup();
 	});
 

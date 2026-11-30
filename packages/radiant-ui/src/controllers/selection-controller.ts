@@ -144,7 +144,8 @@ export class SelectionController implements Controller {
 	 * Selects the range from the anchor to `item`, on top of what was selected when the anchor was set.
 	 *
 	 * @remarks Multiple mode only. Without an anchor, or when the value changed since this controller last set it,
-	 * the current value becomes the base and, without an anchor, `item` starts the range.
+	 * the current value becomes the base and, without an anchor, `item` starts the range. A selected value the user
+	 * cannot change, such as an item disabled after it was selected, stays selected.
 	 */
 	extend(item: HTMLElement): void {
 		if (this.config.getMode() !== 'multiple' || !this.isEnabled()) {
@@ -154,37 +155,53 @@ export class SelectionController implements Controller {
 		if (!this.emitted || !sameValues(this.emitted, current)) {
 			this.base = current;
 		}
+		const selectable = this.selectableValue();
+		const locked = current.filter((value) => !selectable(value) && !this.base.includes(value));
 		const order = this.config.getItems().map((candidate) => this.config.getValueOf(candidate));
-		const next = extendSelection(order, this.anchor, this.config.getValueOf(item), this.base, {
+		const next = extendSelection(order, this.anchor, this.config.getValueOf(item), [...this.base, ...locked], {
 			additive: true,
-			selectable: this.selectableValue(),
+			selectable,
 		});
 		this.anchor ??= this.config.getValueOf(item);
 		this.commit(next, { reason: 'extend', item });
 	}
 
-	/** Selects every selectable item, keeping selected values that are not items. Multiple mode only. */
+	/**
+	 * Selects every selectable item, keeping selected values that are not items. Multiple mode only.
+	 *
+	 * @remarks The result becomes the base of the next range, so a later Shift+click starts from it.
+	 */
 	selectAll(): void {
-		const items = this.config.getItems();
-		if (this.config.getMode() !== 'multiple' || !this.isEnabled() || items.length === 0) {
+		if (this.config.getMode() !== 'multiple' || !this.isEnabled()) {
 			return;
 		}
-		const order = items.map((item) => this.config.getValueOf(item));
-		const next = extendSelection(order, order[0], order[order.length - 1], this.config.getValue(), {
-			additive: true,
-			selectable: this.selectableValue(),
-		});
+		const next = [...this.config.getValue()];
+		const present = new Set(next);
+		const selectable = this.selectableValue();
+		for (const item of this.config.getItems()) {
+			const value = this.config.getValueOf(item);
+			if (selectable(value) && !present.has(value)) {
+				present.add(value);
+				next.push(value);
+			}
+		}
+		this.base = next;
 		this.commit(next, { reason: 'select-all' });
 	}
 
-	/** Deselects every selectable item, keeping the selected values the user cannot change. */
+	/**
+	 * Deselects every selectable item, keeping the selected values the user cannot change.
+	 *
+	 * @remarks The result becomes the base of the next range, so a later Shift+click does not bring back what was
+	 * cleared.
+	 */
 	clear(): void {
 		if (!this.isEnabled()) {
 			return;
 		}
 		const selectable = this.selectableValue();
-		const next = this.config.getValue().filter((value) => !selectable(value));
-		this.commit(next, { reason: 'clear' });
+		this.base = this.config.getValue().filter((value) => !selectable(value));
+		this.commit(this.base, { reason: 'clear' });
 	}
 
 	private onSelectAllKey(event: KeyboardEvent): boolean {
@@ -227,10 +244,10 @@ export class SelectionController implements Controller {
 	}
 
 	/** Reports `values` unless they are the current ones, and remembers them to notice a change made elsewhere. */
-	private commit(values: string[], detail: SelectionChangeDetail): void {
+	private commit(values: readonly string[], detail: SelectionChangeDetail): void {
 		this.emitted = values;
 		if (!sameValues(values, this.config.getValue())) {
-			this.config.onChange(values, detail);
+			this.config.onChange([...values], detail);
 		}
 	}
 }
