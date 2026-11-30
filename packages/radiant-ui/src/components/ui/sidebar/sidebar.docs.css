@@ -6,12 +6,12 @@
  */
 rui-sidebar {
 	.rui-sidebar {
-		@apply border-r border-border/60;
+		@apply border-e border-border/60;
 		background-color: var(--rui-sidebar-background, transparent);
 	}
 
 	.rui-sidebar__header {
-		@apply h-auto border-b-0 px-6 pb-0 pt-8 md:px-8 md:pr-2;
+		@apply h-auto border-b-0 px-6 pb-0 pt-8 md:px-8 md:pe-2;
 	}
 
 	.rui-sidebar__brand {
@@ -23,7 +23,7 @@ rui-sidebar {
 	}
 
 	.rui-sidebar__content {
-		@apply gap-0 overflow-y-auto p-6 pt-8 pb-6 md:px-8 md:pr-2;
+		@apply gap-0 overflow-y-auto p-6 pt-8 pb-6 md:px-8 md:pe-2;
 	}
 
 	.rui-sidebar__group {
@@ -51,9 +51,9 @@ rui-sidebar {
 	}
 
 	.rui-sidebar__menu {
-		@apply mb-4 ml-1.5 gap-px border-l border-border/30 pl-3;
+		@apply mb-4 ms-1.5 gap-px border-s border-border/30 ps-3;
 		--rui-docs-navigation-inset: var(--space-3);
-		padding-left: var(--rui-docs-navigation-inset);
+		padding-inline-start: var(--rui-docs-navigation-inset);
 	}
 
 	.rui-sidebar__menu-button {
@@ -79,8 +79,8 @@ rui-sidebar {
 	.rui-sidebar__menu-button[aria-current='page']::before,
 	.rui-sidebar__menu-button--active::before {
 		content: '';
-		@apply absolute left-[-13px] top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-r-sm bg-primary;
-		left: calc(-1 * (var(--rui-docs-navigation-inset) + 1px));
+		@apply absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-e-sm bg-primary;
+		inset-inline-start: calc(-1 * (var(--rui-docs-navigation-inset) + 1px));
 	}
 
 	.rui-sidebar__menu-button > :last-child {

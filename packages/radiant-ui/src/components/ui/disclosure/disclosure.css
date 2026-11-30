@@ -7,7 +7,7 @@ rui-disclosure {
 @layer components {
 	.rui-disclosure__trigger {
 		@apply inline-flex w-full items-center gap-3 rounded-container border-0 bg-transparent px-control-x py-3;
-		@apply cursor-pointer text-left text-sm font-medium text-on-background;
+		@apply cursor-pointer text-start text-sm font-medium text-on-background;
 		@apply transition-colors duration-fast;
 	}
 

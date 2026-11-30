@@ -106,7 +106,7 @@ With a host, `createMenuTreeController(host, config)` does the same on connect a
 
 The controller handles keys and submenu state; the caller owns the structure. Provide `role="menubar"` or `role="menu"` on the containers with an `aria-label` or `aria-labelledby`, `role="menuitem"`, `menuitemcheckbox` or `menuitemradio` on the items (only a `menuitem` can own a submenu; a `role="group"` inside the menu, such as a radio group, is fine) and `aria-checked` on checkable items. `sync()` adds `aria-haspopup`, `aria-expanded` and `aria-controls` to items that own a submenu.
 
-Keys: arrows, Home, End, Enter and Space, Tab and Escape. Escape closes the submenu that holds focus and returns focus to its parent item; in the root menu it closes the menu. Keys with Alt, Ctrl or Meta held are left to the browser. A printable character moves focus to the next enabled item of the same menu whose text starts with it, and characters typed within half a second match a prefix ([typeahead](/docs/helpers/text-filter#typeahead)).
+Keys: arrows, Home, End, Enter and Space, Tab and Escape. A submenu opens at the inline end of its item: ArrowRight opens it and ArrowLeft closes it, swapped in a right-to-left menu. Escape closes the submenu that holds focus and returns focus to its parent item; in the root menu it closes the menu. Keys with Alt, Ctrl or Meta held are left to the browser. A printable character moves focus to the next enabled item of the same menu whose text starts with it, and characters typed within half a second match a prefix ([typeahead](/docs/helpers/text-filter#typeahead)).
 
 ## Protected hooks
 

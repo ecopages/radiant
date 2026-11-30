@@ -356,6 +356,21 @@ describe('RuiTagGroup', () => {
 			cleanup();
 		});
 
+		it('moves a lifted tag toward the arrow pressed in a right-to-left layout', async () => {
+			const { host, cleanup } = mount(<RuiTagGroup reorderable tags={tags} />);
+			host.dir = 'rtl';
+			await settled();
+			const first = host.querySelector('[data-value="a"]') as HTMLElement;
+
+			first.focus();
+			press(first, ' ');
+			press(first, 'ArrowLeft');
+			press(first, ' ');
+
+			expect(names(host)).toEqual(['b', 'a', 'c']);
+			cleanup();
+		});
+
 		it('does not select on the lifting or dropping keys, and still selects with Enter', async () => {
 			const { host, cleanup } = mount(<RuiTagGroup reorderable tags={tags} />);
 			await settled();

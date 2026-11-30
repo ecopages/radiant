@@ -35,7 +35,7 @@ rui-menubar {
 	}
 
 	.rui-menubar__menu-item {
-		@apply block w-full cursor-pointer rounded-control border-0 bg-transparent px-control-x py-control-y text-left text-sm text-on-surface;
+		@apply block w-full cursor-pointer rounded-control border-0 bg-transparent px-control-x py-control-y text-start text-sm text-on-surface;
 		@apply transition-colors duration-fast;
 	}
 	.rui-menubar__menu-item:active:not(:disabled):not([aria-disabled='true']) {
@@ -46,7 +46,7 @@ rui-menubar {
 	}
 	.rui-menubar__menu-item[aria-haspopup='menu']::after {
 		content: '›';
-		@apply ml-auto pl-4;
+		@apply ms-auto ps-4;
 	}
 	.rui-menubar__menu-item[aria-expanded='true'] {
 		background-color: var(--rui-menu-item-hover, var(--surface-container-low));

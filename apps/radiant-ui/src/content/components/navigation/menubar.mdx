@@ -109,8 +109,8 @@ The menubar keeps pointer state and keyboard focus separate. Pointer interaction
 | Hover a top-level menu while another is open | Switches to that menu without moving focus. A closed menubar does not open from hover. |
 | `ArrowDown`, `Enter`, or `Space` on a top-level menu | Opens its menu and focuses the first enabled item. |
 | Hover a branch | Opens its submenu after 200 ms without moving focus. |
-| `ArrowRight`, `Enter`, or `Space` on a branch | Opens its submenu and focuses the first enabled child. |
-| `ArrowLeft` in a submenu | Closes that submenu and restores focus to its branch. |
+| `ArrowRight`, `Enter`, or `Space` on a branch | Opens its submenu and focuses the first enabled child. In a right-to-left layout `ArrowLeft` opens it. |
+| `ArrowLeft` in a submenu | Closes that submenu and restores focus to its branch. In a right-to-left layout `ArrowRight` closes it. |
 | A printable character | Focuses the next enabled item of the same menu, or the next top-level menu, whose label starts with it; characters typed quickly match a prefix. |
 | `ArrowLeft` or `ArrowRight` on a leaf | Closes the tree and opens the previous or next top-level menu. |
 | `Escape` | Closes the complete tree and restores focus to the top-level trigger. |

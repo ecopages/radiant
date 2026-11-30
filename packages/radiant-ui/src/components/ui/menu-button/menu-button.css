@@ -34,7 +34,7 @@ rui-menu-button {
 	}
 
 	.rui-menu-button__item {
-		@apply flex w-full cursor-pointer items-center rounded-control border-0 bg-transparent px-control-x py-control-y text-left text-sm;
+		@apply flex w-full cursor-pointer items-center rounded-control border-0 bg-transparent px-control-x py-control-y text-start text-sm;
 		@apply text-on-background transition-colors duration-fast;
 	}
 
@@ -53,7 +53,7 @@ rui-menu-button {
 
 	.rui-menu-button__item[aria-haspopup='menu']::after {
 		content: '›';
-		@apply ml-auto pl-4 text-on-background;
+		@apply ms-auto ps-4 text-on-background;
 	}
 
 	.rui-menu-button__item[aria-expanded='true'] {

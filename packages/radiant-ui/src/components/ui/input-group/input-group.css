@@ -38,11 +38,11 @@
 	}
 
 	.rui-input-group__addon--start {
-		@apply border-r border-border;
+		@apply border-e border-border;
 	}
 
 	.rui-input-group__addon--end {
-		@apply border-l border-border;
+		@apply border-s border-border;
 	}
 
 	.rui-input-group__text {

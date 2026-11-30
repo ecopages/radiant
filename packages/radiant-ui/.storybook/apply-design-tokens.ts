@@ -45,6 +45,7 @@ const THEME_SHEETS = {
 export type DesignTokenGlobals = {
 	ruiTheme?: string;
 	ruiColorMode?: string;
+	ruiDirection?: string;
 };
 
 function pick<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
@@ -84,9 +85,10 @@ export function clearLegacyThemeArtifacts(): void {
 }
 
 /**
- * Sync Storybook's theme and color mode globals onto the preview document.
+ * Sync Storybook's theme, color mode and writing direction globals onto the preview document.
  *
- * @remarks Optional themes are complete visual systems; only Radiant Default
+ * @remarks A call without `ruiDirection`, such as a story switching the theme, keeps the direction the toolbar set.
+ * Optional themes are complete visual systems; only Radiant Default
  * exposes palette and density tuning in the documentation playground.
  */
 export function applyDesignTokens(globals: DesignTokenGlobals): void {
@@ -100,6 +102,7 @@ export function applyDesignTokens(globals: DesignTokenGlobals): void {
 	root.dataset.ruiTheme = theme;
 	root.classList.toggle('dark', colorMode === 'dark');
 	root.classList.toggle('light', colorMode === 'light');
+	if (globals.ruiDirection !== undefined) root.dir = pick(String(globals.ruiDirection), ['ltr', 'rtl'], 'ltr');
 	syncThemeStylesheet(THEME_SHEETS[theme]);
 }
 

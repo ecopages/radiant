@@ -42,7 +42,7 @@ rui-table {
 		display: table-cell;
 		padding-block: var(--space-control-y);
 		padding-inline: var(--space-control-x);
-		@apply border-b border-r border-border bg-background align-middle text-on-background;
+		@apply border-b border-e border-border bg-background align-middle text-on-background;
 	}
 
 	.rui-table__column {
@@ -50,7 +50,7 @@ rui-table {
 	}
 
 	.rui-table__row > :last-child {
-		@apply border-r-0;
+		@apply border-e-0;
 	}
 
 	.rui-table__footer .rui-table__row:last-child > *,
@@ -67,7 +67,7 @@ rui-table {
 	}
 
 	.rui-table__sort {
-		@apply -my-control-y flex min-h-11 w-full items-center gap-inline py-control-y text-left font-semibold text-on-background outline-none;
+		@apply -my-control-y flex min-h-11 w-full items-center gap-inline py-control-y text-start font-semibold text-on-background outline-none;
 	}
 
 	.rui-table__sort:focus-visible,
@@ -108,7 +108,7 @@ rui-table {
 
 	.rui-table__row--empty > .rui-table__empty-state,
 	.rui-table__row--empty > .rui-table__empty-state-spacer {
-		@apply border-r-0;
+		@apply border-e-0;
 	}
 
 	.rui-table__empty-state-message {

@@ -1,4 +1,4 @@
-import type { RuiPlacement } from './placement';
+import type { RuiPhysicalPlacement, RuiPlacement } from './placement';
 
 type Side = 'top' | 'right' | 'bottom' | 'left';
 type Align = 'start' | 'center' | 'end';
@@ -9,8 +9,10 @@ export type FloatingSize = { width: number; height: number };
 export type FloatingCoords = { x: number; y: number };
 /** The viewport a floating surface must fit in, with the padding to keep from its edges. */
 export type FloatingViewport = { width: number; height: number; padding: number };
-/** Where a floating surface goes and the placement it ended up with after a flip. */
-export type FloatingPositionResult = { coords: FloatingCoords; placement: RuiPlacement };
+/** Where a floating surface goes and the physical placement it ended up with after a flip. */
+export type FloatingPositionResult = { coords: FloatingCoords; placement: RuiPhysicalPlacement };
+/** The writing direction `inline-start` and `inline-end` placements resolve against. */
+export type FloatingDirection = 'ltr' | 'rtl';
 
 const OPPOSITE: Record<Side, Side> = {
 	top: 'bottom',
@@ -22,7 +24,19 @@ const OPPOSITE: Record<Side, Side> = {
 /** The distance a floating surface keeps from the viewport edges by default, in pixels. */
 export const DEFAULT_VIEWPORT_PADDING = 8;
 
-function parsePlacement(placement: RuiPlacement): { side: Side; align: Align } {
+const INLINE_SIDES: Record<FloatingDirection, Record<'inline-start' | 'inline-end', Side>> = {
+	ltr: { 'inline-start': 'left', 'inline-end': 'right' },
+	rtl: { 'inline-start': 'right', 'inline-end': 'left' },
+};
+
+/** The physical placement `placement` means in `direction`: `inline-start` and `inline-end` become `left` or `right`. */
+export function toPhysicalPlacement(placement: RuiPlacement, direction: FloatingDirection): RuiPhysicalPlacement {
+	if (!placement.startsWith('inline-')) return placement as RuiPhysicalPlacement;
+	const side = placement.startsWith('inline-start') ? 'inline-start' : 'inline-end';
+	return `${INLINE_SIDES[direction][side]}${placement.slice(side.length)}` as RuiPhysicalPlacement;
+}
+
+function parsePlacement(placement: RuiPhysicalPlacement): { side: Side; align: Align } {
 	const dash = placement.indexOf('-');
 	if (dash === -1) return { side: placement as Side, align: 'center' };
 	const side = placement.slice(0, dash) as Side;
@@ -83,11 +97,11 @@ function freeSpaceOnSide(anchor: DOMRect, size: FloatingSize, side: Side, viewpo
 	return vw - padding - size.width - anchor.right;
 }
 
-function toPlacement(side: Side, align: Align): RuiPlacement {
+function toPlacement(side: Side, align: Align): RuiPhysicalPlacement {
 	if (align === 'center') {
 		return side;
 	}
-	return `${side}-${align}` as RuiPlacement;
+	return `${side}-${align}` as RuiPhysicalPlacement;
 }
 
 function clampCrossAxis(
@@ -115,7 +129,8 @@ function clampCrossAxis(
  * Computes fixed-position coords for a floating surface.
  *
  * @remarks
- * Pure: the caller passes the viewport, so this runs without a DOM. Prefers `placement`, then flips on the primary axis when the opposite side
+ * Pure: the caller passes the viewport, and the anchor's writing direction for an `inline-start` or `inline-end`
+ * placement, so this runs without a DOM. Prefers `placement`, then flips on the primary axis when the opposite side
  * has more free space. Clamps only the cross-axis so the floating surface
  * never slides onto its anchor.
  */
@@ -125,12 +140,15 @@ export function computeFloatingCoords(
 	placement: RuiPlacement,
 	gap: number,
 	viewport: FloatingViewport,
+	direction: FloatingDirection = 'ltr',
 ): FloatingCoords {
-	return computeFloatingPosition(anchor, size, placement, gap, viewport).coords;
+	return computeFloatingPosition(anchor, size, placement, gap, viewport, direction).coords;
 }
 
 /**
  * Computes fixed-position coords and the resolved placement (after flip).
+ *
+ * @remarks The resolved placement names a physical side, so an `inline-end` placement resolves to `right` or `left`.
  */
 export function computeFloatingPosition(
 	anchor: DOMRect,
@@ -138,8 +156,9 @@ export function computeFloatingPosition(
 	placement: RuiPlacement,
 	gap: number,
 	viewport: FloatingViewport,
+	direction: FloatingDirection = 'ltr',
 ): FloatingPositionResult {
-	const { side: preferred, align } = parsePlacement(placement);
+	const { side: preferred, align } = parsePlacement(toPhysicalPlacement(placement, direction));
 	const preferredCoords = coordsFor(anchor, size, preferred, align, gap);
 	const preferredOverflow = overflowOnPrimary(preferredCoords, size, preferred, viewport);
 

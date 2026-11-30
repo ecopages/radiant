@@ -14,12 +14,17 @@ rui-tree {
 	}
 
 	.rui-tree ul {
-		@apply m-0 mt-0.5 list-none border-l border-border pl-3;
+		@apply m-0 mt-0.5 list-none border-s border-border ps-3;
 	}
 
 	.rui-tree__node {
-		@apply relative w-full cursor-pointer rounded-container border-0 bg-transparent px-2 py-1.5 text-left text-on-background;
+		--inline-sign: 1;
+		@apply relative w-full cursor-pointer rounded-container border-0 bg-transparent px-2 py-1.5 text-start text-on-background;
 		@apply transition-colors duration-fast;
+	}
+
+	.rui-tree__node:dir(rtl) {
+		--inline-sign: -1;
 	}
 
 	.rui-tree__node:hover {
@@ -30,22 +35,23 @@ rui-tree {
 		@apply bg-primary-container font-medium text-on-primary-container;
 	}
 
+	/* The caret points to the inline end and turns down when the node expands. */
 	.rui-tree__node[aria-expanded='false']::before,
 	.rui-tree__node[aria-expanded='true']::before {
 		content: '';
 		display: inline-block;
 		width: 0;
 		height: 0;
-		margin-right: 0.5rem;
+		margin-inline-end: 0.5rem;
 		border-top: 4px solid transparent;
 		border-bottom: 4px solid transparent;
-		border-left: 6px solid currentColor;
+		border-inline-start: 6px solid currentColor;
 		vertical-align: middle;
 		transition: transform var(--duration-fast, 150ms) var(--ease-out-strong, cubic-bezier(0.23, 1, 0.32, 1));
 	}
 
 	.rui-tree__node[aria-expanded='true']::before {
-		transform: rotate(90deg);
+		transform: rotate(calc(90deg * var(--inline-sign)));
 	}
 
 	.rui-tree__node:focus-visible {

@@ -364,14 +364,10 @@ describe('RuiSidebar composition', () => {
 		cleanup();
 	});
 
-	it.each([
-		['left', 40, 1],
-		['right', 40, -1],
-	] as const)('resizes the %s pane with a pointer drag and stops on release', async (side, travel, sign) => {
+	it('widens the pane with ArrowLeft on the resize handle in a right-to-left layout', async () => {
 		const { host, cleanup } = mount(
 			<RuiSidebar
 				id="primary-sidebar"
-				side={side}
 				collapsible="off"
 				defaultWidth={220}
 				resizable
@@ -381,23 +377,58 @@ describe('RuiSidebar composition', () => {
 				<span>content</span>
 			</RuiSidebar>,
 		);
+		host.dir = 'rtl';
 		await settled();
 		const handle = host.querySelector('[data-ref="handle"]') as HTMLElement;
-		const pointer = (target: EventTarget, type: string, x: number) =>
-			target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX: x }));
+		const before = Number.parseFloat(paneWidthVar(host));
 
-		const start = Number.parseFloat(paneWidthVar(host));
-		const expected = `${start + sign * travel}px`;
-		pointer(handle, 'pointerdown', 100);
-		pointer(document, 'pointermove', 100 + travel);
-		expect(paneWidthVar(host)).toBe(expected);
+		handle.focus();
+		handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
 
-		pointer(document, 'pointerup', 100 + travel);
-		pointer(document, 'pointermove', 100 + travel * 2);
-		expect(paneWidthVar(host)).toBe(expected);
-
+		expect(Number.parseFloat(paneWidthVar(host))).toBeGreaterThan(before);
 		cleanup();
 	});
+
+	it.each([
+		['left', 'ltr', 40, 1],
+		['right', 'ltr', 40, -1],
+		['left', 'rtl', 40, -1],
+		['right', 'rtl', 40, 1],
+	] as const)(
+		'resizes the %s pane in a %s layout with a pointer drag and stops on release',
+		async (side, dir, travel, sign) => {
+			const { host, cleanup } = mount(
+				<RuiSidebar
+					id="primary-sidebar"
+					side={side}
+					collapsible="off"
+					defaultWidth={220}
+					resizable
+					mobileBreakpoint={0}
+					label="Primary"
+				>
+					<span>content</span>
+				</RuiSidebar>,
+			);
+			host.dir = dir;
+			await settled();
+			const handle = host.querySelector('[data-ref="handle"]') as HTMLElement;
+			const pointer = (target: EventTarget, type: string, x: number) =>
+				target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX: x }));
+
+			const start = Number.parseFloat(paneWidthVar(host));
+			const expected = `${start + sign * travel}px`;
+			pointer(handle, 'pointerdown', 100);
+			pointer(document, 'pointermove', 100 + travel);
+			expect(paneWidthVar(host)).toBe(expected);
+
+			pointer(document, 'pointerup', 100 + travel);
+			pointer(document, 'pointermove', 100 + travel * 2);
+			expect(paneWidthVar(host)).toBe(expected);
+
+			cleanup();
+		},
+	);
 
 	it('resizes with a handle that arrives after the host connected', async () => {
 		const container = document.createElement('div');

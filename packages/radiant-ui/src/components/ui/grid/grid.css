@@ -22,11 +22,11 @@ rui-grid {
 
 	.rui-grid__cell {
 		display: table-cell;
-		@apply border-b border-r border-border bg-background px-control-x py-2.5 align-middle text-on-background;
+		@apply border-b border-e border-border bg-background px-control-x py-2.5 align-middle text-on-background;
 	}
 
 	.rui-grid__row .rui-grid__cell:last-child {
-		@apply border-r-0;
+		@apply border-e-0;
 	}
 
 	.rui-grid__row:last-child .rui-grid__cell {

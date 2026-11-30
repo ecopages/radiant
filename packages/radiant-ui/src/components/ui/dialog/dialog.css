@@ -74,7 +74,7 @@ rui-dialog {
 	}
 
 	.rui-dialog__close {
-		@apply absolute right-3 top-3 inline-flex size-8 items-center justify-center;
+		@apply absolute end-3 top-3 inline-flex size-8 items-center justify-center;
 		@apply cursor-pointer rounded-button border-0 bg-transparent text-xl text-on-surface;
 	}
 
@@ -83,7 +83,7 @@ rui-dialog {
 	}
 
 	.rui-dialog__title {
-		@apply pr-8 text-lg font-semibold;
+		@apply pe-8 text-lg font-semibold;
 	}
 
 	.rui-dialog__title:empty {

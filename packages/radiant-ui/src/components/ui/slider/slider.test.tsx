@@ -231,6 +231,16 @@ describe('RuiSlider in a right-to-left layout', () => {
 		cleanup();
 	});
 
+	it('fills from the right edge toward the value', async () => {
+		const { track, cleanup } = await mountRtl(40);
+		const rect = track.getBoundingClientRect();
+		const fill = (track.querySelector('[data-ref="rangeFill"]') as HTMLElement).getBoundingClientRect();
+
+		expect(fill.right).toBeCloseTo(rect.right, 0);
+		expect(fill.width).toBeCloseTo(rect.width * 0.4, 0);
+		cleanup();
+	});
+
 	it.each(['attribute', 'style'] as const)(
 		'places the thumb from the right edge and reads a drag from it, with direction set by %s',
 		async (by) => {

@@ -84,13 +84,13 @@ rui-knob {
 	}
 
 	.rui-knob__value {
-		@apply pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none tabular-nums text-on-surface;
+		@apply pointer-events-none absolute inset-0 m-auto size-fit select-none tabular-nums text-on-surface;
 		color: var(--rui-knob-text-color, var(--on-surface));
 		font-size: var(--text-body-sm, 0.875rem);
 		line-height: var(--leading-compact);
 	}
 
 	.rui-knob__value--below {
-		@apply static translate-x-0 translate-y-0;
+		@apply static m-0;
 	}
 }

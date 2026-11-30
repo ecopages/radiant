@@ -119,6 +119,15 @@ Radiant UI ships only the `default` theme: Radiant Default colors, near-Zed spac
 5. Story-support helpers (decorators, story-only components) live in `.storybook/`, never in `src/`. `src/lib` is on the published build's include list, and these files import Storybook types from a private devDependency — shipping them would emit `dist` declarations consumers cannot resolve. Import them via the `@sb/*` alias (`@sb/with-dialog`), not a relative climb out of `src`.
 6. Story-support decorators take their options as arguments — write a decorator factory (`withStylesheets([css])`) or split behaviours into separate decorators (`withDialogRegistry` on `meta`, `withDialogTrigger` per story). A decorator that takes no options is a plain constant, not a zero-argument factory. Never add a `parameters` key for a decorator to read back: `parameters.radiant` is the framework's contract and rejects it, and a boolean flag anywhere else is a sign two decorators are fused into one.
 
+### Right to left
+
+Layout mirrors in a right-to-left page with no extra class:
+
+- Use logical properties and Tailwind's logical utilities: `margin-inline-start`, `inset-inline-end`, `border-inline-start`, `ms-`, `pe-`, `start-`, `end-`, `border-s`, `rounded-e-`, `text-start`. `component-logical-properties.ssr.test.ts` fails on a physical inline property or utility in component CSS. Centre with `inset-0 m-auto` or `inset-x-0 mx-auto`, not `left-1/2` and a translate.
+- A transform or rotation along the inline axis multiplies by `--inline-sign`, set on the element that moves: `1`, and `-1` under `:dir(rtl)` (carousel track, mobile sidebar, tree and treegrid carets). Set both values on that element, so a nested `dir="ltr"` does not inherit `-1`. `:dir()` follows the `dir` attribute, not a `direction` set in CSS.
+- Mirror directional icons only: an SVG chevron or arrow for previous and next takes `rui-icon--directional` (`RuiIconChevronLeft` and `RuiIconChevronRight` do), or `scale: -1 1` under `:dir(rtl)`. The `‹` and `›` text glyphs mirror on their own (Unicode bidi mirroring). Other icons keep their orientation.
+- Pointer geometry and swipe edges read the computed direction in the script (`isRtl`).
+
 ### Forbidden
 
 - Importing theme CSS inside component CSS.

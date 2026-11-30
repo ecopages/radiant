@@ -63,11 +63,11 @@ rui-data-table {
 	}
 
 	.data-table__actions-header {
-		@apply relative flex min-h-4 items-center pr-5;
+		@apply relative flex min-h-4 items-center pe-5;
 	}
 
 	.data-table__refresh-spinner {
-		@apply absolute right-0;
+		@apply absolute end-0;
 	}
 
 	.data-table__footer {

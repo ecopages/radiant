@@ -114,7 +114,7 @@ export {
 	createMutationController,
 	type MutationControllerConfig,
 } from './controllers/mutation-controller';
-export type { RuiPlacement } from './controllers/placement';
+export type { RuiPhysicalPlacement, RuiPlacement } from './controllers/placement';
 export {
 	PreferenceController,
 	createPreferenceController,

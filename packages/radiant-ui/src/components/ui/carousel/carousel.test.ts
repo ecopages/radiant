@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { RuiSelect } from '../select/select.script';
 import { RuiCarousel } from './carousel.script';
+import './carousel.css';
 void RuiSelect;
 
 async function mountCarousel(slidesPerView = 3, autoplay = false, interval = 60000): Promise<RuiCarousel> {
@@ -188,6 +189,27 @@ describe('carousel transition validation', () => {
 		document.body.append(host);
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(host.querySelector('[data-ref="root"]')!.classList.contains('rui-carousel--fade')).toBe(true);
+	});
+});
+
+describe('carousel track direction', () => {
+	it.each([
+		['ltr', 'left'],
+		['rtl', 'right'],
+	] as const)('brings the current slide to the inline start in a %s layout', async (dir, edge) => {
+		const host = new RuiCarousel();
+		host.setAttribute('slides-per-view', '2');
+		host.dir = dir;
+		host.style.cssText = 'width: 400px; --rui-carousel-gap: 0px';
+		host.innerHTML = `<section class="rui-carousel rui-carousel--none" data-ref="root"><div class="rui-carousel__viewport" data-ref="viewport"><div class="rui-carousel__track" data-ref="track">${Array.from({ length: 5 }, (_, i) => `<div class="rui-carousel__slide" data-slide="${i}">${i}</div>`).join('')}</div></div></section>`;
+		document.body.append(host);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		const start = host.querySelector('[data-slide="0"]')!.getBoundingClientRect()[edge];
+
+		host.next();
+		await host.updateComplete;
+
+		expect(host.querySelector('[data-slide="1"]')!.getBoundingClientRect()[edge]).toBeCloseTo(start, -1);
 	});
 });
 
