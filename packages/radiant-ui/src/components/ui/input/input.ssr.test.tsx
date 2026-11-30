@@ -30,6 +30,13 @@ describe('RuiInput SSR', () => {
 		expect(html).not.toContain('mask');
 	});
 
+	it('gives a mask of digits only the numeric keyboard, and keeps an authored inputmode', () => {
+		expect(renderToString(<RuiInput mask="(000) 000-0000" />)).toContain('inputmode="numeric"');
+		expect(renderToString(<RuiInput mask="aa-00" />)).not.toContain('inputmode');
+		expect(renderToString(<RuiInput mask="000" inputmode="tel" />)).toContain('inputmode="tel"');
+		expect(renderToString(<RuiInput />)).not.toContain('inputmode');
+	});
+
 	it('forwards native input attributes', () => {
 		const html = renderToString(<RuiInput required autocomplete="email" pattern="[a-z]+" />);
 

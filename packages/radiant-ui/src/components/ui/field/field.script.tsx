@@ -22,6 +22,7 @@ import {
 	isNativeTextControl,
 	isFieldValueEvent,
 	paintsOwnFieldAria,
+	readControlDisabled,
 	readControlName,
 	readControlValue,
 	readControlValidity,
@@ -33,7 +34,7 @@ import {
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
 import { fieldContext, type FieldContextValue } from './field-context';
 import type { FieldRules, FormFieldHandle, FormFieldRegistration } from '@/lib/form/types';
-import { bindVisibleLabel } from '../shared/field-label';
+import { bindVisibleLabel, releaseVisibleLabel } from '../shared/field-label';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
@@ -78,7 +79,6 @@ export type RuiFieldProps = {
  * - One control — `[data-rui-control]` or a known host tag (`rui-checkbox`, `rui-switch`,
  *   `rui-slider`, `rui-knob`, `rui-number-field`, `rui-select`, …). The field reads and
  *   writes values through the control protocol; see each host's contract for inner targets.
- *   An embedded `rui-listbox` is an option surface, not a field control.
  *   Third-party hosts: register a value adapter with `registerFieldControl` before
  *   connection, stamp `data-rui-control`, dispatch `input` (and `change` on commit) on the host itself after
  *   updating `value`,
@@ -164,6 +164,8 @@ export class RuiField extends RadiantElement {
 	private formContextProvider?: ContextProvider<typeof formContext>;
 
 	private readonly uid = uniqueId('rui-field');
+	/** The id of the visible label this field bound to each target with `aria-labelledby`. */
+	private readonly boundLabels = new WeakMap<HTMLElement, string>();
 	/** The `id` this field assigned to each target, as opposed to an authored one. */
 	private readonly assignedIds = new WeakMap<HTMLElement, string>();
 	/**
@@ -178,7 +180,6 @@ export class RuiField extends RadiantElement {
 	}
 
 	private registration?: FormFieldHandle;
-	private unregisterPresentation?: () => void;
 	/**
 	 * @remarks Set while `register` runs: registering publishes the form context synchronously, and this field must not
 	 * register again inside that publish before the handle is returned.
@@ -189,12 +190,6 @@ export class RuiField extends RadiantElement {
 	private get registeredWithForm(): boolean {
 		return this.registering || Boolean(this.registration?.name);
 	}
-	/**
-	 * Last form write that landed before `findFieldControl` could see a host. A custom control
-	 * that connects later announces itself with `rui-control-connect` and is seeded then; a
-	 * native control inserted later is written on the field's next sync.
-	 */
-	private pendingControlWrite?: { value: unknown };
 
 	/**
 	 * Registers SSR-prep rules on `fieldProvider` so hydrated fields recover them after a real SSR
@@ -234,18 +229,14 @@ export class RuiField extends RadiantElement {
 	}
 
 	/**
-	 * Drops the form registration and the presentation subscription.
+	 * Drops the form registration.
 	 *
 	 * @remarks The state is cleared before the form is told, because unregistering publishes the form context
 	 * synchronously and this field syncs again inside that publish.
 	 */
 	private releaseRegistration(): void {
 		const registration = this.registration;
-		const unsubscribe = this.unregisterPresentation;
 		this.registration = undefined;
-		this.unregisterPresentation = undefined;
-		this.clearPendingControlWrite();
-		unsubscribe?.();
 		registration?.unregister();
 	}
 
@@ -323,9 +314,13 @@ export class RuiField extends RadiantElement {
 				const control = findFieldControl(this);
 				return control ? readControlValue(control) : undefined;
 			},
+			getDisabled: () => {
+				const control = findFieldControl(this);
+				return control ? readControlDisabled(control) : false;
+			},
 			getValidity: () => {
 				const control = findFieldControl(this);
-				return control ? readControlValidity(control) : undefined;
+				return control ? readControlValidity(control) : null;
 			},
 			focus: () => {
 				const control = findFieldControl(this);
@@ -337,10 +332,7 @@ export class RuiField extends RadiantElement {
 				const control = findFieldControl(this);
 				if (control) {
 					writeControlValue(control, value);
-					this.clearPendingControlWrite();
-					return;
 				}
-				this.pendingControlWrite = { value };
 			},
 		};
 	}
@@ -381,7 +373,6 @@ export class RuiField extends RadiantElement {
 			this.syncField();
 			return;
 		}
-		this.unregisterPresentation ??= actions.subscribePresentation((ctx) => this.syncField(ctx));
 		this.registering = true;
 		try {
 			this.registration = actions.register(this.buildRegistration());
@@ -404,11 +395,11 @@ export class RuiField extends RadiantElement {
 			if (ctx.ready && this.isConnected) {
 				this.connectToForm();
 			} else {
-				this.syncField(ctx);
+				this.syncField();
 			}
 			return;
 		}
-		this.syncField(ctx);
+		this.syncField();
 	}
 
 	@onUpdated(['rules', 'defaultValue', 'defaultValueData'])
@@ -438,8 +429,16 @@ export class RuiField extends RadiantElement {
 		this.registration?.refresh();
 	}
 
-	@onEvent({ selector: '[data-rui-control], rui-knob, rui-slider', type: 'focusout' })
-	onControlFocusOut(): void {
+	/** @remarks Focus moving into a portaled popup leaves the control's DOM and counts as blur. */
+	@onEvent({ selector: '*', type: 'focusout' })
+	onControlFocusOut(event: FocusEvent): void {
+		const control = findFieldControl(this);
+		if (!control || !(event.target instanceof Node) || !control.contains(event.target)) {
+			return;
+		}
+		if (event.relatedTarget instanceof Node && control.contains(event.relatedTarget)) {
+			return;
+		}
 		this.registerIfNamed();
 		this.registration?.blur();
 	}
@@ -453,14 +452,10 @@ export class RuiField extends RadiantElement {
 	}
 
 	/** Paints the field from the form's presentation and its own props, and changes no registration. */
-	private syncField(published?: FormContextValue): void {
+	private syncField(): void {
 		const controlHost = findFieldControl(this);
 		const fieldName = this.presentationKey(controlHost);
-		const formCtx = this.currentFormContext ?? published;
-		if (controlHost && this.pendingControlWrite) {
-			writeControlValue(controlHost, this.pendingControlWrite.value);
-			this.clearPendingControlWrite();
-		}
+		const formCtx = this.currentFormContext;
 		const ariaTargets = controlHost ? getAriaControlTargets(controlHost) : [];
 		const ariaTarget = ariaTargets[0] ?? null;
 		const paintedByHost = controlHost != null && paintsOwnFieldAria(controlHost);
@@ -500,10 +495,6 @@ export class RuiField extends RadiantElement {
 		this.registration?.change();
 	}
 
-	private clearPendingControlWrite(): void {
-		this.pendingControlWrite = undefined;
-	}
-
 	private syncDescriptions(descriptionId: string, errorId: string, errorMessage: string | undefined): string[] {
 		const describedBy: string[] = [];
 		const description = findFieldDescription(this);
@@ -535,6 +526,7 @@ export class RuiField extends RadiantElement {
 	): string {
 		const label = findFieldLabel(this);
 		if (!label) {
+			this.releaseBoundLabels(targets);
 			return '';
 		}
 		if (paintedByHost) {
@@ -554,8 +546,25 @@ export class RuiField extends RadiantElement {
 		const labelId = label.id || `${this.uid}-label`;
 		for (const target of targets) {
 			bindVisibleLabel(label, target, { controlId: target.id, labelId });
+			this.boundLabels.set(target, label.id);
 		}
 		return label.id;
+	}
+
+	/**
+	 * Takes back the `aria-labelledby` this field wrote for a visible label that has been removed, so the control's
+	 * `label` fallback names the target again.
+	 */
+	private releaseBoundLabels(targets: HTMLElement[]): void {
+		const control = findFieldControl(this);
+		const fallback = control ? Reflect.get(control, 'label') : undefined;
+		for (const target of targets) {
+			const bound = this.boundLabels.get(target);
+			if (bound !== undefined && target.getAttribute('aria-labelledby') === bound) {
+				releaseVisibleLabel(target, typeof fallback === 'string' ? fallback : '');
+			}
+			this.boundLabels.delete(target);
+		}
 	}
 
 	/**

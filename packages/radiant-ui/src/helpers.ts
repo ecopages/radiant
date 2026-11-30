@@ -10,8 +10,35 @@
 export * from './lib/intl-date';
 export { resolveLocale } from './lib/intl/locale';
 export * from './lib/mask';
-export { textContains, type TextFilterSensitivity } from './lib/text-filter';
+export { textContains, textStartsWith, type TextFilterSensitivity } from './lib/text-filter';
+export {
+	DEFAULT_TYPEAHEAD_TIMEOUT_MS,
+	createTypeahead,
+	isTypeaheadKey,
+	type Typeahead,
+	type TypeaheadOptions,
+} from './lib/typeahead';
 export { cycleValue } from './lib/cycle-value';
+export {
+	COLOR_SCHEME_PREFERENCES,
+	DEFAULT_COLOR_SCHEME_ATTRIBUTE,
+	DEFAULT_COLOR_SCHEME_CLASSES,
+	DEFAULT_COLOR_SCHEME_STORAGE_KEY,
+	colorSchemeBootScript,
+	colorSchemeValue,
+	resolveColorScheme,
+	type ColorSchemeBootOptions,
+	type ColorSchemeMarkers,
+	type ColorSchemePreference,
+	type ResolvedColorScheme,
+} from './lib/color-scheme';
+export {
+	inputHints,
+	type EnterKeyHint,
+	type InputHintKind,
+	type InputHints,
+	type InputHintsOptions,
+} from './lib/input-hints';
 export { isCssSafeId, uniqueId } from './lib/unique-id';
 export {
 	MAX_VALUE_FRACTION_DIGITS,
@@ -56,6 +83,7 @@ export {
 	type SwipeDecisionOptions,
 	type SwipeDirection,
 	type SwipeOptions,
+	type SwipeVelocity,
 } from './controllers/swipe-direction';
 export {
 	alignVirtualOffset,
@@ -65,6 +93,13 @@ export {
 	type VirtualItem,
 	type VirtualView,
 } from './controllers/virtual-range';
+export {
+	createVelocityTracker,
+	projectDistance,
+	rubberBand,
+	type VelocityTracker,
+	type VelocityTrackerOptions,
+} from './controllers/momentum';
 export {
 	bufferedEnd,
 	clampSeek,

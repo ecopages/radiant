@@ -47,3 +47,30 @@ describe('RuiTabs child observation', () => {
 		expect(afterRemoval.hasAttribute('aria-selected')).toBe(false);
 	});
 });
+
+describe('RuiTabs in a right-to-left layout', () => {
+	it('moves focus to the next tab on ArrowLeft', async () => {
+		const wrapper = document.createElement('div');
+		wrapper.dir = 'rtl';
+		const host = document.createElement('rui-tabs') as RuiTabs;
+		const list = document.createElement('div');
+		list.setAttribute('role', 'tablist');
+		const tabs = ['One', 'Two', 'Three'].map((label) => {
+			const element = document.createElement('button');
+			element.setAttribute('role', 'tab');
+			element.dataset.tabValue = label.toLowerCase();
+			element.textContent = label;
+			return element;
+		});
+		list.append(...tabs);
+		host.append(list);
+		wrapper.append(host);
+		document.body.append(wrapper);
+		await settled();
+		tabs[0].focus();
+
+		tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+
+		expect(document.activeElement).toBe(tabs[1]);
+	});
+});

@@ -138,7 +138,7 @@ export class RuiCheckbox extends RadiantElement {
 	}
 
 	/**
-	 * Takes the checked and disabled state of a surrounding group in server markup, as the group does on the
+	 * Takes the name, checked and disabled state of a surrounding group in server markup, as the group does on the
 	 * client. A box the group does not hold is unchecked, whatever its own `checked` says.
 	 *
 	 * @remarks The view stamps `checked` on the input from the authored prop, and the property the host sets does not
@@ -150,6 +150,7 @@ export class RuiCheckbox extends RadiantElement {
 			return;
 		}
 		const state = groupCheckboxState(group, this.value, this.hasAttribute('data-disabled'));
+		this.name = state.name;
 		this.checked = state.checked;
 		this.getRef<HTMLInputElement>('input')?.toggleAttribute('checked', state.checked);
 		this.disabled = state.disabled;

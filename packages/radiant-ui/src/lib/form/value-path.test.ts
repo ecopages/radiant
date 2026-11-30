@@ -30,4 +30,12 @@ describe('value paths', () => {
 		expect(deletePath(tree, 'a.b')).toEqual({ a: { c: 2 } });
 		expect(deletePath(tree, 'a.x.y')).toBe(tree);
 	});
+
+	it('deletes several leaves of an array without recreating an earlier one', () => {
+		const once = deletePath({ rows: ['a', 'b', 'c'] }, 'rows.0');
+		const twice = deletePath(once, 'rows.1').rows as unknown[];
+
+		expect(Object.keys(twice)).toEqual(['2']);
+		expect(twice.length).toBe(3);
+	});
 });

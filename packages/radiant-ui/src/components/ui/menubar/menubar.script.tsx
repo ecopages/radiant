@@ -111,6 +111,7 @@ export class RuiMenubar extends RadiantElement {
 			if (this.getMenuFor(item)) this.openMenu(item, 'first');
 			else this.closeOpenMenu();
 		},
+		typeahead: { getLabel: (item) => item.textContent ?? '' },
 	});
 
 	constructor() {

@@ -64,17 +64,17 @@ import '@ecopages/radiant-ui/input';
 
 The field wires `aria-describedby`, `aria-invalid`, and error text on the control. Use a library control host or `[data-rui-control]` — bare native inputs without the marker are ignored.
 
-Set `name` on the control so a native `<form>` can submit it, and so the field can register it. `RuiInput` / `RuiTextarea` / checkbox / switch / radio / checkbox-group / radio-group submit through their inner input, and a group's `name` goes on the group (`RuiCheckboxGroup` with `options` writes it on every checkbox it renders; composed checkboxes carry their own `name`, as native checkboxes do). `rui-date-input`, `rui-slider`, and `rui-knob` submit through `name` on the host, and `rui-number-field` submits through its native input. `RuiDateField` is not listed; it copies `name` onto the nested `rui-date-input`. `RuiDateRangePicker` is not listed; `start-name` / `end-name` land on the nested `rui-date-input` hosts, and its own `name` is the key the field registers. `RuiSelect`, `RuiCombobox`, `RuiListbox` and `RuiTagGroup` are not form-associated; their `name` is the key for `RuiForm`, and their values are available to `RuiForm` `onSubmit`, not to `new FormData(form)`.
+Set `name` on the control so it can submit natively and the field can register it. Checkbox and radio groups supply their name to their members. Number Field submits through its native number input. Date Field copies `name` to its nested Date Input. Date Range Picker uses `start-name` and `end-name` on its two nested Date Inputs and registers under its own `name`. Select, Combobox, standalone Listbox and standalone Tag Group submit one entry per selected value.
 
 A control with no name is not registered, so it is never validated or written to the form. Inside a `rui-form` the field warns about it once, in development.
 
-A control that is renamed after the field connected is registered under its new name when the form needs the name: at submission, in `focusField`, and on the next event from the control or focus leaving it. A control that lost its name is released then. The control announces nothing about a rename.
+A control that is renamed after the field connected is registered under its new name when the form needs the name: at submission, in `focusField`, and on the next event from the control or focus leaving it. A control that lost its `name` is released then. Moving focus between parts of the same control keeps the field untouched. Focus leaving the control, including when it moves into a portaled popup, reports blur.
 
-Disable a control by writing `disabled` on it. To disable a group of controls, wrap them in a native `<fieldset disabled>`, which works before the script loads; the form-associated hosts follow it through `formDisabledCallback`. The store-only hosts (`RuiSelect`, `RuiCombobox`, `RuiListbox`, `RuiTagGroup`) are not form controls, so a fieldset does not disable them: set `disabled` on each. Style a disabled field with `rui-field:has(:disabled)`, which also matches a read-only Number Field with stepper buttons, since it disables them.
+Disable a control with its `disabled` prop. Use a native `<fieldset disabled>` around a group of controls. Native inputs follow the fieldset before JavaScript loads, and form-associated hosts follow it once they upgrade. The built-in form store skips disabled controls during validation and omits their values on submit. Style a disabled field with `rui-field:has(:disabled)`. This selector also matches a read-only Number Field with disabled stepper buttons.
 
 ## Use Radiant controls
 
-<p>`RuiField` only wires library controls: presentational ones marked with `data-rui-control` (`RuiInput`, `RuiTextarea`, select triggers) and host elements such as `rui-select`, `rui-switch`, and `rui-date-input`. An embedded `rui-listbox` is the parent select or combobox's option surface, not a separate field control. Bare `<input>` / `<textarea>` without the marker are ignored.</p>
+<p>`RuiField` only wires library controls: presentational ones marked with `data-rui-control` (`RuiInput`, `RuiTextarea`, select triggers) and host elements such as `rui-select`, `rui-switch`, and `rui-date-input`. The listbox inside a select or combobox popup is plain markup, not a separate field control. Bare `<input>` / `<textarea>` without the marker are ignored.</p>
 
 ## Surface errors inline
 
@@ -124,7 +124,7 @@ A field writes a native control (`<input>`, `<textarea>`, `<select>`) to its for
 
 ## Controls that arrive late
 
-A field finds its control when it connects. A Radiant control host, or a custom host that calls `announceControlConnect`, can appear later: it announces itself with a bubbling `rui-control-connect` event and the field seeds it from the form and reads its validity. A native `<input>`, `<select>` or `<textarea>` marked `data-rui-control` announces nothing, so it must already be inside its `rui-field` when the field connects. One inserted later is picked up on the field's next sync, that is, on the next store notification or re-render.
+The field discovers its contained control during server rendering to wire label and description IDs. In the browser, the field also finds its control when it connects. A Radiant control host, or a custom host that calls `announceControlConnect`, can appear later: it announces itself with a bubbling `rui-control-connect` event and the field seeds it from the form and reads its validity. A native `<input>`, `<select>` or `<textarea>` marked `data-rui-control` announces nothing, so it must already be inside its `rui-field` when the field connects. One inserted later is picked up on the field's next sync, that is, on the next store notification or re-render.
 
 ## Disabled fields
 
@@ -233,7 +233,7 @@ field?: FieldContextValue = undefined;
 
 `@bindTo` copies on connect and when the field changes; it does not repaint a target inserted afterwards. A target the host creates after connecting must come from `render()`. Both forms bind `id` (the `controlId` the label's `htmlFor` points at, so clicking the label focuses the target) along with `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`, and set `data-rui-field-managed` on the target.
 
-`data-rui-field-managed` marks a target whose ARIA comes from the field; Radiant UI controls never relabel it; a control drops its own `aria-label` fallback once the target has `aria-labelledby`. The field and both helpers set it; never set it yourself. It is what lets a host wrap a Radiant UI control (a `rui-select`, `rui-combobox`, `rui-number-field`, `rui-date-field` or `rui-listbox` inside your host) and keep the painted `aria-labelledby`: left unmarked, the control looks for a label beside itself, finds none, and strips it. A control whose target no field or field host paints keeps labelling itself.
+`data-rui-field-managed` marks a target whose ARIA comes from the field. The control supplies its `label` as an accessible-name fallback when the field has no visible label. The field and both helpers set it; never set it yourself. It is what lets a host wrap a Radiant UI control (a `rui-select`, `rui-combobox`, `rui-number-field`, `rui-date-field` or `rui-listbox` inside your host) and keep the painted `aria-labelledby`: left unmarked, the control looks for a label beside itself, finds none, and strips it. A control whose target no field or field host paints keeps labelling itself.
 
 Native `disabled` stays with the author. Painted hosts support a single ARIA target, since both helpers yield one `id`; a host with several targets (`data-rui-aria-targets`) must assign its own ids. A host that declares its target only when it connects is switched over on the field's next sync, which removes what the field wrote on the host before (an authored `id` stays); the view needs no declaration helper. Catalog hosts and native inputs keep the field's direct writes.
 

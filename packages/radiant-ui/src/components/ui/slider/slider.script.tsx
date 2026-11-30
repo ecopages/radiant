@@ -6,6 +6,7 @@ import {
 	type FormValue,
 } from '@ecopages/radiant/form-associated-element';
 import { createPointerDragController } from '../../../controllers/pointer-drag-controller';
+import { isRtl, logicalArrowKey } from '../../../controllers/direction';
 import { numberArrayTransform, type ViewNumericValue } from '@/lib/multi-value';
 import {
 	createNumericRange,
@@ -400,9 +401,11 @@ export class RuiSlider extends FormAssociatedElement {
 
 	/**
 	 * @remarks Autofill hands a range one string, which cannot carry both ends, so it
-	 * is ignored; a saved state restores both.
+	 * is ignored; a saved state restores both. The authored range is adopted first, so a restore before the first
+	 * update knows whether the host is a range.
 	 */
 	override formStateRestoreCallback(state: FormValue, mode: FormStateRestoreMode): void {
+		this.adoptAuthoredAttributes();
 		if (mode === 'autocomplete' && this.currentValues().length === 2) {
 			return;
 		}
@@ -415,6 +418,12 @@ export class RuiSlider extends FormAssociatedElement {
 			.map(Number)
 			.filter((entry) => Number.isFinite(entry));
 		this.syncValues(this.currentValues());
+	}
+
+	/** @remarks `range-min` and `range-max` are not props, so a restore before the first update adopts them here too. */
+	protected override adoptAuthoredAttributes(): void {
+		super.adoptAuthoredAttributes();
+		this.adoptLegacyRangeAttributes();
 	}
 
 	/** Reads authored `range-min` / `range-max` once when `value` is absent. */
@@ -652,7 +661,7 @@ export class RuiSlider extends FormAssociatedElement {
 
 		const ratio = this.isVertical
 			? 1 - (event.clientY - rect.top) / rect.height
-			: (event.clientX - rect.left) / rect.width;
+			: (isRtl(this) ? rect.right - event.clientX : event.clientX - rect.left) / rect.width;
 		return this.numericRange.valueFromRatio(ratio);
 	}
 
@@ -749,7 +758,8 @@ export class RuiSlider extends FormAssociatedElement {
 
 		const values = this.currentValues();
 		const current = thumb === 'max' ? values[values.length - 1] : values[0];
-		const next = valueFromSliderKey(this.numericRange, current, event.key);
+		const key = this.isVertical ? event.key : logicalArrowKey(event.key, this);
+		const next = valueFromSliderKey(this.numericRange, current, key);
 		if (next == null) {
 			return;
 		}

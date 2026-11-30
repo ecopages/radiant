@@ -5,7 +5,6 @@ import { ANIMAL_OPTIONS } from './demo-data';
 export type ListboxArgs = {
 	value: string;
 	disabled: boolean;
-	embedded: boolean;
 	label: string;
 	selectionMode: RuiListboxSelectionMode;
 };
@@ -14,14 +13,12 @@ export const meta = {
 	args: {
 		value: 'cat',
 		disabled: false,
-		embedded: false,
 		label: 'Animal',
 		selectionMode: 'single',
 	},
 	argTypes: {
 		value: { control: { type: 'text' } },
 		disabled: { control: { type: 'boolean' } },
-		embedded: { control: { type: 'boolean' } },
 		label: { control: { type: 'text' } },
 		selectionMode: {
 			control: { type: 'radio' },
@@ -32,7 +29,6 @@ export const meta = {
 		<RuiListbox
 			value={args.value}
 			disabled={args.disabled}
-			embedded={args.embedded}
 			label={args.label}
 			selectionMode={args.selectionMode}
 			options={ANIMAL_OPTIONS}

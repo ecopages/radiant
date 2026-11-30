@@ -26,11 +26,7 @@
 
 @layer components {
 	:root rui-tabs {
-		--rui-tabs-indicator-color: #fd8c73;
-	}
-
-	:root.dark rui-tabs {
-		--rui-tabs-indicator-color: #f78166;
+		--rui-tabs-indicator-color: light-dark(#fd8c73, #f78166);
 	}
 
 	:root .rui-meter {
@@ -211,15 +207,11 @@
 	}
 
 	:root .rui-tooltip__content {
-		--rui-tooltip-surface: #25292e;
+		--rui-tooltip-surface: light-dark(#25292e, #3d444d);
 		--rui-tooltip-color: #ffffff;
 		--rui-tooltip-radius: var(--border-radius-sm);
 		--rui-tooltip-padding-x: 0.5rem;
 		--rui-tooltip-padding-y: 0.25rem;
-	}
-
-	:root.dark .rui-tooltip__content {
-		--rui-tooltip-surface: #3d444d;
 	}
 
 	:root .rui-select__listbox .rui-listbox,

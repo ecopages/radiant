@@ -1,5 +1,6 @@
 import type { WithoutChildren } from '../../../lib/without-children';
 import type { JSX_PROPS } from '@ecopages/jsx';
+import { logicalArrowKey } from '../../../controllers/direction';
 import {
 	RadiantElement,
 	customElement,
@@ -498,12 +499,13 @@ export class RuiCalendar extends RadiantElement {
 			this.focusedIso = currentIso;
 		}
 
-		if (event.key === 'ArrowLeft') {
+		const key = logicalArrowKey(event.key, this);
+		if (key === 'ArrowLeft') {
 			event.preventDefault();
 			this.moveFocusedDay(-1);
 			return;
 		}
-		if (event.key === 'ArrowRight') {
+		if (key === 'ArrowRight') {
 			event.preventDefault();
 			this.moveFocusedDay(1);
 			return;

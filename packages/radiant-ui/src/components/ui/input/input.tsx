@@ -1,4 +1,5 @@
 import { cx } from '@/lib/cx';
+import { inputHints } from '@/lib/input-hints';
 import { maskToPlaceholder, parseMaskPattern, type MaskDefinitions } from '@/lib/mask';
 import { applyMaskEdit, type MaskSelection } from '@/lib/mask/mask-edit';
 import type { NativeInputProps } from '@/lib/native-element-props';
@@ -33,9 +34,10 @@ interface CompositionState {
 	/**
 	 * The value the composition was published with on `compositionend`.
 	 *
-	 * @remarks Safari fires an `input` event after `compositionend`; when it leaves that value unchanged it is not
-	 * published again. Chrome fires none, so the first later edit that leaves the value unchanged is not published
-	 * either, which loses nothing.
+	 * @remarks Safari fires an `input` event after `compositionend`. Compare its DOM value with the published
+	 * value before masking, since the DOM can already contain generated literals. Chrome fires no such event, so the
+	 * value stays set until the next `input`, which is skipped only when it leaves the DOM equal to the published
+	 * value: a no-op edit, so nothing is lost.
 	 */
 	published?: string;
 }
@@ -67,8 +69,9 @@ function callHandler(
  *
  * Pass `mask` to format entry as a pattern. The text the user types, pastes or edits is read with the mask,
  * so no character that fits a slot is lost and the caret stays after the character just typed. Typing the
- * fixed text of a prefix, such as `7` for `+{7} 000`, shows the prefix (`+7`) and keeps reading. The mask
- * formats IME text on `compositionend` and passes the event to `on:input`.
+ * start of a fixed prefix displays the part that matched. Typing an optional separator such as the
+ * `-` in `000[-00]` opens the section. The mask formats IME text on `compositionend` and passes the
+ * event to `on:input`.
  * No custom element — Field owns labeling, `aria-*`, and validation wiring.
  * Native `<input>` attributes (`required`, `autocomplete`, `pattern`, …) are part of the props type.
  *
@@ -99,7 +102,7 @@ export function RuiInput(props: RuiInputProps) {
 	const tokens = mask ? parseMaskPattern(mask, definitions) : undefined;
 	const resolvedPlaceholder = placeholder ?? (mask ? maskToPlaceholder(mask, definitions) : undefined);
 	const digitsOnly = tokens?.every((token) => token.type !== 'input' || token.kind === 'digit') ?? false;
-	const resolvedInputmode = inputmode ?? (digitsOnly ? 'numeric' : undefined);
+	const resolvedInputmode = inputmode ?? (digitsOnly ? inputHints('numeric').inputmode : undefined);
 
 	let before: MaskSelection | undefined;
 	const selectionOf = (event: Event): MaskSelection | undefined => {
@@ -119,7 +122,7 @@ export function RuiInput(props: RuiInputProps) {
 		callHandler(onCompositionStart, event);
 	};
 
-	const commit = (event: Event, inputType?: string, published?: string) => {
+	const commit = (event: Event, inputType?: string) => {
 		if (!mask) return;
 		const input = event.target as HTMLInputElement;
 		const direction = inputType?.startsWith('delete')
@@ -145,7 +148,7 @@ export function RuiInput(props: RuiInputProps) {
 		if (input.selectionStart !== null && (input.selectionStart !== caret || input.selectionEnd !== caret)) {
 			input.setSelectionRange(caret, caret);
 		}
-		if (value !== published) callHandler(onInput, event);
+		callHandler(onInput, event);
 	};
 
 	const handleInput = (event: Event) => {
@@ -154,10 +157,15 @@ export function RuiInput(props: RuiInputProps) {
 			before = undefined;
 			return;
 		}
-		const state = compositionOf(event.target as HTMLInputElement);
+		const input = event.target as HTMLInputElement;
+		const state = compositionOf(input);
 		const { published } = state;
 		state.published = undefined;
-		commit(event, inputType, published);
+		if (input.value === published) {
+			before = undefined;
+			return;
+		}
+		commit(event, inputType);
 	};
 
 	const handleCompositionEnd = (event: Event) => {

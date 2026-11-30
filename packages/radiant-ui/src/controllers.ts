@@ -10,6 +10,13 @@
  */
 export { bindController, type Controller, type ControllerHost } from './controllers/controller';
 export {
+	AnnouncerController,
+	DEFAULT_ANNOUNCER_GAP_MS,
+	createAnnouncerController,
+	type AnnounceOptions,
+	type AnnouncerControllerConfig,
+} from './controllers/announcer-controller';
+export {
 	CaptionsController,
 	createCaptionsController,
 	type CaptionCue,
@@ -51,6 +58,12 @@ export {
 export { createCanvasSurface, type CanvasSurface } from './controllers/audio-visualizer-canvas';
 export { wave, type WaveOptions } from './controllers/audio-visualizer-wave';
 export {
+	ColorSchemeController,
+	createColorSchemeController,
+	type ColorSchemeControllerConfig,
+	type ColorSchemeState,
+} from './controllers/color-scheme-controller';
+export {
 	COPY_STATE_ATTRIBUTE,
 	CopyController,
 	createCopyController,
@@ -76,6 +89,7 @@ export {
 	type EventListenerControllerConfig,
 	type EventOf,
 } from './controllers/event-listener-controller';
+export { isRtl, logicalArrowKey } from './controllers/direction';
 export { applyFloatingPosition, attachFloating, type AttachFloatingOptions } from './controllers/floating-position';
 export {
 	FocusTrapController,
@@ -101,6 +115,14 @@ export {
 	type MutationControllerConfig,
 } from './controllers/mutation-controller';
 export type { RuiPlacement } from './controllers/placement';
+export {
+	PreferenceController,
+	createPreferenceController,
+	type PreferenceChange,
+	type PreferenceChangeReason,
+	type PreferenceControllerConfig,
+	type PreferenceSetOptions,
+} from './controllers/preference-controller';
 export {
 	PointerDragController,
 	createPointerDragController,
@@ -157,8 +179,22 @@ export {
 	type VirtualRange,
 } from './controllers/virtualizer-controller';
 export type { VirtualAlign, VirtualItem } from './controllers/virtual-range';
+export {
+	HoldController,
+	createHoldController,
+	type HoldControllerConfig,
+	type HoldEnd,
+	type HoldEndReason,
+} from './controllers/hold-controller';
+export { RepeatController, createRepeatController, type RepeatControllerConfig } from './controllers/repeat-controller';
 export type { SortableAxis, SortableRect } from './controllers/sortable-order';
-export type { SwipeAxis, SwipeDecisionOptions, SwipeDirection, SwipeOptions } from './controllers/swipe-direction';
+export type {
+	SwipeAxis,
+	SwipeDecisionOptions,
+	SwipeDirection,
+	SwipeOptions,
+	SwipeVelocity,
+} from './controllers/swipe-direction';
 export {
 	findFirstFocusableCandidate,
 	getFocusableElements,

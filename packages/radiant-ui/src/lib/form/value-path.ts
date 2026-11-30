@@ -41,14 +41,19 @@ function write(node: unknown, keys: string[], value: unknown): unknown {
 	const child = Reflect.get(base, key);
 	const nextChild = rest.length === 0 ? value : write(child ?? (INDEX.test(rest[0] ?? '') ? [] : {}), rest, value);
 	if (Array.isArray(base)) {
-		const copy = [...base];
+		const copy = base.slice();
 		copy[Number(key)] = nextChild;
 		return copy;
 	}
 	return { ...base, [key]: nextChild };
 }
 
-/** Return a copy of `tree` without the leaf at a dotted path, or `tree` itself when the path is absent. */
+/**
+ * Return a copy of `tree` without the leaf at a dotted path, or `tree` itself when the path is absent.
+ *
+ * @remarks Deleting an array element leaves a hole and keeps its length, so the later elements keep their
+ * index and deleting several elements never brings an earlier one back.
+ */
 export function deletePath(tree: Record<string, unknown>, path: string): Record<string, unknown> {
 	const removed = remove(tree, path.split('.'));
 	return isRecord(removed) ? removed : tree;
@@ -61,7 +66,7 @@ function remove(node: unknown, keys: string[]): unknown {
 	}
 	if (rest.length === 0) {
 		if (Array.isArray(node)) {
-			const copy = [...node];
+			const copy = node.slice();
 			delete copy[Number(key)];
 			return copy;
 		}
@@ -73,5 +78,5 @@ function remove(node: unknown, keys: string[]): unknown {
 	if (nextChild === child) {
 		return node;
 	}
-	return Array.isArray(node) ? Object.assign([...node], { [key]: nextChild }) : { ...node, [key]: nextChild };
+	return Array.isArray(node) ? Object.assign(node.slice(), { [key]: nextChild }) : { ...node, [key]: nextChild };
 }

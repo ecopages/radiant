@@ -12,7 +12,7 @@ function control(name: string, initial: unknown, validity?: ReturnType<NonNullab
 	return {
 		element: document.createElement('div'),
 		name,
-		getValidity: () => validity,
+		getValidity: () => validity ?? null,
 		getValue: () => value,
 		setValue: vi.fn((next: unknown) => {
 			value = next;
@@ -204,8 +204,8 @@ describe('InjectedFormDriver fact reports', () => {
 		const reportNative = vi.spyOn(state, 'reportNative');
 		const driver = new InjectedFormDriver(state);
 		driver.subscribe(() => {});
-		const first = driver.register(control('a', '', { valid: false, type: 'valueMissing' }));
-		const second = driver.register(control('b', '', { valid: false, type: 'tooShort' }));
+		const first = driver.register(control('a', '', { type: 'valueMissing' }));
+		const second = driver.register(control('b', '', { type: 'tooShort' }));
 		await Promise.resolve();
 		reportNative.mockClear();
 
@@ -267,7 +267,7 @@ describe('InjectedFormDriver fact reports', () => {
 			throw new Error('validity broke');
 		};
 		driver.register(broken);
-		driver.register(control('b', '', { valid: false, type: 'valueMissing' }));
+		driver.register(control('b', '', { type: 'valueMissing' }));
 		await Promise.resolve();
 		reportNative.mockClear();
 		reportError.mockClear();
@@ -307,7 +307,7 @@ describe('InjectedFormDriver fact reports', () => {
 		const reportNative = vi.spyOn(state, 'reportNative');
 		const driver = new InjectedFormDriver(state);
 		driver.subscribe(() => {});
-		const field = control('a', false, { valid: false, type: 'valueMissing' });
+		const field = control('a', false, { type: 'valueMissing' });
 		driver.register(field);
 		await Promise.resolve();
 		reportNative.mockClear();

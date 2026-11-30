@@ -5,6 +5,10 @@ rui-tag-group {
 }
 
 @layer components {
+	.rui-tag-group[data-tag-group] {
+		@apply inline-flex;
+	}
+
 	.rui-tag-group__list {
 		@apply flex flex-wrap gap-1;
 	}
@@ -56,10 +60,6 @@ rui-tag-group {
 
 	.rui-tag__remove:focus-visible {
 		@apply ring-2 ring-focus-ring opacity-100 outline-none;
-	}
-
-	.rui-tag-group__announcer {
-		@apply sr-only;
 	}
 
 	rui-tag-group[reorderable] .rui-tag {

@@ -787,3 +787,42 @@ test('Vercel keeps selected listbox contrast when its theme CSS loads last', asy
 		await browser.close();
 	}
 });
+
+test('a palette switches its colors on color-scheme, whatever marks dark mode', async () => {
+	const css = await readThemeCss('github');
+	const browser = await chromium.launch({ headless: true });
+	try {
+		const page = await browser.newPage({ colorScheme: 'light' });
+		await page.setContent(`<style>${css}</style><div id="outer"><div id="inner"></div></div>`);
+		const resolve = ({ className = '', style = '', nested = '' }) =>
+			page.evaluate(
+				({ className, style, nested }) => {
+					const root = document.documentElement;
+					root.className = className;
+					root.style.cssText = style;
+					const inner = document.querySelector('#inner');
+					inner.style.cssText = nested;
+					const target = nested ? inner : document.querySelector('#outer');
+					target.style.cssText +=
+						';color: var(--primary); background-color: var(--surface); border-color: var(--border);';
+					const resolved = getComputedStyle(target);
+					return [resolved.color, resolved.backgroundColor, resolved.borderColor].join(' | ');
+				},
+				{ className, style, nested },
+			);
+
+		const light = await resolve({ style: 'color-scheme: light' });
+		const dark = await resolve({ style: 'color-scheme: dark' });
+		assert.notEqual(light, dark, 'the palette has distinct light and dark values');
+		assert.equal(await resolve({ className: 'dark' }), dark, '.dark selects the dark values');
+		assert.equal(await resolve({ className: 'dark', nested: 'color-scheme: light' }), light);
+		assert.equal(await resolve({ style: 'color-scheme: dark' }), dark, 'color-scheme alone selects dark');
+		assert.equal(await resolve({}), light, 'no marker follows a light system');
+
+		await page.emulateMedia({ colorScheme: 'dark' });
+		assert.equal(await resolve({}), dark, 'no marker follows a dark system');
+		assert.equal(await resolve({ className: 'light' }), light, '.light pins the light values on a dark system');
+	} finally {
+		await browser.close();
+	}
+});

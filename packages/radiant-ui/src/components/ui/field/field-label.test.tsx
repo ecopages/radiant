@@ -75,4 +75,28 @@ describe('RuiField labeling', () => {
 		expect(list.hasAttribute('aria-label')).toBe(false);
 		cleanup();
 	});
+	it('falls back to the control label when the visible label is removed', async () => {
+		const { host, cleanup } = mount(
+			<RuiField>
+				<RuiLabel>Framework</RuiLabel>
+				<RuiListbox
+					name="framework"
+					label="Pick a framework"
+					options={[{ value: 'radiant', label: 'Radiant' }]}
+				/>
+			</RuiField>,
+		);
+		await settled();
+		await customElements.whenDefined('rui-listbox');
+		const list = host.querySelector('[role="listbox"]') as HTMLElement;
+		expect(list.hasAttribute('aria-labelledby')).toBe(true);
+
+		host.querySelector('label')!.remove();
+		(host.querySelector('rui-field') as RuiFieldScript).invalid = true;
+		await settled();
+
+		expect(list.hasAttribute('aria-labelledby')).toBe(false);
+		expect(list.getAttribute('aria-label')).toBe('Pick a framework');
+		cleanup();
+	});
 });

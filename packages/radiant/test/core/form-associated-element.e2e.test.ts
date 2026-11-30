@@ -262,6 +262,42 @@ describe('FormAssociatedElement validity', () => {
 		expect(new FormData(form).get('tone')).toBe('teal');
 	});
 
+	test('keeps the markup value as the reset value when the browser restores before the first update', async () => {
+		const form = document.createElement('form');
+		form.innerHTML = '<fae-tone name="tone" value="red"></fae-tone>';
+		document.body.append(form);
+		const host = form.querySelector('fae-tone') as ToneControl;
+
+		host.formStateRestoreCallback('green', 'restore');
+		await host.updateComplete;
+		expect(host.value).toBe('green');
+
+		form.reset();
+
+		expect(host.value).toBe('red');
+		expect(new FormData(form).get('tone')).toBe('red');
+		form.remove();
+	});
+
+	test('keeps an attribute set after construction as the reset value when the browser restores before the first update', async () => {
+		const form = document.createElement('form');
+		document.body.append(form);
+		const host = document.createElement('fae-tone') as ToneControl;
+		host.setAttribute('name', 'tone');
+		host.setAttribute('value', 'red');
+		form.append(host);
+
+		host.formStateRestoreCallback('green', 'restore');
+		await host.updateComplete;
+		expect(host.value).toBe('green');
+
+		form.reset();
+
+		expect(host.value).toBe('red');
+		expect(new FormData(form).get('tone')).toBe('red');
+		form.remove();
+	});
+
 	test('ignores a restore with no saved state', async () => {
 		const form = await mount('<fae-tone name="tone"></fae-tone>');
 		const host = form.querySelector('fae-tone') as ToneControl;

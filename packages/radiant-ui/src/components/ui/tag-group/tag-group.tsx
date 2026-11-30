@@ -91,6 +91,10 @@ function TagGroupShell({ children }: { children: JsxRenderable }) {
  * Tag group view. Pass `tags` for the simple API, or compose `RuiTagList` /
  * `RuiTag` children. Either path wraps content in `[data-ref="root"]`.
  *
+ * @remarks With `embedded`, the view stamps a plain `[data-tag-group]` wrapper without the `<rui-tag-group>`
+ * host, for the chips of a select or combobox: the parent paints and removes them, and a host would be a
+ * form-associated control of its own.
+ *
  * Raw markup that already matches the host contract can be passed as `children`.
  *
  * @cssclass rui-tag-group - Root wrapper around the tag list (`data-ref="root"`).
@@ -99,13 +103,38 @@ export function RuiTagGroup({
 	tags,
 	children,
 	value,
+	embedded,
 	...props
 }: JsxCustomElementAttributes<
 	RuiTagGroupElement,
 	RuiTagGroupProps & {
 		tags?: RuiTagData[];
+		/** Renders the tags without a host, for the chips of a select or combobox. Default: `false`. */
+		embedded?: boolean;
 	}
 >) {
+	if (embedded) {
+		return (
+			<div class="rui-tag-group" data-tag-group data-label={props.label || undefined}>
+				{tags != null ? (
+					<RuiTagList>
+						{tags.map((tag) => (
+							<RuiTag
+								value={tag.value}
+								label={typeof tag.label === 'string' ? tag.label : undefined}
+								disabled={tag.disabled}
+							>
+								{tag.label}
+							</RuiTag>
+						))}
+					</RuiTagList>
+				) : (
+					children
+				)}
+			</div>
+		);
+	}
+
 	if (tags != null) {
 		return (
 			<RuiTagGroupElement {...props} value={value}>
