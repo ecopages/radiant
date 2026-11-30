@@ -110,6 +110,28 @@ describe('MenuTreeController', () => {
 		cleanup();
 	});
 
+	it('opens a submenu to the left on ArrowLeft and closes it on ArrowRight in a right-to-left menu', () => {
+		const { root, share, submenu, tree, cleanup } = createTree();
+		root.dir = 'rtl';
+		root.style.cssText = 'position: absolute; top: 100px; left: 300px; width: 240px';
+		const email = submenu.querySelector('[data-value="email"]') as HTMLElement;
+
+		expect(tree.handleKeydown(keyEvent('ArrowRight', share))).toBe(false);
+		expect(submenu.hidden).toBe(true);
+
+		expect(tree.handleKeydown(keyEvent('ArrowLeft', share))).toBe(true);
+		expect(submenu.hidden).toBe(false);
+		expect(submenu.dataset.placement).toBe('left-start');
+		expect(submenu.getBoundingClientRect().right).toBeLessThanOrEqual(share.getBoundingClientRect().left);
+		expect(document.activeElement).toBe(email);
+
+		expect(tree.handleKeydown(keyEvent('ArrowRight', email))).toBe(true);
+		expect(submenu.hidden).toBe(true);
+		expect(document.activeElement).toBe(share);
+
+		cleanup();
+	});
+
 	it('moves focus to the next enabled item of the same menu that starts with a typed character', () => {
 		vi.useFakeTimers();
 		const { rootMenu, share, print, submenu, tree, cleanup } = createTree();

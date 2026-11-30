@@ -1,5 +1,6 @@
 import { bindController, type Controller, type ControllerHost } from './controller';
 import { closestItem } from './closest-item';
+import { logicalArrowKey } from './direction';
 import { EventListenerController } from './event-listener-controller';
 import { PortalController } from './portal-controller';
 import { PointerDragController, type PointerDragInfo, type PointerDragEnd } from './pointer-drag-controller';
@@ -213,7 +214,8 @@ const DEFAULT_LIFT_KEYS = [' ', 'Enter'];
  * `document.body` is outside the modal, so assistive technology does not reach the lifted item there.
  *
  * Keyboard: Space or Enter (`liftKeys`) on the item itself (or its handle, not a button inside it) lifts it. Arrow keys of the
- * axis move the target one step, Home and End jump to the ends, Space or Enter drops and Escape cancels (Escape is
+ * axis move the target one step, with Left and Right swapped when the container the item was lifted from is right to
+ * left (`logicalArrowKey`), so the item follows the arrow; Home and End jump to the ends, Space or Enter drops and Escape cancels (Escape is
  * stopped so an enclosing dialog or popover stays open). Focus leaving the item cancels. After a drop the owner
  * moves the node, which blurs it in some browsers: restore focus on the moved item. Focusable items are the
  * owner's, typically through `RovingController`.
@@ -230,8 +232,7 @@ const DEFAULT_LIFT_KEYS = [' ', 'Enter'];
  *
  * `announce` gets the lift, each move, the drop and a cancel, built by `messages` (English by default; every
  * builder takes the item label, its position and the container names). Not handled: autoscrolling a scroll
- * container while the pointer nears its edge (the owner scrolls and the rects update on the next move), and
- * right-to-left arrow flipping (see `resolveSortKeyIndex`).
+ * container while the pointer nears its edge (the owner scrolls and the rects update on the next move).
  *
  * Preview: with `preview` the lifted item leaves its container while it is sorted. A placeholder (`createPlaceholder`,
  * marked `data-sortable-placeholder`) takes its place and moves to the target slot, across the containers of a
@@ -575,7 +576,12 @@ export class SortableController implements Controller {
 
 	private steerIndex(session: Session, event: KeyboardEvent): boolean {
 		const slots = this.slotCount(session.target, session.targetItems);
-		const next = resolveSortKeyIndex(event.key, session.to, slots, this.config.axis);
+		const next = resolveSortKeyIndex(
+			logicalArrowKey(event.key, session.fromContainer),
+			session.to,
+			slots,
+			this.config.axis,
+		);
 		if (next === null) {
 			return false;
 		}

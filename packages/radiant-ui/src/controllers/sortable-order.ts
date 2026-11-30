@@ -121,8 +121,9 @@ export function resolveContainerKeyIndex(key: string, current: number, count: nu
  * @remarks
  * Pure. `vertical` reads ArrowUp and ArrowDown, `horizontal` ArrowLeft and ArrowRight, `both` all four (Up and
  * Left move back, Down and Right move forward). Home and End jump to the ends. The index is clamped, never
- * wrapped, so a move past an end returns the end index and the owner can tell nothing moved by comparing. A
- * right-to-left owner swaps `ArrowLeft` and `ArrowRight` before calling.
+ * wrapped, so a move past an end returns the end index and the owner can tell nothing moved by comparing. Keys read
+ * as in a left-to-right layout: map a right-to-left key through `logicalArrowKey` first, as `SortableController`
+ * does.
  */
 export function resolveSortKeyIndex(
 	key: string,

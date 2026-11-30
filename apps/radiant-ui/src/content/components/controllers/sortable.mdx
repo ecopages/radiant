@@ -152,7 +152,7 @@ The [board recipe](/docs/recipes/board) moves cards between scrolling columns wi
 
 ## Accessibility: what the controller does and what you must provide
 
-The controller supplies the keyboard path (Space or Enter lifts, arrows move, Space or Enter drops, Escape cancels) and the announcements. It sets no ARIA on the items. You must provide:
+The controller supplies the keyboard path (Space or Enter lifts, arrows move, Space or Enter drops, Escape cancels) and the announcements. In a right-to-left container ArrowLeft moves an item forward, so it follows the arrow. It sets no ARIA on the items. You must provide:
 
 - A live region (`aria-live="polite"`) and `announce` pointed at it. Without `announce` nothing is announced. `AnnouncerController` from the same entry inserts the regions and clears one before each message, so a repeated message, such as a second cancel, is announced again.
 - Focusable items (`tabindex`, usually through `RovingController`) with a role such as `listitem` or `option`, and an `aria-roledescription` and instructions that name the keys. Touch screen readers often do not deliver Space or Enter, so the keyboard path alone is not enough.
