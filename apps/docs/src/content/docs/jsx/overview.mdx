@@ -45,8 +45,8 @@ Choose the narrowest import path for the environment you are writing in. Prefer 
 
 | Entrypoint | Use it for |
 | :-- | :-- |
-| `@ecopages/jsx` | Shared app code: JSX primitives, `createRoot(...)`, hydration helpers, and types |
-| `@ecopages/jsx/client` | Browser-only entry files (same mounting surface as the root barrel) |
+| `@ecopages/jsx` | Shared app code: JSX primitives, `createRoot(...)`, hydration helpers, framework-integration helpers, and types. Not `renderToString(...)`, which is in `/server` |
+| `@ecopages/jsx/client` | Browser-only entry files: the root's JSX primitives, mounting, hydration and `MapItems`, without its framework-integration helpers ([what it exports](/docs/jsx/rendering#client-entry)) |
 | `@ecopages/jsx/server` | Node or Bun SSR: `renderToString(...)`, custom-element render hooks, and SSR scope helpers |
 | `@ecopages/jsx/jsx-runtime` | Automatic JSX runtime wiring (`jsx`, `jsxs`, `Fragment`) |
 | `@ecopages/jsx/jsx-dev-runtime` | Development runtime when the toolchain emits `jsxDEV(...)` |

@@ -36,6 +36,22 @@ soft neutral palette, near-Zed spacing (28, 32, and 36px controls), restrained c
 @import '@ecopages/radiant-ui/styles.css';
 ```
 
+### Without Tailwind in your build
+
+`@import 'tailwindcss'` needs Tailwind CSS v4 in your build. An app that does not run Tailwind imports Radiant UI's
+compiled copy in its place: `@ecopages/radiant-ui/radiant-ui-core.css` holds Tailwind's base styles and theme variables
+and the utility classes Radiant UI's components use, with no theme and no component styles.
+
+```css
+@import '@ecopages/radiant-ui/radiant-ui-core.css';
+@import '@ecopages/radiant-ui/themes/default';
+@import '@ecopages/radiant-ui/styles.css';
+```
+
+`@ecopages/radiant-ui/radiant-ui.css` is the same core with Radiant Default already included, so it replaces the first
+two lines. Import the core or `tailwindcss`, never both: when your app uses Tailwind itself, keep `@import 'tailwindcss'`,
+because the core holds only the utilities Radiant UI needs, not the ones your markup uses.
+
 ## Install a complete theme
 
 Install `@ecopages/radiant-ui` and `@ecopages/radiant-themes` to use GitHub, Cloudflare, VS Code, Vercel, Material Design,
