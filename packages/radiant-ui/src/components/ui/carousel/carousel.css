@@ -195,9 +195,15 @@ rui-carousel {
 			calc(var(--rui-carousel-index, 0) * var(--rui-carousel-step)),
 			var(--rui-carousel-max-shift)
 		);
+		--inline-sign: 1;
 		@apply flex w-full;
 		gap: var(--rui-carousel-track-gap);
-		transform: translateX(calc(-1 * var(--rui-carousel-shift)));
+		transform: translateX(calc(-1 * var(--inline-sign) * var(--rui-carousel-shift)));
+	}
+
+	.rui-carousel--slide .rui-carousel__track:dir(rtl),
+	.rui-carousel[data-carousel-track='window'] .rui-carousel__track:dir(rtl) {
+		--inline-sign: -1;
 	}
 
 	.rui-carousel--slide .rui-carousel__track {
