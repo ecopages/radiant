@@ -619,8 +619,20 @@
 		transform: none;
 	}
 
+	:root .rui-disclosure__icon--chevron {
+		--inline-sign: 1;
+	}
+
+	:root .rui-disclosure__icon--chevron:dir(rtl) {
+		--inline-sign: -1;
+	}
+
+	/**
+	 * @remarks The triangle points to the inline end, so it turns clockwise to point down in a left-to-right layout
+	 * and counterclockwise in a right-to-left one.
+	 */
 	:root .rui-disclosure__trigger[aria-expanded='true'] .rui-disclosure__icon--chevron {
-		transform: rotate(90deg);
+		transform: rotate(calc(90deg * var(--inline-sign)));
 	}
 
 	:root .rui-disclosure__trigger:hover {
@@ -721,7 +733,7 @@
 	}
 
 	:root .rui-treegrid__row[aria-expanded='true'] .rui-treegrid__cell:first-child::before {
-		transform: rotate(90deg);
+		transform: rotate(calc(90deg * var(--inline-sign)));
 	}
 
 	:root .rui-alert,

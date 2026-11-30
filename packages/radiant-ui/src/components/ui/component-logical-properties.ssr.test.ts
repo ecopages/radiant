@@ -55,7 +55,7 @@ function topLevelValues(value: string): string[] {
 /** Whether a spacing shorthand such as `padding: 0 2rem 0 0.25rem` gives the right and left sides different values. */
 function isAsymmetricInlineShorthand(property: string, value: string): boolean {
 	if (!SPACING_SHORTHAND.test(property)) return false;
-	const values = topLevelValues(value);
+	const values = topLevelValues(value.replace(/\s*!important$/, ''));
 	return values.length === 4 && values[1] !== values[3];
 }
 
@@ -89,7 +89,7 @@ function physicalInlineUsage(css: string): string[] {
 		for (const token of utilities.split(/\s+/)) {
 			const arbitrary = token.match(/(?:^|:)!?\[([a-z-]+):(.*)\]!?$/);
 			if (arbitrary) {
-				if (isPhysicalDeclaration(arbitrary[1], arbitrary[2])) found.push(token);
+				if (isPhysicalDeclaration(arbitrary[1], arbitrary[2].replaceAll('_', ' '))) found.push(token);
 				continue;
 			}
 			const utility = token
@@ -132,6 +132,7 @@ describe('component and theme stylesheets in a right-to-left layout', () => {
 				@apply pr-2 md:border-l rounded-tr-control left-[-13px];
 				text-align: right;
 				padding: 0.1875rem 2rem 0.1875rem calc(1px + var(--space-1));
+				margin: 0 1px 0 2px !important;
 			}
 		`;
 
@@ -139,6 +140,7 @@ describe('component and theme stylesheets in a right-to-left layout', () => {
 			'margin-left: var(--space-1)',
 			'text-align: right',
 			'padding: 0.1875rem 2rem 0.1875rem calc(1px + var(--space-1))',
+			'margin: 0 1px 0 2px !important',
 			'pr-2',
 			'md:border-l',
 			'rounded-tr-control',
@@ -147,13 +149,14 @@ describe('component and theme stylesheets in a right-to-left layout', () => {
 	});
 
 	it('reads an important utility and an arbitrary property', () => {
-		const fixture = `.rui-fixture { @apply text-left! !pl-2 [padding-left:theme(spacing[2.5])] md:[text-align:right] [padding-inline:1rem]; }`;
+		const fixture = `.rui-fixture { @apply text-left! !pl-2 [padding-left:theme(spacing[2.5])] md:[text-align:right] [padding-inline:1rem] [padding:0_2rem_0_1rem] [margin:0_1rem]; }`;
 
 		expect(physicalInlineUsage(fixture)).toEqual([
 			'text-left!',
 			'!pl-2',
 			'[padding-left:theme(spacing[2.5])]',
 			'md:[text-align:right]',
+			'[padding:0_2rem_0_1rem]',
 		]);
 	});
 

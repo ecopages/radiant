@@ -28,6 +28,8 @@ const classicControlThemes = new Set(['windows95', 'macos-classic']);
 const listboxCssPath = path.join(uiRoot, 'dist/components/ui/listbox/listbox.css');
 const tabsCssPath = path.join(uiRoot, 'dist/components/ui/tabs/tabs.css');
 const switchCssPath = path.join(uiRoot, 'dist/components/ui/switch/switch.css');
+const disclosureCssPath = path.join(uiRoot, 'dist/components/ui/disclosure/disclosure.css');
+const treegridCssPath = path.join(uiRoot, 'dist/components/ui/treegrid/treegrid.css');
 const contrastPairs = [
 	['on-background', 'background'],
 	['on-surface', 'surface'],
@@ -871,6 +873,43 @@ test('a switch thumb moves to the inline end in both directions under themes tha
 				`${theme} places the thumb from the inline start when unchecked and the inline end when checked`,
 			);
 		}
+	} finally {
+		await browser.close();
+	}
+});
+
+test('Mac OS Classic disclosure triangles turn down from the inline end in both directions', async () => {
+	const browser = await chromium.launch({ headless: true });
+	try {
+		const page = await browser.newPage();
+		const css = await readThemeCss('macos-classic');
+		const componentCss = `${await readFile(disclosureCssPath, 'utf8')}\n${await readFile(treegridCssPath, 'utf8')}`;
+		const markup = (dir) => `
+			<div dir="${dir}">
+				<button class="rui-disclosure__trigger" aria-expanded="true">
+					<span class="rui-disclosure__icon rui-disclosure__icon--chevron"></span>
+				</button>
+				<div class="rui-treegrid__row" aria-expanded="true"><div class="rui-treegrid__cell">Folder</div></div>
+			</div>
+		`;
+		await page.setContent(`<style>${css}\n${componentCss}</style>${markup('ltr')}${markup('rtl')}`);
+		const turns = await page.evaluate(() =>
+			Array.from(document.querySelectorAll('[dir]'), (section) => {
+				const sine = (transform) => Math.round(new DOMMatrix(transform).b);
+				return {
+					disclosure: sine(
+						getComputedStyle(section.querySelector('.rui-disclosure__icon--chevron')).transform,
+					),
+					treegrid: sine(
+						getComputedStyle(section.querySelector('.rui-treegrid__cell'), '::before').transform,
+					),
+				};
+			}),
+		);
+		assert.deepEqual(turns, [
+			{ disclosure: 1, treegrid: 1 },
+			{ disclosure: -1, treegrid: -1 },
+		]);
 	} finally {
 		await browser.close();
 	}
