@@ -280,15 +280,7 @@ export class InjectedFormDriver implements FormDriver {
 	 * fires an `invalid` event.
 	 */
 	private factOf(entry: BoundField): NativeValidity | null {
-		const validity = entry.registration.getValidity?.();
-		if (!validity || validity.valid) {
-			return null;
-		}
-		return {
-			type: validity.type ?? 'customError',
-			params: validity.params,
-			message: validity.message || undefined,
-		};
+		return entry.registration.getValidity?.() ?? null;
 	}
 
 	/**

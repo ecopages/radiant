@@ -70,14 +70,12 @@ describe('field control protocol on the SSR DOM', () => {
 		expect(getAriaControlTarget(control!).getAttribute('data-checkbox-group-root')).not.toBeNull();
 	});
 
-	it('prefers a select host over an embedded listbox', () => {
+	it('prefers a select host over the listbox inside its popup', () => {
 		const field = document.createElement('div');
 		field.innerHTML = `
 			<rui-select>
 				<button data-rui-control type="button"></button>
-				<rui-listbox embedded>
-					<div role="listbox"></div>
-				</rui-listbox>
+				<div role="listbox"></div>
 			</rui-select>
 		`;
 
@@ -93,13 +91,6 @@ describe('field control protocol on the SSR DOM', () => {
 		`;
 
 		expect(findFieldControl(field)?.localName).toBe('rui-listbox');
-	});
-
-	it('does not discover an embedded listbox as a field control', () => {
-		const field = document.createElement('div');
-		field.innerHTML = `<rui-listbox embedded></rui-listbox>`;
-
-		expect(findFieldControl(field)).toBeNull();
 	});
 
 	it('discovers standalone rui-date-input stamped with data-rui-control', () => {
@@ -166,12 +157,24 @@ describe('field control protocol on the SSR DOM', () => {
 		expect(readControlName(null)).toBe('');
 	});
 
-	it('leaves validity undefined without ElementInternals', () => {
+	it('normalizes adapter validity into a single native fact', () => {
+		registerFieldControl('x-normalized-validity', {
+			read: () => '',
+			write: () => {},
+			validity: () => ({ valid: false, message: '' }),
+		});
+		expect(readControlValidity(document.createElement('x-normalized-validity'))).toEqual({
+			type: 'customError',
+			message: undefined,
+		});
+	});
+
+	it('returns no validity fact without ElementInternals', () => {
 		const field = document.createElement('div');
 		field.innerHTML = `<rui-date-input></rui-date-input>`;
 		const host = field.querySelector('rui-date-input') as HTMLElement;
 
 		expect(() => readControlValidity(host)).not.toThrow();
-		expect(readControlValidity(host)).toBeUndefined();
+		expect(readControlValidity(host)).toBeNull();
 	});
 });

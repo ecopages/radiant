@@ -13,8 +13,6 @@ export type FormFieldPresentation = {
 export type FormContextActions = {
 	/** Registers a field; its value changes, blurs and option updates go through the returned handle. */
 	register: (registration: FormFieldRegistration) => FormFieldHandle;
-	/** Notified whenever the form publishes a new presentation snapshot. */
-	subscribePresentation: (listener: (value: FormContextValue) => void) => () => void;
 };
 
 export type FormContextValue = {

@@ -1,5 +1,8 @@
-import { RUI_FIELD_MANAGED_ATTR } from '@/lib/form/control-protocol';
+import { isNativeTextControl, RUI_FIELD_MANAGED_ATTR } from '@/lib/form/control-protocol';
 import { uniqueId } from '@/lib/unique-id';
+
+/** Tracks the fallback so clearing the host's label prop preserves a target's authored name. */
+const managedFallbacks = new WeakMap<HTMLElement, string>();
 
 export type FieldLabelSyncOptions = {
 	controlId: string;
@@ -80,15 +83,37 @@ export function bindVisibleLabel(
 	control.removeAttribute('aria-label');
 }
 
+function applyManagedFallback(control: HTMLElement, label: string, hasVisibleLabel: boolean): void {
+	if (label && !hasVisibleLabel) {
+		control.setAttribute('aria-label', label);
+		managedFallbacks.set(control, label);
+		return;
+	}
+	if (hasVisibleLabel || managedFallbacks.get(control) === control.getAttribute('aria-label')) {
+		control.removeAttribute('aria-label');
+	}
+	managedFallbacks.delete(control);
+}
+
 /**
- * Applies the shared label-to-control ARIA contract: binds the visible or host label to an unmanaged control, and on
- * a field-managed control only drops its own `aria-label` fallback once the target has `aria-labelledby`.
+ * Removes the `aria-labelledby` a field wrote for a visible label that has since gone, and applies the control's
+ * `label` fallback in its place.
  *
- * @remarks A control marked field-managed is not relabelled: whoever painted its ARIA (the field, or a registered
- * host through `fieldAria` / `fieldAriaBindings`) owns its labelling. The lookup below searches beside `owner`, so
- * for a control nested in a host it cannot find the field's label and would strip the painted `aria-labelledby`.
- * Dropping the `aria-label` (a `label` prop fallback) matches the field's own paint, so no stale name stays beside
- * the painted one.
+ * @remarks A native text control is named by its `<label for>`, so it is left alone.
+ */
+export function releaseVisibleLabel(control: HTMLElement, label: string): void {
+	if (isNativeTextControl(control)) {
+		return;
+	}
+	control.removeAttribute('aria-labelledby');
+	applyManagedFallback(control, label, false);
+}
+
+/**
+ * Binds a visible label or applies the control's `label` fallback.
+ *
+ * @remarks The field owns `aria-labelledby` on managed targets. The control supplies `aria-label` while
+ * the target has no visible label, including a native label linked with `for`.
  *
  * The associated label can also be one of the host's own labels (`<label for="host-id">`
  * directly before the host), so its id is left out of the extra host ids to name the control by
@@ -99,9 +124,10 @@ export function syncFieldLabel(owner: LabelledHost, control: HTMLElement | null,
 		return;
 	}
 	if (control.hasAttribute(RUI_FIELD_MANAGED_ATTR)) {
-		if (control.hasAttribute('aria-labelledby')) {
-			control.removeAttribute('aria-label');
-		}
+		const hasVisibleLabel =
+			control.hasAttribute('aria-labelledby') ||
+			(isNativeTextControl(control) && Boolean(control.labels?.length));
+		applyManagedFallback(control, options.label, hasVisibleLabel);
 		return;
 	}
 

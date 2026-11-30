@@ -319,7 +319,7 @@ function hasForeignCharacter(masked: string, tokens: MaskToken[]): boolean {
 		for (const char of token.value) literals.add(char);
 	}
 	const checked = new Map<string, boolean>();
-	for (let at = 0; at < masked.length; ) {
+	for (let at = 0; at < masked.length;) {
 		const char = characterAt(masked, at);
 		let known = literals.has(char) || checked.get(char);
 		if (known === undefined) {

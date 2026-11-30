@@ -29,7 +29,7 @@ export const config = {
 
 ## Mental model
 
-`<rui-combobox>` is a behavior host: helpers place the input row and popup; the custom element owns filtering, keyboard, and selection. Options live in an embedded `RuiListbox`, usually wrapped in `RuiAutocomplete`. Named regions are Composition Helpers, not HTML slots.
+`<rui-combobox>` is a behavior host: helpers place the input row and popup; the custom element owns filtering, keyboard, and selection. Options live in an embedded `RuiListbox` (a `[role="listbox"]` without a host), usually wrapped in `RuiAutocomplete`. Named regions are Composition Helpers, not HTML slots.
 
 The live `value` property is always a `string[]` (`[]` when nothing is selected). The HTML attribute is those tokens as a comma-separated string. JSX may pass a string or an array; a string is parsed as CSV. `input` and `change` fire on the host and carry no `detail`; read `host.value`. Commas in the attribute are delimiters.
 
@@ -37,11 +37,11 @@ Tab with an active option in a single combobox picks that option and moves focus
 
 **Important:** typing does not create a custom value. Enter with no active option closes the popup. Escape while closed clears the committed value and the input. If only predefined options are valid, that is already the runtime contract — do not expect free-text to be stored on `value`.
 
-Not form-associated. Set `name` on it, wrap it in `RuiField` and read the selected tokens from `RuiForm` `onSubmit`. The filter textbox is not listed in `new FormData(form)`.
+A named combobox submits one native `FormData` entry per selected value and follows disabled fieldsets. Use `required` to require a selection. A plain form reset restores the initial selection, and browser state restoration recovers the saved selection. The submitted values come from the selection. The filter textbox is unnamed.
 
 ## Usage
 
-Pass `options` for the default composition, or compose the helpers explicitly. Always set `embedded` on the listbox inside the popup.
+Pass `options` for the default composition, or compose the helpers explicitly. Always set `embedded` on the listbox inside the popup. The view then renders the `[role="listbox"]` surface without a `<rui-listbox>` host, so the combobox owns selection, keyboard and form state.
 
 ```tsx
 import {
@@ -86,7 +86,6 @@ Children on `RuiComboboxClear` and `RuiComboboxTrigger` replace the default SVGs
 
 ```tsx
 import '@ecopages/radiant-ui/combobox';
-import '@ecopages/radiant-ui/listbox';
 
 <rui-combobox value="cat" placeholder="Choose an animal">
   <div data-ref="root" class="rui-combobox">
@@ -95,9 +94,9 @@ import '@ecopages/radiant-ui/listbox';
       <button type="button" data-combobox-trigger></button>
     </div>
     <div data-combobox-listbox hidden>
-      <rui-listbox embedded>
+      <div role="listbox">
         <div role="option" data-value="cat">Cat</div>
-      </rui-listbox>
+      </div>
     </div>
   </div>
 </rui-combobox>
@@ -164,16 +163,18 @@ Icon swaps are Composition Helper children, not CSS variables.
 
 ## API
 
-`RuiCombobox` is a custom element (`<rui-combobox>`) that coordinates a composed input row and listbox popup. It is not form-associated.
+`RuiCombobox` is a custom element (`<rui-combobox>`) that coordinates a composed input row and listbox popup. It is form-associated; the filter textbox is not a form value.
 
 ### Attributes
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
-| `name` | `string` | `''` | Key in `RuiForm`, which a surrounding `RuiField` registers the control under; not listed on `FormData`. |
+| `name` | `string` | `''` | Submission name, with one `FormData` entry per selected value, and the key a surrounding `RuiField` registers the control under. |
 | `label` | `string` | `''` | Accessible name when there is no visible `RuiLabel`. |
 | `placeholder` | `string` | `''` | Placeholder text for the input. |
+| `required` | `boolean` | `false` | Require at least one selected value. |
+| `requiredMessage` | `string` | `'Select at least one option.'` | Validation message of an empty required selection. Attribute: `required-message`. |
 | `disabled` | `boolean` | `false` | Disable the input and trigger. |
 | `selection-mode` | `single` · `multiple` | `single` | Single or multi-select. |
 | `should-close-on-select` | `boolean` | | Whether selection closes the popup (defaults to `true` for single, `false` for multiple). |
@@ -193,7 +194,7 @@ Icon swaps are Composition Helper children, not CSS variables.
 | `[data-combobox-clear]` | no | `hidden`, `disabled` | clear button |
 | `[data-combobox-value]` | no | — | chip region before input |
 
-Nested hosts: `rui-listbox` (`embedded`), `rui-tag-group` in `[data-combobox-value]`, optional `rui-autocomplete`.
+Nested hosts: optional `rui-autocomplete`. The listbox and the chips in `[data-combobox-value]` (a `[data-tag-group]`, painted and removed by the combobox) are plain markup, so neither joins the form.
 
 ### Events
 
@@ -214,7 +215,7 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 | `RuiComboboxClear` | `[data-combobox-clear]` | Hidden when empty |
 | `RuiComboboxTrigger` | `[data-combobox-trigger]` | Children replace chevron |
 | `RuiComboboxValue` | `[data-combobox-value]` | Before input in multiple mode |
-| `RuiComboboxListbox` | `[data-combobox-listbox]` | Place embedded `RuiListbox` inside |
+| `RuiComboboxListbox` | `[data-combobox-listbox]` | Place an embedded `RuiListbox` inside |
 
 ### CSS classes
 

@@ -401,9 +401,11 @@ export class RuiSlider extends FormAssociatedElement {
 
 	/**
 	 * @remarks Autofill hands a range one string, which cannot carry both ends, so it
-	 * is ignored; a saved state restores both.
+	 * is ignored; a saved state restores both. The authored range is adopted first, so a restore before the first
+	 * update knows whether the host is a range.
 	 */
 	override formStateRestoreCallback(state: FormValue, mode: FormStateRestoreMode): void {
+		this.adoptAuthoredAttributes();
 		if (mode === 'autocomplete' && this.currentValues().length === 2) {
 			return;
 		}
@@ -416,6 +418,12 @@ export class RuiSlider extends FormAssociatedElement {
 			.map(Number)
 			.filter((entry) => Number.isFinite(entry));
 		this.syncValues(this.currentValues());
+	}
+
+	/** @remarks `range-min` and `range-max` are not props, so a restore before the first update adopts them here too. */
+	protected override adoptAuthoredAttributes(): void {
+		super.adoptAuthoredAttributes();
+		this.adoptLegacyRangeAttributes();
 	}
 
 	/** Reads authored `range-min` / `range-max` once when `value` is absent. */

@@ -21,7 +21,7 @@ export const config = {
 
 # Listbox
 
-<p class="docs-lede">Listboxes present a scrollable set of options with single or multiple selection. Standalone, they are an inline chooser. Inside select and combobox, they are the embedded option surface for the popup.</p>
+<p class="docs-lede">Listboxes present a scrollable set of options with single or multiple selection. Standalone, they are an inline chooser. Inside select and combobox, they are the option surface of the popup, without a host of their own.</p>
 
 ## Try it
 
@@ -29,11 +29,11 @@ export const config = {
 
 ## Mental model
 
-`<rui-listbox>` is a behavior host: `RuiListboxOption` children stay in parent JSX. The custom element coordinates `aria-selected`, roving tabindex, and the `input` and `change` events. When `embedded` is set, the parent (select or combobox) owns selection and keyboard; the listbox only paints options.
+`<rui-listbox>` is a behavior host: `RuiListboxOption` children stay in parent JSX. The custom element coordinates `aria-selected`, roving tabindex, and the `input` and `change` events. Inside a select or combobox popup the listbox is not this host: the parent renders only the `[role="listbox"]` surface and owns selection and keyboard.
 
 The live `value` property is always a `string[]` (`[]` when nothing is selected). The HTML attribute is those tokens as a comma-separated string. JSX may pass a string or an array; a string is parsed as CSV. `input` and `change` fire on the host and carry no `detail`; read `host.value`. Commas in the attribute are delimiters.
 
-Not form-associated. A standalone listbox with a `name`, wrapped in `RuiField`, is available to `RuiForm` `onSubmit` only. An `embedded` listbox is the parent select or combobox's option surface, not a field control.
+A named standalone listbox submits one native `FormData` entry per selected value and follows disabled fieldsets. Use `required` to require a selection. A plain form reset restores the initial selection, and browser state restoration recovers the saved selection. A listbox inside a select or combobox popup is plain markup, so it is never listed in the form and does not follow a fieldset on its own.
 
 ## Usage
 
@@ -78,7 +78,7 @@ BEM classes are presentation-only. Do not set `aria-selected` or `tabIndex` on o
 
 ## Embedded listboxes
 
-Set `embedded` when the listbox lives inside a select or combobox popup. The parent then owns selection; border chrome is omitted so the popup can provide it. An embedded listbox is not a field control: place the parent select or combobox inside `RuiField`. `bordered` overrides that default.
+Set `embedded` on the `RuiListbox` view when the listbox lives inside a select or combobox popup. The view then stamps only the `[role="listbox"]` surface, without the `<rui-listbox>` host, so nothing form-associated sits inside the parent: the parent owns selection, keyboard and form state, and border chrome is omitted so the popup can provide it. `name`, `required` and the other host props do not apply, and the surface is not a field control: place the parent select or combobox inside `RuiField`. In raw markup, drop the `rui-listbox` wrapper and keep the `[role="listbox"]` div. `bordered` overrides the border default.
 
 ## Selection indicators
 
@@ -134,19 +134,21 @@ Set the listed semantic custom properties in your app's theme stylesheet, such a
 
 ## API
 
-`RuiListbox` is a custom element (`<rui-listbox>`) around a `role="listbox"` surface. It is not form-associated.
+`RuiListbox` is a custom element (`<rui-listbox>`) around a `role="listbox"` surface. It is form-associated.
 
 ### Attributes
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | omitted | Comma-separated selected tokens. Empty selection removes the attribute. The JS property is `string[]`. |
-| `name` | `string` | `''` | Key in `RuiForm`, which a surrounding `RuiField` registers the control under; not listed on `FormData`. |
+| `name` | `string` | `''` | Submission name of a standalone listbox, with one `FormData` entry per selected value, and the key a surrounding `RuiField` registers the control under. |
 | `label` | `string` | `''` | Accessible name for the list. |
+| `required` | `boolean` | `false` | Require at least one selected value. |
+| `requiredMessage` | `string` | `'Select at least one option.'` | Validation message of an empty required selection. Attribute: `required-message`. |
 | `disabled` | `boolean` | `false` | Disable all selection. |
 | `selection-mode` | `single` · `multiple` | `single` | Single or multiple selection. |
-| `embedded` | `boolean` | `false` | Parent-owned listbox: no border chrome, selection handled by the parent. |
-| `bordered` | `boolean` | follows `embedded` | Override the border (`true` standalone, `false` embedded). |
+| `embedded` | `boolean` | `false` | View prop, not an attribute: renders the surface without the host for a select or combobox popup. |
+| `bordered` | `boolean` | `true`, `false` when `embedded` | Override the border. |
 
 ### Light-DOM contract
 
@@ -172,7 +174,7 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 
 | Component | Target stamped | Notes |
 | --- | --- | --- |
-| `RuiListbox` | `<rui-listbox>` + `[role="listbox"]` shell | Accepts `options` or children. |
+| `RuiListbox` | `<rui-listbox>` + `[role="listbox"]` shell, or the shell alone when `embedded` | Accepts `options` or children. |
 | `RuiListboxOption` | `[role="option"]`, `data-value`, `data-label` | — |
 | `RuiListboxOptionIndicator` | `[data-listbox-option-indicator]` | Decorative; not queried by the host. |
 

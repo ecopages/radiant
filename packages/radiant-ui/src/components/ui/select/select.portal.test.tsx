@@ -130,13 +130,13 @@ describe.each([false, true])('RuiSelect with portal %s', (portal) => {
 		await userEvent.click(popup.querySelector('[data-value="dog"]') as HTMLElement);
 		await settled();
 
-		const listboxHost = popup.querySelector('rui-listbox') as HTMLElement & {
-			selectionMode: string;
-			value: string[];
-		};
 		expect(select.value).toEqual(['cat', 'dog']);
-		expect(listboxHost.selectionMode).toBe('multiple');
-		expect(listboxHost.value).toEqual(['cat', 'dog']);
+		expect(popup.querySelector('rui-listbox')).toBeNull();
+		expect(
+			['cat', 'dog'].map((value) =>
+				popup.querySelector(`[data-value="${value}"]`)?.getAttribute('aria-selected'),
+			),
+		).toEqual(['true', 'true']);
 		expect(popup.hidden).toBe(false);
 		expect(popup.querySelector('[role="listbox"]')?.getAttribute('aria-multiselectable')).toBe('true');
 	});

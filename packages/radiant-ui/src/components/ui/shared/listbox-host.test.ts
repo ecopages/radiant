@@ -18,13 +18,11 @@ function createOption(value: string, label: string, indicator = false): HTMLElem
 
 function createRoot(options: HTMLElement[]) {
 	const root = document.createElement('div');
-	const host = document.createElement('rui-listbox');
 	const listbox = document.createElement('div');
 	listbox.setAttribute('role', 'listbox');
 	listbox.append(...options);
-	host.append(listbox);
-	root.append(host);
-	return { root, host, listbox };
+	root.append(listbox);
+	return { root, listbox };
 }
 
 describe('ListboxHost', () => {
@@ -69,8 +67,8 @@ describe('ListboxHost', () => {
 		expect(value).toEqual(['a']);
 	});
 
-	it('syncs the embedded listbox host and skips indicator text in labels', () => {
-		const { root, host } = createRoot([createOption('cherry', 'Cherry', true)]);
+	it('skips indicator text in labels', () => {
+		const { root } = createRoot([createOption('cherry', 'Cherry', true)]);
 		let value: string[] = ['cherry'];
 		const collection = new ListboxHost({
 			getRoot: () => root,
@@ -81,10 +79,6 @@ describe('ListboxHost', () => {
 			},
 		});
 
-		collection.syncListboxHost();
-		expect((host as HTMLElement & { embedded?: boolean }).embedded).toBe(true);
-		expect((host as HTMLElement & { selectionMode?: string }).selectionMode).toBe('multiple');
-		expect((host as HTMLElement & { value?: string[] }).value).toEqual(['cherry']);
 		expect(collection.labelForValue('cherry')).toBe('Cherry');
 	});
 
@@ -109,9 +103,9 @@ describe('ListboxHost', () => {
 	});
 
 	it('finds the listbox, options and selection of a popup that was moved out of the root', () => {
-		const { root, host } = createRoot([createOption('a', 'A'), createOption('b', 'B')]);
+		const { root, listbox } = createRoot([createOption('a', 'A'), createOption('b', 'B')]);
 		const popup = document.createElement('div');
-		popup.append(host);
+		popup.append(listbox);
 		root.append(popup);
 		document.body.append(root);
 		let value = ['b'];
@@ -128,7 +122,7 @@ describe('ListboxHost', () => {
 		document.body.append(popup);
 
 		expect(root.contains(popup)).toBe(false);
-		expect(collection.getListboxHost()).toBe(host);
+		expect(collection.getListbox()).toBe(listbox);
 		expect(collection.getOptions()).toHaveLength(2);
 		collection.syncOptionSelection();
 		expect(collection.getOptions()[1].getAttribute('aria-selected')).toBe('true');

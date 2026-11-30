@@ -1,7 +1,8 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { FormContextValue } from './form-context';
-import type { FormStateStore } from './form-state-store';
+import type { FormStateStore, NativeValidity } from './form-state-store';
 import { FormStore } from './form-store';
+import { createRulesResolver } from './resolvers';
 import type { FieldError, Resolver } from './types';
 
 describe('FormStore', () => {
@@ -31,7 +32,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, type: 'tooShort', message: 'Enter all 6 characters' }),
+				getValidity: () => ({ type: 'tooShort', message: 'Enter all 6 characters' }),
 			});
 
 			expect(await store.validateAll()).toBe(false);
@@ -45,7 +46,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => ({ valid: false }),
+				getValidity: () => ({ type: 'customError' }),
 			});
 
 			expect(await store.validate(['code'])).toEqual({ outcome: 'invalid' });
@@ -61,7 +62,7 @@ describe('FormStore', () => {
 				rules: { required: 'Code is required' },
 				getValue: () => '',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, message: 'Native message' }),
+				getValidity: () => ({ type: 'customError', message: 'Native message' }),
 			});
 
 			await store.validateAll();
@@ -75,7 +76,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, message: 'Too short' }),
+				getValidity: () => ({ type: 'customError', message: 'Too short' }),
 			});
 
 			expect(await store.validateAll()).toBe(false);
@@ -92,7 +93,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, message: 'Too short' }),
+				getValidity: () => ({ type: 'customError', message: 'Too short' }),
 			});
 
 			expect(await store.validate(['code'])).toEqual({ outcome: 'invalid' });
@@ -103,7 +104,7 @@ describe('FormStore', () => {
 
 		it('clears the error once the control is valid', async () => {
 			const store = new FormStore<{ code: string }>();
-			let validity: { valid: boolean; message?: string } = { valid: false, message: 'Too short' };
+			let validity: NativeValidity | null = { type: 'customError', message: 'Too short' };
 			store.register({
 				element: document.createElement('div'),
 				name: 'code',
@@ -112,7 +113,7 @@ describe('FormStore', () => {
 				getValidity: () => validity,
 			});
 			await store.validateAll();
-			validity = { valid: true };
+			validity = null;
 
 			expect(await store.validate(['code'])).toEqual({ outcome: 'passed' });
 			expect(store.getFieldError('code')).toBeUndefined();
@@ -125,7 +126,7 @@ describe('FormStore', () => {
 				name: 'code',
 				getValue: () => 'ab',
 				setValue: () => {},
-				getValidity: () => undefined,
+				getValidity: () => null,
 			});
 
 			expect(await store.validateAll()).toBe(true);
@@ -530,7 +531,7 @@ describe('FormStore', () => {
 				rules: { required: 'Rule' },
 				getValue: () => '',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, message: 'Native' }),
+				getValidity: () => ({ type: 'customError', message: 'Native' }),
 			});
 			await store.validate(['a']);
 			expect(store.errors.a?.message).toBe('Rule');
@@ -667,7 +668,7 @@ describe('FormStore', () => {
 			const store = new FormStore<{ a: string }>({ defaultValues: { a: 'x' }, mode: 'onChange' });
 			store.register({
 				...field('a', 'x'),
-				getValidity: () => (invalid ? { valid: false, type: 'badInput' } : { valid: true }),
+				getValidity: () => (invalid ? { type: 'badInput' } : null),
 			});
 			await store.handleFieldChange('a');
 			expect(store.errors.a).toBeUndefined();
@@ -681,7 +682,7 @@ describe('FormStore', () => {
 
 		it('leaves an unchanged valid value alone in mode onSubmit', async () => {
 			const store = new FormStore<{ a: string }>({ defaultValues: { a: 'x' } });
-			store.register({ ...field('a', 'x'), getValidity: () => ({ valid: false, type: 'badInput' }) });
+			store.register({ ...field('a', 'x'), getValidity: () => ({ type: 'badInput' }) });
 
 			await store.handleFieldChange('a');
 
@@ -873,7 +874,7 @@ describe('FormStore', () => {
 				name: 'a',
 				getValue: () => 'x',
 				setValue: () => {},
-				getValidity: () => (invalid ? { valid: false, type: 'typeMismatch' } : { valid: true }),
+				getValidity: () => (invalid ? { type: 'typeMismatch' } : null),
 			});
 			expect(await store.validate(['a'])).toEqual({ outcome: 'passed' });
 
@@ -890,7 +891,7 @@ describe('FormStore', () => {
 				name: 'a',
 				getValue: () => 'x',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, type: 'typeMismatch' }),
+				getValidity: () => ({ type: 'typeMismatch' }),
 			});
 
 			store.reportNative({ a: { type: 'typeMismatch' } });
@@ -906,7 +907,7 @@ describe('FormStore', () => {
 				name: 'a',
 				getValue: () => 'x',
 				setValue: () => {},
-				getValidity: () => ({ valid: false, type: 'typeMismatch' }),
+				getValidity: () => ({ type: 'typeMismatch' }),
 			});
 			await store.validate(['a']);
 			store.reset();
@@ -968,7 +969,7 @@ describe('FormStore', () => {
 	});
 
 	describe('one validation per path at a time', () => {
-		function toggle(resolver: Resolver, getValidity?: () => { valid: boolean; type?: string }) {
+		function toggle(resolver: Resolver, getValidity?: () => NativeValidity | null) {
 			const store = new FormStore<{ on: boolean }>({ mode: 'onChange', resolver });
 			let checked = false;
 			store.register({
@@ -1014,12 +1015,12 @@ describe('FormStore', () => {
 
 		it('validates an unchanged value once when its native validity flips', async () => {
 			const resolver = vi.fn(async () => ({ values: {}, errors: {} }));
-			let validity: { valid: boolean; type?: string } = { valid: true };
+			let validity: NativeValidity | null = null;
 			const store = toggle(resolver, () => validity);
 			await store.handleFieldChange('on');
 			resolver.mockClear();
 
-			validity = { valid: false, type: 'customError' };
+			validity = { type: 'customError' };
 			await store.handleFieldChange('on');
 			await store.handleFieldChange('on');
 
@@ -1045,6 +1046,148 @@ describe('FormStore', () => {
 			await first;
 
 			expect(store.errors.a?.message).toBe('second');
+		});
+	});
+	describe('disabled controls at submit', () => {
+		function register(
+			store: FormStore,
+			name: string,
+			getValue: () => unknown,
+			extra: Partial<Parameters<FormStore['register']>[0]> = {},
+		) {
+			return store.register({
+				element: document.createElement('div'),
+				name,
+				getValue,
+				setValue: () => {},
+				...extra,
+			});
+		}
+
+		it('neither validates nor submits a field that is enabled while the resolver is pending', async () => {
+			let release: () => void = () => {};
+			const gates: Array<Promise<void>> = [new Promise<void>((resolve) => (release = resolve))];
+			const rulesResolver = createRulesResolver();
+			const resolver: Resolver = async (values, context, options) => {
+				await (gates.shift() ?? Promise.resolve());
+				return rulesResolver(values, context, options);
+			};
+			const store = new FormStore({ resolver, defaultValues: { name: 'Ada', nickname: '' } });
+			let nicknameDisabled = true;
+			register(store, 'name', () => 'Ada');
+			register(store, 'nickname', () => '', {
+				rules: { required: 'Nickname is required' },
+				getDisabled: () => nicknameDisabled,
+			});
+			const onValid = vi.fn();
+			const onInvalid = vi.fn();
+
+			const submitted = store.handleSubmit(onValid, onInvalid);
+			nicknameDisabled = false;
+			release();
+			await submitted;
+
+			expect(onInvalid).not.toHaveBeenCalled();
+			expect(onValid).toHaveBeenCalledTimes(1);
+			expect(onValid.mock.calls[0]?.[0]).toEqual({ name: 'Ada' });
+		});
+
+		it('does not race a field that is enabled in a nested microtask during validation', async () => {
+			const rulesResolver = createRulesResolver();
+			let nicknameDisabled = true;
+			const resolver: Resolver = async (values, context, options) => {
+				await Promise.resolve().then(() => Promise.resolve());
+				nicknameDisabled = false;
+				return rulesResolver(values, context, options);
+			};
+			const store = new FormStore({ resolver, defaultValues: { name: 'Ada', nickname: '' } });
+			register(store, 'name', () => 'Ada');
+			register(store, 'nickname', () => '', {
+				rules: { required: 'Nickname is required' },
+				getDisabled: () => nicknameDisabled,
+			});
+			const onValid = vi.fn();
+			const onInvalid = vi.fn();
+
+			await store.handleSubmit(onValid, onInvalid);
+
+			expect(onInvalid).not.toHaveBeenCalled();
+			expect(onValid.mock.calls[0]?.[0]).toEqual({ name: 'Ada' });
+		});
+
+		it('settles in one pass when the resolver toggles a field disabled state', async () => {
+			let nicknameDisabled = false;
+			const resolver = vi.fn<Resolver>(async (values) => {
+				nicknameDisabled = !nicknameDisabled;
+				return { values, errors: {} };
+			});
+			const store = new FormStore({ resolver, defaultValues: { name: 'Ada', nickname: 'Al' } });
+			register(store, 'name', () => 'Ada');
+			register(store, 'nickname', () => 'Al', { getDisabled: () => nicknameDisabled });
+			const onValid = vi.fn();
+
+			await store.handleSubmit(onValid);
+
+			expect(resolver).toHaveBeenCalledTimes(1);
+			expect(onValid.mock.calls[0]?.[0]).toEqual({ name: 'Ada', nickname: 'Al' });
+		});
+
+		it('checks the native validity of a field that is disabled while the resolver is pending', async () => {
+			let release: () => void = () => {};
+			const gate = new Promise<void>((resolve) => (release = resolve));
+			const resolver: Resolver = async (values) => {
+				await gate;
+				return { values, errors: {} };
+			};
+			const store = new FormStore({ resolver });
+			let nameDisabled = false;
+			register(store, 'name', () => '', {
+				getDisabled: () => nameDisabled,
+				getValidity: () => ({ type: 'valueMissing', message: 'Required' }),
+			});
+			const onValid = vi.fn();
+			const onInvalid = vi.fn();
+
+			const submitted = store.handleSubmit(onValid, onInvalid);
+			nameDisabled = true;
+			release();
+			await submitted;
+
+			expect(onValid).not.toHaveBeenCalled();
+			expect(onInvalid).toHaveBeenCalledTimes(1);
+		});
+
+		it('settles a submission whose disabled reader throws', async () => {
+			const store = new FormStore();
+			const failure = new Error('disabled reader failed');
+			register(store, 'a', () => 'x', {
+				getDisabled: () => {
+					throw failure;
+				},
+			});
+			const onValid = vi.fn();
+			const onInvalid = vi.fn();
+
+			await store.handleSubmit(onValid, onInvalid);
+
+			expect(onValid).not.toHaveBeenCalled();
+			expect(onInvalid).toHaveBeenCalledWith(expect.anything(), failure);
+			expect(store.isSubmitting).toBe(false);
+		});
+
+		it('omits several disabled array rows and keeps the others at their index', () => {
+			const store = new FormStore({ defaultValues: { rows: ['a', 'b', 'c'] } });
+			const disabled = new Set(['rows.0', 'rows.1']);
+			for (const [index, value] of ['a', 'b', 'c'].entries()) {
+				const name = `rows.${index}`;
+				register(store, name, () => value, { getDisabled: () => disabled.has(name) });
+			}
+
+			const rows = store.getValues().rows as unknown[];
+
+			expect(Object.keys(rows)).toEqual(['2']);
+			expect(rows[2]).toBe('c');
+			expect(rows.length).toBe(3);
 		});
 	});
 });
