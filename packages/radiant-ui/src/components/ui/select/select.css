@@ -54,7 +54,7 @@ rui-select {
 		display: none;
 	}
 
-	.rui-select__listbox > rui-listbox {
+	.rui-select__listbox > .rui-listbox {
 		@apply min-w-0;
 	}
 

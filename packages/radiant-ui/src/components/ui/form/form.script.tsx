@@ -91,7 +91,6 @@ const noopHandle: FormFieldHandle = {
 
 const initialFormActions: FormContextActions = {
 	register: () => noopHandle,
-	subscribePresentation: () => noopUnregister,
 };
 
 /** An unset string prop reads `''`, which stands for no attribute. */
@@ -219,8 +218,6 @@ export class RuiForm extends RadiantElement {
 	private readonly registrations = new Set<RegistrationEntry>();
 	private readonly nativeFormId = uniqueId('rui-form');
 	private lastPublishedRevision = -1;
-	private lastPublishedContext: FormContextValue | undefined;
-	private readonly presentationListeners = new Set<(value: FormContextValue) => void>();
 	private readonly formActions: FormContextActions = {
 		register: ({ getName, ...rest }) => {
 			const name = getName();
@@ -256,13 +253,6 @@ export class RuiForm extends RadiantElement {
 				},
 				unregister: () => this.releaseEntry(entry),
 			};
-		},
-		subscribePresentation: (listener) => {
-			this.presentationListeners.add(listener);
-			if (this.lastPublishedContext) {
-				listener(this.lastPublishedContext);
-			}
-			return () => this.presentationListeners.delete(listener);
 		},
 	};
 
@@ -648,11 +638,7 @@ export class RuiForm extends RadiantElement {
 			errors: { ...store.errors },
 			actions: this.formActions,
 		} satisfies FormContextValue;
-		this.lastPublishedContext = nextContext;
 		this.formProvider.setContext(nextContext);
-		for (const listener of this.presentationListeners) {
-			listener(nextContext);
-		}
 	}
 
 	@onUpdated(['defaultValues', 'defaultValuesData', 'mode', 'reValidateMode'])

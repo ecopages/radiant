@@ -70,7 +70,7 @@ describe('autocomplete form reset', () => {
 
 describe('combobox form reset', () => {
 	it('shows every option again when its form is reset', async () => {
-		document.body.innerHTML = `<form><rui-combobox><div data-ref="root"><input data-combobox-input="" value="" /><div data-combobox-listbox=""><rui-listbox embedded=""><div role="option" data-value="de" data-label="Germany">Germany</div><div role="option" data-value="it" data-label="Italy">Italy</div></rui-listbox></div></div></rui-combobox></form>`;
+		document.body.innerHTML = `<form><rui-combobox><div data-ref="root"><input data-combobox-input="" value="" /><div data-combobox-listbox=""><div role="listbox"><div role="option" data-value="de" data-label="Germany">Germany</div><div role="option" data-value="it" data-label="Italy">Italy</div></div></div></div></rui-combobox></form>`;
 		const form = document.querySelector('form')!;
 		await wait();
 

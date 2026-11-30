@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { RuiTag, RuiTagGroup, RuiTagList } from './tag-group';
 import { RuiTagGroup as RuiTagGroupElement } from './tag-group.script';
+import { DEFAULT_ANNOUNCER_GAP_MS } from '../../../controllers/announcer-controller';
 void RuiTagGroupElement;
 
 function mount(element: JsxRenderable): { host: HTMLElement; cleanup: () => void } {
@@ -22,6 +23,10 @@ async function settled(): Promise<void> {
 	await customElements.whenDefined('rui-tag-group');
 	await Promise.resolve();
 	await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function announced(): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve, DEFAULT_ANNOUNCER_GAP_MS + 20));
 }
 
 describe('RuiTagGroup', () => {
@@ -343,7 +348,10 @@ describe('RuiTagGroup', () => {
 			expect(reordered).toEqual([{ value: 'a', from: 0, to: 2 }]);
 			expect(document.activeElement).toBe(host.querySelector('[data-value="a"]'));
 			expect(host.querySelector('[data-value="a"]')?.getAttribute('tabindex')).toBe('0');
-			expect(host.querySelector('[aria-live]')?.textContent).toBe('Dropped Alpha, position 3 of 3.');
+			await announced();
+			expect(host.querySelector('[aria-live="polite"]')?.textContent).toMatch(
+				/Dropped Alpha, position 3 of 3\.$/,
+			);
 			cleanup();
 		});
 
@@ -385,12 +393,40 @@ describe('RuiTagGroup', () => {
 			const { host, cleanup } = mount(<RuiTagGroup reorderable tags={tags} />);
 			await settled();
 
-			const region = host.querySelector('[aria-live]');
+			const region = host.querySelector('[aria-live="polite"]');
 			expect(region).not.toBeNull();
 			expect(region?.textContent).toBe('');
 			press(host.querySelector('[data-value="a"]') as HTMLElement, ' ');
-			expect(host.querySelector('[aria-live]')).toBe(region);
+			await announced();
+			expect(host.querySelector('[aria-live="polite"]')).toBe(region);
 			expect(region?.textContent).not.toBe('');
+			cleanup();
+		});
+
+		it('announces a repeated cancel message again', async () => {
+			const { host, cleanup } = mount(<RuiTagGroup reorderable tags={tags} />);
+			await settled();
+			const region = host.querySelector('[aria-live="polite"]') as HTMLElement;
+			const seen: string[] = [];
+			new MutationObserver(() => seen.push(region.textContent ?? '')).observe(region, {
+				childList: true,
+				characterData: true,
+				subtree: true,
+			});
+			const first = host.querySelector('[data-value="a"]') as HTMLElement;
+			first.focus();
+
+			for (let round = 0; round < 2; round += 1) {
+				press(first, ' ');
+				await announced();
+				press(first, 'Escape');
+				await announced();
+			}
+
+			const cancels = seen.filter((text) => text.startsWith('Cancelled.'));
+			expect(cancels).toHaveLength(2);
+			expect(cancels[1]).toBe(cancels[0]);
+			expect(seen.slice(-2)).toEqual(['', cancels[0]]);
 			cleanup();
 		});
 

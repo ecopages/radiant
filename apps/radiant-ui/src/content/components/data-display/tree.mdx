@@ -149,5 +149,6 @@ Public BEM classes (documented via `@cssclass`):
 ## Accessibility
 
 - Tree exposes `role="tree"` with `role="treeitem"` children.
-- Expand/collapse state is communicated with `aria-expanded`.
+- Expand/collapse state is communicated with `aria-expanded`. In a right-to-left layout ArrowLeft expands and ArrowRight collapses.
+- Typing a character moves focus to the next visible item whose label starts with it, and characters typed quickly match a prefix.
 - Provide `label` so users know what hierarchy the tree represents.

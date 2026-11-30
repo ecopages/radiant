@@ -10,6 +10,13 @@
  */
 export { bindController, type Controller, type ControllerHost } from './controllers/controller';
 export {
+	AnnouncerController,
+	DEFAULT_ANNOUNCER_GAP_MS,
+	createAnnouncerController,
+	type AnnounceOptions,
+	type AnnouncerControllerConfig,
+} from './controllers/announcer-controller';
+export {
 	CaptionsController,
 	createCaptionsController,
 	type CaptionCue,
@@ -76,6 +83,7 @@ export {
 	type EventListenerControllerConfig,
 	type EventOf,
 } from './controllers/event-listener-controller';
+export { isRtl, logicalArrowKey } from './controllers/direction';
 export { applyFloatingPosition, attachFloating, type AttachFloatingOptions } from './controllers/floating-position';
 export {
 	FocusTrapController,

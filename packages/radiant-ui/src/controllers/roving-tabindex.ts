@@ -6,12 +6,20 @@ export type RovingNavResult = { handled: false } | { handled: true; index: numbe
  * Apply the APG roving-tabindex pattern: one item is tabbable, the rest are `-1`.
  */
 export function applyRovingTabindex(items: HTMLElement[], activeIndex: number): void {
-	items.forEach((item, index) => {
-		const next = index === activeIndex ? 0 : -1;
-		if (item.tabIndex !== next) {
-			item.tabIndex = next;
-		}
-	});
+	items.forEach((item, index) => setRovingTabindex(item, index === activeIndex));
+}
+
+/**
+ * Make `item` the tab stop (`0`) or take it out of the tab order (`-1`).
+ *
+ * @remarks Compares the attribute, not the `tabIndex` property: an element that is not focusable by default, such
+ * as a `span`, reports `-1` without the attribute, and without the attribute it cannot take focus.
+ */
+export function setRovingTabindex(item: HTMLElement, tabStop: boolean): void {
+	const next = tabStop ? '0' : '-1';
+	if (item.getAttribute('tabindex') !== next) {
+		item.setAttribute('tabindex', next);
+	}
 }
 
 /**

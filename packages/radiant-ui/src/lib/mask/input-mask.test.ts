@@ -49,6 +49,10 @@ describe('applyInputMask', () => {
 	it('starts formatting from the first user digit', () => {
 		expect(applyInputMask('9', '+{7}(000)000-00-00')).toBe('+7(9');
 	});
+
+	it('shows only the matched part of a typed fixed prefix', () => {
+		expect(applyInputMask('A', '{AB}-00')).toBe('A');
+	});
 });
 
 describe('maskToPlaceholder', () => {
@@ -65,6 +69,10 @@ describe('formatWithMask', () => {
 });
 
 describe('extractMaskInput', () => {
+	it('keeps a generated literal out of an empty optional slot', () => {
+		expect(extractMaskInput('15', parseMaskPattern('0[0]5*'))).toBe('1');
+	});
+
 	it('returns the slot characters only, so the fixed text of an infix mask is not part of it', () => {
 		const tokens = parseMaskPattern('0{5}0');
 		expect(extractMaskInput('152', tokens)).toBe('12');
@@ -78,6 +86,9 @@ describe('extractUnmaskedValue and formatUnmaskedValue', () => {
 		{ name: 'fixed prefix, partial', mask: '+{7} 000', display: '+7 1', unmasked: '71' },
 		{ name: 'infix fixed text', mask: '0{5}0', display: '152', unmasked: '152' },
 		{ name: 'fixed text before a literal', mask: '{AB}-00', display: 'AB-12', unmasked: 'AB12' },
+		{ name: 'part of a fixed prefix', mask: '{AB}-00', display: 'A', unmasked: 'A' },
+		{ name: 'fixed prefix with no slots filled', mask: '{AB}-00', display: 'AB', unmasked: 'AB' },
+		{ name: 'skipped optional slot before fixed text', mask: '[0]{AB}-00', display: 'AB-12', unmasked: 'AB12' },
 		{ name: 'empty', mask: '{AB}-00', display: '', unmasked: '' },
 		{ name: 'optional section absent', mask: '000[-00]', display: '123', unmasked: '123' },
 		{ name: 'optional section present', mask: '000[-00]', display: '123-45', unmasked: '12345' },
@@ -110,6 +121,10 @@ describe('applyInputMask', () => {
 	it('shows an optional literal only when the optional section is entered', () => {
 		expect(applyInputMask('123', '000[-00]')).toBe('123');
 		expect(applyInputMask('1234', '000[-00]')).toBe('123-4');
+	});
+
+	it('accepts the explicitly typed start of an optional section', () => {
+		expect(applyInputMask('123-', '000[-00]')).toBe('123-');
 	});
 });
 
@@ -172,5 +187,89 @@ describe('applyInputMask where an optional section meets a later token', () => {
 		{ mask: '000[-00]', raw: '123 45', shown: '123-45' },
 	])('shows $shown for $raw with $mask', ({ mask, raw, shown }) => {
 		expect(applyInputMask(raw, mask)).toBe(shown);
+	});
+});
+
+describe('a long optional section', () => {
+	it('reads a display value without exhausting the stack', () => {
+		const tokens = parseMaskPattern(`0[${'0'.repeat(10_000)}]`);
+		expect(extractMaskInput('1', tokens)).toBe('1');
+		expect(extractMaskInput(`1${'2'.repeat(9_999)}`, tokens)).toBe(`1${'2'.repeat(9_999)}`);
+	});
+});
+
+describe('formatUnmaskedValue with partly typed optional fixed text', () => {
+	it('keeps the typed part after a filled slot', () => {
+		const tokens = parseMaskPattern('0[{AB}]00');
+		expect(extractUnmaskedValue('1A', tokens)).toBe('1A');
+		expect(formatUnmaskedValue('1A', tokens)).toBe('1A');
+	});
+});
+
+/** A digit definition that counts the characters it is asked about. */
+function countingDigit(): { definitions: { '0': RegExp }; calls: () => number } {
+	const digit = /\d/;
+	let count = 0;
+	const test = digit.test.bind(digit);
+	digit.test = (value: string) => {
+		count += 1;
+		return test(value);
+	};
+	return { definitions: { '0': digit }, calls: () => count };
+}
+
+describe('matching a display value with a separator the pattern does not know', () => {
+	it('does not search every alignment of the optional slots for it', () => {
+		const { definitions, calls } = countingDigit();
+		const digits = 300;
+		const tokens = parseMaskPattern(`0[${'0'.repeat(600)}]/00`, definitions);
+		const masked = `${'1'.repeat(digits)}-34`;
+		const before = calls();
+		expect(extractMaskInput(masked, tokens)).toBe(`${'1'.repeat(digits)}34`);
+		expect(calls() - before).toBeLessThan(masked.length * 20);
+	});
+});
+
+describe('matching a fixed-width display value', () => {
+	it('visits each token once', () => {
+		const slots = 2_000;
+		const tokens = parseMaskPattern('0'.repeat(slots));
+		let reads = 0;
+		const counted = new Proxy(tokens, {
+			get(target, key, receiver) {
+				if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
+				return Reflect.get(target, key, receiver);
+			},
+		});
+		expect(extractMaskInput('1'.repeat(slots), counted)).toBe('1'.repeat(slots));
+		expect(reads).toBeLessThan(slots * 10);
+	});
+});
+
+describe('applyInputMask reading fixed text after a partly typed optional fixed text', () => {
+	it.each([
+		{ raw: '1ACD', shown: '1ABCD' },
+		{ raw: '1ABCD', shown: '1ABCD' },
+		{ raw: '1AB', shown: '1AB' },
+		{ raw: '1A', shown: '1A' },
+	])('shows $shown for $raw', ({ raw, shown }) => {
+		expect(applyInputMask(raw, '0[{AB}][{CD}]00')).toBe(shown);
+	});
+});
+
+describe('matching a display value with many distinct literals', () => {
+	it('checks each character against the pattern once', () => {
+		const count = 4_000;
+		const literals = Array.from({ length: count }, (_, index) => String.fromCodePoint(0x4e00 + index));
+		const tokens = parseMaskPattern(`0[0]${literals.join('')}0`);
+		let reads = 0;
+		const counted = new Proxy(tokens, {
+			get(target, key, receiver) {
+				if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
+				return Reflect.get(target, key, receiver);
+			},
+		});
+		expect(extractMaskInput(`1${literals.join('')}2`, counted)).toBe('12');
+		expect(reads).toBeLessThan(count * 20);
 	});
 });

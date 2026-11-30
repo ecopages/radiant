@@ -1,5 +1,6 @@
 import type { WithoutChildren } from '../../../lib/without-children';
 import type { JSX_PROPS } from '@ecopages/jsx';
+import { logicalArrowKey } from '../../../controllers/direction';
 import { customElement, onEvent, onUpdated, prop, registerSsrPreparationCallback, state } from '@ecopages/radiant';
 import { FormAssociatedElement, type FormValue } from '@ecopages/radiant/form-associated-element';
 import {
@@ -376,12 +377,13 @@ export class RuiDateInput extends FormAssociatedElement {
 			return;
 		}
 
-		if (event.key === 'ArrowLeft') {
+		const key = logicalArrowKey(event.key, this);
+		if (key === 'ArrowLeft') {
 			event.preventDefault();
 			this.focusPart(focusPartAfter(this.segments, part, -1));
 			return;
 		}
-		if (event.key === 'ArrowRight') {
+		if (key === 'ArrowRight') {
 			event.preventDefault();
 			this.focusPart(focusPartAfter(this.segments, part, 1));
 			return;

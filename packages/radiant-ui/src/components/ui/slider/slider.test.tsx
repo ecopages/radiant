@@ -3,6 +3,7 @@ import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { userEvent } from 'storybook/test';
 import { RuiSlider } from './slider';
 import { RuiSlider as RuiSliderElement } from './slider.script';
+import './slider.css';
 void RuiSliderElement;
 
 function mount(element: JsxRenderable): { host: HTMLElement; cleanup: () => void } {
@@ -200,5 +201,94 @@ describe('RuiSlider single thumb keyboard and pointer', () => {
 		expect(duringDrag.every(Boolean)).toBe(true);
 		expect(track.hasAttribute('data-dragging')).toBe(false);
 		cleanup();
+	});
+});
+
+describe('RuiSlider in a right-to-left layout', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	async function mountRtl(value: number, by: 'attribute' | 'style' = 'attribute') {
+		const mounted = mount(<RuiSlider value={value} min={0} max={100} step={2} />);
+		if (by === 'attribute') mounted.host.dir = 'rtl';
+		else mounted.host.style.direction = 'rtl';
+		await settled();
+		const slider = mounted.host.querySelector('rui-slider') as RuiSliderElement;
+		const thumb = mounted.host.querySelector('[data-thumb]') as HTMLElement;
+		const track = mounted.host.querySelector('[data-ref="rangeTrack"]') as HTMLElement;
+		return { ...mounted, slider, thumb, track };
+	}
+
+	it('increases on ArrowLeft and decreases on ArrowRight', async () => {
+		const { slider, thumb, cleanup } = await mountRtl(40);
+
+		press(thumb, 'ArrowLeft');
+		expect(slider.value).toEqual([42]);
+		press(thumb, 'ArrowRight');
+		press(thumb, 'ArrowRight');
+		expect(slider.value).toEqual([38]);
+		cleanup();
+	});
+
+	it.each(['attribute', 'style'] as const)(
+		'places the thumb from the right edge and reads a drag from it, with direction set by %s',
+		async (by) => {
+			const { slider, thumb, track, cleanup } = await mountRtl(20, by);
+			const rect = track.getBoundingClientRect();
+			const thumbRect = thumb.getBoundingClientRect();
+			expect(rect.right - (thumbRect.left + thumbRect.width / 2)).toBeCloseTo(rect.width * 0.2, 0);
+
+			const y = rect.top + rect.height / 2;
+			await userEvent.pointer([
+				{ keys: '[MouseLeft>]', target: thumb, coords: { clientX: rect.right - rect.width * 0.2, clientY: y } },
+				{ coords: { clientX: rect.right - rect.width * 0.8, clientY: y } },
+				{ keys: '[/MouseLeft]' },
+			]);
+
+			expect(slider.value[0]).toBeGreaterThan(70);
+			cleanup();
+		},
+	);
+});
+
+describe('RuiSlider legacy range attributes', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('resets to the authored range-min and range-max after a restore before the first update', async () => {
+		const form = document.createElement('form');
+		document.body.append(form);
+		const slider = document.createElement('rui-slider') as RuiSliderElement;
+		slider.setAttribute('name', 'budget');
+		slider.setAttribute('range-min', '20');
+		slider.setAttribute('range-max', '80');
+		form.append(slider);
+
+		slider.formStateRestoreCallback('30,60', 'restore');
+		await settled();
+		expect(slider.value).toEqual([30, 60]);
+
+		form.reset();
+		await settled();
+
+		expect(slider.value).toEqual([20, 80]);
+	});
+
+	it('ignores an autofilled string for an authored range that is autofilled before the first update', async () => {
+		const form = document.createElement('form');
+		document.body.append(form);
+		const slider = document.createElement('rui-slider') as RuiSliderElement;
+		slider.setAttribute('name', 'budget');
+		slider.setAttribute('range-min', '20');
+		slider.setAttribute('range-max', '80');
+		form.append(slider);
+
+		slider.formStateRestoreCallback('40', 'autocomplete');
+		await settled();
+
+		expect(slider.value).toEqual([20, 80]);
+		expect(slider.hasAttribute('value')).toBe(true);
 	});
 });

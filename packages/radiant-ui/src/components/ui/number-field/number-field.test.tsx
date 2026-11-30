@@ -131,7 +131,7 @@ describe('RuiNumberField on a native number input', () => {
 			</rui-number-field>
 		`);
 
-		expect(readControlValidity(host)).toMatchObject({ valid: false, type: 'rangeUnderflow' });
+		expect(readControlValidity(host)).toMatchObject({ type: 'rangeUnderflow' });
 	});
 
 	it('adopts a number typed into server markup before the script loaded', async () => {

@@ -579,7 +579,7 @@ export const WithSelectTagGroup: Story = {
 					<RuiSelectControl>
 						<RuiSelectTrigger>
 							<RuiSelectValue>
-								<RuiTagGroup label="Selected states">
+								<RuiTagGroup embedded label="Selected states">
 									<RuiTagList />
 								</RuiTagGroup>
 							</RuiSelectValue>

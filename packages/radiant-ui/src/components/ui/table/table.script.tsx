@@ -5,6 +5,7 @@ import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import type { RuiCheckbox } from '../checkbox/checkbox.script';
 import { createMutationController } from '../../../controllers/mutation-controller';
 import { createRovingController } from '../../../controllers/roving-controller';
+import { logicalArrowKey } from '../../../controllers/direction';
 
 export type RuiTableSelectionMode = 'none' | 'single' | 'multiple';
 export type RuiTableSortDirection = 'ascending' | 'descending';
@@ -353,7 +354,7 @@ export class RuiTable extends RadiantElement {
 		const rowCells = this.getRowCells(row);
 		const columnIndex = rowCells.indexOf(cell);
 
-		switch (event.key) {
+		switch (logicalArrowKey(event.key, this)) {
 			case 'ArrowRight':
 				event.preventDefault();
 				this.focusCell(row, columnIndex + 1);

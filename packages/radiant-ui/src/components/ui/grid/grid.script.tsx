@@ -1,6 +1,7 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, customElement, onEvent, prop } from '@ecopages/radiant';
 import { createRovingController } from '../../../controllers/roving-controller';
+import { logicalArrowKey } from '../../../controllers/direction';
 
 export type RuiGridProps = {
 	label?: string;
@@ -73,7 +74,7 @@ export class RuiGrid extends RadiantElement {
 		let nextRow = rowIndex;
 		let nextCol = colIndex;
 
-		switch (event.key) {
+		switch (logicalArrowKey(event.key, this)) {
 			case 'ArrowRight':
 				nextCol = Math.min(cells.length - 1, colIndex + 1);
 				break;
