@@ -310,6 +310,15 @@ describe('field control protocol in the browser', () => {
 void RuiDateInputElement;
 
 describe('readControlEdited', () => {
+	/** A host that is not defined reads nothing, so the hosts a test reads are defined before its markup exists. */
+	function define(...tags: string[]): void {
+		for (const tag of tags) {
+			if (!customElements.get(tag)) {
+				customElements.define(tag, class extends HTMLElement {});
+			}
+		}
+	}
+
 	function field(markup: string): HTMLElement {
 		const root = document.createElement('div');
 		root.innerHTML = markup;
@@ -409,6 +418,7 @@ describe('readControlEdited', () => {
 	});
 
 	it('reads the marked native inputs a host owns whatever events it reports its value with', () => {
+		define('x-edited-members', 'x-edited-host');
 		registerFieldControl('x-edited-members', { read: () => '', write: () => {}, events: 'members' });
 		registerFieldControl('x-edited-host', { read: () => '', write: () => {} });
 		const root = field(
@@ -429,6 +439,7 @@ describe('readControlEdited', () => {
 	});
 
 	it('stops at the nearest host that reports its own value', () => {
+		define('x-edited-outer', 'x-edited-settings', 'rui-checkbox');
 		registerFieldControl('x-edited-outer', { read: () => '', write: () => {} });
 		registerFieldControl('x-edited-settings', { read: () => '', write: () => {} });
 		const root = field(
@@ -466,6 +477,7 @@ describe('readControlEdited', () => {
 	});
 
 	it('records the inputs an adapter put in place while writing, not only those it replaced', () => {
+		define('x-edited-replacer');
 		registerFieldControl('x-edited-replacer', {
 			read: () => '',
 			write: (host, value) => {
@@ -488,7 +500,47 @@ describe('readControlEdited', () => {
 		root.remove();
 	});
 
+	it('records the inputs an adapter put in place when the caller passed one of its marked members', () => {
+		define('x-edited-replacer');
+		registerFieldControl('x-edited-replacer', {
+			read: () => '',
+			write: (host, value) => {
+				const next = document.createElement('input');
+				next.setAttribute('data-rui-control', '');
+				next.setAttribute('value', 'server');
+				host.replaceChildren(next);
+				next.value = String(value);
+			},
+		});
+		const root = field(
+			'<x-edited-replacer data-rui-control><input data-rui-control value="a"></x-edited-replacer>',
+		);
+		const host = root.querySelector('x-edited-replacer') as HTMLElement;
+
+		writeControlValue(host.querySelector('input')!, 'from the store');
+		host.after(host.firstElementChild!);
+
+		expect(readControlEdited(host.nextElementSibling as HTMLElement)).toBe(false);
+		root.remove();
+	});
+
+	it('reads no input of a custom element host that is not defined yet', () => {
+		registerFieldControl('x-edited-undefined', { read: () => '', write: () => {} });
+		const root = field(
+			'<x-edited-undefined data-rui-control><input data-rui-control value="a"></x-edited-undefined>',
+		);
+		const host = root.querySelector('x-edited-undefined') as HTMLElement;
+		host.querySelector('input')!.value = 'typed';
+
+		expect(readControlEdited(host)).toBe(false);
+
+		customElements.define('x-edited-undefined', class extends HTMLElement {});
+		expect(readControlEdited(host)).toBe(true);
+		root.remove();
+	});
+
 	it('does not read a native input the form wrote as edited when it moves into another host', () => {
+		define('x-edited-writer');
 		registerFieldControl('x-edited-writer', {
 			read: () => '',
 			write: (host, value) => {
@@ -552,6 +604,7 @@ describe('readControlEdited', () => {
 	});
 
 	it('does not read the native input of a written Number Field as edited when it moves alone', () => {
+		define('rui-number-field');
 		const root = field(
 			'<rui-number-field data-rui-control name="width"><input data-number-field-input type="number" value="4"></rui-number-field>',
 		);
@@ -582,6 +635,17 @@ describe('the ARIA and focus target of a host that declares one', () => {
 		expect(getAriaControlTarget(host)).toBe(query);
 		focusFieldControl(host);
 		expect(document.activeElement).toBe(query);
+		root.remove();
+	});
+
+	it('is the declared selector on its own, before the generic fallback of a Number Field', () => {
+		const root = document.createElement('div');
+		root.innerHTML =
+			'<rui-number-field><input type="hidden" name="x"><input data-number-field-input type="number"></rui-number-field>';
+		document.body.append(root);
+		const host = root.querySelector('rui-number-field') as HTMLElement;
+
+		expect(getAriaControlTarget(host)).toBe(root.querySelector('[data-number-field-input]'));
 		root.remove();
 	});
 });

@@ -929,6 +929,74 @@ describe.each(STORES)('a host with native inputs that are not its value, %s stor
 	});
 });
 
+describe.each(STORES)('a field that registers before its host upgrades, %s store', (kind) => {
+	const SelectHost = `x-late-select-${kind}` as 'x-late-select-own';
+	const MaskedHost = `x-late-masked-${kind}` as 'x-late-masked-own';
+
+	it('seeds a form-associated host whose consumer query input was typed into', async () => {
+		registerFieldControl(SelectHost, {
+			read: (host) => host.getAttribute('data-value')?.split(',') ?? [],
+			write: (host, value) => host.setAttribute('data-value', String(value)),
+		});
+		const mounted = await mountTyped(
+			kind,
+			{ pick: ['travel'] },
+			<RuiField>
+				<SelectHost name="pick" data-value="news">
+					<input data-rui-control />
+				</SelectHost>
+			</RuiField>,
+			(host) => {
+				query<HTMLInputElement>(host, 'input').value = 'tra';
+			},
+		);
+		customElements.define(
+			SelectHost,
+			class extends HTMLElement {
+				static formAssociated = true;
+				connectedCallback() {
+					announceControlConnect(this);
+				}
+			},
+		);
+		await settle();
+
+		expect(mounted.isDirty('pick')).toBe(false);
+		expect(await mounted.submit()).toMatchObject({ pick: ['travel'] });
+	});
+
+	it('adopts the marked input of a host that is not form-associated once it upgrades', async () => {
+		registerFieldControl(MaskedHost, {
+			read: (host) => host.querySelector('input')?.value ?? '',
+			write: (host, value) => host.setAttribute('data-value', String(value)),
+		});
+		const mounted = await mountTyped(
+			kind,
+			{ phone: 'from the store' },
+			<RuiField>
+				<MaskedHost name="phone">
+					<input data-rui-control value="server" />
+				</MaskedHost>
+			</RuiField>,
+			(host) => {
+				query<HTMLInputElement>(host, 'input').value = 'typed';
+			},
+		);
+		customElements.define(
+			MaskedHost,
+			class extends HTMLElement {
+				connectedCallback() {
+					announceControlConnect(this);
+				}
+			},
+		);
+		await settle();
+
+		expect(mounted.isDirty('phone')).toBe(true);
+		expect(await mounted.submit()).toMatchObject({ phone: 'typed' });
+	});
+});
+
 type RestorableHost = HTMLElement & { formStateRestoreCallback(state: string, mode: 'restore' | 'autocomplete'): void };
 
 describe.each(STORES)('a host the browser restored before its field registered, %s store', (kind) => {

@@ -74,6 +74,14 @@ function isNativeSelect(node: Element): node is HTMLSelectElement {
 	return node.localName === 'select';
 }
 
+/**
+ * Whether `host` is a custom element whose class is not defined yet, so it has not upgraded and cannot be told
+ * apart from a form-associated one.
+ */
+function isUndefinedHost(host: HTMLElement): boolean {
+	return host.localName.includes('-') && typeof customElements !== 'undefined' && !customElements.get(host.localName);
+}
+
 /** True when the constructor opted into the form-associated custom element lifecycle. */
 function isFormAssociatedHost(host: HTMLElement): boolean {
 	return Reflect.get(host.constructor, 'formAssociated') === true;
@@ -471,7 +479,8 @@ function isOwnedNativeControl(control: HTMLElement, node: Element): boolean {
  * @remarks Where to read an edit and which events count are separate questions: `events` answers only the second.
  * A form-associated host (`FormAssociatedElement`) holds its value in the element and restores it through its form
  * internals, so its inner inputs are parts of its interface, such as a search or query input, and never read: its
- * only edit signal is `:state(restored)`. Any other host carries its value in the native inputs it owns that the
+ * only edit signal is `:state(restored)`. A host that is not defined yet has not upgraded and cannot be told apart
+ * from one, so nothing is read until it upgrades and announces itself. Any other host carries its value in the native inputs it owns that the
  * protocol marks as controls (`data-rui-control`), plus every owned input of a host that declares `events: 'members'`.
  */
 function nativeMembers(control: HTMLElement): HTMLElement[] {
@@ -479,7 +488,7 @@ function nativeMembers(control: HTMLElement): HTMLElement[] {
 	if (host === control && isNativeFormMember(control)) {
 		return [control];
 	}
-	if (isFormAssociatedHost(host)) {
+	if (isUndefinedHost(host) || isFormAssociatedHost(host)) {
 		return [];
 	}
 	const members = CONTROL_VALUE_ADAPTERS.get(host.localName)?.events === 'members';
@@ -742,14 +751,22 @@ function writeSelectValue(control: HTMLSelectElement, value: unknown): void {
  * an adapter that replaced an input while writing.
  */
 export function writeControlValue(control: HTMLElement, value: unknown): void {
-	const restored = isRestoredHost(resolveControlHost(control));
-	recordWritten(control, restored);
+	const host = resolveControlHost(control);
+	const restored = isRestoredHost(host);
+	recordWritten(host, control, restored);
 	assignControlValue(control, value);
-	recordWritten(control, restored);
+	recordWritten(host, control, restored);
 }
 
-function recordWritten(control: HTMLElement, restored: boolean): void {
-	for (const node of [resolveControlHost(control), control, ...nativeMembers(control)]) {
+/**
+ * @remarks The members come from the host, which outlives an input an adapter replaces. A host that is not defined yet
+ * has had only its attributes written, so it is not recorded: it is read once it upgrades.
+ */
+function recordWritten(host: HTMLElement, control: HTMLElement, restored: boolean): void {
+	if (isUndefinedHost(host)) {
+		return;
+	}
+	for (const node of [host, control, ...nativeMembers(host)]) {
 		writtenControls.set(node, restored);
 	}
 }
@@ -929,6 +946,20 @@ function resolveDeclaredAriaTargets(control: HTMLElement): HTMLElement[] {
 }
 
 /**
+ * The part of a host `ARIA_TARGET_SELECTORS` names, trying each comma-separated selector on its own, in order, so a
+ * generic fallback only applies when the specific one matches nothing.
+ */
+function findDeclaredAriaPart(control: HTMLElement): HTMLElement | null {
+	for (const selector of ARIA_TARGET_SELECTORS[control.localName]?.split(',') ?? []) {
+		const part = control.querySelector<HTMLElement>(selector.trim());
+		if (part) {
+			return part;
+		}
+	}
+	return null;
+}
+
+/**
  * Element that receives `id`, `aria-invalid`, and `aria-describedby` from Field.
  *
  * @remarks A host with an ARIA target of its own (`rui-combobox`'s query input) gets that element, never another
@@ -955,8 +986,7 @@ export function getAriaControlTarget(control: HTMLElement): HTMLElement {
 		return thumb ?? control;
 	}
 
-	const selector = ARIA_TARGET_SELECTORS[control.localName];
-	const declaredPart = selector ? control.querySelector<HTMLElement>(selector) : null;
+	const declaredPart = findDeclaredAriaPart(control);
 	if (declaredPart) {
 		return declaredPart;
 	}
