@@ -71,6 +71,13 @@ describe('createTreeCollection', () => {
 		expect(shuffled.size).toBe(3);
 	});
 
+	it('makes a node of a parent cycle top-level instead of hiding the cycle', () => {
+		const cyclic = createTreeCollection([{ key: 'a', parent: 'b' }, { key: 'b', parent: 'a' }, { key: 'c' }]);
+		expect(cyclic.keys()).toEqual(['c', 'a', 'b']);
+		expect(cyclic.ancestors('b')).toEqual(['a']);
+		expect(cyclic.position('a')).toEqual({ index: 2, size: 2 });
+	});
+
 	it('takes any key a Map takes', () => {
 		const a = { name: 'a' };
 		const b = { name: 'b' };
@@ -165,6 +172,13 @@ describe('toggleTreeChecked', () => {
 		expect(once).toEqual(['carrot']);
 		expect(treeCheckedStates(tree, once, 'leaf').get('roots')).toBe('mixed');
 		expect(toggleTreeChecked(tree, once, 'roots', { strategy: 'leaf', checkable })).toEqual([]);
+	});
+
+	it('returns a refused toggle unchanged, so a checked branch still stands for children that load later', () => {
+		const lazy = createTreeCollection([{ key: 'p' }, { key: 'a', parent: 'p' }]);
+		const checkable = (key: string) => key !== 'a';
+		expect(toggleTreeChecked(lazy, ['p'], 'a', { strategy: 'leaf', checkable })).toEqual(['p']);
+		expect(toggleTreeChecked(lazy, ['p'], 'p', { strategy: 'trunk', checkable })).toEqual(['p']);
 	});
 
 	it('protects everything under a locked branch, and refuses toggling a locked node', () => {

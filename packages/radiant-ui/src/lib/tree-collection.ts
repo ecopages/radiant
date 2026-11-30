@@ -1,5 +1,6 @@
 /** One node of a tree collection: its key, the key of its parent, and whether it is a branch without children yet. */
 export type TreeNode<K = string> = {
+	/** Unique in the collection, and never `null`, which `children(null)` uses for the top level. */
 	key: K;
 	/** The parent's key. `null`, `undefined` or a key that is not in the collection makes the node top-level. */
 	parent?: K | null;
@@ -84,6 +85,11 @@ export function createTreeCollection<N extends TreeNode<unknown>>(nodes: readonl
 		});
 	};
 	walk(roots, 1);
+	if (order.length < entries.size) {
+		breakCycles(entries, roots, new Set(order));
+		order.length = 0;
+		walk(roots, 1);
+	}
 
 	const entryOf = (key: K): TreeEntry<K, N> => {
 		const entry = entries.get(key);
@@ -143,6 +149,29 @@ export function createTreeCollection<N extends TreeNode<unknown>>(nodes: readonl
 			return result;
 		},
 	};
+}
+
+/**
+ * Makes top-level each node that no walk from the top level reached, so a parent cycle cannot hide nodes or loop.
+ *
+ * @remarks Detaches the first unreached node of each cycle, in the order the nodes were listed; the rest of the cycle
+ * then hangs under it.
+ */
+function breakCycles<K, N>(entries: Map<K, TreeEntry<K, N>>, roots: K[], reached: Set<K>): void {
+	const reach = (key: K): void => {
+		reached.add(key);
+		entries.get(key)!.children.forEach(reach);
+	};
+	for (const [key, entry] of entries) {
+		if (reached.has(key)) {
+			continue;
+		}
+		const siblings = entries.get(entry.parent as K)!.children;
+		siblings.splice(siblings.indexOf(key), 1);
+		entry.parent = null;
+		roots.push(key);
+		reach(key);
+	}
 }
 
 /** Nested data such as the `nodes` of `RuiTree` or the `rows` of `RuiTreegrid`. */
@@ -291,8 +320,9 @@ export function treeCheckedStates<K>(
  * In a cascading strategy, toggling a node unchecks its editable leaves when they are all checked, and checks them
  * otherwise. A leaf is editable when neither it nor any ancestor is locked by `checkable`, so a branch can stay mixed
  * because of a locked leaf, and pressing it again unchecks the rest. Toggling a locked node, or one under a locked
- * branch, returns the value unchanged. With `independent`, only `key` changes, unless it is locked itself. The result
- * is in tree order, in the form `strategy` stores.
+ * branch, or one with no editable leaf, returns `checked` unchanged, so a branch it holds keeps standing for
+ * children that load later. With `independent`, only `key` changes, unless it is locked itself. A changed
+ * result is in tree order, in the form `strategy` stores.
  *
  * @example
  * ```ts
@@ -308,23 +338,27 @@ export function toggleTreeChecked<K>(
 ): K[] {
 	if (strategy === 'independent') {
 		const set = new Set(checked);
-		if (checkable(key)) {
-			if (set.has(key)) {
-				set.delete(key);
-			} else {
-				set.add(key);
-			}
+		if (!checkable(key)) {
+			return [...set];
+		}
+		if (set.has(key)) {
+			set.delete(key);
+		} else {
+			set.add(key);
 		}
 		return tree.keys().filter((node) => set.has(node));
 	}
 
-	const leaves = checkedLeaves(tree, checked);
-	const locked = (node: K): boolean => !checkable(node) || tree.ancestors(node).some((parent) => !checkable(parent));
-	const editable = locked(key)
+	const locked = !checkable(key) || tree.ancestors(key).some((parent) => !checkable(parent));
+	const editable = locked
 		? []
 		: leavesOf(tree, key).filter(
 				(leaf) => ![leaf, ...tree.ancestors(leaf).slice(tree.level(key))].some((node) => !checkable(node)),
 			);
+	if (editable.length === 0) {
+		return [...checked];
+	}
+	const leaves = checkedLeaves(tree, checked);
 	const check = !editable.every((leaf) => leaves.has(leaf));
 	for (const leaf of editable) {
 		if (check) {

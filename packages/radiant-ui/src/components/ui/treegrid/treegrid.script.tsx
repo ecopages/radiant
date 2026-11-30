@@ -1,6 +1,7 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, customElement, event, onEvent, onUpdated, prop } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
+import { createMutationController } from '../../../controllers/mutation-controller';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { logicalArrowKey } from '../../../controllers/direction';
 import {
@@ -95,6 +96,19 @@ export class RuiTreegrid extends RadiantElement {
 		getTarget: (): HTMLElement => this,
 		orientation: 'none',
 	});
+
+	/** @remarks Rows added or removed after connecting get their hierarchy and visibility like the first ones. */
+	constructor() {
+		super();
+		createMutationController(this, {
+			getTarget: () => this,
+			options: { childList: true, subtree: true },
+			onMutate: () => {
+				this.syncHierarchy();
+				this.syncSelection();
+			},
+		});
+	}
 
 	private getDataRows(): HTMLElement[] {
 		return Array.from(this.querySelectorAll<HTMLElement>(ROWS.item));
@@ -287,7 +301,9 @@ export class RuiTreegrid extends RadiantElement {
 	}
 
 	private expandAllRows(): void {
-		for (const row of this.getDataRows()) if (row.hasAttribute('aria-expanded')) this.setExpanded(row, true);
+		const tree = readTreeHierarchy(this, ROWS);
+		for (const row of tree.keys()) if (row.hasAttribute('aria-expanded')) row.setAttribute('aria-expanded', 'true');
+		syncTreeExpanded(tree, ROWS);
 		this.syncSelection();
 	}
 

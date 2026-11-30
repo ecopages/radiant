@@ -122,4 +122,62 @@ describe('RuiTreegrid rows', () => {
 
 		cleanup();
 	});
+
+	it('places and hides a row added after connecting under a collapsed row', async () => {
+		const { host, cleanup } = mount(
+			<RuiTreegrid label="Files">
+				<div role="row" data-row-id="root" aria-expanded="false">
+					<div role="gridcell">root</div>
+				</div>
+				<div role="row" data-row-id="first" aria-level={2}>
+					<div role="gridcell">first</div>
+				</div>
+			</RuiTreegrid>,
+		);
+		await settled();
+
+		const added = document.createElement('div');
+		added.setAttribute('role', 'row');
+		added.setAttribute('data-row-id', 'added');
+		added.setAttribute('aria-level', '2');
+		added.innerHTML = '<div role="gridcell">added</div>';
+		host.querySelector('[role="treegrid"]')!.append(added);
+		await settled();
+
+		expect(added.hidden).toBe(true);
+		expect([added.getAttribute('aria-posinset'), added.getAttribute('aria-setsize')]).toEqual(['2', '2']);
+		expect(host.querySelector('[data-row-id="first"]')!.getAttribute('aria-setsize')).toBe('2');
+
+		cleanup();
+	});
+
+	it('expands every branch on *', async () => {
+		const { host, cleanup } = mount(
+			<RuiTreegrid
+				label="Files"
+				columns={['Name']}
+				rows={[
+					{
+						id: 'a',
+						cells: ['a'],
+						children: [{ id: 'a1', cells: ['a1'], children: [{ id: 'a2', cells: ['a2'] }] }],
+					},
+					{ id: 'b', cells: ['b'], children: [{ id: 'b1', cells: ['b1'] }] },
+				]}
+			/>,
+		);
+		await settled();
+
+		const cell = host.querySelector('[data-row-id="a"] [role="gridcell"]') as HTMLElement;
+		cell.focus();
+		cell.dispatchEvent(new KeyboardEvent('keydown', { key: '*', bubbles: true, cancelable: true }));
+
+		const rows = Array.from(host.querySelectorAll<HTMLElement>('[data-row-id]'));
+		expect(rows.map((row) => row.hidden)).toEqual([false, false, false, false, false]);
+		expect(
+			rows.filter((row) => row.hasAttribute('aria-expanded')).map((row) => row.getAttribute('aria-expanded')),
+		).toEqual(['true', 'true', 'true']);
+
+		cleanup();
+	});
 });

@@ -3,6 +3,7 @@ import { treeFromNested } from '@/lib/tree-collection';
 import { RuiTreegrid as RuiTreegridElement, type RuiTreegridProps } from './treegrid.script';
 
 export type RuiTreegridRow = {
+	/** The row's `data-row-id` and `value`; unique across the whole tree, nested rows included. */
 	id: string;
 	cells: JsxRenderable[];
 	children?: RuiTreegridRow[];

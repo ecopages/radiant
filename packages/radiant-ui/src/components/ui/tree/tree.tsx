@@ -3,6 +3,7 @@ import { treeFromNested, type NestedTreeNode, type TreeCollection } from '@/lib/
 import { RuiTree as RuiTreeElement, type RuiTreeProps } from './tree.script';
 
 export type RuiTreeNode = {
+	/** The node's `data-value`; unique across the whole tree, nested nodes included. */
 	id: string;
 	label: JsxRenderable;
 	children?: RuiTreeNode[];
