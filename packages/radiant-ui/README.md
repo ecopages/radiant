@@ -61,6 +61,8 @@ Component entries register their nested custom elements as well as their own hos
 
 ## Using radiant-ui
 
+Form controls integrate with native forms and `RuiForm`. The built-in store skips disabled controls, and named Select, Combobox, standalone Listbox and standalone Tag Group hosts submit through native `FormData` after upgrade. See the [form protocol and store docs](./src/lib/form/README.md).
+
 `RuiInput` supports pattern masks with caret tracking across literals, partial fixed prefixes, and optional separators. It formats and publishes IME text once when composition ends. See the [input documentation](../../apps/radiant-ui/src/content/components/forms/input.mdx) and the [mask helpers](../../apps/radiant-ui/src/content/components/helpers/mask.mdx).
 
 `Rui*` JSX props remain camelCase. In direct custom-element HTML, camelCase `@prop` names use kebab-case attributes (for example, `mobileBreakpoint` is `mobile-breakpoint`).

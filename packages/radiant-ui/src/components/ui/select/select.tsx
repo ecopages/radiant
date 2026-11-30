@@ -215,7 +215,7 @@ export function RuiSelect({ options, children, value, ...props }: RuiSelectViewP
 							<RuiSelectTrigger disabled={props.disabled}>
 								<RuiSelectValue>
 									{isMultiple ? (
-										<RuiTagGroup tags={selectedTags ?? []} label="Selected options" />
+										<RuiTagGroup embedded tags={selectedTags ?? []} label="Selected options" />
 									) : (
 										displayText
 									)}

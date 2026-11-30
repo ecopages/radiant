@@ -1,4 +1,5 @@
 import type { PropTransform } from '@ecopages/radiant';
+import type { NativeValidity } from './form-state-store';
 import type { FieldControlValidity } from './types';
 import { multiValueTransform, numberArrayTransform } from '../multi-value';
 
@@ -39,12 +40,6 @@ function fieldControlSelector(): string {
 
 function hostControlSelector(): string {
 	return Array.from(CONTROL_VALUE_ADAPTERS.keys()).join(', ');
-}
-
-function isEmbeddedListbox(node: HTMLElement): boolean {
-	return (
-		node.localName === 'rui-listbox' && (node.hasAttribute('embedded') || Reflect.get(node, 'embedded') === true)
-	);
 }
 
 const ARIA_TARGET_SELECTORS: Readonly<Record<string, string>> = {
@@ -92,6 +87,8 @@ type ControlValueAdapter = {
 };
 
 export type FieldControlAdapter = ControlValueAdapter & {
+	/** Effective disability when the host delegates it to members or uses custom state. */
+	disabled?: (host: HTMLElement) => boolean;
 	/**
 	 * The control's own validity. Defaults, for a form-associated host, to its `validity.valid`
 	 * and `validationMessage` properties; a host without them reports `undefined`.
@@ -194,21 +191,68 @@ const sliderValueAdapter: ControlValueAdapter = {
 	write: writeHostValue,
 };
 
+function disabledMembers(selector: string): NonNullable<FieldControlAdapter['disabled']> {
+	return (host) => {
+		const members = Array.from(host.querySelectorAll<HTMLElement>(selector));
+		return members.length > 0 && members.every(isDisabledElement);
+	};
+}
+
+const checkboxDisabled = disabledMembers('input[type="checkbox"]');
+
+/**
+ * The selection a checkbox group submits: its value without the options whose checkbox is disabled, which a native
+ * form leaves out of its form data.
+ *
+ * @remarks A group that is disabled as a whole keeps its full value, so the form and a supplied store decide
+ * what to do with a disabled control. A value several checkboxes share stays while one of them is enabled, as
+ * that one submits it.
+ */
+const checkboxGroupValueAdapter: ControlValueAdapter = {
+	...stringArrayValueAdapter,
+	read: (host) => {
+		const selected = stringArrayValueAdapter.read(host) as string[];
+		if (Reflect.get(host, 'disabled') === true) {
+			return selected;
+		}
+		const disabled = new Set<unknown>();
+		const enabled = new Set<unknown>();
+		for (const checkbox of host.querySelectorAll('rui-checkbox')) {
+			const input = checkbox.querySelector<HTMLInputElement>('input[type="checkbox"]');
+			if (input) {
+				(isDisabledElement(input) ? disabled : enabled).add(Reflect.get(checkbox, 'value'));
+			}
+		}
+		return selected.filter((value) => enabled.has(value) || !disabled.has(value));
+	},
+};
+
 const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
-	['rui-checkbox', { ...booleanValueAdapter, events: 'members' }],
-	['rui-switch', { ...booleanValueAdapter, events: 'members' }],
+	['rui-checkbox', { ...booleanValueAdapter, events: 'members', disabled: checkboxDisabled }],
+	['rui-switch', { ...booleanValueAdapter, events: 'members', disabled: checkboxDisabled }],
 	['rui-combobox', stringArrayValueAdapter],
-	['rui-date-field', stringValueAdapter],
+	['rui-date-field', { ...stringValueAdapter, disabled: disabledMembers('[data-date-field-input]') }],
 	['rui-date-input', stringValueAdapter],
-	['rui-date-range-picker', stringValueAdapter],
+	[
+		'rui-date-range-picker',
+		{ ...stringValueAdapter, disabled: disabledMembers('[data-range-start], [data-range-end]') },
+	],
 	['rui-select', stringArrayValueAdapter],
-	['rui-radio-group', { ...stringValueAdapter, events: 'members' }],
-	['rui-checkbox-group', { ...stringArrayValueAdapter, events: 'members' }],
+	['rui-radio-group', { ...stringValueAdapter, events: 'members', disabled: disabledMembers('input[type="radio"]') }],
+	['rui-checkbox-group', { ...checkboxGroupValueAdapter, events: 'members', disabled: checkboxDisabled }],
 	['rui-listbox', stringArrayValueAdapter],
 	['rui-tag-group', stringArrayValueAdapter],
 	['rui-slider', sliderValueAdapter],
 	['rui-knob', numberValueAdapter],
-	['rui-number-field', { ...numberFieldValueAdapter, events: 'members', validity: readNumberInputValidity }],
+	[
+		'rui-number-field',
+		{
+			...numberFieldValueAdapter,
+			events: 'members',
+			validity: readNumberInputValidity,
+			disabled: disabledMembers('[data-number-field-input]'),
+		},
+	],
 ]);
 
 /** Whether no field nested inside `field` sits around `element`, which `field` then owns. */
@@ -286,9 +330,7 @@ function queryFieldContent(root: HTMLElement, selector: string): HTMLElement | n
 }
 
 function pickPrimaryFieldControl(root: HTMLElement, candidates: HTMLElement[]): HTMLElement | null {
-	const eligibleCandidates = candidates.filter(
-		(candidate) => isOwnedBy(root, candidate) && !isEmbeddedListbox(candidate),
-	);
+	const eligibleCandidates = candidates.filter((candidate) => isOwnedBy(root, candidate));
 	if (eligibleCandidates.length === 0) {
 		return null;
 	}
@@ -322,9 +364,8 @@ function listFieldControlsInRenderTree(root: HTMLElement): HTMLElement[] {
 }
 
 /**
- * The field control is the outermost matching node. An embedded `rui-listbox` is
- * never eligible; a host such as `rui-select` wins over inner `[data-rui-control]`
- * markers and nested hosts.
+ * The field control is the outermost matching node: a host such as `rui-select` wins over inner
+ * `[data-rui-control]` markers and nested hosts.
  */
 export function findFieldControl(root: HTMLElement): HTMLElement | null {
 	const fromRenderTree = pickPrimaryFieldControl(root, listFieldControlsInRenderTree(root));
@@ -431,19 +472,31 @@ export function readControlValue(control: HTMLElement): unknown {
 	return CONTROL_VALUE_ADAPTERS.get(host.localName)?.read(host) ?? host.getAttribute('value') ?? '';
 }
 
+/** @remarks The SSR DOM has no `:disabled` pseudo-class and its elements are disconnected. */
+function isDisabledElement(host: HTMLElement): boolean {
+	return Reflect.get(host, 'disabled') === true || (host.isConnected && host.matches(':disabled'));
+}
+
+/** Reads disability using the same host the field registers for its value. */
+export function readControlDisabled(control: HTMLElement): boolean {
+	const host = resolveControlHost(control);
+	return isDisabledElement(host) || (CONTROL_VALUE_ADAPTERS.get(host.localName)?.disabled?.(host) ?? false);
+}
+
 /**
- * Reads the control's validity through its adapter, or from the native element or form-associated host.
+ * Reads a native validity fact through the adapter or the control's validity properties.
  *
- * @remarks Reads properties, never `checkValidity()`, which fires an `invalid` event.
- * Returns `undefined` when the host exposes no validity, such as on the server.
+ * @remarks Returns `null` for a valid control or when validity is unavailable. Reads properties
+ * without firing an `invalid` event.
  */
-export function readControlValidity(control: HTMLElement): FieldControlValidity | undefined {
+export function readControlValidity(control: HTMLElement): NativeValidity | null {
 	const host = resolveControlHost(control);
 	const adapter = CONTROL_VALUE_ADAPTERS.get(host.localName);
-	if (adapter?.validity) {
-		return adapter.validity(host);
+	const validity = adapter?.validity ? adapter.validity(host) : readValidity(host);
+	if (!validity || validity.valid) {
+		return null;
 	}
-	return readValidity(host);
+	return { type: validity.type ?? 'customError', params: validity.params, message: validity.message || undefined };
 }
 
 /** The validity of a native control or a form-associated host, read from its own `validity`. */
@@ -469,7 +522,7 @@ function readValidity(host: HTMLElement): FieldControlValidity | undefined {
 		return { valid, message: text };
 	}
 	const type = failingFlag(validity);
-	return { valid, type, params: native ? constraintParams(host, type) : undefined, message: text };
+	return { valid, type, params: native && type ? constraintParams(host, type) : undefined, message: text };
 }
 
 /**
@@ -523,8 +576,8 @@ const VALIDITY_FLAGS = [
 	'customError',
 ] as const;
 
-function failingFlag(validity: object): string {
-	return VALIDITY_FLAGS.find((flag) => Reflect.get(validity, flag) === true) ?? 'customError';
+function failingFlag(validity: object): string | undefined {
+	return VALIDITY_FLAGS.find((flag) => Reflect.get(validity, flag) === true);
 }
 
 const FOCUSABLE =
@@ -665,7 +718,7 @@ function collectFieldErrorRegions(root: HTMLElement): HTMLElement[] {
  * The name a control carries, which is the key its field registers it under.
  *
  * @remarks The name lives on the control and a field only reads it: the control's own `name` property, then its
- * `name` attribute. A group host carries the name of the group; the names its members submit under are their own.
+ * `name` attribute. A group host carries the name of the group; the group supplies that name to its members.
  * `''` when the control has none or there is no control.
  */
 export function readControlName(control: HTMLElement | null): string {

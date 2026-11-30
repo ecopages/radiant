@@ -202,3 +202,44 @@ describe('RuiSlider single thumb keyboard and pointer', () => {
 		cleanup();
 	});
 });
+
+describe('RuiSlider legacy range attributes', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('resets to the authored range-min and range-max after a restore before the first update', async () => {
+		const form = document.createElement('form');
+		document.body.append(form);
+		const slider = document.createElement('rui-slider') as RuiSliderElement;
+		slider.setAttribute('name', 'budget');
+		slider.setAttribute('range-min', '20');
+		slider.setAttribute('range-max', '80');
+		form.append(slider);
+
+		slider.formStateRestoreCallback('30,60', 'restore');
+		await settled();
+		expect(slider.value).toEqual([30, 60]);
+
+		form.reset();
+		await settled();
+
+		expect(slider.value).toEqual([20, 80]);
+	});
+
+	it('ignores an autofilled string for an authored range that is autofilled before the first update', async () => {
+		const form = document.createElement('form');
+		document.body.append(form);
+		const slider = document.createElement('rui-slider') as RuiSliderElement;
+		slider.setAttribute('name', 'budget');
+		slider.setAttribute('range-min', '20');
+		slider.setAttribute('range-max', '80');
+		form.append(slider);
+
+		slider.formStateRestoreCallback('40', 'autocomplete');
+		await settled();
+
+		expect(slider.value).toEqual([20, 80]);
+		expect(slider.hasAttribute('value')).toBe(true);
+	});
+});

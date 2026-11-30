@@ -9,7 +9,7 @@ Hard rule for Radiant UI behavior hosts. Docs, TSDoc, and scripts share this dia
 | `[data-ref="…"]`   | Stable region of the composed tree (shell, track, trigger wrapper, column).  | `[data-ref="track"]`, `[data-ref="trigger"]`, `[data-ref="field"]` |
 | Dedicated `data-*` | Semantic identity or a named control the author opts into.                   | `[data-tag]`, `[data-select-trigger]`, `[data-value]`              |
 | Role               | APG item identity when that is the real target (no extra data attr).         | `[role="option"]`, `[role="menuitem"]`, `[role="tab"]`             |
-| Child tag          | Nested host. Name extra selectors the **parent** reads on that child's tree. | `rui-listbox`, `[data-select-value] rui-tag-group`                 |
+| Child tag          | Nested host. Name extra selectors the **parent** reads on that child's tree. | `rui-autocomplete`, `[data-select-value] [data-tag-group]`         |
 
 `@ref('root')` is `[data-ref="root"]`, scoped to the parts the host owns. Prefer `data-ref` for any node that is only a structural hook. The field is `T | null`: [Query fields](../../../../packages/radiant-ui/src/components/ui/README.md#query-fields).
 

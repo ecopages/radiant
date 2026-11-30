@@ -1,8 +1,10 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
-import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
+import { bindTo, customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
+import { ChipList } from '../shared/chip-list';
 import { ListboxHost } from '../shared/listbox-host';
+import { bindController } from '../../../controllers/controller';
 import { getListboxOptionValue } from '../shared/listbox-option';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
@@ -13,15 +15,20 @@ import {
 	type RuiPortalContainer,
 } from '../shared/portal-container';
 import { announceControlConnect } from '@/lib/form/control-protocol';
-import { emitValueEvents, stopInnerValueEvents } from '@/lib/form/value-events';
+import { stopInnerValueEvents } from '@/lib/form/value-events';
+import { MultiValueFormControl } from '../shared/multi-value-form-control';
 
 export type RuiSelectSelectionMode = 'single' | 'multiple';
 export type RuiSelectTriggerKind = 'focus' | 'manual';
 
 export type RuiSelectProps = {
 	value?: ViewMultiValue;
-	/** Form field name. A `RuiField` registers the control with `RuiForm` under it. */
+	/** Name used for native submission and field registration. */
 	name?: string;
+	/** Requires at least one selected value for form validation. */
+	required?: boolean;
+	/** Message of the validation error for an empty required selection. Default: `Select at least one option.` */
+	requiredMessage?: string;
 	/** Accessible name when there is no visible `RuiLabel` associated with the trigger. */
 	label?: string;
 	placeholder?: string;
@@ -81,19 +88,22 @@ export type RuiSelectProps = {
  * the trigger — the host owns those. The trigger must be a `div`, not a
  * `<button>`: multi-select chips render remove buttons inside it.
  *
- * Nested hosts:
- * - `rui-listbox` (`embedded`) — options at `[role="option"]`; host drives
- *   `aria-selected` and `aria-multiselectable` on the inner listbox.
- * - `rui-tag-group` inside `[data-select-value]` — multi-select chips; host listens
- *   for `rui-remove` and `[data-tag]` clicks.
- * - `rui-autocomplete` (optional) — filter wrapper inside `[data-select-listbox]`.
+ * Parts the host reads, as plain markup without a host, so none of them joins the form:
+ * - `[role="listbox"]` — options at `[role="option"]`, without a `rui-listbox` host; the host drives
+ *   `aria-selected` and `aria-multiselectable` on it.
+ * - `[data-tag-group]` inside `[data-select-value]` — multi-select chips the host paints and removes, and
+ *   announces with a bubbling `rui-remove` event.
+ *
+ * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-select-listbox]`.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/
  * @element rui-select
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
- * @attr {string} name - Form field name, which a `RuiField` registers the control under. Default: `''`.
+ * @attr {string} name - Name used for native submission and field registration. Default: `''`.
  * @attr {string} label - Accessible name when there is no associated `RuiLabel`.
  * @attr {string} placeholder - Shown when nothing is selected.
+ * @attr {boolean} required - Requires at least one selected value. Default: `false`.
+ * @attr {string} required-message - Validation message for an empty required selection. Default: `Select at least one option.`
  * @attr {boolean} disabled - Disable the trigger and popup. Default: `false`.
  * @attr {('single'|'multiple')} selection-mode - Single or multi-select. Default: `single`.
  * @attr {boolean} should-close-on-select - Whether selecting closes the popup (defaults to `true` for single, `false` for multiple).
@@ -103,15 +113,14 @@ export type RuiSelectProps = {
  *
  * @remarks
  * Minimum tree: `[data-ref="root"]` > `[data-select-trigger]` > `[data-select-value]`,
- * sibling `[data-select-listbox]` > `rui-listbox[embedded]` > `[role="option"]`.
+ * sibling `[data-select-listbox]` > `[role="listbox"]` > `[role="option"]`.
  * BEM classes live on the view helpers; the host never queries them.
  * With `portal` the popup leaves the host while it is open, so the host reads it from its popover controller, which finds it while it is portaled, and listens on it
  * directly instead of through the host. Tab order follows the popup's place in the document, not the host.
- * Not form-associated: wrap in `rui-field` and read `RuiForm` `onSubmit`.
- * The selected value does not appear in native `FormData`.
+ * Named controls submit one entry per selected value. They follow disabled fieldsets and support native reset and restore.
  */
 @customElement('rui-select')
-export class RuiSelect extends RadiantElement {
+export class RuiSelect extends MultiValueFormControl {
 	declare readonly [JSX_PROPS]?: RuiSelectProps;
 
 	constructor() {
@@ -125,19 +134,6 @@ export class RuiSelect extends RadiantElement {
 	@prop({ type: String, defaultValue: '' }) label: string;
 	@prop({ type: String, defaultValue: '' }) placeholder: string;
 
-	@prop({ type: Boolean, reflect: true, defaultValue: false })
-	@bindTo([
-		{
-			selector: '[data-select-trigger]',
-			attr: 'aria-disabled',
-			map: (disabled) => (disabled ? 'true' : undefined),
-		},
-		{ selector: '[data-select-trigger]', prop: 'tabIndex', map: (disabled) => (disabled ? -1 : 0) },
-		{ selector: '[data-select-toggle]', prop: 'disabled' },
-		{ selector: '[data-select-clear]', prop: 'disabled' },
-	])
-	disabled: boolean;
-
 	@prop({ type: String, attribute: 'selection-mode', defaultValue: 'single' }) selectionMode: RuiSelectSelectionMode;
 	@prop({ type: Boolean, attribute: 'should-close-on-select' }) shouldCloseOnSelect: boolean | undefined;
 	@prop({ type: String, attribute: 'trigger-kind', reflect: true, defaultValue: 'manual' })
@@ -147,6 +143,14 @@ export class RuiSelect extends RadiantElement {
 
 	private open = false;
 	private readonly uid = uniqueId('rui-select');
+	private readonly chips = bindController(
+		this,
+		new ChipList({
+			getContainer: () => this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]'),
+			isDisabled: () => this.effectiveDisabled,
+			getFocusFallback: () => this.getTrigger(),
+		}),
+	);
 	private readonly collection = new ListboxHost({
 		getRoot: () => this,
 		getSelectionMode: () => this.selectionMode,
@@ -155,7 +159,7 @@ export class RuiSelect extends RadiantElement {
 			this.value = value;
 		},
 		getPopup: () => this.getListboxPopup(),
-		tagGroupSelector: '[data-select-value] rui-tag-group',
+		chips: this.chips,
 	});
 	private readonly listboxPopover = createListboxPopoverController(this, {
 		getAnchor: () => this.rootTarget,
@@ -283,12 +287,12 @@ export class RuiSelect extends RadiantElement {
 	}
 
 	private hasTagGroup(): boolean {
-		return this.collection.getTagGroup() != null;
+		return this.collection.hasChips();
 	}
 
 	private syncTagGroup(): void {
 		const valueElement = this.getValueElement();
-		this.collection.syncTagGroup();
+		this.collection.syncChips();
 		if (!valueElement || !this.hasTagGroup()) {
 			return;
 		}
@@ -314,21 +318,21 @@ export class RuiSelect extends RadiantElement {
 	}
 
 	private removeSelectedValue(value: string): void {
-		if (!this.collection.removeValue(value)) {
+		if (this.effectiveDisabled || !this.collection.removeValue(value)) {
 			return;
 		}
 		this.syncValueDisplay();
 		this.collection.syncOptionSelection();
 		this.syncTagGroup();
-		emitValueEvents(this, { commit: true });
+		this.commitSelection();
 	}
 
 	private clearSelection(): void {
-		if (!this.collection.clearValues()) return;
+		if (this.effectiveDisabled || !this.collection.clearValues()) return;
 		this.syncValueDisplay();
 		this.collection.syncOptionSelection();
 		this.syncTagGroup();
-		emitValueEvents(this, { commit: true });
+		this.commitSelection();
 		this.getTrigger()?.focus();
 	}
 
@@ -378,7 +382,20 @@ export class RuiSelect extends RadiantElement {
 	}
 
 	private syncTrigger(): void {
+		const disabled = this.effectiveDisabled;
 		const trigger = this.getTrigger();
+		if (trigger) {
+			trigger.tabIndex = disabled ? -1 : 0;
+			if (disabled) {
+				trigger.setAttribute('aria-disabled', 'true');
+			} else {
+				trigger.removeAttribute('aria-disabled');
+			}
+		}
+		const toggle = this.getToggle();
+		if (toggle) toggle.disabled = disabled;
+		const clear = this.querySelector<HTMLButtonElement>('[data-select-clear]');
+		if (clear) clear.disabled = disabled;
 		const listbox = this.collection.getListbox();
 		const popup = this.getListboxPopup();
 		if (!trigger || !listbox) {
@@ -451,6 +468,7 @@ export class RuiSelect extends RadiantElement {
 	}
 
 	private setOpen(next: boolean, options: { activate?: 'first' | 'last' | 'none' } = {}): void {
+		if (next && this.effectiveDisabled) return;
 		const activate = options.activate ?? 'none';
 		this.open = next;
 		const trigger = this.getTrigger();
@@ -497,14 +515,14 @@ export class RuiSelect extends RadiantElement {
 	}
 
 	private selectOption(option: HTMLElement): void {
-		if (!this.collection.isSelectableOption(option)) {
+		if (this.effectiveDisabled || !this.collection.isSelectableOption(option)) {
 			return;
 		}
 
 		this.collection.toggleValue(getListboxOptionValue(option));
 		this.syncValueDisplay();
 		this.collection.syncOptionSelection();
-		emitValueEvents(this, { commit: true });
+		this.commitSelection();
 
 		if (this.closesOnSelect()) {
 			this.resetSearchFilter();
@@ -514,6 +532,7 @@ export class RuiSelect extends RadiantElement {
 	}
 
 	private handleListboxKeydown(event: KeyboardEvent): void {
+		if (this.effectiveDisabled) return;
 		this.listboxPopover.handleKeydown(event, {
 			isOpen: this.open,
 			canUseSpace: !this.hasSearchInput(),
@@ -549,7 +568,6 @@ export class RuiSelect extends RadiantElement {
 		this.ensureOptionIds();
 		this.syncLabel();
 		this.syncTrigger();
-		this.collection.syncListboxHost();
 		this.syncValueDisplay();
 		this.collection.syncOptionSelection();
 		this.setOpen(false);
@@ -564,17 +582,17 @@ export class RuiSelect extends RadiantElement {
 		'value',
 		'label',
 		'placeholder',
-		'disabled',
+		'effectiveDisabled',
 		'triggerKind',
 		'selectionMode',
 		'shouldCloseOnSelect',
 		'portal',
 	])
 	onPropsUpdated(): void {
+		if (this.effectiveDisabled && this.open) this.setOpen(false);
 		this.syncPortal();
 		this.syncLabel();
 		this.syncTrigger();
-		this.collection.syncListboxHost();
 		this.syncValueDisplay();
 		this.collection.syncOptionSelection();
 	}
@@ -590,7 +608,7 @@ export class RuiSelect extends RadiantElement {
 	onTriggerClick(event: Event): void {
 		event.preventDefault();
 		const trigger = this.getTrigger();
-		if (!trigger || this.disabled) {
+		if (!trigger || this.effectiveDisabled) {
 			return;
 		}
 
@@ -613,7 +631,7 @@ export class RuiSelect extends RadiantElement {
 		this.handleTriggerKeydown(event);
 	}
 
-	@onEvent({ selector: '[data-select-value] rui-tag-group', type: 'rui-remove' })
+	@onEvent({ selector: '[data-select-value] [data-tag-group]', type: 'rui-remove' })
 	onTagRemove(event: Event): void {
 		const detail = (event as CustomEvent<{ value?: string }>).detail;
 		if (!detail?.value) {
@@ -674,7 +692,12 @@ export class RuiSelect extends RadiantElement {
 	 */
 	@onEvent({ ref: 'root', type: 'focusin' })
 	onRootFocusIn(event: FocusEvent): void {
-		if (this.triggerKind !== 'focus' || this.disabled || this.open || !this.isTriggerFocusTarget(event.target)) {
+		if (
+			this.triggerKind !== 'focus' ||
+			this.effectiveDisabled ||
+			this.open ||
+			!this.isTriggerFocusTarget(event.target)
+		) {
 			return;
 		}
 

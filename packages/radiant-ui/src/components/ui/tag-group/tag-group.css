@@ -5,6 +5,10 @@ rui-tag-group {
 }
 
 @layer components {
+	.rui-tag-group[data-tag-group] {
+		@apply inline-flex;
+	}
+
 	.rui-tag-group__list {
 		@apply flex flex-wrap gap-1;
 	}

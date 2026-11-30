@@ -5,7 +5,6 @@ export type TagGroupArgs = {
 	value: string;
 	selectionMode: RuiTagGroupSelectionMode;
 	disabled: boolean;
-	embedded: boolean;
 	reorderable: boolean;
 };
 
@@ -21,7 +20,6 @@ export const meta = {
 		value: 'react,typescript',
 		selectionMode: 'multiple',
 		disabled: false,
-		embedded: false,
 		reorderable: false,
 	},
 	argTypes: {
@@ -31,7 +29,6 @@ export const meta = {
 			options: ['single', 'multiple'] as const satisfies readonly RuiTagGroupSelectionMode[],
 		},
 		disabled: { control: { type: 'boolean' } },
-		embedded: { control: { type: 'boolean' } },
 		reorderable: { control: { type: 'boolean' } },
 	},
 	render: (args) => {
@@ -41,7 +38,6 @@ export const meta = {
 				value={args.value}
 				selectionMode={args.selectionMode}
 				disabled={args.disabled}
-				embedded={args.embedded}
 				reorderable={args.reorderable}
 				label="Skills"
 				tags={tagValues.map((tag) => ({ value: tag, label: tag }))}
