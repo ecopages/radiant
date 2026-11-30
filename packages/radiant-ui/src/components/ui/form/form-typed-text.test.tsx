@@ -16,14 +16,26 @@ import { RuiNumberField as RuiNumberFieldElement } from '../number-field/number-
 import { RuiSlider, RuiSliderElement } from '../slider';
 import { RuiDateInput, RuiDateInputElement } from '../date-input';
 import { RuiKnob, RuiKnobElement } from '../knob';
-import { RuiSelect, RuiSelectElement } from '../select';
+import {
+	RuiSelect,
+	RuiSelectControl,
+	RuiSelectElement,
+	RuiSelectListbox,
+	RuiSelectSearch,
+	RuiSelectToggle,
+	RuiSelectTrigger,
+	RuiSelectValue,
+} from '../select';
+import { RuiAutocomplete, RuiAutocompleteCollection } from '../autocomplete';
+import { RuiDateField, RuiDateFieldElement } from '../date-field';
+import { RuiDateRangePicker, RuiDateRangePickerElement } from '../date-range-picker';
 import { RuiCombobox, RuiComboboxElement } from '../combobox';
-import { RuiListbox, RuiListboxElement } from '../listbox';
+import { RuiListbox, RuiListboxElement, RuiListboxOption } from '../listbox';
 import { RuiTagGroup, RuiTagGroupElement } from '../tag-group';
 import { RuiRadioGroup } from '../radio-group';
 import { RuiRadioGroup as RuiRadioGroupElement } from '../radio-group/radio-group.script';
 import { FormStore } from '@/lib/form/form-store';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerFieldControl } from '@/lib/form/control-protocol';
 import type { FormContextValue } from '@/lib/form/form-context';
 import type { FormStateStore, FormStateStoreSnapshot } from '@/lib/form/form-state-store';
 
@@ -36,6 +48,8 @@ void RuiCheckboxGroupElement;
 void RuiSwitchElement;
 void RuiSliderElement;
 void RuiDateInputElement;
+void RuiDateFieldElement;
+void RuiDateRangePickerElement;
 void RuiKnobElement;
 void RuiSelectElement;
 void RuiComboboxElement;
@@ -178,6 +192,23 @@ function query<T extends Element>(host: HTMLElement, selector: string): T {
 
 const STORES: StoreKind[] = ['own', 'injected'];
 
+/**
+ * A host that reports its value with its own `input` and `change` events and wraps one native input, as a masked text
+ * host from a downstream renderer does.
+ */
+if (!customElements.get('x-masked-host')) {
+	customElements.define('x-masked-host', class extends HTMLElement {});
+}
+registerFieldControl('x-masked-host', {
+	read: (host) => host.querySelector('input')?.value ?? '',
+	write: (host, value) => {
+		const input = host.querySelector('input');
+		if (input) {
+			input.value = String(value ?? '');
+		}
+	},
+});
+
 describe.each(STORES)('typed text over server markup, %s store', (kind) => {
 	it('publishes text typed into a RuiInput instead of seeding the store value over it', async () => {
 		const mounted = await mountTyped(
@@ -239,6 +270,41 @@ describe.each(STORES)('typed text over server markup, %s store', (kind) => {
 		);
 
 		expect(await mounted.submit()).toMatchObject({ phone: '123-456' });
+	});
+
+	it('publishes text typed into the native input of a host that reports its value with its own events', async () => {
+		const mounted = await mountTyped(
+			kind,
+			{ phone: 'from the store' },
+			<RuiField>
+				<x-masked-host name="phone">
+					<input value="server" />
+				</x-masked-host>
+			</RuiField>,
+			(host) => {
+				query<HTMLInputElement>(host, 'input').value = 'typed';
+			},
+		);
+
+		expect(query<HTMLInputElement>(mounted.host, 'input').value).toBe('typed');
+		expect(mounted.isDirty('phone')).toBe(true);
+		expect(await mounted.submit()).toMatchObject({ phone: 'typed' });
+	});
+
+	it('seeds a host that reports its value with its own events when the visitor did not type', async () => {
+		const mounted = await mountTyped(
+			kind,
+			{ phone: 'from the store' },
+			<RuiField>
+				<x-masked-host name="phone">
+					<input value="server" />
+				</x-masked-host>
+			</RuiField>,
+		);
+
+		expect(query<HTMLInputElement>(mounted.host, 'input').value).toBe('from the store');
+		expect(mounted.isDirty('phone')).toBe(false);
+		expect(await mounted.submit()).toMatchObject({ phone: 'from the store' });
 	});
 
 	it('publishes text typed into a textarea', async () => {
@@ -740,6 +806,71 @@ const RESTORED_HOSTS: RestoredHost[] = [
 		seeded: ['news'],
 	},
 ];
+
+type OwnedInputHost = {
+	name: string;
+	store: Record<string, unknown>;
+	render: () => JsxRenderable;
+	seeded: unknown;
+};
+
+const OWNED_INPUT_HOSTS: OwnedInputHost[] = [
+	{
+		name: 'a combobox that shows its selected label in its query input',
+		store: { pick: ['travel'] },
+		render: () => <RuiCombobox name="pick" value="news" options={RESTORE_OPTIONS} />,
+		seeded: ['travel'],
+	},
+	{
+		name: 'a select with a search input',
+		store: { pick: ['travel'] },
+		render: () => (
+			<RuiSelect name="pick" value="news">
+				<RuiSelectControl>
+					<RuiSelectTrigger>
+						<RuiSelectValue />
+					</RuiSelectTrigger>
+					<RuiSelectToggle />
+				</RuiSelectControl>
+				<RuiSelectListbox>
+					<RuiAutocomplete>
+						<RuiSelectSearch aria-label="Search" />
+						<RuiAutocompleteCollection>
+							<RuiListbox embedded>
+								<RuiListboxOption value="news">News</RuiListboxOption>
+								<RuiListboxOption value="travel">Travel</RuiListboxOption>
+							</RuiListbox>
+						</RuiAutocompleteCollection>
+					</RuiAutocomplete>
+				</RuiSelectListbox>
+			</RuiSelect>
+		),
+		seeded: ['travel'],
+	},
+	{
+		name: 'a date field',
+		store: { pick: '2026-01-01' },
+		render: () => <RuiDateField name="pick" value="2026-08-20" locale="en-US" />,
+		seeded: '2026-01-01',
+	},
+	{
+		name: 'a date range picker',
+		store: { pick: '2026-01-01/2026-01-05' },
+		render: () => <RuiDateRangePicker name="pick" value="2026-08-20/2026-08-25" locale="en-US" />,
+		seeded: '2026-01-01/2026-01-05',
+	},
+];
+
+describe.each(STORES)('a host that owns native inputs and rewrites them as it upgrades, %s store', (kind) => {
+	it.each(OWNED_INPUT_HOSTS)('seeds $name the visitor did not edit', async ({ store, render, seeded }) => {
+		const mounted = await mountTyped(kind, store, <RuiField>{render()}</RuiField>, undefined, {
+			hostsFirst: true,
+		});
+
+		expect(mounted.isDirty('pick')).toBe(false);
+		expect(await mounted.submit()).toMatchObject({ pick: seeded });
+	});
+});
 
 type RestorableHost = HTMLElement & { formStateRestoreCallback(state: string, mode: 'restore' | 'autocomplete'): void };
 

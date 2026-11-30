@@ -97,7 +97,8 @@ export type FieldControlAdapter = ControlValueAdapter & {
 	/**
 	 * Which element dispatches the value events the field listens to. `host` (the default) is a
 	 * control that dispatches `input` and `change` on itself after updating `value`. `members` is a
-	 * wrapper or group whose own native inputs dispatch them, as `rui-checkbox` does.
+	 * wrapper or group whose own native inputs dispatch them, as `rui-checkbox` does. It does not decide where an
+	 * edit is read: that is every native input the host owns.
 	 */
 	events?: 'host' | 'members';
 };
@@ -433,7 +434,7 @@ export function isFieldValueEvent(root: HTMLElement, event: Event): boolean {
 	if (CONTROL_VALUE_ADAPTERS.get(control.localName)?.events !== 'members') {
 		return target === control;
 	}
-	return isHostMember(control, target);
+	return isOwnedNativeControl(control, target);
 }
 
 function isNativeFormMember(node: Element): boolean {
@@ -441,29 +442,39 @@ function isNativeFormMember(node: Element): boolean {
 }
 
 /**
- * Whether `node` is a native input of `control`, a host whose adapter declares `events: 'members'`, and not of a
- * nested host that keeps its own value.
+ * Whether `node` is a native input, select or textarea `control` owns: one inside it that no nested host keeps for
+ * itself.
+ *
+ * @remarks A nested host owns its inner inputs unless its adapter declares `events: 'members'`, whose native inputs
+ * belong to the group around it, as a checkbox does in a checkbox group.
  */
-function isHostMember(control: HTMLElement, node: Element): boolean {
+function isOwnedNativeControl(control: HTMLElement, node: Element): boolean {
 	if (!control.contains(node) || !isNativeFormMember(node)) {
 		return false;
 	}
 	const nestedHost = node.closest(hostControlSelector());
-	return nestedHost === null || CONTROL_VALUE_ADAPTERS.get(nestedHost.localName)?.events === 'members';
+	return (
+		nestedHost === null ||
+		nestedHost === control ||
+		CONTROL_VALUE_ADAPTERS.get(nestedHost.localName)?.events === 'members'
+	);
 }
 
 /**
- * The native elements whose own state says what a control holds: the control itself when it is one, else the member
- * inputs of a host that declares `events: 'members'`. A host that keeps its value in a property has none.
+ * The native elements whose own state says what a control holds: the control itself when it is one, else the native
+ * inputs a host owns, whatever events it reports its value with.
+ *
+ * @remarks Where to read an edit and which events count are separate questions: `events` answers only the second.
+ * A host that keeps its value in a property and owns no native input has none.
  */
 function nativeMembers(control: HTMLElement): HTMLElement[] {
 	const host = resolveControlHost(control);
-	if (CONTROL_VALUE_ADAPTERS.get(host.localName)?.events === 'members') {
+	if (host !== control || !isNativeFormMember(control)) {
 		return Array.from(host.querySelectorAll<HTMLElement>('input, select, textarea')).filter((node) =>
-			isHostMember(host, node),
+			isOwnedNativeControl(host, node),
 		);
 	}
-	return isNativeFormMember(control) ? [control] : [];
+	return [control];
 }
 
 /** A single select shows its first enabled option when none is marked selected, which is not a change. */
@@ -528,9 +539,11 @@ const writtenControls = new WeakMap<HTMLElement, boolean>();
  *
  * @remarks A control the form already wrote through {@link writeControlValue} does not read as edited, unless the
  * browser restored it after that write. Reads the control's own `value` against `defaultValue`, `checked` against
- * `defaultChecked`, and a select's options against `defaultSelected`, or the member inputs of a host that declares `events: 'members'`
- * (`rui-checkbox`, `rui-radio-group`, `rui-number-field`). A form-associated host with no native member, which
- * keeps its value in a property (Slider, Date Input, Knob, Select, Combobox, Listbox, Tag Group), reads as edited
+ * `defaultChecked`, and a select's options against `defaultSelected`, or the native inputs a host owns, whatever
+ * `events` its adapter declares (`rui-checkbox`, `rui-radio-group`, `rui-number-field`, the query input of
+ * `rui-combobox`, a custom host wrapping an input). A host that rewrites such an input as it upgrades keeps the
+ * server default as its `defaultValue`. A form-associated host with no native input, which keeps its value in a
+ * property (Slider, Date Input, Knob, Select, Listbox, Tag Group), reads as edited
  * when the browser restored it, as a native control keeps what the browser restored. Any other host never reads as
  * edited, so the form seeds it.
  */

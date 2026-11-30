@@ -406,20 +406,25 @@ describe('readControlEdited', () => {
 		root.remove();
 	});
 
-	it('reads the member inputs of a host that declares them, and none for a host that keeps a property', () => {
+	it('reads the native inputs a host owns whatever events it reports its value with, and not those of a nested host', () => {
 		registerFieldControl('x-edited-members', { read: () => '', write: () => {}, events: 'members' });
-		registerFieldControl('x-edited-property', { read: () => '', write: () => {} });
+		registerFieldControl('x-edited-host', { read: () => '', write: () => {} });
+		registerFieldControl('x-edited-nested', { read: () => '', write: () => {} });
 		const root = field(
-			'<x-edited-members data-rui-control><input value="a"></x-edited-members><x-edited-property data-rui-control><input value="a"></x-edited-property>',
+			'<x-edited-members data-rui-control><input value="a"></x-edited-members><x-edited-host data-rui-control><input value="a"></x-edited-host><x-edited-host data-rui-control><x-edited-nested><input value="a"></x-edited-nested></x-edited-host>',
 		);
-		const members = root.querySelector('x-edited-members') as HTMLElement;
-		const property = root.querySelector('x-edited-property') as HTMLElement;
-		for (const input of root.querySelectorAll('input')) {
-			input.value = 'typed';
-		}
+		const [members, host, outer] = Array.from(root.querySelectorAll<HTMLElement>('[data-rui-control]'));
+		const typed = (control: HTMLElement | undefined, selector = 'input') => {
+			expect(readControlEdited(control!)).toBe(false);
+			control!.querySelector<HTMLInputElement>(selector)!.value = 'typed';
+		};
+		typed(members);
+		typed(host);
+		typed(outer);
 
-		expect(readControlEdited(members)).toBe(true);
-		expect(readControlEdited(property)).toBe(false);
+		expect(readControlEdited(members!)).toBe(true);
+		expect(readControlEdited(host!)).toBe(true);
+		expect(readControlEdited(outer!)).toBe(false);
 		root.remove();
 	});
 
