@@ -70,6 +70,7 @@ export class PopoverController implements Controller {
 				this.config.getPortalContainer?.() ??
 				this.config.getAnchor()?.closest<HTMLElement>(MODAL_SURFACE) ??
 				document.body,
+			getDirectionSource: () => this.config.getAnchor(),
 		});
 		this.dismissal = new DismissController({
 			getSurface: () => this.resolveFloating(),

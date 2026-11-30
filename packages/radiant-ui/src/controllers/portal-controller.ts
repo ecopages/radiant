@@ -7,6 +7,11 @@ export type PortalControllerConfig = {
 	getNode: () => HTMLElement | null;
 	/** Where the node goes. Resolved on every `attach()`; `document.body` when omitted. */
 	getContainer?: () => ParentNode;
+	/**
+	 * The element whose direction the node takes, such as the anchor of a popover that sits elsewhere. Resolved on
+	 * every `attach()`; the node's own place when omitted or `null`.
+	 */
+	getDirectionSource?: () => Element | null;
 };
 
 const DARK_CLASS = 'dark';
@@ -25,14 +30,14 @@ type CarriedTheme = {
 const origins = new WeakMap<Node, Comment>();
 
 /**
- * Sets the direction `node` resolved in place on it, as `dir="rtl"` or `dir="ltr"`, and returns whether it did.
+ * Sets the direction `source` resolves to on `node`, as `dir="rtl"` or `dir="ltr"`, and returns whether it did.
  *
- * @remarks Only when an ancestor has a `dir` attribute and the node has none: without one the page's own
- * direction reaches the node in its new container too.
+ * @remarks Only when `source` or an ancestor has a `dir` attribute and the node has none: without one the page's
+ * own direction reaches the node in its new container too.
  */
-function carryDirection(node: HTMLElement): boolean {
-	if (node.hasAttribute(DIR_ATTRIBUTE) || !node.parentElement?.closest(`[${DIR_ATTRIBUTE}]`)) return false;
-	node.setAttribute(DIR_ATTRIBUTE, isRtl(node) ? 'rtl' : 'ltr');
+function carryDirection(node: HTMLElement, source: Element | null): boolean {
+	if (node.hasAttribute(DIR_ATTRIBUTE) || !source?.closest(`[${DIR_ATTRIBUTE}]`)) return false;
+	node.setAttribute(DIR_ATTRIBUTE, isRtl(source) ? 'rtl' : 'ltr');
 	return true;
 }
 
@@ -65,8 +70,9 @@ export function portalOrigin(node: Node): Comment | null {
  * Theming rule: a node that leaves its ancestors loses what they set, so `attach()` carries four things onto
  * the node and `destroy()` removes them again. They are the `dark` class and the `data-theme` attribute of the
  * nearest ancestor that has them, every `--rui-*` custom property that an ancestor sets inline (nearest wins), and,
- * when an ancestor has a `dir` attribute, the direction the node resolved in place (`isRtl`) as `dir="rtl"` or
- * `dir="ltr"`, so a surface opened from a right-to-left section stays right to left and `:dir()` rules match it.
+ * when an ancestor has a `dir` attribute, the direction of its old place (`isRtl`), or of `getDirectionSource()`,
+ * as `dir="rtl"` or `dir="ltr"`, so a surface opened from a right-to-left section stays right to left and `:dir()`
+ * rules match it.
  * Anything the node already has is kept as it is. Stylesheet rules scoped to an ancestor
  * (`.card { --rui-x: ... }`) cannot be listed from the DOM and do not travel; DESIGN.md puts the `--rui-*`
  * defaults and overrides of a portaled surface on the surface class for that reason.
@@ -144,7 +150,7 @@ export class PortalController implements Controller {
 		const carried: CarriedTheme = {
 			dark: false,
 			attribute: false,
-			direction: carryDirection(node),
+			direction: carryDirection(node, this.config.getDirectionSource?.() ?? node.parentElement),
 			properties: [],
 		};
 		const seen = new Set<string>();

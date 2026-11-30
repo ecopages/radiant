@@ -11,7 +11,7 @@ export type FloatingCoords = { x: number; y: number };
 export type FloatingViewport = { width: number; height: number; padding: number };
 /** Where a floating surface goes and the physical placement it ended up with after a flip. */
 export type FloatingPositionResult = { coords: FloatingCoords; placement: RuiPhysicalPlacement };
-/** The writing direction `inline-start` and `inline-end` placements resolve against. */
+/** The writing direction `inline-start` and `inline-end` sides, and `-start` and `-end` on `top` and `bottom`, resolve against. */
 export type FloatingDirection = 'ltr' | 'rtl';
 
 const OPPOSITE: Record<Side, Side> = {
@@ -143,9 +143,9 @@ function clampCrossAxis(
  *
  * @remarks
  * Pure: the caller passes the viewport, and the anchor's writing direction for an `inline-start` or `inline-end`
- * placement or a `-start` or `-end` alignment on `top` or `bottom`, so this runs without a DOM. Prefers `placement`, then flips on the primary axis when the opposite side
- * has more free space. Clamps only the cross-axis so the floating surface
- * never slides onto its anchor.
+ * placement or a `-start` or `-end` alignment on `top` or `bottom`, so this runs without a DOM. Prefers `placement`,
+ * then flips on the primary axis when the opposite side has more free space. Clamps only the cross-axis so the
+ * floating surface never slides onto its anchor.
  */
 export function computeFloatingCoords(
 	anchor: DOMRect,

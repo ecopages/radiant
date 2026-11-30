@@ -15,6 +15,19 @@ describe('applyFloatingPosition', () => {
 		anchor.remove();
 		floating.remove();
 	});
+
+	it('names the physical alignment of a bottom-start placement under a right-to-left anchor', () => {
+		const anchor = document.createElement('button');
+		anchor.dir = 'rtl';
+		const floating = document.createElement('div');
+		document.body.append(anchor, floating);
+		anchor.getBoundingClientRect = () => new DOMRect(100, 100, 80, 32);
+
+		expect(applyFloatingPosition(anchor, floating, 'bottom-start', 4)).toBe('bottom-end');
+		expect(floating.getAttribute('data-placement')).toBe('bottom-end');
+		anchor.remove();
+		floating.remove();
+	});
 });
 
 describe('floating position inside a containing block for fixed elements', () => {

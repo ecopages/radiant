@@ -247,6 +247,17 @@ describe('PortalController', () => {
 			expect(node.hasAttribute('dir')).toBe(false);
 		});
 
+		it('takes the direction of the element getDirectionSource returns', () => {
+			const anchor = document.createElement('button');
+			anchor.dir = 'rtl';
+			document.body.append(anchor);
+			const { node } = setup();
+
+			new PortalController({ getNode: () => node, getDirectionSource: () => anchor }).attach();
+
+			expect(node.getAttribute('dir')).toBe('rtl');
+		});
+
 		it('leaves a dir the node already has, and sets none when no ancestor has one', () => {
 			const rtl = document.createElement('div');
 			rtl.dir = 'rtl';
