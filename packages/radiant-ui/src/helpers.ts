@@ -86,6 +86,14 @@ export {
 	type SwipeVelocity,
 } from './controllers/swipe-direction';
 export {
+	alignVirtualOffset,
+	findVirtualRange,
+	virtualOffsets,
+	type VirtualAlign,
+	type VirtualItem,
+	type VirtualView,
+} from './controllers/virtual-range';
+export {
 	createVelocityTracker,
 	projectDistance,
 	rubberBand,

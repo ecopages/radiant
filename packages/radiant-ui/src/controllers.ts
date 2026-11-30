@@ -164,7 +164,21 @@ export {
 	type SortableMessageContext,
 	type SortableMessages,
 } from './controllers/sortable-messages';
+export {
+	StickToBottomController,
+	createStickToBottomController,
+	type StickToBottomControllerConfig,
+	type StickToBottomState,
+} from './controllers/stick-to-bottom-controller';
 export { SwipeController, createSwipeController, type SwipeControllerConfig } from './controllers/swipe-controller';
+export {
+	VirtualizerController,
+	createVirtualizerController,
+	type VirtualFindable,
+	type VirtualizerControllerConfig,
+	type VirtualRange,
+} from './controllers/virtualizer-controller';
+export type { VirtualAlign, VirtualItem } from './controllers/virtual-range';
 export {
 	HoldController,
 	createHoldController,
