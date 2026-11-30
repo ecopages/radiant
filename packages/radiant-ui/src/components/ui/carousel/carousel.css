@@ -115,7 +115,7 @@ rui-carousel {
 
 	.rui-carousel__overlay-rotation {
 		top: var(--space-inset);
-		right: var(--space-inset);
+		inset-inline-end: var(--space-inset);
 		@apply pointer-events-auto absolute;
 	}
 
@@ -130,7 +130,7 @@ rui-carousel {
 
 	.rui-carousel__indicators--overlay {
 		top: var(--space-inset);
-		@apply pointer-events-auto absolute left-1/2 max-w-[calc(100%-5rem)] -translate-x-1/2 rounded-full border border-border/80 bg-surface/80 px-3 py-1.5 shadow-sm backdrop-blur-sm;
+		@apply pointer-events-auto absolute inset-x-0 mx-auto w-fit max-w-[calc(100%-5rem)] rounded-full border border-border/80 bg-surface/80 px-3 py-1.5 shadow-sm backdrop-blur-sm;
 	}
 
 	.rui-carousel__nav--overlay {

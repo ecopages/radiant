@@ -285,7 +285,7 @@
 	}
 
 	.rui-sidebar__menu-button {
-		@apply flex w-full min-w-0 items-center gap-inline rounded-control border-0 bg-transparent px-2 py-1.5 text-left text-sm cursor-pointer text-on-background;
+		@apply flex w-full min-w-0 items-center gap-inline rounded-control border-0 bg-transparent px-2 py-1.5 text-start text-sm cursor-pointer text-on-background;
 		transition: background-color var(--duration-fast) var(--ease-standard);
 	}
 

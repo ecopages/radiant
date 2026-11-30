@@ -14,7 +14,7 @@ rui-alert {
 	}
 
 	.rui-alert--inline.rui-alert--dismissible {
-		@apply pr-2.5;
+		@apply pe-2.5;
 	}
 
 	.rui-alert__icon {
@@ -22,16 +22,16 @@ rui-alert {
 	}
 
 	.rui-alert--banner {
-		@apply flex flex-col py-control-y pr-control-x pl-6;
+		@apply flex flex-col py-control-y pe-control-x ps-6;
 
 		&::before {
 			content: '';
-			@apply absolute top-2 bottom-2 left-2 w-1 rounded-full bg-current opacity-50;
+			@apply absolute top-2 bottom-2 start-2 w-1 rounded-full bg-current opacity-50;
 		}
 	}
 
 	.rui-alert--banner.rui-alert--dismissible {
-		@apply pr-11;
+		@apply pe-11;
 	}
 
 	.rui-alert__close {
@@ -39,11 +39,11 @@ rui-alert {
 	}
 
 	.rui-alert--inline .rui-alert__close {
-		@apply ml-auto;
+		@apply ms-auto;
 	}
 
 	.rui-alert--banner .rui-alert__close {
-		@apply absolute top-2.5 right-2.5;
+		@apply absolute top-2.5 end-2.5;
 	}
 
 	.rui-alert__title {

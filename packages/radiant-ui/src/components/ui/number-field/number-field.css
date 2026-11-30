@@ -46,7 +46,7 @@ rui-number-field {
 	}
 
 	.rui-number-field__steppers {
-		@apply inline-flex shrink-0 items-stretch border-l border-border;
+		@apply inline-flex shrink-0 items-stretch border-s border-border;
 	}
 
 	.rui-number-field__stepper {
@@ -57,11 +57,11 @@ rui-number-field {
 	}
 
 	.rui-number-field__stepper + .rui-number-field__stepper {
-		@apply border-l border-border;
+		@apply border-s border-border;
 	}
 
 	.rui-number-field__input + .rui-number-field__stepper {
-		@apply border-l border-border;
+		@apply border-s border-border;
 	}
 
 	.rui-number-field__stepper:hover:not(:disabled) {

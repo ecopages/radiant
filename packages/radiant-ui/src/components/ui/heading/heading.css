@@ -6,7 +6,7 @@
 	}
 
 	.rui-heading--align-start {
-		@apply items-start text-left;
+		@apply items-start text-start;
 	}
 
 	.rui-heading--align-center {

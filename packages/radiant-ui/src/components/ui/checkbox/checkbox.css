@@ -33,7 +33,7 @@ rui-checkbox {
 
 	.rui-checkbox__input:checked:not(:indeterminate):not([aria-checked='mixed']) + .rui-checkbox__control::after {
 		content: '';
-		@apply absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2;
+		@apply absolute inset-0 m-auto block;
 		inline-size: calc(var(--rui-choice-size, 1rem) / 2);
 		block-size: calc(var(--rui-choice-size, 1rem) / 2);
 		background: currentColor;
@@ -50,7 +50,7 @@ rui-checkbox {
 	.rui-checkbox__input:indeterminate + .rui-checkbox__control::after,
 	.rui-checkbox__input[aria-checked='mixed'] + .rui-checkbox__control::after {
 		content: '';
-		@apply absolute left-1/2 top-1/2 block h-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary;
+		@apply absolute inset-0 m-auto block h-0.5 rounded-full bg-primary;
 		inline-size: calc(var(--rui-choice-size, 1rem) * 0.625);
 		clip-path: none;
 	}

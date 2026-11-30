@@ -101,11 +101,11 @@ rui-calendar {
 	}
 
 	.rui-calendar__day[data-range-start='true']:not([data-range-end='true']) {
-		@apply rounded-l-control rounded-r-none;
+		@apply rounded-s-control rounded-e-none;
 	}
 
 	.rui-calendar__day[data-range-end='true']:not([data-range-start='true']) {
-		@apply rounded-l-none rounded-r-control;
+		@apply rounded-s-none rounded-e-control;
 	}
 
 	.rui-calendar__day[aria-current='date']:not([aria-selected='true']) {
