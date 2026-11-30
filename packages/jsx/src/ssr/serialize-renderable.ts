@@ -18,10 +18,13 @@ import { isClientOnlyBinding } from '../hydration/hydration-marker-policy.ts';
 import { resolveAttributeText } from '../factory/attribute-normalize.ts';
 import { resolveValueBindingKind } from '../factory/binding-defaults.ts';
 import { RAW_TEXT_ELEMENT_NAMES } from '../factory/raw-text-element-names.ts';
-import { stringifyTextContentValue } from '../factory/text-content-value.ts';
+import { TEXT_CONTENT_ELEMENT_NAMES, stringifyTextContentValue } from '../factory/text-content-value.ts';
+import { voidElementNames } from '../factory/jsx-factory.ts';
+import { REACTIVE_RANGE_END, REACTIVE_RANGE_START } from '../dom-render/constants.ts';
 import { escapeAttribute, escapeHtml } from './html-escape.ts';
 import type { JsxNodeLike, JsxRenderable, TemplateResultLike } from '../types/index.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
+import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
 
 export type SerializeRenderableMode = 'plain' | 'hydrate';
 
@@ -46,6 +49,16 @@ export type SerializeRenderableOptions = {
 	 * a transported template does not set it.
 	 */
 	foreignContent?: 'svg' | 'math';
+	/**
+	 * Whether this value sits beside other nodes in its parent, so a reactive range needs boundary comments.
+	 *
+	 * @remarks A template child slot that is its element's only content is bounded by the element, as is a value
+	 * inside a reactive range. Items of a list with more than one entry share their parent. Never set inside a
+	 * text-content element, where a comment would be text.
+	 */
+	sharesParent?: boolean;
+	/** True inside a text-content element (`textarea`, `title`, raw-text elements), where comments are text. */
+	inTextContent?: boolean;
 	/**
 	 * Optional custom-element renderer invoked before generic template serialization.
 	 *
@@ -74,11 +87,11 @@ export function serializeRenderable(value: JsxRenderable | undefined, options: S
 	}
 
 	if (isSubscribableJsxValue(value)) {
-		return serializeRenderable(value.getValue(), options);
+		return serializeReactiveRange(value.getValue(), options);
 	}
 
 	if (isSignalLikeValue(value)) {
-		return serializeRenderable(value.get(), options);
+		return serializeReactiveRange(value.get(), options);
 	}
 
 	if (typeof value === 'string') {
@@ -98,13 +111,15 @@ export function serializeRenderable(value: JsxRenderable | undefined, options: S
 	}
 
 	if (isIterableRenderable(value)) {
+		const children = materializeIterableChildren(value);
 		const childOptions: SerializeRenderableOptions = {
 			...options,
 			nestedInParentHydrationNamespace: true,
+			sharesParent: options.sharesParent === true || children.length > 1,
 		};
 		let html = '';
 
-		for (const child of value) {
+		for (const child of children) {
 			html += serializeRenderable(child as JsxRenderable, childOptions);
 		}
 
@@ -112,6 +127,84 @@ export function serializeRenderable(value: JsxRenderable | undefined, options: S
 	}
 
 	return escapeHtml(String(value));
+}
+
+/**
+ * Serializes the current snapshot of a reactive value as a range of its own.
+ *
+ * @remarks In hydrate mode the snapshot takes marker indexes from a fresh namespace, so a snapshot that differs
+ * from the client's does not shift the indexes of the markers after it; the client hydrates the range from index 0
+ * too. A range beside other nodes is wrapped in {@link REACTIVE_RANGE_START} and {@link REACTIVE_RANGE_END}
+ * comments, which give the client its server extent whatever its own snapshot holds.
+ */
+function serializeReactiveRange(snapshot: unknown, options: SerializeRenderableOptions): string {
+	if (options.mode !== 'hydrate' || !options.hydrationBindingState) {
+		return serializeRenderable(snapshot as JsxRenderable, options);
+	}
+
+	const html = serializeRenderable(snapshot as JsxRenderable, {
+		...options,
+		hydrationBindingState: { nextBindingIndex: 0 },
+		sharesParent: false,
+	});
+
+	return options.sharesParent && !options.inTextContent
+		? `<!--${REACTIVE_RANGE_START}-->${html}<!--${REACTIVE_RANGE_END}-->`
+		: html;
+}
+
+/**
+ * Whether a child value's output depends on {@link SerializeRenderableOptions.sharesParent}: a reactive value, or a
+ * list whose items may be reactive. A template resets it for its own children.
+ */
+function mayNeedRange(value: unknown): boolean {
+	return (
+		isSubscribableJsxValue(value) ||
+		isSignalLikeValue(value) ||
+		(isIterableRenderable(value) && !isTemplateResultLike(value) && !isJsxNodeLike(value))
+	);
+}
+
+/** Only-child flags of each template shape's slots, by shape key; see {@link isOnlyChildSlot}. */
+const ONLY_CHILD_SLOTS = new Map<string, boolean[]>();
+
+/**
+ * Whether the child slot at `index` is its element's only content: it follows an opening tag and a closing tag
+ * follows it.
+ *
+ * @remarks Reads only the static strings, so attribute parts between the tag name and `>` do not matter, and caches
+ * the answer per template shape. An answer of `false` when the slot is in fact alone only costs a pair of comments:
+ * the client finds ranges by reading the DOM, not by repeating this check.
+ */
+function isOnlyChildSlot(template: TemplateResultLike, index: number): boolean {
+	let flags = ONLY_CHILD_SLOTS.get(template.shapeKey);
+
+	if (!flags) {
+		flags = template.values.map((_, slotIndex) => readOnlyChildSlot(template.strings, slotIndex));
+		ONLY_CHILD_SLOTS.set(template.shapeKey, flags);
+	}
+
+	return flags[index] === true;
+}
+
+function readOnlyChildSlot(strings: readonly string[], index: number): boolean {
+	const before = strings[index] ?? '';
+
+	if (!(strings[index + 1] ?? '').startsWith('</') || !before.endsWith('>') || before.endsWith('/>')) {
+		return false;
+	}
+
+	for (let stringIndex = index; stringIndex >= 0; stringIndex -= 1) {
+		const text = strings[stringIndex] ?? '';
+		const tagStart = text.lastIndexOf('<');
+
+		if (tagStart !== -1) {
+			const tagName = /^<([a-zA-Z][^\s/>]*)/.exec(text.slice(tagStart))?.[1];
+			return tagName !== undefined && !voidElementNames.has(tagName.toLowerCase());
+		}
+	}
+
+	return false;
 }
 
 /**
@@ -136,6 +229,8 @@ function serializeTemplateResult(template: TemplateResultLike, options: Serializ
 		...options,
 		nestedInParentHydrationNamespace: true,
 		foreignContent: childForeignContent(rootLocalName, options.foreignContent),
+		inTextContent: options.inTextContent === true || TEXT_CONTENT_ELEMENT_NAMES.has(rootLocalName ?? ''),
+		sharesParent: false,
 		...(nestedCustomElementRoot ? { mode: 'plain' as const, hydrationBindingState: undefined } : {}),
 	};
 	if (rootLocalName && RAW_TEXT_ELEMENT_NAMES.has(rootLocalName)) {
@@ -151,13 +246,33 @@ function serializeTemplateResult(template: TemplateResultLike, options: Serializ
 		}
 	}
 
+	return serializeTemplateParts(template, childOptions);
+}
+
+/**
+ * Joins a template's static strings with its serialized parts.
+ *
+ * @remarks A child slot that is not its element's only content tells its value so, which wraps a reactive value
+ * in range comments.
+ */
+function serializeTemplateParts(template: TemplateResultLike, childOptions: SerializeRenderableOptions): string {
+	const marksRanges = childOptions.mode === 'hydrate' && !childOptions.inTextContent;
+	let sharedOptions: SerializeRenderableOptions | undefined;
 	let html = '';
 
 	for (let index = 0; index < template.values.length; index += 1) {
-		const childValue = resolveReactiveSnapshot(template.values[index]);
+		const part = template.parts[index];
 
 		html += template.strings[index] ?? '';
-		html += serializeTemplatePart(template.parts[index], childValue, childOptions);
+		html +=
+			part && part.type !== 'child'
+				? serializeTemplatePart(part, resolveReactiveSnapshot(template.values[index]), childOptions)
+				: serializeRenderable(
+						template.values[index] as JsxRenderable,
+						marksRanges && mayNeedRange(template.values[index]) && !isOnlyChildSlot(template, index)
+							? (sharedOptions ??= { ...childOptions, sharesParent: true })
+							: childOptions,
+					);
 	}
 
 	html += template.strings[template.strings.length - 1] ?? '';

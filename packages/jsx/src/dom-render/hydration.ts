@@ -5,19 +5,25 @@ import { hydrateMountedRangeContent } from './hydration-mounted-range.ts';
 import {
 	collectHydratedChildRanges,
 	countHydratedRangeNodes,
+	getHydrationLayout,
 	isolateCollapsedAdjacentTextRuns,
 	isolateHydratedTextRange,
 	type HydratedChildRange,
+	type HydrationLayout,
 } from './hydration-planning.ts';
 import { disposeLiveTemplateParts } from './mounted-disposal.ts';
-import { getNodeAtPath, getPathKey } from './path-utils.ts';
+import { getNodeAtPath } from './path-utils.ts';
 import { getCompiledTemplate } from './template-compiler.ts';
-import { updateTemplateInstance } from './template-instance.ts';
+import { updateRangeContent } from './child-range-update.ts';
+import { updateLiveAttributePart } from './live-attribute-update.ts';
+import { updateLiveTextContentParts } from './live-text-content-update.ts';
 import type { TemplateHydrationIndexPlan } from '../hydration/hydration-bindings.ts';
 import type {
+	ChildRange,
 	ChildTemplatePart,
 	DeferredPropertyBinding,
 	LiveTemplatePart,
+	MountedRangeContent,
 	TemplateInstance,
 	TemplatePart,
 } from './types.ts';
@@ -64,16 +70,17 @@ export function hydrateTemplateInstance(
 	const indexPlan = planTemplateHydrationIndices(template, options.bindingBaseIndex ?? 0);
 	const resolveHostNode = createHostPathResolver(hostRoots);
 	const compiledTemplate = getCompiledTemplate(template);
-	const childParts = compiledTemplate.parts.filter((part): part is ChildTemplatePart => part.type === 'child');
-	const hydratedChildRanges = collectHydratedChildRanges(
-		compiledTemplate.blueprint.content,
-		childParts,
-		template.values,
-	);
-	isolateCollapsedAdjacentTextRuns(childParts, template.values, hydratedChildRanges, resolveHostNode);
+	const layout = getHydrationLayout(compiledTemplate);
+	const hydratedChildRanges = collectHydratedChildRanges(layout, template.values, resolveHostNode);
+
+	if (layout.hasSharedParent) {
+		isolateCollapsedAdjacentTextRuns(layout, template.values, hydratedChildRanges, resolveHostNode);
+	}
+
 	const parts = createHydratedLiveTemplateParts(
 		compiledTemplate.blueprint.content,
 		compiledTemplate.parts,
+		layout,
 		template.values,
 		hydratedChildRanges,
 		{
@@ -95,10 +102,40 @@ export function hydrateTemplateInstance(
 		rootNodes: hostRoots,
 	};
 
-	updateTemplateInstance(instance, template.values, deferredProperties);
+	applyHydratedValues(instance, template.values, deferredProperties);
 
 	return instance;
 }
+
+/**
+ * Writes `values` to a freshly hydrated instance, skipping child ranges that hydration already reconnected.
+ *
+ * @remarks A child range that hydrated as a template, a list or a reactive subscription already holds its value,
+ * so passing it through {@link updateRangeContent} again would re-apply every nested binding once per level of
+ * nesting. Text, node and empty ranges still reconcile here, which patches text the server rendered differently.
+ */
+function applyHydratedValues(
+	instance: TemplateInstance,
+	values: readonly unknown[],
+	deferredProperties: DeferredPropertyBinding[],
+): void {
+	for (const part of instance.parts) {
+		if (part.type === 'attribute') {
+			updateLiveAttributePart(part, values[part.index], deferredProperties);
+		} else if (part.type === 'child' && !HYDRATED_CONTENT_KINDS.has(part.mounted.kind)) {
+			part.mounted = updateRangeContent(part, values[part.index], part.mounted, instance.rootTarget, deferredProperties);
+		}
+	}
+
+	updateLiveTextContentParts(instance.parts, values, instance.rootTarget);
+}
+
+const HYDRATED_CONTENT_KINDS: ReadonlySet<MountedRangeContent['kind']> = new Set([
+	'keyed-list',
+	'mixed-list',
+	'subscription',
+	'template',
+]);
 
 /**
  * Builds the path resolver for one hydration pass.
@@ -137,6 +174,7 @@ function collectHostChildNodes(target: HTMLElement, nodeCount: number): Node[] {
 function createHydratedLiveTemplateParts(
 	blueprint: DocumentFragment,
 	parts: readonly TemplatePart[],
+	layout: HydrationLayout,
 	values: readonly unknown[],
 	hydratedChildRanges: ReadonlyMap<number, HydratedChildRange>,
 	options: {
@@ -146,22 +184,17 @@ function createHydratedLiveTemplateParts(
 	},
 ): LiveTemplatePart[] {
 	const { indexPlan, resolveHostNode, rootTarget } = options;
-	const liveParts = new Map<number, LiveTemplatePart>();
+	const liveParts = new Map<TemplatePart, LiveTemplatePart>();
 
-	for (const [partIndex, part] of parts.entries()) {
+	for (const part of layout.elementParts) {
 		const livePart = hydrateElementBoundPart(part, resolveHostNode, indexPlan, rootTarget);
 
 		if (livePart) {
-			liveParts.set(partIndex, livePart);
+			liveParts.set(part, livePart);
 		}
 	}
 
-	const childPartEntries = parts
-		.map((part, partIndex) => ({ part, partIndex }))
-		.filter((entry): entry is { part: ChildTemplatePart; partIndex: number } => entry.part.type === 'child')
-		.sort((left, right) => compareHydratedChildPartOrder(left.part, right.part, hydratedChildRanges));
-
-	for (const { part, partIndex } of childPartEntries) {
+	for (const part of layout.hydrationOrder) {
 		const liveChildPart = hydrateChildRangePart(
 			part,
 			blueprint,
@@ -173,11 +206,21 @@ function createHydratedLiveTemplateParts(
 		);
 
 		if (liveChildPart) {
-			liveParts.set(partIndex, liveChildPart);
+			liveParts.set(part, liveChildPart);
 		}
 	}
 
-	return parts.map((_, index) => liveParts.get(index)).filter((part): part is LiveTemplatePart => part !== undefined);
+	const result: LiveTemplatePart[] = [];
+
+	for (const part of parts) {
+		const livePart = liveParts.get(part);
+
+		if (livePart) {
+			result.push(livePart);
+		}
+	}
+
+	return result;
 }
 
 /** Resolves attribute and text-content parts against the host; child ranges are handled separately. */
@@ -224,34 +267,6 @@ function hydrateElementBoundPart(
 }
 
 /**
- * @remarks Empty children share the following child's DOM index. Recover that
- * following child first so its boundary markers cannot become part of its text slice.
- */
-function compareHydratedChildPartOrder(
-	left: ChildTemplatePart,
-	right: ChildTemplatePart,
-	hydratedChildRanges: ReadonlyMap<number, HydratedChildRange>,
-): number {
-	const leftRange = hydratedChildRanges.get(left.index);
-	const rightRange = hydratedChildRanges.get(right.index);
-
-	if (!leftRange || !rightRange) {
-		return 0;
-	}
-
-	const parentKeyOrder = getPathKey(leftRange.parentPath).localeCompare(getPathKey(rightRange.parentPath));
-
-	if (parentKeyOrder !== 0) {
-		return parentKeyOrder;
-	}
-
-	return (
-		rightRange.actualStartIndex - leftRange.actualStartIndex ||
-		rightRange.blueprintStartIndex - leftRange.blueprintStartIndex
-	);
-}
-
-/**
  * Reconnects one compiled child range against SSR DOM.
  *
  * @remarks The parent must be an Element. Any other node type means the tree no
@@ -279,40 +294,68 @@ function hydrateChildRangePart(
 		return undefined;
 	}
 
-	isolateHydratedTextRange(parentNode, blueprint, hydratedRange, values[part.index]);
-
-	const existingNodes = Array.from(parentNode.childNodes).slice(
-		hydratedRange.actualStartIndex,
-		hydratedRange.actualStartIndex + hydratedRange.nodeCount,
-	);
-	const startMarker = createBoundaryMarker();
-	const endMarker = createBoundaryMarker();
-
-	if (existingNodes.length === 0) {
-		const referenceNode = parentNode.childNodes[hydratedRange.actualStartIndex] ?? null;
-		if (referenceNode) {
-			referenceNode.before(startMarker, endMarker);
-		} else {
-			parentNode.insertBefore(startMarker, null);
-			parentNode.insertBefore(endMarker, null);
-		}
-	} else {
-		existingNodes[0]?.before(startMarker);
-		existingNodes[existingNodes.length - 1]?.after(endMarker);
+	if (!hydratedRange.commented) {
+		isolateHydratedTextRange(parentNode, blueprint, hydratedRange, values[part.index]);
 	}
 
+	const existingNodes = sliceHostNodes(parentNode, hydratedRange);
+	const range = hydratedRange.owned
+		? ownRange(parentNode, hydratedRange)
+		: bracketRange(parentNode, hydratedRange, existingNodes);
+
 	return {
-		end: endMarker,
+		...range,
 		index: part.index,
 		mounted: hydrateMountedRangeContent(
-			startMarker,
-			endMarker,
+			range,
 			values[part.index],
 			existingNodes,
 			rootTarget,
 			indexPlan.childBaseIndices.get(part.index) ?? 0,
 		),
-		start: startMarker,
 		type: 'child',
 	};
+}
+
+function sliceHostNodes(parentNode: Element, { actualStartIndex, nodeCount }: HydratedChildRange): ChildNode[] {
+	const hostNodes = parentNode.childNodes;
+	const nodes: ChildNode[] = [];
+
+	for (let index = actualStartIndex; index < actualStartIndex + nodeCount && index < hostNodes.length; index += 1) {
+		nodes.push(hostNodes[index]!);
+	}
+
+	return nodes;
+}
+
+/** Uses the parent element as the range of the slot that is its only content, dropping any range comments. */
+function ownRange(parentNode: Element, hydratedRange: HydratedChildRange): ChildRange {
+	if (hydratedRange.commented) {
+		parentNode.firstChild?.remove();
+		parentNode.lastChild?.remove();
+	}
+
+	return { end: null, owner: parentNode, start: null };
+}
+
+/** Puts boundary markers around the slot's nodes, in place of its range comments when it has them. */
+function bracketRange(parentNode: Element, hydratedRange: HydratedChildRange, existingNodes: readonly ChildNode[]) {
+	const { actualStartIndex, nodeCount } = hydratedRange;
+	const hostNodes = parentNode.childNodes;
+	const start = createBoundaryMarker();
+	const end = createBoundaryMarker();
+
+	if (hydratedRange.commented) {
+		const rangeEnd = hostNodes[actualStartIndex + nodeCount];
+		hostNodes[actualStartIndex - 1]?.replaceWith(start);
+		rangeEnd?.replaceWith(end);
+	} else if (existingNodes.length === 0) {
+		parentNode.insertBefore(start, hostNodes[actualStartIndex] ?? null);
+		parentNode.insertBefore(end, start.nextSibling);
+	} else {
+		existingNodes[0]!.before(start);
+		existingNodes[existingNodes.length - 1]!.after(end);
+	}
+
+	return { end, start };
 }

@@ -443,7 +443,7 @@ describe('RadiantElement SSR', () => {
 		expect(html).toContain('<nested-ssr-summary-card-test data-radiant-ssr>');
 		expect(html).toContain('Design systems is steering build with 3 commits.');
 		expect(html).toContain('<nested-ssr-insight-card-test data-radiant-ssr>');
-		expect(html).toContain('Stage: Build / Calm / 3');
+		expect(html).toContain('Stage: <!--[-->Build / Calm / 3<!--]-->');
 		expect(html).toContain(
 			'<script type="application/json" data-hydration data-hydration-type="context" data-hydration-key="context">',
 		);
@@ -607,7 +607,7 @@ describe('RadiantElement SSR', () => {
 			'<server-host-bound-hydrate-card-test count="28" label="SSR counter rendered in Nitro" data-radiant-ssr>',
 		);
 		expect(html).toContain('<h3>SSR counter rendered in Nitro</h3>');
-		expect(html).toContain('class="component-metric">Count: 28</p>');
+		expect(html).toContain('class="component-metric">Count: <!--[-->28<!--]--></p>');
 		expect(html).not.toContain('[object Object]');
 		expect(html).not.toContain('radiant-jsx-child-start');
 		expect(html).not.toContain('radiant-jsx-child-end');

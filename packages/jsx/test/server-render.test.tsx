@@ -340,7 +340,7 @@ describe('Radiant JSX server render', () => {
 		expect(html).toContain('class="nested-block"');
 		expect(html).toContain('<h2>Outer</h2>');
 		expect(html).toContain('Level 1 <span>Level 2 <em>Level 3</em></span>');
-		expect(html).toContain('<footer>Label: deep-ready / <strong>done</strong></footer>');
+		expect(html).toContain('<footer>Label: <!--[-->deep-ready<!--]--> / <strong>done</strong></footer>');
 		expect(html).not.toContain('[object Object]');
 		expect(html).not.toContain('radiant-jsx-child-start');
 		expect(html).not.toContain('radiant-jsx-child-end');

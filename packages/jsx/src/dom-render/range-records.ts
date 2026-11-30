@@ -43,42 +43,29 @@ export function createRangeRecord(parentNode: ParentNode, referenceNode: ChildNo
  * Wraps an existing slice of SSR DOM nodes in a {@link MountedRangeRecord} by
  * inserting boundary markers around them.
  *
- * When `existingNodes` is empty, both markers are inserted before `referenceNode`.
- * Otherwise, the start marker is placed before the first node and the end marker after
- * the last node.
+ * When `existingNodes` is empty, both markers are inserted before `referenceNode`, or at the end of `parentNode`
+ * when it is `null`. Otherwise, the start marker is placed before the first node and the end marker after the last.
  *
  * @param existingNodes SSR nodes to enclose.
- * @param referenceNode Fallback reference node used for empty slices.
+ * @param referenceNode The node after the slice, or `null` when the slice ends its parent.
+ * @param parentNode The parent that holds the slice.
  */
-export function createHydratedRangeRecord(existingNodes: readonly Node[], referenceNode: Node): MountedRangeRecord {
+export function createHydratedRangeRecord(
+	existingNodes: readonly Node[],
+	referenceNode: Node | null,
+	parentNode: ParentNode | null,
+): MountedRangeRecord {
 	const start = createBoundaryMarker();
 	const end = createBoundaryMarker();
-	const parentNode = (existingNodes[0] ?? referenceNode).parentNode;
+	const record: MountedRangeRecord = { end, mounted: { kind: 'empty' }, start, value: undefined };
 
 	if (!parentNode) {
-		return {
-			end,
-			mounted: { kind: 'empty' },
-			start,
-			value: undefined,
-		};
+		return record;
 	}
 
-	if (existingNodes.length === 0) {
-		parentNode.insertBefore(start, referenceNode);
-		parentNode.insertBefore(end, referenceNode);
-	} else {
-		parentNode.insertBefore(start, existingNodes[0] ?? null);
-		parentNode.insertBefore(
-			end,
-			(existingNodes[existingNodes.length - 1]?.nextSibling ?? referenceNode) as ChildNode | null,
-		);
-	}
-
-	return {
-		end,
-		mounted: { kind: 'empty' },
-		start,
-		value: undefined,
-	};
+	const first = existingNodes[0];
+	const last = existingNodes[existingNodes.length - 1];
+	parentNode.insertBefore(start, first ?? referenceNode);
+	parentNode.insertBefore(end, last ? last.nextSibling : referenceNode);
+	return record;
 }

@@ -503,12 +503,16 @@ function removeRangeRecord(record: MountedRangeRecord): void {
  * flushing it keeps a list whose rows each hold a signal child linear. A change of the source during that same pass
  * appends to the same queue, after the first mount's writes. Any other change is independent of whatever pass happens
  * to be running: it flushes by itself, so it is applied when `set()` returns.
+ *
+ * @param hydrate Reconnects the first value to the server nodes already in the range, in place of rendering it
+ * over `current`.
  */
 export function mountReactiveChildSource(
 	range: ChildRange,
 	source: ReactiveChildSource,
 	current: MountedRangeContent,
 	rootTarget: HTMLElement,
+	hydrate?: (value: unknown) => MountedRangeContent,
 ): MountedSubscription {
 	const subscriptionSerial = 1;
 	const mountedSubscription: MountedSubscription = {
@@ -520,6 +524,7 @@ export function mountReactiveChildSource(
 	};
 
 	let mountQueue: DeferredPropertyBinding[] | undefined;
+	let hydrateFirst = hydrate;
 
 	const applyValue = (nextValue: unknown) => {
 		const queue = mountQueue;
@@ -529,6 +534,13 @@ export function mountReactiveChildSource(
 
 		run((deferredProperties) => {
 			mountQueue ??= deferredProperties;
+
+			if (hydrateFirst) {
+				mountedSubscription.mounted = hydrateFirst(nextValue);
+				hydrateFirst = undefined;
+				return;
+			}
+
 			mountedSubscription.mounted = updateRangeContent(
 				range,
 				nextValue,

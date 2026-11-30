@@ -9,9 +9,14 @@ import {
 	resolveReactiveSnapshot,
 	unwrapKeyedValue,
 } from './runtime-helpers.ts';
-import { CHILD_BINDING_END_PREFIX, CHILD_BINDING_START_PREFIX } from './constants.ts';
+import {
+	CHILD_BINDING_END_PREFIX,
+	CHILD_BINDING_START_PREFIX,
+	REACTIVE_RANGE_END,
+	REACTIVE_RANGE_START,
+} from './constants.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
-import type { ChildTemplatePart } from './types.ts';
+import type { ChildTemplatePart, CompiledTemplate, TemplatePart } from './types.ts';
 import { isSkippedFunction, isEmptyChild } from '../warnings/dev-warnings.ts';
 
 /** Mapping between a compiled child binding and the concrete node slice found in hydrated DOM. */
@@ -20,34 +25,92 @@ export type HydratedChildRange = {
 	blueprintStartIndex: number;
 	nodeCount: number;
 	parentPath: number[];
+	/**
+	 * True when the server wrapped the slice in {@link REACTIVE_RANGE_START} and {@link REACTIVE_RANGE_END}
+	 * comments, which sit just before and just after it.
+	 */
+	commented?: boolean;
+	/** True when the parent element bounds the slice, so the range needs no boundary markers of its own. */
+	owned?: boolean;
+};
+
+/** One slot of a {@link HydrationParentGroup}, in blueprint order. */
+type HydrationSlot = {
+	part: ChildTemplatePart;
+	blueprintStartIndex: number;
+	/** Static nodes between the previous slot, or the parent's start, and this slot in server HTML. */
+	staticNodesBefore: number;
+};
+
+/** The slots that share one parent element of a template. */
+type HydrationParentGroup = {
+	parentPath: number[];
+	/** True when the group's single slot is the element's only content, so the element bounds its range. */
+	onlyChild: boolean;
+	/**
+	 * True when an only-child slot can use the element as its range, without boundary markers.
+	 *
+	 * @remarks Matches the client compiler: a custom element may manage its own children, and Radiant reads the
+	 * markers inside a host, so slots in custom elements keep their markers.
+	 */
+	owned: boolean;
+	slots: readonly HydrationSlot[];
 };
 
 /**
- * Computes the DOM slice that each child binding should own after SSR.
+ * What hydration needs to know about a template shape that does not depend on its values.
  *
- * The blueprint still includes synthetic comment markers that do not exist in
- * final HTML, so hydration has to translate blueprint indexes into the actual
- * runtime node indexes produced by the resolved child values.
+ * @remarks Computed once per compiled template and reused for every instance, so hydrating a long list of rows
+ * pays for grouping, path keys and ordering once rather than once per row.
  */
-export function collectHydratedChildRanges(
-	blueprint: DocumentFragment,
-	childParts: readonly ChildTemplatePart[],
-	values: readonly unknown[],
-): Map<number, HydratedChildRange> {
-	const ranges = new Map<number, HydratedChildRange>();
-	const childPartsByParent = new Map<string, ChildTemplatePart[]>();
+export type HydrationLayout = {
+	/** Attribute and text-content parts, which resolve against the host before the child ranges. */
+	elementParts: readonly TemplatePart[];
+	groups: readonly HydrationParentGroup[];
+	/** Whether some parent holds more than one slot, the only case where adjacent text can collapse. */
+	hasSharedParent: boolean;
+	/**
+	 * Child parts in the order they hydrate: parents by path key, and within a parent the last slot first.
+	 *
+	 * @remarks An empty child shares the following child's DOM index, and hydrating a slot inserts boundary markers
+	 * after the nodes of the slots before it, so recovering later slots first keeps earlier indexes valid.
+	 */
+	hydrationOrder: readonly ChildTemplatePart[];
+};
 
-	for (const part of childParts) {
-		const parentPath = part.startPath.slice(0, -1);
-		const parentKey = getPathKey(parentPath);
-		const partsForParent = childPartsByParent.get(parentKey) ?? [];
-		partsForParent.push(part);
-		childPartsByParent.set(parentKey, partsForParent);
+const HYDRATION_LAYOUTS = new WeakMap<CompiledTemplate, HydrationLayout>();
+
+/** Returns the {@link HydrationLayout} of `compiled`, computing it on first use. */
+export function getHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
+	let layout = HYDRATION_LAYOUTS.get(compiled);
+
+	if (!layout) {
+		layout = createHydrationLayout(compiled);
+		HYDRATION_LAYOUTS.set(compiled, layout);
 	}
 
-	for (const [parentKey, partsForParent] of childPartsByParent) {
+	return layout;
+}
+
+function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
+	const blueprint = compiled.blueprint.content;
+	const childParts = compiled.parts.filter((part): part is ChildTemplatePart => part.type === 'child');
+	const partsByParent = new Map<string, ChildTemplatePart[]>();
+
+	for (const part of childParts) {
+		const parentKey = getPathKey(part.startPath.slice(0, -1));
+		const partsForParent = partsByParent.get(parentKey) ?? [];
+		partsForParent.push(part);
+		partsByParent.set(parentKey, partsForParent);
+	}
+
+	const groups: HydrationParentGroup[] = [];
+	const hydrationOrder: ChildTemplatePart[] = [];
+
+	for (const parentKey of [...partsByParent.keys()].sort((left, right) => left.localeCompare(right))) {
 		const parentPath = parentKey === '' ? [] : parentKey.split('.').map((segment) => Number(segment));
 		const parentNode = getNodeAtPath(blueprint, parentPath);
+		const partsForParent = partsByParent.get(parentKey)!;
 
 		if (!parentNode) {
 			continue;
@@ -56,29 +119,173 @@ export function collectHydratedChildRanges(
 		const partByStartIndex = new Map(
 			partsForParent.map((part) => [part.startPath[part.startPath.length - 1] ?? -1, part]),
 		);
-		let actualIndex = 0;
+		const slots: HydrationSlot[] = [];
+		let staticNodesBefore = 0;
 
 		for (let blueprintIndex = 0; blueprintIndex < parentNode.childNodes.length; blueprintIndex += 1) {
 			const part = partByStartIndex.get(blueprintIndex);
 
 			if (!part) {
-				actualIndex += getHydratedNodeContribution(parentNode.childNodes[blueprintIndex]);
+				staticNodesBefore += getHydratedNodeContribution(parentNode.childNodes[blueprintIndex]);
 				continue;
 			}
 
-			const nodeCount = countHydratedRangeNodes(values[part.index]);
+			slots.push({ part, blueprintStartIndex: blueprintIndex, staticNodesBefore });
+			staticNodesBefore = 0;
+			blueprintIndex += 1;
+		}
+
+		const onlyChild = parentPath.length > 0 && slots.length === 1 && parentNode.childNodes.length === 2;
+		groups.push({
+			parentPath,
+			onlyChild,
+			owned:
+				onlyChild &&
+				parentNode instanceof Element &&
+				!parentNode.localName.includes('-') &&
+				!parentNode.hasAttribute('is'),
+			slots,
+		});
+
+		for (let index = slots.length - 1; index >= 0; index -= 1) {
+			hydrationOrder.push(slots[index]!.part);
+		}
+	}
+
+	return {
+		elementParts: compiled.parts.filter((part) => part.type !== 'child'),
+		groups,
+		hasSharedParent: groups.some((group) => group.slots.length > 1),
+		hydrationOrder,
+	};
+}
+
+/**
+ * Computes the DOM slice that each child binding should own after SSR.
+ *
+ * The blueprint still includes synthetic comment markers that do not exist in
+ * final HTML, so hydration has to translate blueprint indexes into the actual
+ * runtime node indexes produced by the resolved child values.
+ *
+ * @remarks A slot whose value can differ from the server's snapshot takes its extent from the DOM: a slot that is
+ * its element's only content owns every node of that element, and a slot at a range comment owns what the
+ * server's range comments enclose. Any other slot is measured from its value, which the server rendered the
+ * same way.
+ */
+export function collectHydratedChildRanges(
+	layout: HydrationLayout,
+	values: readonly unknown[],
+	resolveParentNode: (path: readonly number[]) => Node | undefined,
+): Map<number, HydratedChildRange> {
+	const ranges = new Map<number, HydratedChildRange>();
+
+	for (const { onlyChild, owned, parentPath, slots } of layout.groups) {
+		const hostNodes = resolveParentNode(parentPath)?.childNodes ?? [];
+
+		if (onlyChild) {
+			const end = findReactiveRangeEnd(hostNodes, 0);
+			const commented = end !== -1 && end === hostNodes.length - 1;
+			ranges.set(slots[0]!.part.index, {
+				actualStartIndex: commented ? 1 : 0,
+				blueprintStartIndex: 0,
+				nodeCount: commented ? hostNodes.length - 2 : hostNodes.length,
+				parentPath,
+				commented,
+				owned,
+			});
+			continue;
+		}
+
+		let actualIndex = 0;
+
+		for (const { blueprintStartIndex, part, staticNodesBefore } of slots) {
+			actualIndex += staticNodesBefore;
+			const value = values[part.index];
+			const end = isListValue(value) ? -1 : findReactiveRangeEnd(hostNodes, actualIndex);
+			const commented = end !== -1;
+			const nodeCount = commented ? end - actualIndex - 1 : countHydratedRangeNodes(value);
 			ranges.set(part.index, {
-				actualStartIndex: actualIndex,
-				blueprintStartIndex: part.startPath[part.startPath.length - 1] ?? 0,
+				actualStartIndex: commented ? actualIndex + 1 : actualIndex,
+				blueprintStartIndex,
 				nodeCount,
 				parentPath,
+				commented,
 			});
-			actualIndex += nodeCount;
-			blueprintIndex += 1;
+			actualIndex += commented ? nodeCount + 2 : nodeCount;
 		}
 	}
 
 	return ranges;
+}
+
+/**
+ * Index of the comment that closes the reactive range opened at `nodes[startIndex]`, or `-1` when that node opens
+ * none.
+ *
+ * @remarks Counts nested ranges, so a range inside it, such as a reactive item of a reactive list, does not close it
+ * early.
+ */
+export function findReactiveRangeEnd(nodes: ArrayLike<Node>, startIndex: number): number {
+	if (!isRangeComment(nodes[startIndex], REACTIVE_RANGE_START)) {
+		return -1;
+	}
+
+	let depth = 0;
+
+	for (let index = startIndex + 1; index < nodes.length; index += 1) {
+		const node = nodes[index];
+
+		if (isRangeComment(node, REACTIVE_RANGE_START)) {
+			depth += 1;
+		} else if (isRangeComment(node, REACTIVE_RANGE_END)) {
+			if (depth === 0) {
+				return index;
+			}
+
+			depth -= 1;
+		}
+	}
+
+	return -1;
+}
+
+function isRangeComment(node: Node | undefined, data: string): node is Comment {
+	return node?.nodeType === 8 && (node as Comment).data === data;
+}
+
+/**
+ * Counts the nodes `value` spans in hydrated DOM from `nodes[startIndex]`, range comments included.
+ *
+ * @remarks A value at a range comment spans to the closing comment, whatever its snapshot holds, and a list spans
+ * the sum of its children. Anything else is measured from its value, as
+ * {@link countHydratedRangeNodes} does.
+ */
+export function measureHydratedNodes(value: unknown, nodes: ArrayLike<Node>, startIndex: number): number {
+	const unwrapped = unwrapKeyedValue(value);
+
+	if (isListValue(unwrapped)) {
+		let total = 0;
+
+		for (const child of materializeIterableChildren(unwrapped)) {
+			total += measureHydratedNodes(child, nodes, startIndex + total);
+		}
+
+		return total;
+	}
+
+	const end = findReactiveRangeEnd(nodes, startIndex);
+	return end === -1 ? countHydratedRangeNodes(unwrapped) : end - startIndex + 1;
+}
+
+/**
+ * Whether `value` is a list, whose range comments, if any, belong to its children.
+ *
+ * @remarks Any other value at a range comment owns that range, even when it is not reactive on the client: the
+ * server rendered a reactive value there, and the comments give its extent.
+ */
+function isListValue(value: unknown): value is Iterable<unknown> {
+	const unwrapped = unwrapKeyedValue(value);
+	return !isTemplateResultLike(unwrapped) && !isJsxNodeLike(unwrapped) && isIterableRenderable(unwrapped);
 }
 
 /**
@@ -148,54 +355,40 @@ export function isolateHydratedTextRange(
  * {@link isolateHydratedTextRange} or the reconciliation fallback.
  */
 export function isolateCollapsedAdjacentTextRuns(
-	childParts: readonly ChildTemplatePart[],
+	layout: HydrationLayout,
 	values: readonly unknown[],
 	ranges: ReadonlyMap<number, HydratedChildRange>,
 	resolveParentNode: (path: readonly number[]) => Node | undefined,
 ): void {
 	type RunEntry = { part: ChildTemplatePart; range: HydratedChildRange };
 
-	const partsByParent = new Map<string, RunEntry[]>();
-
-	for (const part of childParts) {
-		const range = ranges.get(part.index);
-
-		if (!range) {
+	for (const group of layout.groups) {
+		if (group.slots.length < 2) {
 			continue;
 		}
 
-		const parentKey = getPathKey(range.parentPath);
-		const entries = partsByParent.get(parentKey);
-
-		if (entries) {
-			entries.push({ part, range });
-		} else {
-			partsByParent.set(parentKey, [{ part, range }]);
-		}
-	}
-
-	for (const [parentKey, entries] of partsByParent) {
-		const parentPath = parentKey === '' ? [] : parentKey.split('.').map((segment) => Number(segment));
-		const parentNode = resolveParentNode(parentPath);
-
-		if (!(parentNode instanceof Element)) {
-			continue;
-		}
-
-		const ordered = [...entries].sort((left, right) => left.range.actualStartIndex - right.range.actualStartIndex);
 		let run: RunEntry[] = [];
 
 		const flushRun = (): void => {
-			if (run.length > 1) {
+			const parentNode = run.length > 1 ? resolveParentNode(group.parentPath) : undefined;
+
+			if (parentNode instanceof Element) {
 				splitCollapsedTextRun(parentNode, run, values);
 			}
+
 			run = [];
 		};
 
-		for (const entry of ordered) {
-			const nodeCount = entry.range.nodeCount;
-			const isSingleText = nodeCount === 1 && isTextRenderableValue(values[entry.part.index]);
-			const isEmpty = nodeCount === 0 && isEmptyRenderableValue(values[entry.part.index]);
+		for (const { part } of group.slots) {
+			const range = ranges.get(part.index);
+
+			if (!range) {
+				continue;
+			}
+
+			const nodeCount = range.nodeCount;
+			const isSingleText = nodeCount === 1 && isTextRenderableValue(values[part.index]);
+			const isEmpty = nodeCount === 0 && isEmptyRenderableValue(values[part.index]);
 
 			if (!isSingleText && !isEmpty) {
 				flushRun();
@@ -204,14 +397,11 @@ export function isolateCollapsedAdjacentTextRuns(
 
 			const previous = run[run.length - 1];
 
-			if (
-				previous &&
-				entry.range.actualStartIndex !== previous.range.actualStartIndex + previous.range.nodeCount
-			) {
+			if (previous && range.actualStartIndex !== previous.range.actualStartIndex + previous.range.nodeCount) {
 				flushRun();
 			}
 
-			run.push(entry);
+			run.push({ part, range });
 		}
 
 		flushRun();
@@ -267,6 +457,35 @@ function isTextRenderableValue(value: unknown): boolean {
 
 function isEmptyRenderableValue(value: unknown): boolean {
 	return isEmptyChild(resolveHydratedRangeValue(value));
+}
+
+/**
+ * The server nodes of the list child that starts at `nodes[startIndex]`, and how many entries of `nodes` it spans.
+ *
+ * @remarks A child's range comments count toward the span but not the returned nodes, and are removed from
+ * the DOM: the child's range record brings its own boundary markers.
+ */
+export function takeHydratedChildNodes<Item extends Node>(
+	value: unknown,
+	nodes: readonly Item[],
+	startIndex: number,
+): { nodes: Item[]; span: number } {
+	const span = measureHydratedNodes(value, nodes, startIndex);
+	const start = nodes[startIndex];
+	const end = nodes[startIndex + span - 1];
+
+	if (
+		span < 2 ||
+		!isRangeComment(start, REACTIVE_RANGE_START) ||
+		!isRangeComment(end, REACTIVE_RANGE_END) ||
+		isListValue(value)
+	) {
+		return { nodes: nodes.slice(startIndex, startIndex + span), span };
+	}
+
+	start.remove();
+	end.remove();
+	return { nodes: nodes.slice(startIndex + 1, startIndex + span - 1), span };
 }
 
 /**

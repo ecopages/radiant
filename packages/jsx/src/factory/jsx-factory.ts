@@ -32,7 +32,7 @@ export const fragmentSymbol = Symbol.for('@ecopages/jsx.fragment') as typeof fra
 export type JsxFragment = typeof fragmentSymbol;
 
 /** HTML void element tag names — these elements must never receive a closing tag. */
-const voidElementNames = new Set([
+export const voidElementNames: ReadonlySet<string> = new Set([
 	'area',
 	'base',
 	'br',

@@ -346,20 +346,20 @@ describe('template attribute marker index collection', () => {
 	});
 });
 
-describe('visitHydrationBindingMarkers DOM compatibility', () => {
+describe('containsHydrationMarker DOM compatibility', () => {
 	test('skips hosts whose attributes bag is a Map instead of a NamedNodeMap', async () => {
-		const { visitHydrationBindingMarkers } = await loadHydrationBindings();
+		const { containsHydrationMarker } = await loadHydrationBindings();
 		const host = {
 			attributes: new Map([['data-radiant-jsx-bind-0', 'attr:title']]),
 			children: { length: 0, item: () => null },
 			localName: 'demo-host',
 		} as unknown as HTMLElement;
 
-		expect(visitHydrationBindingMarkers(host, () => undefined)).toBe(false);
+		expect(containsHydrationMarker(host, false)).toBe(false);
 	});
 
 	test('skips hosts with a missing attributes bag without walking children', async () => {
-		const { visitHydrationBindingMarkers } = await loadHydrationBindings();
+		const { containsHydrationMarker } = await loadHydrationBindings();
 		const host = {
 			children: {
 				get length() {
@@ -372,11 +372,11 @@ describe('visitHydrationBindingMarkers DOM compatibility', () => {
 			localName: 'demo-host',
 		} as unknown as HTMLElement;
 
-		expect(visitHydrationBindingMarkers(host, () => undefined)).toBe(false);
+		expect(containsHydrationMarker(host, false)).toBe(false);
 	});
 
 	test('still finds Attr markers on a NamedNodeMap-shaped attributes list', async () => {
-		const { ATTRIBUTE_BINDING_PREFIX, visitHydrationBindingMarkers } = await loadHydrationBindings();
+		const { ATTRIBUTE_BINDING_PREFIX, containsHydrationMarker } = await loadHydrationBindings();
 		const marker = {
 			name: `${ATTRIBUTE_BINDING_PREFIX}0`,
 			value: 'attr:title',
@@ -392,17 +392,11 @@ describe('visitHydrationBindingMarkers DOM compatibility', () => {
 			localName: 'demo-host',
 		} as unknown as HTMLElement;
 
-		const visited: string[] = [];
-		expect(
-			visitHydrationBindingMarkers(host, (_element, attribute) => {
-				visited.push(attribute.name);
-			}),
-		).toBe(true);
-		expect(visited).toEqual([`${ATTRIBUTE_BINDING_PREFIX}0`]);
+		expect(containsHydrationMarker(host, false)).toBe(true);
 	});
 
 	test('walks array-like children that omit item()', async () => {
-		const { ATTRIBUTE_BINDING_PREFIX, visitHydrationBindingMarkers } = await loadHydrationBindings();
+		const { ATTRIBUTE_BINDING_PREFIX, containsHydrationMarker } = await loadHydrationBindings();
 		const marker = {
 			name: `${ATTRIBUTE_BINDING_PREFIX}0`,
 			value: 'attr:title',
@@ -422,13 +416,7 @@ describe('visitHydrationBindingMarkers DOM compatibility', () => {
 			localName: 'demo-host',
 		} as unknown as HTMLElement;
 
-		const visited: string[] = [];
-		expect(
-			visitHydrationBindingMarkers(host, (_element, attribute) => {
-				visited.push(attribute.name);
-			}),
-		).toBe(true);
-		expect(visited).toEqual([`${ATTRIBUTE_BINDING_PREFIX}0`]);
+		expect(containsHydrationMarker(host, false)).toBe(true);
 	});
 });
 

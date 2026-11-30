@@ -1,7 +1,7 @@
-import { countHydrationMarkers, visitHydrationBindingMarkers } from '../hydration/hydration-bindings.ts';
+import { containsHydrationMarker, countHydrationMarkers } from '../hydration/hydration-bindings.ts';
 import { isIterableRenderable, isTemplateResultLike } from '../types/renderable-guards.ts';
 import type { JsxRenderable, KeyedJsxValue } from '../types/index.ts';
-import { countHydratedRangeNodes, isEmptyTextNode } from './hydration-planning.ts';
+import { isEmptyTextNode, takeHydratedChildNodes } from './hydration-planning.ts';
 import { hydrateTemplateInstance, type HydrateTemplateInstanceOptions } from './hydration.ts';
 import { createBoundaryMarker } from './dom-operations.ts';
 import { isCustomElementSubtreeRoot } from '../hydration/hydration-subtree-policy.ts';
@@ -9,7 +9,7 @@ import { hydrateMountedRangeContent } from './hydration-mounted-range.ts';
 import { disposeMountedRangeContent, disposeTemplateInstance } from './mounted-disposal.ts';
 import { createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
-import { getKeyedChildren, unwrapKeyedValue } from './runtime-helpers.ts';
+import { getKeyedChildren, isReactiveChildSource, unwrapKeyedValue } from './runtime-helpers.ts';
 import { isKeyedJsxValue } from '../types/renderable-guards.ts';
 import type { DeferredPropertyBinding, MountedRangeContent, MountedRangeRecord, TemplateInstance } from './types.ts';
 
@@ -34,9 +34,9 @@ function getHydratableChildNodes(target: HTMLElement): readonly ChildNode[] {
  * - keyed lists of those children, which keep identity across the next render
  * - mixed keyed and positional lists, which keep keyed identity while positional
  *   entries reconcile by slot
+ * - reactive children, which reconnect their snapshot and then subscribe
  *
  * Unsupported shapes fall back to a full client render:
- * - bare reactive child sources at the fragment root without a wrapping template
  * - DOM/script child counts that no longer match the JSX child list
  *
  * Success requires every expected hydration marker to be removed from `target`.
@@ -62,10 +62,9 @@ export function hydrateIterableRoot(
 
 	for (const child of jsxChildren) {
 		const childValue = unwrapKeyedValue(child);
-		const nodeCount = countHydratedRangeNodes(childValue);
-		const slice = domChildren.slice(domOffset, domOffset + nodeCount);
+		const { nodes: slice, span } = takeHydratedChildNodes(childValue, domChildren, domOffset);
 
-		if (slice.length !== nodeCount) {
+		if (domOffset + span > domChildren.length) {
 			disposeHydratedIterableChildren(hydratedChildren);
 			return undefined;
 		}
@@ -76,7 +75,7 @@ export function hydrateIterableRoot(
 					childValue,
 					slice,
 					target,
-					domChildren[domOffset] ?? null,
+					domChildren[domOffset + span] ?? null,
 					options.rootTarget ?? target,
 					nextBindingIndex,
 				),
@@ -100,7 +99,7 @@ export function hydrateIterableRoot(
 		}
 
 		nextBindingIndex += countHydrationMarkers(childValue as JsxRenderable);
-		domOffset += nodeCount;
+		domOffset += span;
 	}
 
 	if (domOffset !== domChildren.length) {
@@ -108,7 +107,7 @@ export function hydrateIterableRoot(
 		return undefined;
 	}
 
-	if (visitHydrationBindingMarkers(target, () => undefined)) {
+	if (containsHydrationMarker(target, false)) {
 		disposeHydratedIterableChildren(hydratedChildren);
 		return undefined;
 	}
@@ -118,6 +117,7 @@ export function hydrateIterableRoot(
 
 function isRangedChild(value: unknown): boolean {
 	return (
+		isReactiveChildSource(value) ||
 		isIterableRenderable(value) ||
 		isEmptyTextNode(value) ||
 		(isTemplateResultLike(value) && isCustomElementSubtreeRoot(value.rootLocalName ?? ''))
@@ -125,13 +125,14 @@ function isRangedChild(value: unknown): boolean {
 }
 
 /**
- * Hydrates a custom-element template child, an empty text node or a nested list the way a ranged child is
- * hydrated, so both root shapes treat it alike.
+ * Hydrates a custom-element template child, an empty text node, a nested list or a reactive child the way a ranged
+ * child is hydrated, so both root shapes treat it alike.
  *
  * @remarks The parent binds only a custom element's own parts and never hydrates into it; an element it cannot
  * adopt is rebuilt. An empty text node has no server node and is inserted. A nested list keeps
  * the boundary markers of its own records inside the returned nodes. The outer boundary markers give the range
- * hydration the start and end it works between; they are removed once the range holds its final nodes. A nested
+ * hydration the start and end it works between; they are removed once the range holds its final nodes, except
+ * around a reactive child, whose subscription keeps updating between them, so they are returned with its nodes. A nested
  * list that rendered no nodes has an empty slice, so its markers go before `referenceNode` in `parent`.
  */
 function reconcileRangedChild(
@@ -154,13 +155,21 @@ function reconcileRangedChild(
 	}
 
 	const mounted = hydrateMountedRangeContent(
-		startMarker,
-		endMarker,
+		{ end: endMarker, start: startMarker },
 		value,
 		existingNodes,
 		rootTarget,
 		bindingBaseIndex,
 	);
+
+	if (isReactiveChildSource(value)) {
+		const nodes: ChildNode[] = [];
+		for (let node: ChildNode | null = startMarker; node; node = node === endMarker ? null : node.nextSibling) {
+			nodes.push(node);
+		}
+
+		return { mounted, nodes };
+	}
 
 	const nodes: ChildNode[] = [];
 	for (let node = startMarker.nextSibling; node && node !== endMarker; node = node.nextSibling) {
@@ -195,7 +204,7 @@ function adoptHydratedIterableRoot(
 	const records: MountedRangeRecord[] = [];
 
 	for (const [index, child] of children.entries()) {
-		const record = createHydratedRangeRecord(child.nodes, children[index + 1]?.nodes[0] ?? endMarker);
+		const record = createHydratedRangeRecord(child.nodes, children[index + 1]?.nodes[0] ?? endMarker, target);
 		record.mounted =
 			child.mounted ??
 			(child.instance ? { instance: child.instance, kind: 'template' } : mountedContentFromNodes(child.nodes));

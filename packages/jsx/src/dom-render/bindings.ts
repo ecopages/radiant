@@ -96,11 +96,10 @@ function applyAttributeBinding(
 		return;
 	}
 
-	const cachedValue = name.toLowerCase() === 'style' ? nextValue : value;
-	if (!livePart || livePart.previousValue !== cachedValue || getElementAttributeValue(element, name) !== nextValue) {
+	if (getElementAttributeValue(element, name) !== nextValue) {
 		setElementAttributeValue(element, name, nextValue);
 	}
-	updatePreviousValue(livePart, cachedValue);
+	updatePreviousValue(livePart, name.toLowerCase() === 'style' ? nextValue : value);
 }
 
 /** @remarks Read the live attribute so a render restores the authored value or absence after external changes. */
