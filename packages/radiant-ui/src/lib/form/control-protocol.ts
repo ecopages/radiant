@@ -469,15 +469,18 @@ function isOwnedNativeControl(control: HTMLElement, node: Element): boolean {
  * native inputs a host owns that carry its value, whatever events it reports its value with.
  *
  * @remarks Where to read an edit and which events count are separate questions: `events` answers only the second.
- * An owned input carries the host's value when the protocol marks it as a control (`data-rui-control`) or the host
- * declares `events: 'members'`, whose inputs all do. An unmarked input is a part of the host's interface, such as a
- * search or filter input, and what a visitor types there is not a value. A host that keeps its value in a property
- * and marks no input has none.
+ * A form-associated host (`FormAssociatedElement`) holds its value in the element and restores it through its form
+ * internals, so its inner inputs are parts of its interface, such as a search or query input, and never read: its
+ * only edit signal is `:state(restored)`. Any other host carries its value in the native inputs it owns that the
+ * protocol marks as controls (`data-rui-control`), plus every owned input of a host that declares `events: 'members'`.
  */
 function nativeMembers(control: HTMLElement): HTMLElement[] {
 	const host = resolveControlHost(control);
 	if (host === control && isNativeFormMember(control)) {
 		return [control];
+	}
+	if (isFormAssociatedHost(host)) {
+		return [];
 	}
 	const members = CONTROL_VALUE_ADAPTERS.get(host.localName)?.events === 'members';
 	return Array.from(host.querySelectorAll<HTMLElement>('input, select, textarea')).filter(
@@ -735,14 +738,24 @@ function writeSelectValue(control: HTMLSelectElement, value: unknown): void {
  * Writes a value into a control through its adapter or its native property.
  *
  * @remarks Records the control and its native members as written, so {@link readControlEdited} no longer reads them
- * as the visitor's.
+ * as the visitor's. The record is made before the write, for what the write itself triggers, and again after it, for
+ * an adapter that replaced an input while writing.
  */
 export function writeControlValue(control: HTMLElement, value: unknown): void {
-	const host = resolveControlHost(control);
-	const restored = isRestoredHost(host);
-	for (const node of [host, control, ...nativeMembers(control)]) {
+	const restored = isRestoredHost(resolveControlHost(control));
+	recordWritten(control, restored);
+	assignControlValue(control, value);
+	recordWritten(control, restored);
+}
+
+function recordWritten(control: HTMLElement, restored: boolean): void {
+	for (const node of [resolveControlHost(control), control, ...nativeMembers(control)]) {
 		writtenControls.set(node, restored);
 	}
+}
+
+function assignControlValue(control: HTMLElement, value: unknown): void {
+	const host = resolveControlHost(control);
 	if (isNativeInput(control)) {
 		const adapter = host === control ? undefined : CONTROL_VALUE_ADAPTERS.get(host.localName);
 		if (adapter) {
@@ -915,7 +928,12 @@ function resolveDeclaredAriaTargets(control: HTMLElement): HTMLElement[] {
 	return [];
 }
 
-/** Element that receives `id`, `aria-invalid`, and `aria-describedby` from Field. */
+/**
+ * Element that receives `id`, `aria-invalid`, and `aria-describedby` from Field.
+ *
+ * @remarks A host with an ARIA target of its own (`rui-combobox`'s query input) gets that element, never another
+ * marked control nested in it, such as an input in its popup.
+ */
 export function getAriaControlTarget(control: HTMLElement): HTMLElement {
 	if (isNativeTextControl(control)) {
 		return control;
@@ -937,6 +955,12 @@ export function getAriaControlTarget(control: HTMLElement): HTMLElement {
 		return thumb ?? control;
 	}
 
+	const selector = ARIA_TARGET_SELECTORS[control.localName];
+	const declaredPart = selector ? control.querySelector<HTMLElement>(selector) : null;
+	if (declaredPart) {
+		return declaredPart;
+	}
+
 	const marked = control.querySelector<HTMLElement>(`[${RUI_CONTROL_ATTR}]`);
 	if (marked) {
 		return marked;
@@ -946,8 +970,7 @@ export function getAriaControlTarget(control: HTMLElement): HTMLElement {
 		return getSelectedRadio(control) ?? control;
 	}
 
-	const selector = ARIA_TARGET_SELECTORS[control.localName];
-	return selector ? (control.querySelector<HTMLElement>(selector) ?? control) : control;
+	return control;
 }
 
 function getSelectedRadio(control: HTMLElement): HTMLInputElement | undefined {

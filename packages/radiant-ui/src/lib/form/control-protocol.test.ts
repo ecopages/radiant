@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { RuiDateInputElement } from '../../components/ui/date-input';
 import {
 	findFieldControl,
+	focusFieldControl,
+	getAriaControlTarget,
 	isFieldValueEvent,
 	readControlEdited,
 	readControlValidity,
@@ -442,6 +444,50 @@ describe('readControlEdited', () => {
 		root.remove();
 	});
 
+	it('does not read the marked inputs of a form-associated host, whose value lives in the element', () => {
+		if (!customElements.get('x-edited-associated')) {
+			customElements.define(
+				'x-edited-associated',
+				class extends HTMLElement {
+					static formAssociated = true;
+				},
+			);
+		}
+		registerFieldControl('x-edited-associated', { read: () => '', write: () => {} });
+		const root = field(
+			'<x-edited-associated data-rui-control><input data-rui-control value="a"></x-edited-associated>',
+		);
+		const host = root.querySelector('x-edited-associated') as HTMLElement;
+
+		host.querySelector('input')!.value = 'typed';
+
+		expect(readControlEdited(host)).toBe(false);
+		root.remove();
+	});
+
+	it('records the inputs an adapter put in place while writing, not only those it replaced', () => {
+		registerFieldControl('x-edited-replacer', {
+			read: () => '',
+			write: (host, value) => {
+				const next = document.createElement('input');
+				next.setAttribute('data-rui-control', '');
+				next.setAttribute('value', 'server');
+				host.replaceChildren(next);
+				next.value = String(value);
+			},
+		});
+		const root = field(
+			'<x-edited-replacer data-rui-control><input data-rui-control value="a"></x-edited-replacer>',
+		);
+		const host = root.querySelector('x-edited-replacer') as HTMLElement;
+
+		writeControlValue(host, 'from the store');
+		host.after(host.firstElementChild!);
+
+		expect(readControlEdited(host.nextElementSibling as HTMLElement)).toBe(false);
+		root.remove();
+	});
+
 	it('does not read a native input the form wrote as edited when it moves into another host', () => {
 		registerFieldControl('x-edited-writer', {
 			read: () => '',
@@ -521,5 +567,21 @@ describe('readControlEdited', () => {
 		expect(readControlEdited(input)).toBe(false);
 		root.remove();
 		other.remove();
+	});
+});
+
+describe('the ARIA and focus target of a host that declares one', () => {
+	it('is the declared element, not another marked descendant of the host', () => {
+		const root = document.createElement('div');
+		root.innerHTML =
+			'<rui-combobox><input data-combobox-input><div><input data-rui-control id="popup-input"></div></rui-combobox>';
+		document.body.append(root);
+		const host = root.querySelector('rui-combobox') as HTMLElement;
+		const query = root.querySelector('[data-combobox-input]') as HTMLInputElement;
+
+		expect(getAriaControlTarget(host)).toBe(query);
+		focusFieldControl(host);
+		expect(document.activeElement).toBe(query);
+		root.remove();
 	});
 });

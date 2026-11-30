@@ -29,7 +29,7 @@ import {
 import { RuiAutocomplete, RuiAutocompleteCollection } from '../autocomplete';
 import { RuiDateField, RuiDateFieldElement } from '../date-field';
 import { RuiDateRangePicker, RuiDateRangePickerElement } from '../date-range-picker';
-import { RuiCombobox, RuiComboboxElement } from '../combobox';
+import { RuiCombobox, RuiComboboxControl, RuiComboboxElement, RuiComboboxListbox } from '../combobox';
 import { RuiListbox, RuiListboxElement, RuiListboxOption } from '../listbox';
 import { RuiTagGroup, RuiTagGroupElement } from '../tag-group';
 import { RuiRadioGroup } from '../radio-group';
@@ -852,6 +852,27 @@ const OWNED_INPUT_HOSTS: OwnedInputHost[] = [
 		name: 'a multiple combobox whose query the visitor typed',
 		store: { pick: ['news'] },
 		render: () => <RuiCombobox name="pick" selectionMode="multiple" options={RESTORE_OPTIONS} />,
+		seeded: ['news'],
+		edit: (host) => {
+			query<HTMLInputElement>(host, '[data-combobox-input]').value = 'tra';
+		},
+	},
+	{
+		name: 'a combobox whose query is a RuiInput the visitor typed into',
+		store: { pick: ['news'] },
+		render: () => (
+			<RuiCombobox name="pick" selectionMode="multiple">
+				<RuiComboboxControl>
+					<RuiInput data-combobox-input data-autocomplete-input />
+				</RuiComboboxControl>
+				<RuiComboboxListbox>
+					<RuiListbox embedded>
+						<RuiListboxOption value="news">News</RuiListboxOption>
+						<RuiListboxOption value="travel">Travel</RuiListboxOption>
+					</RuiListbox>
+				</RuiComboboxListbox>
+			</RuiCombobox>
+		),
 		seeded: ['news'],
 		edit: (host) => {
 			query<HTMLInputElement>(host, '[data-combobox-input]').value = 'tra';
