@@ -13,6 +13,17 @@ This page is about the client entrypoints. Import from `@ecopages/jsx` or `@ecop
 
 For server HTML generation, see [JSX SSR](/docs/ssr/jsx-ssr).
 
+## Client Entry
+
+`@ecopages/jsx/client` exports what a browser entry file needs:
+
+- mounting and hydration: `createRoot`, `render`, `hydrate`, `hasHydrationMarkers`, `pauseSubscriptions`, `resumeSubscriptions` and the `JsxRoot` type
+- JSX primitives: `jsx`, `jsxs`, `Fragment`, `unsafeHtml`, `MapItems`
+- reactive values: `createSubscribableJsxValue`, `mapSubscribable`, `isSubscribableJsxValue`, `isKeyedJsxValue`
+- the renderable and prop types, such as `JsxRenderable`, `JsxComponent` and `SignalLike`
+
+Import from it in a module that only runs in the browser, so the import says so. The root `@ecopages/jsx` exports the same, plus helpers for framework integrations: `getDomRenderer`, `CUSTOM_ELEMENT_TAG_NAME`, `getCustomElementTagName`, `createMarkupNodeLike`, `CUSTOM_ELEMENT_CHILDREN_SYMBOL`, `jsxDEV` and the server render-hook types. Use the root in shared code, or when you need one of those.
+
 ## Direct DOM Rendering
 
 Use `createRoot(...)` when you want to mount JSX directly outside a Radiant custom-element host.
