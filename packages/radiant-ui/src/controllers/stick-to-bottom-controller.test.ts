@@ -89,6 +89,42 @@ describe('StickToBottomController', () => {
 		controller.destroy();
 	});
 
+	it('lets go when the reader scrolled up before content arrives in the same task', async () => {
+		const { scroller, content, item, controller, max } = mount(10);
+		controller.attach();
+		const reading = max() - 100;
+
+		scroller.scrollTop = reading;
+		content.append(item('New'));
+		await frame();
+		expect(scroller.scrollTop).toBe(reading);
+		expect(controller.state).toEqual({ following: false, atBottom: false, unseen: 1 });
+
+		controller.destroy();
+	});
+
+	it('stays pinned when an item grows by padding, and pins at once in a smooth-scrolling scroller', async () => {
+		const scroller = document.createElement('ul');
+		scroller.style.cssText = 'height: 100px; overflow-y: auto; margin: 0; padding: 0; scroll-behavior: smooth;';
+		for (let index = 0; index < 5; index += 1) {
+			const li = document.createElement('li');
+			li.style.height = `${ITEM_HEIGHT}px`;
+			scroller.append(li);
+		}
+		document.body.append(scroller);
+		const end = () => scroller.scrollHeight - scroller.clientHeight;
+		const controller = new StickToBottomController({ getScroller: () => scroller });
+		controller.attach();
+		expect(scroller.scrollTop).toBe(end());
+		await frame();
+
+		(scroller.lastElementChild as HTMLElement).style.paddingBottom = '40px';
+		await frame();
+		expect(scroller.scrollTop).toBe(end());
+
+		controller.destroy();
+	});
+
 	it('keeps following on a scroll up that stays within the threshold', async () => {
 		const { scroller, content, item, controller, max } = mount(5);
 		controller.attach();

@@ -24,6 +24,9 @@ export type StickToBottomControllerConfig = {
 
 const DEFAULT_THRESHOLD_PX = 16;
 
+/** Items are observed by their border box, so padding or a border that grows them keeps the end in view too. */
+const BORDER_BOX: ResizeObserverOptions = { box: 'border-box' };
+
 /**
  * Keeps a scroller pinned to its newest content while the reader is at the bottom, and lets go when they scroll up.
  *
@@ -99,7 +102,7 @@ export class StickToBottomController implements Controller {
 		resize.observe(scroller);
 		resize.observe(content);
 		for (const item of content.children) {
-			resize.observe(item);
+			resize.observe(item, BORDER_BOX);
 		}
 		this.resize = resize;
 		this.mutation = new MutationObserver((records) => this.onMutation(records));
@@ -177,10 +180,11 @@ export class StickToBottomController implements Controller {
 	};
 
 	private onMutation(records: MutationRecord[]): void {
+		const released = this.releaseIfScrolledUp();
 		for (const record of records) {
 			for (const node of record.addedNodes) {
 				if (node instanceof Element) {
-					this.resize!.observe(node);
+					this.resize!.observe(node, BORDER_BOX);
 					if (!this.following && record.nextSibling === null) {
 						this.unseen += 1;
 					}
@@ -192,11 +196,13 @@ export class StickToBottomController implements Controller {
 				}
 			}
 		}
-		this.reconcile();
+		this.reconcile(released);
 	}
 
-	private reconcile(): void {
+	/** @param released - The caller already stopped following for a scroll up, so the remembered anchor is stale. */
+	private reconcile(released = false): void {
 		const scroller = this.scroller!;
+		const stale = this.releaseIfScrolledUp() || released;
 		if (!this.following && scroller.scrollHeight <= scroller.clientHeight) {
 			this.following = true;
 			this.unseen = 0;
@@ -204,15 +210,40 @@ export class StickToBottomController implements Controller {
 		if (this.following) {
 			this.pin();
 		} else {
-			this.restoreAnchor();
+			if (stale) {
+				this.record();
+			} else {
+				this.restoreAnchor();
+			}
 			this.atBottom = this.isAtBottom();
 		}
 		this.report();
 	}
 
+	/**
+	 * Stops following when the scroller moved up past `threshold` since the controller last saw it.
+	 *
+	 * @remarks
+	 * A scroll moves the position before its `scroll` event is delivered, so content that changes in between would
+	 * otherwise pin and undo the reader's scroll up. The anchor remembered before that scroll is stale then, so the
+	 * caller records a new one instead of restoring it.
+	 *
+	 * @returns Whether it stopped following.
+	 */
+	private releaseIfScrolledUp(): boolean {
+		const offset = this.scroller!.scrollTop;
+		if (!this.following || this.lastOffset - offset <= (this.config.threshold ?? DEFAULT_THRESHOLD_PX)) {
+			return false;
+		}
+		this.following = false;
+		this.lastOffset = offset;
+		return true;
+	}
+
+	/** @remarks Scrolls with `behavior: 'instant'`, so a scroller with `scroll-behavior: smooth` reaches the end at once. */
 	private pin(): void {
 		const scroller = this.scroller!;
-		scroller.scrollTop = scroller.scrollHeight;
+		scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
 		this.lastOffset = scroller.scrollTop;
 		this.atBottom = true;
 	}
@@ -222,7 +253,7 @@ export class StickToBottomController implements Controller {
 		if (this.anchor?.parentElement === this.content) {
 			const delta = this.topOf(this.anchor) - this.anchorTop;
 			if (delta !== 0) {
-				scroller.scrollTop += delta;
+				scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'instant' });
 				this.lastOffset = scroller.scrollTop;
 			}
 		}
