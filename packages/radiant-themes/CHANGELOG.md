@@ -1,5 +1,19 @@
 # @ecopages/radiant-themes
 
+## 0.8.0
+
+### Patch Changes
+
+- [#843](https://github.com/ecopages/radiant/pull/843) [`8f172f2`](https://github.com/ecopages/radiant/commit/8f172f208087cd6f1afa5e0a25deccb072321d54) Thanks [@andeeplus](https://github.com/andeeplus)! - Switch theme colors on `color-scheme`. Every color that differs in dark mode is now a `light-dark()` pair, so a theme follows the system with no script, `.dark` and the new `.light` pin the scheme, and a site with another dark-mode marker (such as `[data-theme='dark']` or a Tailwind `@custom-variant`) only needs to set `color-scheme` on an ancestor. Breaking: with no marker the page follows the system, so a page that never set `.dark` turns dark on a dark system. Migrate:
+
+    - A light-only site sets `color-scheme: light` on `:root`, or `class="light"` on `<html>`.
+    - A theme switch that only removed `.dark` for light mode adds `.light` (or sets `color-scheme: light`) instead, or uses `ColorSchemeController`.
+    - A custom theme that sets dark values in a `.dark` block gets them only while `.dark` is set, not when the page follows a dark system. Write each color as `light-dark(<light>, <dark>)` instead, as the bundled themes do. The audio visualizer resolves a theme color through a hidden probe, because a canvas cannot draw with a `light-dark()` pair.
+
+- [#847](https://github.com/ecopages/radiant/pull/847) [`0b3d6c0`](https://github.com/ecopages/radiant/commit/0b3d6c0c0f70550cdfee1bfee2fd0e53439032a0) Thanks [@andeeplus](https://github.com/andeeplus)! - Mirror the complete themes' component overrides in right-to-left layouts. The switch thumb (GitHub, Material, macOS), the dialog close box (Windows 95, Mac OS Classic), the Mac OS Classic alert close button, tree guides, table header and scrollbar corner borders, the macOS table separators, and the VS Code and Zed boxed tab separators and table text alignment use logical properties, and the Mac OS Classic disclosure and treegrid triangles turn down from the inline end, so they follow the inline axis under `dir="rtl"`. Left-to-right layouts are unchanged.
+- Updated dependencies [[`4ee6d6d`](https://github.com/ecopages/radiant/commit/4ee6d6da3a9077bef650dfa20b8e797ec5265a42), [`73a8002`](https://github.com/ecopages/radiant/commit/73a800275bf0fb9b4fa3a05b2718908763b4973a), [`9859e1f`](https://github.com/ecopages/radiant/commit/9859e1f715786d96a376b9c85147315e210a78bf), [`8f172f2`](https://github.com/ecopages/radiant/commit/8f172f208087cd6f1afa5e0a25deccb072321d54), [`add63eb`](https://github.com/ecopages/radiant/commit/add63ebec4e0f763335de54e2639b494422619ae), [`e761d4d`](https://github.com/ecopages/radiant/commit/e761d4dbbfc5a310a4a4e6d824beb0a22d8fb2be), [`d216afe`](https://github.com/ecopages/radiant/commit/d216afe6ef5a80568a64a9014ec967e3dd777588), [`69f0af6`](https://github.com/ecopages/radiant/commit/69f0af6d730b6617456d48e79f8d5da172ef4bba), [`06b1caf`](https://github.com/ecopages/radiant/commit/06b1cafa37b0310c10da667d09bd518861f6ad19), [`758e826`](https://github.com/ecopages/radiant/commit/758e826b676308ba1618f834b2fb54a24af23474), [`3452ae2`](https://github.com/ecopages/radiant/commit/3452ae2a97362280733e7e84c208e8650f264d5a), [`523e0a5`](https://github.com/ecopages/radiant/commit/523e0a5fbc7a35d2d73529428567a0933a1c7adf), [`f668a3d`](https://github.com/ecopages/radiant/commit/f668a3dea0ccfb6d4854cae44194ea5dbddcb136), [`078ac95`](https://github.com/ecopages/radiant/commit/078ac953923d3cc077ea95f686b040606b8e26d1), [`858d02e`](https://github.com/ecopages/radiant/commit/858d02e054f9224bed91d2a56612429caaf98085), [`2d40712`](https://github.com/ecopages/radiant/commit/2d40712bd6c29562b26c18df7673a189f9581d17), [`68876c8`](https://github.com/ecopages/radiant/commit/68876c8691f70ef7cfb99964ecd17c37cede6342)]:
+    - @ecopages/radiant-ui@0.8.0
+
 ## 0.7.1
 
 ### Patch Changes

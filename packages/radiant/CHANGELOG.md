@@ -1,5 +1,20 @@
 # @ecopages/radiant
 
+## 0.15.0
+
+### Minor Changes
+
+- [#821](https://github.com/ecopages/radiant/pull/821) [`db805ba`](https://github.com/ecopages/radiant/commit/db805babf0214f9d5a5d33c385a1a1719a29290e) Thanks [@andeeplus](https://github.com/andeeplus)! - Breaking: `registerSsrPreparationCallback` and `runSsrPreparationCallbacks` take a named phase instead of a boolean, and throw a `TypeError` for any other value, `true` and `false` included: `'beforeOnUpdated'` where you passed `true`, and `'afterOnUpdated'`, which is the default, where you passed `false` or nothing. Add the `'beforeAuthoredChildren'` phase, whose callbacks run before a host's Authored Children are built, so descendants can read context published from host props. The SSR bridge runs it. Export the `SsrPreparationPhase` type from `@ecopages/radiant` and `resolveSsrContextValue` from `@ecopages/radiant/context`. Export `warnOnceInDevelopment` from `@ecopages/radiant/helpers/dev-warnings`.
+
+### Patch Changes
+
+- [#821](https://github.com/ecopages/radiant/pull/821) [`ba172b6`](https://github.com/ecopages/radiant/commit/ba172b69c6317950c0b490ea4ce0d697a06e4162) Thanks [@andeeplus](https://github.com/andeeplus)! - Reflect a nonempty edited value of an input as soon as its type changes to one that stores the value in an attribute; an empty one leaves the authored default. Reading the value leaves the server markup unchanged.
+
+- [#840](https://github.com/ecopages/radiant/pull/840) [`77e46f3`](https://github.com/ecopages/radiant/commit/77e46f36ab38e67f1adfe7876cef7446bf41bd7d) Thanks [@andeeplus](https://github.com/andeeplus)! - A form-associated element that the browser restores before its first update resets to the value it was authored with, not to the restored one or the class default, including when its attributes are set after it was created. `RadiantElement` gains a protected `adoptAuthoredAttributes()`, which a host with authored state outside its props overrides to adopt that state before the reset value is captured.
+- Updated dependencies []:
+    - @ecopages/jsx@0.15.0
+    - @ecopages/signals@0.15.0
+
 ## 0.14.0
 
 ### Minor Changes
