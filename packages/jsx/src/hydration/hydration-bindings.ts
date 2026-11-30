@@ -50,6 +50,8 @@ export type TemplateHydrationIndexPlan = {
  * @remarks
  * A hyphenated template is a custom-element subtree root and contributes
  * nothing to the parent namespace. Counting it would shift every later marker.
+ * A reactive value contributes nothing either: the server renders its snapshot in
+ * a namespace of its own, so a client snapshot of another size cannot shift them.
  */
 export function countHydrationMarkers(value: JsxRenderable): number {
 	if (value === undefined || value === null || value === false || value === true) {
@@ -92,7 +94,8 @@ export function countHydrationMarkers(value: JsxRenderable): number {
  *
  * Mirrors the index advancement in `serializeRenderable(..., { mode: 'hydrate' })`:
  * slots are visited in value order, an attribute consumes exactly one index, and a
- * child consumes however many its whole subtree emitted. Hydration can therefore
+ * child consumes however many its whole subtree emitted, which is none for a reactive
+ * child or a custom-element subtree ({@link countHydrationMarkers}). Hydration can therefore
  * resolve a nested template's markers without having walked the tree in DOM order.
  *
  * @param template Template whose slots are being placed.
@@ -183,10 +186,10 @@ function getChildElementAt(children: HTMLCollection, index: number): Element | n
 
 /**
  * Returns `true` when `target` contains at least one element with a hydration-binding
- * attribute marker.
+ * attribute marker, without looking inside nested custom elements.
  *
- * Used by `hydrate` to decide whether the DOM was produced by an SSR pass that
- * embedded binding descriptors, or whether a full client render is needed instead.
+ * A host library uses it to tell server output that carries binding descriptors from
+ * markup it should render over; fragment hydration uses it to find markers it left behind.
  *
  * @remarks Lives apart from the DOM renderer so a host library can check for server output before any view is
  * built, without importing the renderer.

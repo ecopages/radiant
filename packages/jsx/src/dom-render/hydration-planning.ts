@@ -1,6 +1,6 @@
 import { createNodesFromJsxNodeLike } from './dom-operations.ts';
 import { getNodeAtPath, getPathKey } from './path-utils.ts';
-import { getCompiledTemplate } from './template-compiler.ts';
+import { canSlotsUseParentBounds, getCompiledTemplate } from './template-compiler.ts';
 import {
 	canRenderAsTextNode,
 	isIterableRenderable,
@@ -16,6 +16,7 @@ import {
 	REACTIVE_RANGE_START,
 } from './constants.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
+import { isListRenderable } from '../types/renderable-guards.ts';
 import type { ChildTemplatePart, CompiledTemplate, TemplatePart } from './types.ts';
 import { isSkippedFunction, isEmptyChild } from '../warnings/dev-warnings.ts';
 
@@ -47,12 +48,7 @@ type HydrationParentGroup = {
 	parentPath: number[];
 	/** True when the group's single slot is the element's only content, so the element bounds its range. */
 	onlyChild: boolean;
-	/**
-	 * True when an only-child slot can use the element as its range, without boundary markers.
-	 *
-	 * @remarks Matches the client compiler: a custom element may manage its own children, and Radiant reads the
-	 * markers inside a host, so slots in custom elements keep their markers.
-	 */
+	/** True when an only-child slot can use the element as its range, by {@link canSlotsUseParentBounds}. */
 	owned: boolean;
 	slots: readonly HydrationSlot[];
 };
@@ -107,10 +103,9 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
 	const groups: HydrationParentGroup[] = [];
 	const hydrationOrder: ChildTemplatePart[] = [];
 
-	for (const parentKey of [...partsByParent.keys()].sort((left, right) => left.localeCompare(right))) {
+	for (const [parentKey, partsForParent] of [...partsByParent].sort(([left], [right]) => left.localeCompare(right))) {
 		const parentPath = parentKey === '' ? [] : parentKey.split('.').map((segment) => Number(segment));
 		const parentNode = getNodeAtPath(blueprint, parentPath);
-		const partsForParent = partsByParent.get(parentKey)!;
 
 		if (!parentNode) {
 			continue;
@@ -139,11 +134,7 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
 		groups.push({
 			parentPath,
 			onlyChild,
-			owned:
-				onlyChild &&
-				parentNode instanceof Element &&
-				!parentNode.localName.includes('-') &&
-				!parentNode.hasAttribute('is'),
+			owned: onlyChild && canSlotsUseParentBounds(parentNode),
 			slots,
 		});
 
@@ -169,8 +160,8 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
  *
  * @remarks A slot whose value can differ from the server's snapshot takes its extent from the DOM: a slot that is
  * its element's only content owns every node of that element, and a slot at a range comment owns what the
- * server's range comments enclose. Any other slot is measured from its value, which the server rendered the
- * same way.
+ * server's range comments enclose. Any other slot is measured by {@link measureHydratedNodes}, which counts the
+ * range comments of a list's reactive items.
  */
 export function collectHydratedChildRanges(
 	layout: HydrationLayout,
@@ -201,9 +192,9 @@ export function collectHydratedChildRanges(
 		for (const { blueprintStartIndex, part, staticNodesBefore } of slots) {
 			actualIndex += staticNodesBefore;
 			const value = values[part.index];
-			const end = isListValue(value) ? -1 : findReactiveRangeEnd(hostNodes, actualIndex);
+			const end = isListRenderable(unwrapKeyedValue(value)) ? -1 : findReactiveRangeEnd(hostNodes, actualIndex);
 			const commented = end !== -1;
-			const nodeCount = commented ? end - actualIndex - 1 : countHydratedRangeNodes(value);
+			const nodeCount = commented ? end - actualIndex - 1 : measureHydratedNodes(value, hostNodes, actualIndex);
 			ranges.set(part.index, {
 				actualStartIndex: commented ? actualIndex + 1 : actualIndex,
 				blueprintStartIndex,
@@ -225,7 +216,7 @@ export function collectHydratedChildRanges(
  * @remarks Counts nested ranges, so a range inside it, such as a reactive item of a reactive list, does not close it
  * early.
  */
-export function findReactiveRangeEnd(nodes: ArrayLike<Node>, startIndex: number): number {
+function findReactiveRangeEnd(nodes: ArrayLike<Node>, startIndex: number): number {
 	if (!isRangeComment(nodes[startIndex], REACTIVE_RANGE_START)) {
 		return -1;
 	}
@@ -260,10 +251,10 @@ function isRangeComment(node: Node | undefined, data: string): node is Comment {
  * the sum of its children. Anything else is measured from its value, as
  * {@link countHydratedRangeNodes} does.
  */
-export function measureHydratedNodes(value: unknown, nodes: ArrayLike<Node>, startIndex: number): number {
+function measureHydratedNodes(value: unknown, nodes: ArrayLike<Node>, startIndex: number): number {
 	const unwrapped = unwrapKeyedValue(value);
 
-	if (isListValue(unwrapped)) {
+	if (isListRenderable(unwrapped)) {
 		let total = 0;
 
 		for (const child of materializeIterableChildren(unwrapped)) {
@@ -275,17 +266,6 @@ export function measureHydratedNodes(value: unknown, nodes: ArrayLike<Node>, sta
 
 	const end = findReactiveRangeEnd(nodes, startIndex);
 	return end === -1 ? countHydratedRangeNodes(unwrapped) : end - startIndex + 1;
-}
-
-/**
- * Whether `value` is a list, whose range comments, if any, belong to its children.
- *
- * @remarks Any other value at a range comment owns that range, even when it is not reactive on the client: the
- * server rendered a reactive value there, and the comments give its extent.
- */
-function isListValue(value: unknown): value is Iterable<unknown> {
-	const unwrapped = unwrapKeyedValue(value);
-	return !isTemplateResultLike(unwrapped) && !isJsxNodeLike(unwrapped) && isIterableRenderable(unwrapped);
 }
 
 /**
@@ -370,13 +350,18 @@ export function isolateCollapsedAdjacentTextRuns(
 		let run: RunEntry[] = [];
 
 		const flushRun = (): void => {
-			const parentNode = run.length > 1 ? resolveParentNode(group.parentPath) : undefined;
+			const members = run;
+			run = [];
 
-			if (parentNode instanceof Element) {
-				splitCollapsedTextRun(parentNode, run, values);
+			if (members.length < 2) {
+				return;
 			}
 
-			run = [];
+			const parentNode = resolveParentNode(group.parentPath);
+
+			if (parentNode instanceof Element) {
+				splitCollapsedTextRun(parentNode, members, values);
+			}
 		};
 
 		for (const { part } of group.slots) {
@@ -478,7 +463,7 @@ export function takeHydratedChildNodes<Item extends Node>(
 		span < 2 ||
 		!isRangeComment(start, REACTIVE_RANGE_START) ||
 		!isRangeComment(end, REACTIVE_RANGE_END) ||
-		isListValue(value)
+		isListRenderable(unwrapKeyedValue(value))
 	) {
 		return { nodes: nodes.slice(startIndex, startIndex + span), span };
 	}
@@ -495,8 +480,9 @@ export function takeHydratedChildNodes<Item extends Node>(
  * Node count is a static property of the value's shape, so each variant is counted
  * from metadata that is already cached (template blueprints) or trivially derived.
  *
- * Reactive sources are resolved to their current snapshot because the SSR serializer
- * resolves them too, so the counted shape matches the emitted HTML.
+ * Reactive sources are resolved to their current snapshot. That snapshot can differ from the one the server
+ * rendered, and the server may have wrapped it in range comments, so hydration sizes a reactive child from the DOM
+ * instead (see {@link collectHydratedChildRanges}); this count serves values the server rendered the same way.
  */
 export function countHydratedRangeNodes(value: unknown): number {
 	const resolvedValue = resolveReactiveSnapshot(unwrapKeyedValue(value));

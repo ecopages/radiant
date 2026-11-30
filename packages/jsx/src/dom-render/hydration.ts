@@ -123,7 +123,13 @@ function applyHydratedValues(
 		if (part.type === 'attribute') {
 			updateLiveAttributePart(part, values[part.index], deferredProperties);
 		} else if (part.type === 'child' && !HYDRATED_CONTENT_KINDS.has(part.mounted.kind)) {
-			part.mounted = updateRangeContent(part, values[part.index], part.mounted, instance.rootTarget, deferredProperties);
+			part.mounted = updateRangeContent(
+				part,
+				values[part.index],
+				part.mounted,
+				instance.rootTarget,
+				deferredProperties,
+			);
 		}
 	}
 
@@ -331,8 +337,8 @@ function sliceHostNodes(parentNode: Element, { actualStartIndex, nodeCount }: Hy
 /** Uses the parent element as the range of the slot that is its only content, dropping any range comments. */
 function ownRange(parentNode: Element, hydratedRange: HydratedChildRange): ChildRange {
 	if (hydratedRange.commented) {
-		parentNode.firstChild?.remove();
-		parentNode.lastChild?.remove();
+		parentNode.firstChild!.remove();
+		parentNode.lastChild!.remove();
 	}
 
 	return { end: null, owner: parentNode, start: null };
@@ -346,9 +352,9 @@ function bracketRange(parentNode: Element, hydratedRange: HydratedChildRange, ex
 	const end = createBoundaryMarker();
 
 	if (hydratedRange.commented) {
-		const rangeEnd = hostNodes[actualStartIndex + nodeCount];
-		hostNodes[actualStartIndex - 1]?.replaceWith(start);
-		rangeEnd?.replaceWith(end);
+		const rangeEnd = hostNodes[actualStartIndex + nodeCount]!;
+		hostNodes[actualStartIndex - 1]!.replaceWith(start);
+		rangeEnd.replaceWith(end);
 	} else if (existingNodes.length === 0) {
 		parentNode.insertBefore(start, hostNodes[actualStartIndex] ?? null);
 		parentNode.insertBefore(end, start.nextSibling);

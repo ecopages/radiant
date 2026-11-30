@@ -1,4 +1,4 @@
-import { containsHydrationMarker, countHydrationMarkers } from '../hydration/hydration-bindings.ts';
+import { countHydrationMarkers, hasHydrationMarkers } from '../hydration/hydration-bindings.ts';
 import { isIterableRenderable, isTemplateResultLike } from '../types/renderable-guards.ts';
 import type { JsxRenderable, KeyedJsxValue } from '../types/index.ts';
 import { isEmptyTextNode, takeHydratedChildNodes } from './hydration-planning.ts';
@@ -107,7 +107,7 @@ export function hydrateIterableRoot(
 		return undefined;
 	}
 
-	if (containsHydrationMarker(target, false)) {
+	if (hasHydrationMarkers(target)) {
 		disposeHydratedIterableChildren(hydratedChildren);
 		return undefined;
 	}

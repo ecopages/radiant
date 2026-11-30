@@ -2,6 +2,7 @@ import {
 	isIterableRenderable,
 	isJsxNodeLike,
 	isKeyedJsxValue,
+	isListRenderable,
 	isSignalLikeValue,
 	isSubscribableJsxValue,
 	isTemplateResultLike,
@@ -53,8 +54,9 @@ export type SerializeRenderableOptions = {
 	 * Whether this value sits beside other nodes in its parent, so a reactive range needs boundary comments.
 	 *
 	 * @remarks A template child slot that is its element's only content is bounded by the element, as is a value
-	 * inside a reactive range. Items of a list with more than one entry share their parent. Never set inside a
-	 * text-content element, where a comment would be text.
+	 * inside a reactive range. Items of a list with more than one entry share their parent. Inside a text-content
+	 * element, where a comment would be text, {@link SerializeRenderableOptions.inTextContent} keeps the comments
+	 * out whatever this says.
 	 */
 	sharesParent?: boolean;
 	/** True inside a text-content element (`textarea`, `title`, raw-text elements), where comments are text. */
@@ -158,14 +160,17 @@ function serializeReactiveRange(snapshot: unknown, options: SerializeRenderableO
  * list whose items may be reactive. A template resets it for its own children.
  */
 function mayNeedRange(value: unknown): boolean {
-	return (
-		isSubscribableJsxValue(value) ||
-		isSignalLikeValue(value) ||
-		(isIterableRenderable(value) && !isTemplateResultLike(value) && !isJsxNodeLike(value))
-	);
+	return isSubscribableJsxValue(value) || isSignalLikeValue(value) || isListRenderable(value);
 }
 
-/** Only-child flags of each template shape's slots, by shape key; see {@link isOnlyChildSlot}. */
+const MAX_CACHED_ONLY_CHILD_SLOTS = 1000;
+
+/**
+ * Only-child flags of each template shape's slots, by shape key; see {@link isOnlyChildSlot}.
+ *
+ * @remarks Shapes built from data could grow it without bound on a long-running server, so the least recently used
+ * shapes are evicted beyond {@link MAX_CACHED_ONLY_CHILD_SLOTS}.
+ */
 const ONLY_CHILD_SLOTS = new Map<string, boolean[]>();
 
 /**
@@ -179,9 +184,17 @@ const ONLY_CHILD_SLOTS = new Map<string, boolean[]>();
 function isOnlyChildSlot(template: TemplateResultLike, index: number): boolean {
 	let flags = ONLY_CHILD_SLOTS.get(template.shapeKey);
 
-	if (!flags) {
+	if (flags) {
+		ONLY_CHILD_SLOTS.delete(template.shapeKey);
+	} else {
 		flags = template.values.map((_, slotIndex) => readOnlyChildSlot(template.strings, slotIndex));
-		ONLY_CHILD_SLOTS.set(template.shapeKey, flags);
+	}
+
+	ONLY_CHILD_SLOTS.set(template.shapeKey, flags);
+
+	if (ONLY_CHILD_SLOTS.size > MAX_CACHED_ONLY_CHILD_SLOTS) {
+		const oldest = ONLY_CHILD_SLOTS.keys().next();
+		if (!oldest.done) ONLY_CHILD_SLOTS.delete(oldest.value);
 	}
 
 	return flags[index] === true;

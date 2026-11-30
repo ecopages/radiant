@@ -108,6 +108,9 @@ export function hydrate(element: JsxRenderable, target: HTMLElement): void {
  * custom-element root it cannot hydrate ({@link fillsRenderedElement}). Reactive
  * wrappers are unwrapped by the caller before this runs.
  *
+ * @remarks The marker check looks inside nested custom elements, unlike {@link hasHydrationMarkers}: a view whose
+ * only bindings are on the custom elements it renders leaves none of its own, and those elements are still adopted.
+ *
  * @returns The reconnected range content, or `undefined` when the DOM cannot be recovered.
  */
 function reconnectSsrRoot(
@@ -118,7 +121,7 @@ function reconnectSsrRoot(
 	const nextValue = unwrapKeyedValue(element);
 
 	if (isTemplateResultLike(nextValue)) {
-		const hasMarkers = containsHydrationMarkers(target);
+		const hasMarkers = containsHydrationMarker(target, true);
 		const canAdoptMarkerless =
 			!hasMarkers && canAdoptMarkerlessTemplate(nextValue, target, (root) => ROOT_RENDER_STATE.has(root));
 
@@ -131,7 +134,7 @@ function reconnectSsrRoot(
 	}
 
 	if (isIterableRenderable(nextValue)) {
-		if (!containsHydrationMarkers(target)) {
+		if (!containsHydrationMarker(target, true)) {
 			return undefined;
 		}
 
@@ -139,15 +142,6 @@ function reconnectSsrRoot(
 	}
 
 	return undefined;
-}
-
-/**
- * @remarks Unlike {@link hasHydrationMarkers}, counts the markers inside nested custom elements: a view whose
- * only bindings are on the custom elements it renders leaves none of its own, and those elements are still
- * adopted.
- */
-function containsHydrationMarkers(target: HTMLElement): boolean {
-	return containsHydrationMarker(target, true);
 }
 
 function getOrCreateMountedRoot(target: HTMLElement): MountedRoot {

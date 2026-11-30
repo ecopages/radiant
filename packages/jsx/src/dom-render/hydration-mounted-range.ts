@@ -57,23 +57,11 @@ export function hydrateMountedRangeContent(
 			mountedContentFromNodes(existingNodes),
 			rootTarget,
 			(snapshot) =>
-				hydrateMountedRangeContentSnapshot(
-					range,
-					unwrapKeyedValue(snapshot),
-					existingNodes,
-					rootTarget,
-					0,
-				),
+				hydrateMountedRangeContentSnapshot(range, unwrapKeyedValue(snapshot), existingNodes, rootTarget, 0),
 		);
 	}
 
-	return hydrateMountedRangeContentSnapshot(
-		range,
-		nextValue,
-		existingNodes,
-		rootTarget,
-		bindingBaseIndex,
-	);
+	return hydrateMountedRangeContentSnapshot(range, nextValue, existingNodes, rootTarget, bindingBaseIndex);
 }
 
 function hydrateMountedRangeContentSnapshot(
@@ -120,13 +108,7 @@ function hydrateMountedRangeContentSnapshot(
 	}
 
 	return runRangePass((deferredProperties) =>
-		updateRangeContent(
-			range,
-			nextValue,
-			bootstrapMounted,
-			rootTarget,
-			deferredProperties,
-		),
+		updateRangeContent(range, nextValue, bootstrapMounted, rootTarget, deferredProperties),
 	);
 }
 
@@ -463,13 +445,7 @@ function hydrateListRangeContent(
 			existingNodes[nextNodeIndex + span] ?? range.end,
 			getRangeParent(range),
 		);
-		record.mounted = hydrateMountedRangeContent(
-			record,
-			childValue,
-			childNodes,
-			rootTarget,
-			nextBindingIndex,
-		);
+		record.mounted = hydrateMountedRangeContent(record, childValue, childNodes, rootTarget, nextBindingIndex);
 		nextNodeIndex += span;
 		// Children are laid out in SSR order, so each consumes the slice of the global
 		// marker namespace that its own subtree emitted.

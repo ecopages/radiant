@@ -199,17 +199,25 @@ function createClientContent(
 }
 
 /**
- * Returns the slots of `parent` in order when its children are only their start and end comments, in pairs.
+ * Whether slots that fill `parent` can use its edges as their bounds instead of boundary markers.
  *
  * @remarks Only a native element qualifies. Slots at the top of a fragment change parent when the fragment is
  * inserted, and a custom element may manage its own children (and Radiant reads the markers inside a host), so
- * both keep full markers.
+ * both keep full markers. Client mounts and hydration both follow it.
+ */
+export function canSlotsUseParentBounds(parent: Node): parent is Element {
+	return parent instanceof Element && !parent.localName.includes('-') && !parent.hasAttribute('is');
+}
+
+/**
+ * Returns the slots of `parent` in order when its children are only their start and end comments, in pairs, and
+ * {@link canSlotsUseParentBounds} allows it.
  */
 function readSlotOnlyChildren(
 	parent: ParentNode,
 	comments: ReadonlyMap<Node, ChildTemplatePart>,
 ): ChildTemplatePart[] | undefined {
-	if (!(parent instanceof Element) || parent.localName.includes('-') || parent.hasAttribute('is')) return undefined;
+	if (!canSlotsUseParentBounds(parent)) return undefined;
 
 	const ordered: ChildTemplatePart[] = [];
 	const nodes = parent.childNodes;
