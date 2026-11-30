@@ -395,7 +395,9 @@ describe('RuiSelect', () => {
 		});
 
 		it('moves focus to the next chip, then the previous one, then the trigger when the focused chip is removed', async () => {
-			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog,fox" options={ANIMALS} />);
+			const { host, cleanup } = mount(
+				<RuiSelect selectionMode="multiple" value="cat,dog,fox" options={ANIMALS} />,
+			);
 			await settled();
 			const trigger = host.querySelector('[data-select-trigger]') as HTMLElement;
 

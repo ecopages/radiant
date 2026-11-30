@@ -254,7 +254,10 @@ describe('RuiCombobox', () => {
 			);
 			await settled();
 
-			const ids = Array.from(host.querySelectorAll<HTMLElement>('[data-rui-managed-list] [data-tag]'), (chip) => chip.id);
+			const ids = Array.from(
+				host.querySelectorAll<HTMLElement>('[data-rui-managed-list] [data-tag]'),
+				(chip) => chip.id,
+			);
 			expect(ids).toHaveLength(4);
 			expect(new Set(ids).size).toBe(4);
 			cleanup();
