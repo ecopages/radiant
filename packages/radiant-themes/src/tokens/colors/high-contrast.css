@@ -1,45 +1,23 @@
 :where(:root),
 :root[data-rui-theme='high-contrast'] {
-	--contrast-canvas: #ffffff;
-	--contrast-surface: #ffffff;
-	--contrast-container: #f2f2f2;
-	--contrast-text: #000000;
-	--contrast-primary: #0033cc;
-	--contrast-secondary: #005050;
-	--contrast-tertiary: #000000;
-	--contrast-error: #780000;
-	--contrast-success: #005000;
-	--contrast-info: #0033cc;
-	--contrast-warning: #4a3600;
-	--contrast-primary-container: #dce8ff;
-	--contrast-secondary-container: #d9f4ef;
-	--contrast-error-container: #ffe2dd;
-	--contrast-success-container: #e0f5dd;
-	--contrast-info-container: #dce8ff;
-	--contrast-warning-container: #fff0b8;
-	--contrast-focus: #0000a8;
-}
-
-:where(.dark),
-:root.dark[data-rui-theme='high-contrast'] {
-	--contrast-canvas: #000000;
-	--contrast-surface: #000000;
-	--contrast-container: #1a1a1a;
-	--contrast-text: #ffffff;
-	--contrast-primary: #ffff00;
-	--contrast-secondary: #00ffff;
-	--contrast-tertiary: #ffffff;
-	--contrast-error: #ff9a91;
-	--contrast-success: #8bff70;
-	--contrast-info: #80dfff;
-	--contrast-warning: #ffff00;
-	--contrast-primary-container: #ffff00;
-	--contrast-secondary-container: #00ffff;
-	--contrast-error-container: #ffb4ab;
-	--contrast-success-container: #aaff90;
-	--contrast-info-container: #8ee6ff;
-	--contrast-warning-container: #ffff00;
-	--contrast-focus: #ffff00;
+	--contrast-canvas: light-dark(#ffffff, #000000);
+	--contrast-surface: light-dark(#ffffff, #000000);
+	--contrast-container: light-dark(#f2f2f2, #1a1a1a);
+	--contrast-text: light-dark(#000000, #ffffff);
+	--contrast-primary: light-dark(#0033cc, #ffff00);
+	--contrast-secondary: light-dark(#005050, #00ffff);
+	--contrast-tertiary: light-dark(#000000, #ffffff);
+	--contrast-error: light-dark(#780000, #ff9a91);
+	--contrast-success: light-dark(#005000, #8bff70);
+	--contrast-info: light-dark(#0033cc, #80dfff);
+	--contrast-warning: light-dark(#4a3600, #ffff00);
+	--contrast-primary-container: light-dark(#dce8ff, #ffff00);
+	--contrast-secondary-container: light-dark(#d9f4ef, #00ffff);
+	--contrast-error-container: light-dark(#ffe2dd, #ffb4ab);
+	--contrast-success-container: light-dark(#e0f5dd, #aaff90);
+	--contrast-info-container: light-dark(#dce8ff, #8ee6ff);
+	--contrast-warning-container: light-dark(#fff0b8, #ffff00);
+	--contrast-focus: light-dark(#0000a8, #ffff00);
 }
 
 @theme inline {

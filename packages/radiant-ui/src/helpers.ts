@@ -42,6 +42,19 @@ export {
 	type TreePosition,
 } from './lib/tree-collection';
 export {
+	COLOR_SCHEME_PREFERENCES,
+	DEFAULT_COLOR_SCHEME_ATTRIBUTE,
+	DEFAULT_COLOR_SCHEME_CLASSES,
+	DEFAULT_COLOR_SCHEME_STORAGE_KEY,
+	colorSchemeBootScript,
+	colorSchemeValue,
+	resolveColorScheme,
+	type ColorSchemeBootOptions,
+	type ColorSchemeMarkers,
+	type ColorSchemePreference,
+	type ResolvedColorScheme,
+} from './lib/color-scheme';
+export {
 	inputHints,
 	type EnterKeyHint,
 	type InputHintKind,
@@ -94,6 +107,14 @@ export {
 	type SwipeOptions,
 	type SwipeVelocity,
 } from './controllers/swipe-direction';
+export {
+	alignVirtualOffset,
+	findVirtualRange,
+	virtualOffsets,
+	type VirtualAlign,
+	type VirtualItem,
+	type VirtualView,
+} from './controllers/virtual-range';
 export {
 	createVelocityTracker,
 	projectDistance,

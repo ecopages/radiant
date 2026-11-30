@@ -1,4 +1,9 @@
 import {
+	colorSchemeBootScript,
+	COLOR_SCHEME_PREFERENCES,
+	type ColorSchemePreference,
+} from '@ecopages/radiant-ui/helpers';
+import {
 	applyDefaultThemeTuning,
 	clearDefaultThemeTuning,
 	DOCS_DEFAULT_THEME_TUNING,
@@ -29,6 +34,16 @@ export const DOCS_APPEARANCE_VERSION = 2;
 export const DOCS_THEME_STORAGE_KEY = 'radiant-ui-docs:theme';
 export const DOCS_THEME_QUERY_KEY = 'rui-theme';
 export const DOCS_MODE_QUERY_KEY = 'rui-mode';
+
+/**
+ * The color scheme preference as the docs save and apply it, shared by the head boot script and the theme toggle's
+ * `ColorSchemeController` so both write the same storage key, attribute and markers. `data-theme` is what Tailwind's
+ * `dark` variant selects on. The boot script also reads `?rui-mode`, a shared link's override of the saved choice.
+ */
+export const DOCS_COLOR_SCHEME_OPTIONS = {
+	storageKey: 'theme',
+	attribute: 'data-theme',
+} as const;
 export const DOCS_THEME_BOOT_PENDING_GLOBAL = '__RUI_DOCS_THEME_BOOT_PENDING';
 
 /** Boot script and `applyDocumentTokens` share theme asset URLs. */
@@ -77,7 +92,7 @@ export type DocsThemeSelection = {
 	colors: DocsThemeColor;
 };
 
-export type DocsThemeMode = 'system' | 'light' | 'dark';
+export type DocsThemeMode = ColorSchemePreference;
 
 /**
  * Public theme stylesheet URLs. `rui-default` is already part of the page's
@@ -253,21 +268,18 @@ export function readDocsThemeSelection(): DocsThemeSelection {
 	return { colors: readStoredAppearance().colors };
 }
 
-export function readDocsThemeMode(): DocsThemeMode {
+/**
+ * The color scheme a shared link asks for through `?rui-mode`, which overrides the saved choice for that visit.
+ *
+ * @remarks The saved choice is the theme toggle's `ColorSchemeController`'s to read and write.
+ */
+export function readDocsThemeModeOverride(): DocsThemeMode | undefined {
 	const urlMode = readSearchParams()?.get(DOCS_MODE_QUERY_KEY);
-	if (urlMode === 'light' || urlMode === 'dark' || urlMode === 'system') return urlMode;
-	try {
-		const stored = localStorage.getItem('theme');
-		return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
-	} catch {
-		return 'system';
-	}
+	return COLOR_SCHEME_PREFERENCES.find((mode) => mode === urlMode);
 }
 
+/** Writes the chosen scheme to the URL so the link can be shared; `system` removes the parameter. */
 export function writeDocsThemeMode(mode: DocsThemeMode): void {
-	try {
-		localStorage.setItem('theme', mode);
-	} catch {}
 	const appearance = {
 		colors: readDocsThemeSelection().colors,
 		tuning: readDocsDefaultThemeTuning(),
@@ -453,14 +465,6 @@ export function createDocsThemeBootScript(stylesheets: DocsThemeStylesheets): st
 	try { appearance = JSON.parse(read(${JSON.stringify(DOCS_APPEARANCE_STORAGE_KEY)}) || 'null') || {}; } catch {}
 	let legacyTheme = {};
 	try { legacyTheme = JSON.parse(read(${JSON.stringify(DOCS_THEME_STORAGE_KEY)}) || '{}'); } catch {}
-	const requestedMode = params.get(${JSON.stringify(DOCS_MODE_QUERY_KEY)});
-	const preference = requestedMode === 'light' || requestedMode === 'dark' || requestedMode === 'system'
-		? requestedMode
-		: read('theme');
-	const mode = preference === 'light' || preference === 'dark' || preference === 'system' ? preference : 'system';
-		const resolvedMode = mode === 'system'
-			? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-			: mode;
 	const savedTheme = appearance.colors || legacyTheme.colors;
 	const urlTheme = params.get(${JSON.stringify(DOCS_THEME_QUERY_KEY)});
 	const requestedTheme = ${JSON.stringify(docsThemeColorOptions.map((option) => option.value))}.includes(urlTheme) ? urlTheme : savedTheme;
@@ -502,8 +506,7 @@ export function createDocsThemeBootScript(stylesheets: DocsThemeStylesheets): st
 				document.head.append(link);
 			}
 		}
-		root.setAttribute('data-theme', resolvedMode);
-		root.classList.toggle('dark', resolvedMode === 'dark');
+		${colorSchemeBootScript({ ...DOCS_COLOR_SCHEME_OPTIONS, queryKey: DOCS_MODE_QUERY_KEY })}
 		root.dataset.ruiTheme = colors;
 		if (colors === 'rui-default') applyDefaultTuning();
 		else clearDefaultTuning();

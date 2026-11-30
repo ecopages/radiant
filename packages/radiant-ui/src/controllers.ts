@@ -58,6 +58,12 @@ export {
 export { createCanvasSurface, type CanvasSurface } from './controllers/audio-visualizer-canvas';
 export { wave, type WaveOptions } from './controllers/audio-visualizer-wave';
 export {
+	ColorSchemeController,
+	createColorSchemeController,
+	type ColorSchemeControllerConfig,
+	type ColorSchemeState,
+} from './controllers/color-scheme-controller';
+export {
 	COPY_STATE_ATTRIBUTE,
 	CopyController,
 	createCopyController,
@@ -110,6 +116,14 @@ export {
 } from './controllers/mutation-controller';
 export type { RuiPlacement } from './controllers/placement';
 export {
+	PreferenceController,
+	createPreferenceController,
+	type PreferenceChange,
+	type PreferenceChangeReason,
+	type PreferenceControllerConfig,
+	type PreferenceSetOptions,
+} from './controllers/preference-controller';
+export {
 	PointerDragController,
 	createPointerDragController,
 	type PointerDragControllerConfig,
@@ -157,7 +171,21 @@ export {
 	type SortableMessageContext,
 	type SortableMessages,
 } from './controllers/sortable-messages';
+export {
+	StickToBottomController,
+	createStickToBottomController,
+	type StickToBottomControllerConfig,
+	type StickToBottomState,
+} from './controllers/stick-to-bottom-controller';
 export { SwipeController, createSwipeController, type SwipeControllerConfig } from './controllers/swipe-controller';
+export {
+	VirtualizerController,
+	createVirtualizerController,
+	type VirtualFindable,
+	type VirtualizerControllerConfig,
+	type VirtualRange,
+} from './controllers/virtualizer-controller';
+export type { VirtualAlign, VirtualItem } from './controllers/virtual-range';
 export {
 	HoldController,
 	createHoldController,
