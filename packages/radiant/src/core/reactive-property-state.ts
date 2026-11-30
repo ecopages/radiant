@@ -198,8 +198,10 @@ export class ReactivePropertyState {
 	 * Parser/JSX attributes often land after `constructor`. Skip properties that
 	 * already hold a pre-upgrade own-property assignment, or were assigned after
 	 * upgrade but before this sync, so an older attribute cannot overwrite them.
+	 * Adopting a property counts as assigning it, so adopting again, as the first
+	 * connect sync does, never overwrites a later write.
 	 */
-	private adoptAuthoredAttributes(): void {
+	public adoptAuthoredAttributes(): void {
 		for (const property of this.properties.values()) {
 			if (this.preUpgradePropertyValues.has(property.name) || this.writtenBeforeSync.has(property.name)) {
 				continue;

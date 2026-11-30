@@ -360,7 +360,7 @@ export const WithTagGroup: Story = {
 				<RuiSelectControl>
 					<RuiSelectTrigger>
 						<RuiSelectValue>
-							<RuiTagGroup label="Selected states">
+							<RuiTagGroup embedded label="Selected states">
 								<RuiTagList />
 							</RuiTagGroup>
 						</RuiSelectValue>
@@ -390,7 +390,6 @@ export const WithTagGroup: Story = {
 		const trigger = getTrigger(canvasElement);
 		const search = getSearchInput(canvasElement);
 		const select = canvasElement.querySelector('rui-select') as HTMLElement;
-		const tagGroup = canvasElement.querySelector('rui-tag-group') as HTMLElement;
 		const getTags = () =>
 			Array.from(canvasElement.querySelectorAll('[data-select-value] [data-tag]')) as HTMLElement[];
 		const getVisibleTags = () => getTags().filter((tag) => !tag.hidden);
@@ -401,7 +400,6 @@ export const WithTagGroup: Story = {
 			await userEvent.click(options[0]);
 			await userEvent.click(options[2]);
 			await expect(select).toHaveAttribute('value', 'ca,tx');
-			await expect(tagGroup).toHaveAttribute('value', 'ca,tx');
 			await expect(getVisibleTags()).toHaveLength(2);
 			await expect(getVisibleTags()[0]).toHaveTextContent('California');
 			await expect(getVisibleTags()[1]).toHaveTextContent('Texas');
@@ -413,7 +411,6 @@ export const WithTagGroup: Story = {
 			const remove = californiaTag?.querySelector('[data-tag-remove]') as HTMLButtonElement;
 			await userEvent.click(remove);
 			await expect(select).toHaveAttribute('value', 'tx');
-			await expect(tagGroup).toHaveAttribute('value', 'tx');
 			await expect(getVisibleTags()).toHaveLength(1);
 			await expect(getVisibleTags()[0]).toHaveAttribute('data-value', 'tx');
 		});

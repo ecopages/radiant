@@ -368,6 +368,22 @@ export class RadiantElement<Bindings extends object = {}> extends HTMLElement im
 	}
 
 	/**
+	 * Reads the authored attributes into their properties now, ahead of the first connect sync.
+	 *
+	 * @remarks `attributeChangedCallback` ignores a write until the first connect and the sync that adopts
+	 * them runs one microtask later, so a property holds its default until then. A host that has to read its
+	 * authored state in between, such as a form-associated host capturing its reset value when the browser
+	 * restores it first, calls this. A host whose state also comes from attributes that are not props
+	 * overrides it and adopts those too. A no-op once the sync has run, and writes made through a property
+	 * accessor before it are kept.
+	 */
+	protected adoptAuthoredAttributes(): void {
+		if (this.initialSyncPending) {
+			this.reactivePropertyState.adoptAuthoredAttributes();
+		}
+	}
+
+	/**
 	 * @remarks A no-op while the update cycle cannot flush: the host is disconnected, its first-connect microtask
 	 * is pending, or it {@link awaitsChildren}. The children setter runs it again once they arrive.
 	 */

@@ -33,7 +33,9 @@ export type FormStateRestoreMode = 'restore' | 'autocomplete';
  * Reset follows the native `defaultValue` model. The reset value is the
  * {@link formState} captured by the first {@link syncFormValue} call, normally
  * in the first connect update cycle after authored attributes and JSX props
- * arrive. Later writes, like `input.value = x` on a native input, do not move it.
+ * arrive, or by a browser restore that comes first, which adopts the authored attributes before it
+ * captures the state and writes the saved one.
+ * Later writes, like `input.value = x` on a native input, do not move it.
  *
  * `attachInternals()` is skipped when the DOM lacks it (the SSR DOM shim), so
  * {@link internals} is `undefined` on the server.
@@ -169,6 +171,10 @@ export abstract class FormAssociatedElement extends RadiantElement {
 	formStateRestoreCallback(state: FormValue, _mode: FormStateRestoreMode): void {
 		if (state === null) {
 			return;
+		}
+		if (!this.#reset) {
+			this.adoptAuthoredAttributes();
+			this.#reset = { state: this.formState() };
 		}
 		this.restoreFormState(state);
 		this.syncFormValue();

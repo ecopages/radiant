@@ -544,14 +544,14 @@ describe('rui-field composed content discovery', () => {
 		host.remove();
 	});
 
-	it('does not list a combobox filter input on native FormData', async () => {
+	it('lists the combobox selection without including its filter text', async () => {
 		const host = document.createElement('div');
 		document.body.append(host);
 		const root = createRoot(host);
 		root.render(
 			<form>
 				<RuiField>
-					<LanguageCombobox />
+					<LanguageCombobox value="js" />
 				</RuiField>
 			</form>,
 		);
@@ -562,7 +562,9 @@ describe('rui-field composed content discovery', () => {
 		await flushFirstConnect();
 
 		const nativeForm = host.querySelector('form') as HTMLFormElement;
-		expect(new FormData(nativeForm).get('language')).toBeNull();
+		const filter = nativeForm.querySelector<HTMLInputElement>('[data-combobox-input]')!;
+		filter.value = 'TypeScript';
+		expect(new FormData(nativeForm).getAll('language')).toEqual(['js']);
 		host.remove();
 	});
 

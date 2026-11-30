@@ -46,7 +46,7 @@ rui-combobox {
 		display: none;
 	}
 
-	.rui-combobox__listbox > rui-listbox {
+	.rui-combobox__listbox > .rui-listbox {
 		@apply min-w-0;
 	}
 }

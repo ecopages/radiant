@@ -18,11 +18,11 @@ View-owned Shell. No CE `render()`. Authored children stay in parent JSX. `setIt
 | `[data-ref="root"]`       | optional wrapper               | —                                                                      | required for `setItems()` only                         |
 | `[data-rui-managed-list]` | private                        | entire managed list                                                    | do not author; `setItems` creates it                   |
 
-Events: click/keydown on `[data-tag]`, click on `[data-tag-remove]`. Keyboard: Enter/Space select (unless `embedded`), Backspace/Delete remove when a remove control exists, horizontal roving tabindex.
+Events: click/keydown on `[data-tag]`, click on `[data-tag-remove]`. Keyboard: Enter/Space select, Backspace/Delete remove when a remove control exists, horizontal roving tabindex.
 
 Public methods: `resync()`, `setItems(items)`.
 
-Nested hosts: none. Parents (`rui-select`) query `rui-tag-group` by tag name.
+Nested hosts: none. `rui-select` and `rui-combobox` do not use this host for their chips: the `RuiTagGroup embedded` view stamps a plain `[data-tag-group]` that the parent paints and removes.
 
 ## Helper map
 
