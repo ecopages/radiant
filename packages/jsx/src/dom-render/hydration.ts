@@ -12,18 +12,16 @@ import {
 	type HydrationLayout,
 } from './hydration-planning.ts';
 import { disposeLiveTemplateParts } from './mounted-disposal.ts';
+import { bracketNodes } from './range-records.ts';
 import { getNodeAtPath } from './path-utils.ts';
 import { getCompiledTemplate } from './template-compiler.ts';
-import { updateRangeContent } from './child-range-update.ts';
-import { updateLiveAttributePart } from './live-attribute-update.ts';
-import { updateLiveTextContentParts } from './live-text-content-update.ts';
+import { updateTemplateInstance } from './template-instance.ts';
 import type { TemplateHydrationIndexPlan } from '../hydration/hydration-bindings.ts';
 import type {
 	ChildRange,
 	ChildTemplatePart,
 	DeferredPropertyBinding,
 	LiveTemplatePart,
-	MountedRangeContent,
 	TemplateInstance,
 	TemplatePart,
 } from './types.ts';
@@ -102,46 +100,10 @@ export function hydrateTemplateInstance(
 		rootNodes: hostRoots,
 	};
 
-	applyHydratedValues(instance, template.values, deferredProperties);
+	updateTemplateInstance(instance, template.values, deferredProperties, { keepReconnected: true });
 
 	return instance;
 }
-
-/**
- * Writes `values` to a freshly hydrated instance, skipping child ranges that hydration already reconnected.
- *
- * @remarks A child range that hydrated as a template, a list or a reactive subscription already holds its value,
- * so passing it through {@link updateRangeContent} again would re-apply every nested binding once per level of
- * nesting. Text, node and empty ranges still reconcile here, which patches text the server rendered differently.
- */
-function applyHydratedValues(
-	instance: TemplateInstance,
-	values: readonly unknown[],
-	deferredProperties: DeferredPropertyBinding[],
-): void {
-	for (const part of instance.parts) {
-		if (part.type === 'attribute') {
-			updateLiveAttributePart(part, values[part.index], deferredProperties);
-		} else if (part.type === 'child' && !HYDRATED_CONTENT_KINDS.has(part.mounted.kind)) {
-			part.mounted = updateRangeContent(
-				part,
-				values[part.index],
-				part.mounted,
-				instance.rootTarget,
-				deferredProperties,
-			);
-		}
-	}
-
-	updateLiveTextContentParts(instance.parts, values, instance.rootTarget);
-}
-
-const HYDRATED_CONTENT_KINDS: ReadonlySet<MountedRangeContent['kind']> = new Set([
-	'keyed-list',
-	'mixed-list',
-	'subscription',
-	'template',
-]);
 
 /**
  * Builds the path resolver for one hydration pass.
@@ -348,20 +310,14 @@ function ownRange(parentNode: Element, hydratedRange: HydratedChildRange): Child
 function bracketRange(parentNode: Element, hydratedRange: HydratedChildRange, existingNodes: readonly ChildNode[]) {
 	const { actualStartIndex, nodeCount } = hydratedRange;
 	const hostNodes = parentNode.childNodes;
-	const start = createBoundaryMarker();
-	const end = createBoundaryMarker();
-
-	if (hydratedRange.commented) {
-		const rangeEnd = hostNodes[actualStartIndex + nodeCount]!;
-		hostNodes[actualStartIndex - 1]!.replaceWith(start);
-		rangeEnd.replaceWith(end);
-	} else if (existingNodes.length === 0) {
-		parentNode.insertBefore(start, hostNodes[actualStartIndex] ?? null);
-		parentNode.insertBefore(end, start.nextSibling);
-	} else {
-		existingNodes[0]!.before(start);
-		existingNodes[existingNodes.length - 1]!.after(end);
+	if (!hydratedRange.commented) {
+		return bracketNodes(parentNode, existingNodes, hostNodes[actualStartIndex] ?? null);
 	}
 
+	const start = createBoundaryMarker();
+	const end = createBoundaryMarker();
+	const rangeEnd = hostNodes[actualStartIndex + nodeCount]!;
+	hostNodes[actualStartIndex - 1]!.replaceWith(start);
+	rangeEnd.replaceWith(end);
 	return { end, start };
 }

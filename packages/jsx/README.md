@@ -60,13 +60,13 @@ Signal-like values that expose `get()` and `subscribe(...)` can be passed direct
 
 Choose the narrowest entrypoint that matches the environment you are writing for.
 
-| Entrypoint                      | Use it for                                                                | Includes                                                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Entrypoint                      | Use it for                                                                | Includes                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `@ecopages/jsx`                 | shared library code, examples, and app code that wants one import path    | JSX primitives, DOM mounting, hydration, framework-integration helpers, server render-hook types, and shared types |
-| `@ecopages/jsx/client`          | browser entry files and DOM-only helpers                                  | JSX primitives, DOM mounting, hydration, and shared renderable types                                              |
-| `@ecopages/jsx/server`          | SSR adapters, Node or Bun HTML rendering, and custom server-element hooks | `renderToString(...)`, custom-element render hooks, SSR render scope helpers, and hydration binding scope helpers |
-| `@ecopages/jsx/jsx-runtime`     | automatic JSX runtime wiring                                              | `jsx`, `jsxs`, `Fragment`, and runtime JSX types; installs the DOM renderer that `getDomRenderer()` returns       |
-| `@ecopages/jsx/jsx-dev-runtime` | dev-mode automatic JSX runtime wiring                                     | `jsxDEV(...)` for development toolchains, plus development-only warnings such as `className` on a native element  |
+| `@ecopages/jsx/client`          | browser entry files and DOM-only helpers                                  | JSX primitives, DOM mounting, hydration, and shared renderable types                                               |
+| `@ecopages/jsx/server`          | SSR adapters, Node or Bun HTML rendering, and custom server-element hooks | `renderToString(...)`, custom-element render hooks, SSR render scope helpers, and hydration binding scope helpers  |
+| `@ecopages/jsx/jsx-runtime`     | automatic JSX runtime wiring                                              | `jsx`, `jsxs`, `Fragment`, and runtime JSX types; installs the DOM renderer that `getDomRenderer()` returns        |
+| `@ecopages/jsx/jsx-dev-runtime` | dev-mode automatic JSX runtime wiring                                     | `jsxDEV(...)` for development toolchains, plus development-only warnings such as `className` on a native element   |
 
 If a module is environment-specific, prefer the subpath import even when the root barrel would also work. That keeps browser-only and server-only code obvious at the import site.
 

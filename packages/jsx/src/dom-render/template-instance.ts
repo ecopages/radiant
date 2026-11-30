@@ -8,6 +8,7 @@ import type {
 	DeferredPropertyBinding,
 	LiveAttributePart,
 	LiveTemplatePart,
+	MountedRangeContent,
 	TemplateInstance,
 } from './types.ts';
 
@@ -31,11 +32,19 @@ export function createTemplateInstance(
 	return instance;
 }
 
-/** Applies a template's next values to a mounted or hydrated instance. */
+/**
+ * Applies a template's next values to a mounted or hydrated instance.
+ *
+ * @param options.keepReconnected True right after hydration: a child range that hydrated as a template, a list or a reactive
+ * subscription already holds its value, and passing it through {@link updateRangeContent} again would re-apply every
+ * nested binding once per level of nesting. Text, node and empty ranges still reconcile, which patches text the
+ * server rendered differently.
+ */
 export function updateTemplateInstance(
 	instance: TemplateInstance,
 	values: readonly unknown[],
 	deferredProperties: DeferredPropertyBinding[],
+	{ keepReconnected = false }: { keepReconnected?: boolean } = {},
 ): void {
 	const { parts, rootTarget } = instance;
 
@@ -45,7 +54,7 @@ export function updateTemplateInstance(
 			continue;
 		}
 
-		if (part.type === 'text-content') {
+		if (part.type === 'text-content' || (keepReconnected && RECONNECTED_CONTENT_KINDS.has(part.mounted.kind))) {
 			continue;
 		}
 
@@ -54,6 +63,13 @@ export function updateTemplateInstance(
 
 	updateLiveTextContentParts(parts, values, rootTarget);
 }
+
+const RECONNECTED_CONTENT_KINDS: ReadonlySet<MountedRangeContent['kind']> = new Set([
+	'keyed-list',
+	'mixed-list',
+	'subscription',
+	'template',
+]);
 
 /**
  * Moves a mounted instance to another shape of the same element, keeping its DOM nodes.

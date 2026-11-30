@@ -1,4 +1,5 @@
 import { resolveAttributeText } from '../factory/attribute-normalize.ts';
+import { getCachedByShape } from './shape-cache.ts';
 import { resolveValueBindingKind } from '../factory/binding-defaults.ts';
 import {
 	endsWithTextContentOpenTag,
@@ -52,9 +53,8 @@ type BlueprintNode =
 /**
  * Blueprints keyed by template shape.
  *
- * @remarks Plain data, not DOM, so one cache serves every document implementation. The shape includes tag and
- * attribute names, so templates built from data would grow an unbounded cache in a long-running server; entries
- * are evicted least recently used beyond `MAX_CACHED_BLUEPRINTS`.
+ * @remarks Plain data, not DOM, so one cache serves every document implementation. Capped at
+ * `MAX_CACHED_BLUEPRINTS` by {@link getCachedByShape}.
  */
 const BLUEPRINTS_BY_SHAPE = new Map<string, readonly BlueprintNode[]>();
 
@@ -160,22 +160,9 @@ function parseHtml(html: string, ownerDocument: Document, foreignContent?: Forei
 }
 
 function getBlueprint(template: TemplateResultLike, ownerDocument: Document): readonly BlueprintNode[] {
-	let blueprint = BLUEPRINTS_BY_SHAPE.get(template.shapeKey);
-
-	if (blueprint) {
-		BLUEPRINTS_BY_SHAPE.delete(template.shapeKey);
-	} else {
-		blueprint = toBlueprint(parseHtml(createBlueprintHtml(template), ownerDocument), HTML_NAMESPACE_URI, undefined);
-	}
-
-	BLUEPRINTS_BY_SHAPE.set(template.shapeKey, blueprint);
-
-	if (BLUEPRINTS_BY_SHAPE.size > MAX_CACHED_BLUEPRINTS) {
-		const oldest = BLUEPRINTS_BY_SHAPE.keys().next();
-		if (!oldest.done) BLUEPRINTS_BY_SHAPE.delete(oldest.value);
-	}
-
-	return blueprint;
+	return getCachedByShape(BLUEPRINTS_BY_SHAPE, template.shapeKey, MAX_CACHED_BLUEPRINTS, () =>
+		toBlueprint(parseHtml(createBlueprintHtml(template), ownerDocument), HTML_NAMESPACE_URI, undefined),
+	);
 }
 
 /**

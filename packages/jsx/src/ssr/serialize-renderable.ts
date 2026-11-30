@@ -26,6 +26,7 @@ import { escapeAttribute, escapeHtml } from './html-escape.ts';
 import type { JsxNodeLike, JsxRenderable, TemplateResultLike } from '../types/index.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
+import { getCachedByShape } from './shape-cache.ts';
 
 export type SerializeRenderableMode = 'plain' | 'hydrate';
 
@@ -165,12 +166,7 @@ function mayNeedRange(value: unknown): boolean {
 
 const MAX_CACHED_ONLY_CHILD_SLOTS = 1000;
 
-/**
- * Only-child flags of each template shape's slots, by shape key; see {@link isOnlyChildSlot}.
- *
- * @remarks Shapes built from data could grow it without bound on a long-running server, so the least recently used
- * shapes are evicted beyond {@link MAX_CACHED_ONLY_CHILD_SLOTS}.
- */
+/** Only-child flags of each template shape's slots, by shape key, capped by {@link getCachedByShape}. */
 const ONLY_CHILD_SLOTS = new Map<string, boolean[]>();
 
 /**
@@ -182,20 +178,9 @@ const ONLY_CHILD_SLOTS = new Map<string, boolean[]>();
  * the client finds ranges by reading the DOM, not by repeating this check.
  */
 function isOnlyChildSlot(template: TemplateResultLike, index: number): boolean {
-	let flags = ONLY_CHILD_SLOTS.get(template.shapeKey);
-
-	if (flags) {
-		ONLY_CHILD_SLOTS.delete(template.shapeKey);
-	} else {
-		flags = template.values.map((_, slotIndex) => readOnlyChildSlot(template.strings, slotIndex));
-	}
-
-	ONLY_CHILD_SLOTS.set(template.shapeKey, flags);
-
-	if (ONLY_CHILD_SLOTS.size > MAX_CACHED_ONLY_CHILD_SLOTS) {
-		const oldest = ONLY_CHILD_SLOTS.keys().next();
-		if (!oldest.done) ONLY_CHILD_SLOTS.delete(oldest.value);
-	}
+	const flags = getCachedByShape(ONLY_CHILD_SLOTS, template.shapeKey, MAX_CACHED_ONLY_CHILD_SLOTS, () =>
+		template.values.map((_, slotIndex) => readOnlyChildSlot(template.strings, slotIndex)),
+	);
 
 	return flags[index] === true;
 }
