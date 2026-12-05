@@ -88,6 +88,9 @@ jobs:
             - name: Typecheck
               run: pnpm run typecheck
 
+            - name: Canary script tests
+              run: pnpm run test:canary
+
     radiant-server:
         name: Radiant server tests
         runs-on: ubuntu-latest

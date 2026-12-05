@@ -9,8 +9,6 @@ on:
             # - release/v1.0.0
     workflow_dispatch:
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
-
 jobs:
     # With pending changesets on main it opens or refreshes the Version Packages PR (branch
     # changeset-release/main); once that merges, no changesets are left, so it publishes the
@@ -18,6 +16,7 @@ jobs:
     release:
         name: Release
         if: github.ref_name == 'main' || startsWith(github.ref_name, 'release/')
+        concurrency: ${{ github.workflow }}-${{ github.ref }}
         permissions:
             actions: write
             contents: write
@@ -75,3 +74,133 @@ jobs:
                       sleep 5
                   done
                   gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/approve"
+
+    # Skips when the commit has no changeset, then waits for the CI run of the pushed commit and fails unless it
+    # passes. A newer push cancels it, since only the newest commit needs a canary. It holds no publish rights, so
+    # cancelling it publishes nothing. After a CI rerun, rerun the failed jobs of this run to evaluate it again.
+    canary-gate:
+        name: Canary gate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        concurrency:
+            group: canary-gate
+            cancel-in-progress: true
+        permissions:
+            actions: read
+            contents: read
+        outputs:
+            pending: ${{ steps.pending.outputs.pending }}
+
+        runs-on: ubuntu-latest
+        timeout-minutes: 90
+        env:
+            GH_TOKEN: ${{ github.token }}
+        steps:
+            - name: Look for pending changesets
+              id: pending
+              run: |
+                  count=$(gh api "repos/$GITHUB_REPOSITORY/contents/.changeset?ref=$GITHUB_SHA" --jq '[.[] | select(.type == "file" and (.name | endswith(".md")) and .name != "README.md")] | length')
+                  if [ "$count" -gt 0 ]; then
+                    echo "pending=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "pending=false" >> "$GITHUB_OUTPUT"
+                    echo "No pending changeset on this commit, so no canary was published." >> "$GITHUB_STEP_SUMMARY"
+                  fi
+
+            - name: Wait for CI on this commit
+              if: steps.pending.outputs.pending == 'true'
+              run: |
+                  run_id=""
+                  for attempt in $(seq 1 60); do
+                    run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+                    [ -n "$run_id" ] && break
+                    sleep 10
+                  done
+                  if [ -z "$run_id" ]; then
+                    echo "No CI run found for ${GITHUB_SHA}"
+                    exit 1
+                  fi
+                  gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status --compact --interval 30
+                  conclusion=$(gh run view "$run_id" --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)
+                  if [ "$conclusion" != "success" ]; then
+                    echo "CI on ${GITHUB_SHA} ended as ${conclusion}"
+                    exit 1
+                  fi
+
+    # Publishes every package changed by the pending changesets under the `canary` dist-tag, as
+    # <next version>-canary-<UTC datetime>-<commit>. The snapshot version exists only in this checkout. The job is
+    # queued, not cancelled: a started publish is left to finish. If it fails part way, `canary` may point at some
+    # packages of the new build and the rest of the old one; rerun the failed jobs of the newest run, which versions
+    # again and publishes the whole set.
+    canary:
+        name: Canary
+        needs: canary-gate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.canary-gate.outputs.pending == 'true'
+        concurrency:
+            group: canary-publish
+            cancel-in-progress: false
+        permissions:
+            contents: read
+            id-token: write
+            pull-requests: read
+
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v5
+              with:
+                  fetch-depth: 0
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v6
+
+            - name: Setup Node
+              uses: actions/setup-node@v5
+              with:
+                  node-version: '24'
+                  cache: 'pnpm'
+
+            - name: Install Dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Version the packages as a canary
+              id: version
+              run: |
+                  pnpm run canary:version
+                  if git diff --quiet -- 'packages/*/package.json'; then
+                    echo "released=false" >> "$GITHUB_OUTPUT"
+                    echo "The pending changesets are all empty, so no package changed and no canary was published." >> "$GITHUB_STEP_SUMMARY"
+                  else
+                    echo "released=true" >> "$GITHUB_OUTPUT"
+                  fi
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+
+            - name: Build the packages
+              if: steps.version.outputs.released == 'true'
+              run: pnpm run build:all
+
+            - name: Refuse anything that is not a canary
+              if: steps.version.outputs.released == 'true'
+              run: pnpm run canary:check
+
+            - name: Configure npm for OIDC trusted publishing
+              if: steps.version.outputs.released == 'true'
+              run: npm config delete //registry.npmjs.org/:_authToken --location=user || true
+
+            - name: Publish under the canary tag
+              if: steps.version.outputs.released == 'true'
+              run: pnpm changeset publish --tag canary --no-git-tag
+              env:
+                  NPM_CONFIG_PROVENANCE: true
+
+            - name: Record the canary
+              if: steps.version.outputs.released == 'true'
+              run: |
+                  {
+                    echo "Published from ${GITHUB_SHA} under the canary dist-tag:"
+                    echo ""
+                    git diff --name-only -- 'packages/*/package.json' | while read -r file; do
+                      node -p "const pkg = require('./${file}'); '- ' + pkg.name + '@' + pkg.version"
+                    done
+                  } >> "$GITHUB_STEP_SUMMARY"
