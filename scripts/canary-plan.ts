@@ -16,6 +16,17 @@ export type PlannedRelease = {
 };
 
 /**
+ * What the plan check needs of a package's manifest and, when it publishes from a directory, that directory's manifest.
+ */
+export type PlannedPackage = {
+	publishConfig?: { tag?: string; directory?: string };
+	/**
+	 * The version in `<publishConfig.directory>/package.json`, or `undefined` when that file is missing.
+	 */
+	publishedDirectoryVersion?: string;
+};
+
+/**
  * Looks up the latest published version of a package, or `undefined` when npm has never seen it.
  */
 export type PublishedVersionLookup = (name: string) => Promise<string | undefined>;
@@ -24,12 +35,13 @@ export type PublishedVersionLookup = (name: string) => Promise<string | undefine
  * Reads the registry through `npm view`, which needs no credentials.
  *
  * @remarks
- * A 404 means the package was never published. Any other failure throws, so a network error cannot read as "published".
+ * A 404, or an empty answer, means the package was never published. Any other failure throws, so a network error cannot
+ * read as "published".
  */
 export const lookupPublishedVersion: PublishedVersionLookup = async (name) => {
 	const result = spawnSync('npm', ['view', name, 'version'], { encoding: 'utf8' });
 	if (result.status === 0) {
-		return result.stdout.trim();
+		return result.stdout.trim() || undefined;
 	}
 
 	if (result.stderr.includes('E404')) {
@@ -38,6 +50,25 @@ export const lookupPublishedVersion: PublishedVersionLookup = async (name) => {
 
 	throw new Error(`npm view ${name} version failed:\n${result.stderr}`);
 };
+
+/**
+ * A `publishConfig.tag` would override the `--tag canary` of the publish command, and a package that publishes from a
+ * directory must have been built from the versioned manifest, or the registry would get a different version than the plan.
+ */
+function findPackageProblems(release: PlannedRelease, pkg: PlannedPackage | undefined): string[] {
+	const problems: string[] = [];
+	if (pkg?.publishConfig?.tag !== undefined) {
+		problems.push(`${release.name} sets publishConfig.tag, which would override the canary tag`);
+	}
+
+	if (pkg?.publishConfig?.directory !== undefined && pkg.publishedDirectoryVersion !== release.version) {
+		problems.push(
+			`${release.name} publishes from ${pkg.publishConfig.directory}, which holds ${pkg.publishedDirectoryVersion ?? 'no package.json'}, not ${release.version}; build after versioning`,
+		);
+	}
+
+	return problems;
+}
 
 /**
  * Lists everything that would make publishing the plan unsafe or inconsistent.
@@ -53,6 +84,7 @@ export async function findPlanProblems(
 	releases: PlannedRelease[],
 	fixedGroups: string[][],
 	lookup: PublishedVersionLookup,
+	packages: Record<string, PlannedPackage> = {},
 ): Promise<string[]> {
 	if (releases.length === 0) {
 		return ['nothing to publish'];
@@ -69,6 +101,8 @@ export async function findPlanProblems(
 		if (!canaryVersionPattern.test(release.version)) {
 			problems.push(`${release.name}@${release.version} is not a canary version`);
 		}
+
+		problems.push(...findPackageProblems(release, packages[release.name]));
 
 		try {
 			if ((await lookup(release.name)) === undefined) {
