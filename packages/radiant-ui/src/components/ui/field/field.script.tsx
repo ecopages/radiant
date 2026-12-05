@@ -34,7 +34,7 @@ import {
 } from '@/lib/form/control-protocol';
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
 import type { FormStateFocusSource, FormStateStore } from '@/lib/form/form-state-store';
-import { isMovingFocus } from '@/lib/form/program-focus';
+import { isProgramFocus } from '@/lib/form/program-focus';
 import { fieldContext, type FieldContextValue } from './field-context';
 import type { FieldRules, FormFieldHandle, FormFieldRegistration } from '@/lib/form/types';
 import { bindVisibleLabel, releaseVisibleLabel } from '../shared/field-label';
@@ -234,7 +234,7 @@ export class RuiField extends RadiantElement {
 		});
 		this.focusWithin = createFocusWithinController(this, {
 			getRoot: () => this,
-			onEnter: () => this.enterVisit(isMovingFocus() ? 'program' : 'user'),
+			onEnter: (event) => this.enterVisit(isProgramFocus(event) ? 'program' : 'user'),
 			onLeave: () => this.leaveVisit(),
 		});
 		createEventListenerController(this, {

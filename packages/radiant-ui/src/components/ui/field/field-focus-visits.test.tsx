@@ -535,6 +535,25 @@ describe('rui-field focus source', () => {
 	});
 });
 
+describe('rui-field visit focus source when an ancestor stops focusin', () => {
+	it('reports a focus the form moves with focusField as program, though the enter is judged in the next task', async () => {
+		const { store, log } = createVisitStore();
+		const { host, form } = await mountVisit(
+			<RuiField>
+				<RuiInput name="target" aria-label="Target" />
+			</RuiField>,
+			store,
+		);
+		const field = host.querySelector('input[name="target"]')!.closest('rui-field') as HTMLElement;
+		field.parentElement!.addEventListener('focusin', (event) => event.stopPropagation());
+
+		form.focusField(['target']);
+		await settle();
+
+		expect(log).toEqual(['focus target program']);
+	});
+});
+
 describe('rui-field visit the store ended', () => {
 	it('reports no blur for a visit a reset or a row removal ended, and the next visit is reported', async () => {
 		const { store, log, endVisit } = createVisitStore();
