@@ -338,7 +338,7 @@ describe('FocusWithinController', () => {
 		expect(log).toEqual(['enter a', 'leave a', 'enter c']);
 	});
 
-	it('hears focus and blur through a wrapper that stops focusin and focusout above the root', () => {
+	it('hears focus and blur through a wrapper that stops focusin and focusout above the root', async () => {
 		const wrapper = document.createElement('div');
 		const root = document.createElement('div');
 		const input = document.createElement('input');
@@ -358,9 +358,37 @@ describe('FocusWithinController', () => {
 		controller.attach();
 
 		input.focus();
+		await new Promise((resolve) => setTimeout(resolve, 0));
 		input.blur();
+		await new Promise((resolve) => setTimeout(resolve, 0));
 
 		expect(log).toEqual(['enter', 'leave']);
+	});
+
+	it('judges a focusin at the document bubble phase, after an ancestor handler that redirects focus', () => {
+		const { a, b, log } = mountPair();
+		const c = document.createElement('button');
+		const wrapper = document.createElement('div');
+		wrapper.append(c);
+		document.body.append(wrapper);
+		b.root.addEventListener('focusin', () => c.focus());
+		const roots = [a, b, { name: 'c', root: wrapper, button: c }];
+		for (const { name, root } of roots) {
+			const controller = new FocusWithinController({
+				getRoot: () => root,
+				onEnter: () => log.push(`enter ${name}`),
+				onLeave: () => log.push(`leave ${name}`),
+			});
+			controllers.push(controller);
+			controller.attach();
+		}
+		a.button.focus();
+		silenceFocusOut();
+
+		b.button.focus();
+
+		expect(document.activeElement).toBe(c);
+		expect(log).toEqual(['enter a', 'leave a', 'enter c']);
 	});
 
 	it('hears a press and a key through a wrapper that stops pointerdown and keydown above the root', () => {
@@ -509,6 +537,38 @@ describe('FocusWithinController', () => {
 			window.dispatchEvent(new Event('blur'));
 
 			expect(log).toEqual(['enter', 'leave']);
+		});
+
+		it('clears a canceled press when focus returns inside, so a later blur leaves at once', () => {
+			const { first, chrome, log, controller, pointer } = mountPress();
+			controller.attach();
+			first.focus();
+
+			pointer('pointerdown', chrome);
+			first.blur();
+			pointer('pointercancel', chrome);
+			first.focus();
+			first.blur();
+
+			expect(log).toEqual(['enter', 'leave']);
+		});
+
+		it('keeps one visit when a click handler blurs before the activation refocuses, after pointerup', async () => {
+			const { first, chrome, log, controller, pointer } = mountPress();
+			controller.attach();
+			first.focus();
+			chrome.addEventListener('click', () => {
+				first.blur();
+				first.focus();
+			});
+
+			pointer('pointerdown', chrome);
+			pointer('pointerup', chrome);
+			chrome.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			await new Promise((resolve) => setTimeout(resolve, 0));
+
+			expect(log).toEqual(['enter']);
+			expect(controller.isFocused).toBe(true);
 		});
 
 		it('still leaves at once when focus moves to an element outside while the press is held', () => {
