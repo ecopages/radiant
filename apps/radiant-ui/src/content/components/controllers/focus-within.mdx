@@ -72,10 +72,10 @@ export function mount(root: HTMLElement): () => void {
 
 ## Config
 
-| Option    | Description                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------------- |
-| `getRoot` | The element whose focus is watched. Read on every event, so it may change while attached.               |
-| `onEnter` | Called once when focus comes in from outside the root, with the `focusin` that brought it.              |
+| Option    | Description                                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| `getRoot` | The element whose focus is watched. Read on every event, so it may change while attached.                       |
+| `onEnter` | Called once when focus comes in from outside the root, with the `focusin` that brought it.                      |
 | `onLeave` | Called once when focus goes outside the root, with the `focusout` (or the `focusin` elsewhere) that settled it. |
 
 ## Lifecycle
@@ -86,6 +86,6 @@ export function mount(root: HTMLElement): () => void {
 
 - Any descendant of the root, so moving focus between them reports nothing.
 - A node a [PortalController](/docs/controllers/portal) took out of the root, or out of a portaled node that is itself inside it. A select, combobox or date picker whose popup moved to `document.body` is still part of its field, with no wiring of its own. `DismissController` counts a portaled popup as inside its surface by the same rule.
-- A press that starts inside the root holds back the leave of focus that goes to nothing. Pressing a label or other part that cannot take focus moves focus to nothing before the label's activation focuses its control again, so the leave waits for the press to end: if focus is inside the root by then, the visit continues with no leave and no enter, otherwise the leave runs. A press that starts outside the root, and focus that moves to another element, leave at once.
+- A press that starts inside the root holds back the leave of focus that goes to nothing. Pressing a label or other part that cannot take focus moves focus to nothing before the label's activation focuses its control again, so the leave waits until the click has finished, or the next press, key press, focus or window blur: if focus is inside the root by then, the visit continues with no leave and no enter, otherwise the leave runs. No timer settles it, so a press that gets no click keeps the visit open until then. A press that starts outside the root, and focus that moves to another element, leave at once.
 - A `focusin` whose target is no longer the focused element is stale, because a handler moved focus on first; the move has its own event, which is the one that counts.
 - A `focusout` with no `relatedTarget` while `document.activeElement` is still the element that blurred is the window or tab losing focus, not a leave. Focus that moves to nothing, as a press on the page background does, is a leave.
