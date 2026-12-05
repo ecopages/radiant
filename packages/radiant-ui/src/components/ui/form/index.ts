@@ -16,6 +16,7 @@ export {
 } from '@/lib/form/form-context';
 export { FormStore } from '@/lib/form/form-store';
 export type {
+	FormStateFocusSource,
 	FormStateStore,
 	FormStateStoreSnapshot,
 	FormStateValidateResult,

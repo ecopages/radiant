@@ -34,7 +34,9 @@ function createHostStore(initial: Record<string, unknown>) {
 			snapshot = { values, errors: snapshot.errors, warnings: {} };
 			for (const listener of [...listeners]) listener();
 		}),
+		focus() {},
 		blur() {},
+		getFocusedPath: () => undefined,
 		getSnapshot: () => snapshot,
 		subscribe(listener) {
 			listeners.add(listener);

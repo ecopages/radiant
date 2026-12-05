@@ -93,7 +93,9 @@ function recordingStore(initial: Record<string, unknown>) {
 			snapshot = { values, errors: {}, warnings: {} };
 			for (const listener of [...listeners]) listener();
 		},
+		focus() {},
 		blur() {},
+		getFocusedPath: () => undefined,
 		reportNative() {},
 		getSnapshot: () => snapshot,
 		subscribe(listener) {

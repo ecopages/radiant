@@ -1,5 +1,6 @@
 import type { PropTransform } from '@ecopages/radiant';
 import type { NativeValidity } from './form-state-store';
+import { moveFocus } from './program-focus';
 import type { FieldControlValidity } from './types';
 import { multiValueTransform, numberArrayTransform } from '../multi-value';
 
@@ -730,7 +731,7 @@ const FOCUSABLE =
 export function focusFieldControl(control: HTMLElement): void {
 	const target = getAriaControlTarget(control);
 	const focusable = target.matches(FOCUSABLE) ? target : target.querySelector<HTMLElement>(FOCUSABLE);
-	(focusable ?? target).focus();
+	moveFocus(focusable ?? target);
 }
 
 /** A multiple select takes a list of values, or one value as a list of one; a single select takes one. */

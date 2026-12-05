@@ -23,7 +23,9 @@ function engineStore(): FormStateStore<EngineIssue> {
 	return {
 		getValue: () => undefined,
 		setValue() {},
+		focus() {},
 		blur() {},
+		getFocusedPath: () => undefined,
 		getSnapshot: () => snapshot,
 		subscribe: () => () => {},
 		reset() {},

@@ -1,4 +1,5 @@
 import type { FormDriver } from './form-driver';
+import type { FormStateFocusSource } from './form-state-store';
 import type { FormStore } from './form-store';
 import type { FieldError, FieldRegistration, FieldRegistrationHandle, FieldValues, RegisterOptions } from './types';
 
@@ -63,6 +64,10 @@ export class OwnFormDriver implements FormDriver {
 
 	handleFieldChange(name: string): Promise<void> {
 		return this.store.handleFieldChange(name);
+	}
+
+	handleFieldFocus(name: string, source: FormStateFocusSource): void {
+		this.store.focus(name, { source });
 	}
 
 	handleFieldBlur(name: string): Promise<void> {

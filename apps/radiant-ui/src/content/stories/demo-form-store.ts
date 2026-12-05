@@ -33,6 +33,7 @@ export type DemoStoreOptions = {
 export function createDemoStore({ initial, rules = {}, warnings = {} }: DemoStoreOptions): FormStateStore {
 	let values: Tree = initial;
 	let facts: Record<string, NativeValidity> = {};
+	let focused: string | undefined;
 	const checked = new Set<string>();
 	const listeners = new Set<() => void>();
 	const problems = (path: string): FieldError | undefined => {
@@ -75,7 +76,12 @@ export function createDemoStore({ initial, rules = {}, warnings = {} }: DemoStor
 			checked.add(path);
 			publish();
 		},
+		focus(path) {
+			focused = path;
+		},
+		getFocusedPath: () => focused,
 		blur(path) {
+			if (focused === path) focused = undefined;
 			checked.add(path);
 			publish();
 		},
@@ -87,6 +93,7 @@ export function createDemoStore({ initial, rules = {}, warnings = {} }: DemoStor
 		reset() {
 			values = initial;
 			facts = {};
+			focused = undefined;
 			checked.clear();
 			publish();
 		},

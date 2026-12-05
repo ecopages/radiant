@@ -1,5 +1,5 @@
 import type { FormDriver } from './form-driver';
-import type { FormStateStore, FormStateValidateResult, NativeValidity } from './form-state-store';
+import type { FormStateFocusSource, FormStateStore, FormStateValidateResult, NativeValidity } from './form-state-store';
 import { isSameValue } from './same-value';
 import type { FieldError, FieldRegistration, FieldRegistrationHandle, FieldValues, RegisterOptions } from './types';
 
@@ -439,6 +439,13 @@ export class InjectedFormDriver implements FormDriver {
 			if (read && (entry.lastFact === undefined || !isSameValue(read.fact, entry.lastFact))) {
 				this.reportFactSafely(name, entry, read);
 			}
+		}
+	}
+
+	/** @remarks Sync, so the focus of the next field reaches the store right after the blur of the one before. */
+	handleFieldFocus(name: string, source: FormStateFocusSource): void {
+		if (this.fields.has(name)) {
+			this.state.focus(name, { source });
 		}
 	}
 

@@ -1,4 +1,4 @@
-import type { NativeValidity } from './form-state-store';
+import type { FormStateFocusSource, NativeValidity } from './form-state-store';
 
 export type ValidationMode = 'onSubmit' | 'onBlur' | 'onChange' | 'onTouched' | 'all';
 
@@ -154,7 +154,9 @@ export type FormFieldHandle = {
 	readonly name: string;
 	/** Report a value change of the control. */
 	change(): void;
-	/** Report that focus left the control. */
+	/** Report that focus came into the field from outside it; once per visit. */
+	focus(source: FormStateFocusSource): void;
+	/** Report that focus left the field. */
 	blur(): void;
 	/** Update the rules and default the form keeps for this registration. */
 	updateOptions(options: RegisterOptions): void;

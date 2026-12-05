@@ -50,6 +50,12 @@ export type NativeValidity = {
 export type FormStateValidateResult = { outcome: 'passed' } | { outcome: 'invalid' } | { outcome: 'overtaken' };
 
 /**
+ * Who moved focus into a field: the `user`, or the `program` when Radiant moved it itself, as `<rui-form>` does
+ * when it focuses the first invalid field after a failed submit.
+ */
+export type FormStateFocusSource = 'user' | 'program';
+
+/**
  * The state `<rui-form>` drives when a host owns form state. Hand an instance to
  * `form.connect`; without one the form creates its own `FormStore`, which satisfies
  * the type and nests values the same way.
@@ -84,8 +90,13 @@ export type FormStateValidateResult = { outcome: 'passed' } | { outcome: 'invali
  *   store on every notification.
  * - `setValue` receives a control's value on change and on submit for a control
  *   the user changed, replacing the branch at `path`.
+ * - `focus` reports that the user entered a field, once per visit and after the
+ *   blur of the field they left, so the store can tell what the visit changed.
  * - `blur` reports that a control lost focus, so the store can run its own
  *   touched and validation-on-blur policy.
+ * - `getFocusedPath` is asked before each blur: the store's open visit is the
+ *   one that counts, so a field whose visit a reset or a row removal ended does
+ *   not report a blur for it.
  * - `reportNative` receives control facts, keyed by path.
  * - `getSnapshot` and `subscribe` publish presentation and the submit values.
  * - `reset` backs the native `reset` event when no `resetHandler` is set; the form
@@ -105,10 +116,32 @@ export interface FormStateStore<TIssue extends FieldError = FieldError> {
 	 */
 	setValue(path: string, value: unknown): void;
 	/**
+	 * Say the user is in the field at `path`, so a later `blur` can tell whether the visit changed its value.
+	 *
+	 * @remarks `<rui-form>` calls it once per visit: when focus comes into the field from outside it, popup
+	 * included, and never again while focus moves between the field's controls or into and out of the popup it
+	 * owns. The blur of the field focus came from is reported first, so a store hears the end of one visit before
+	 * the start of the next. `source` is `program` when Radiant moved focus itself (the first invalid field after
+	 * a failed submit, `focusField`) and `user` otherwise, including a field that already held focus when the
+	 * form connected.
+	 */
+	focus(path: string, options: { source: FormStateFocusSource }): void;
+	/**
 	 * Mark `path` touched and run any validation the store ties to blur. Notifies
 	 * when state changed.
+	 *
+	 * @remarks Called once per visit, when focus leaves the field, and only while {@link FormStateStore.getFocusedPath}
+	 * still names `path`.
 	 */
 	blur(path: string): void;
+	/**
+	 * The path of the visit that is open now, or `undefined` when there is none.
+	 *
+	 * @remarks It is the store's answer, not what `<rui-form>` reported: a reset, or a row removal in a store that
+	 * has rows, can end the visit while the field still holds focus in the DOM, and the field then reports no blur.
+	 * Return the path the visit is at now when a row operation moved it.
+	 */
+	getFocusedPath(): string | undefined;
 	/**
 	 * Report the native validity of controls, keyed by dotted path: a fact, or `null`
 	 * for a valid control or one that left the form.

@@ -1,4 +1,4 @@
-import type { FormStateStore } from './form-state-store';
+import type { FormStateFocusSource, FormStateStore } from './form-state-store';
 import type { FieldError, FieldRegistration, FieldRegistrationHandle, FieldValues, RegisterOptions } from './types';
 
 /**
@@ -19,6 +19,8 @@ export interface FormDriver {
 	getRegisteredFieldNames(): string[];
 	shouldDisplayFieldError(name: string): boolean;
 	handleFieldChange(name: string): Promise<void>;
+	/** Tells the store the user entered the field, once per visit. */
+	handleFieldFocus(name: string, source: FormStateFocusSource): void;
 	handleFieldBlur(name: string): Promise<void>;
 	/**
 	 * Validate, then run `onValid` or `onInvalid`.

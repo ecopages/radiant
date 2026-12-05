@@ -70,7 +70,9 @@ function createHostStore(): { store: FormStateStore; values: Record<string, unkn
 			values[path] = value;
 			publish();
 		},
+		focus() {},
 		blur() {},
+		getFocusedPath: () => undefined,
 		getSnapshot: () => snapshot,
 		subscribe(listener) {
 			listeners.add(listener);
@@ -172,6 +174,7 @@ describe('rui-field registration', () => {
 						return handle.name;
 					},
 					change: () => handle.change(),
+					focus: (source) => handle.focus(source),
 					blur: () => handle.blur(),
 					updateOptions: (options) => handle.updateOptions(options),
 					refresh: () => handle.refresh(),
