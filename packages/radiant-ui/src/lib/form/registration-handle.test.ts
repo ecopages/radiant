@@ -152,6 +152,19 @@ describe('FormStore rename keeps field state with the control', () => {
 		expect(store.getSnapshot().values).toEqual({ c: [{ e: 'B' }, { e: 'A' }] });
 	});
 
+	it('keeps the focused visit with the field that holds it when two fields swap names', () => {
+		const store = new FormStore({ defaultValues: { c: [{ e: 'A' }, { e: 'B' }] } });
+		const first = store.register(control('c.0.e', 'A'));
+		const second = store.register(control('c.1.e', 'B'));
+		store.focus('c.1.e', { source: 'user' });
+
+		first.rename('c.1.e');
+		expect(store.getFocusedPath()).toBe('c.1.e');
+		second.rename('c.0.e');
+
+		expect(store.getFocusedPath()).toBe('c.0.e');
+	});
+
 	it('notifies once per rename and never reports the field missing', () => {
 		const store = new FormStore();
 		const handle = store.register(control('a', 'v'));
