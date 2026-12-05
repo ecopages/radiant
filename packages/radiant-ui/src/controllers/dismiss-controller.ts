@@ -1,6 +1,7 @@
 import { bindController, type Controller, type ControllerHost } from './controller';
 import { EventListenerController } from './event-listener-controller';
-import { portalOrigin } from './portal-controller';
+import { isWindowFocusLoss } from './focus-loss';
+import { isWithin } from './portal-controller';
 
 /** What dismissed a surface: a pointer press outside it, focus leaving it, or Escape. */
 export type DismissReason = 'pointer' | 'focus' | 'escape';
@@ -160,19 +161,8 @@ export class DismissController implements Controller {
 	 * @remarks Override to widen or narrow the inside, such as a surface that counts a neighbouring toolbar. The default is the surface and the related elements, and anything inside them, including a popup a `PortalController` moved out of them (nested portals too).
 	 */
 	protected isInside(node: Node): boolean {
-		for (let current: Node | null = node; current; current = portalOrigin(current)) {
-			if (this.isInsideTree(current)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private isInsideTree(node: Node): boolean {
-		if (this.config.getSurface()?.contains(node)) {
-			return true;
-		}
-		return (this.config.getRelated?.() ?? []).some((related) => related?.contains(node));
+		const roots = [this.config.getSurface(), ...(this.config.getRelated?.() ?? [])];
+		return roots.some((root) => root != null && isWithin(root, node));
 	}
 
 	/** Whether `target` is not a node, or is outside the surface and its related elements. */
@@ -194,10 +184,10 @@ export class DismissController implements Controller {
 		if (this.isOutside(event.target)) {
 			return;
 		}
-		const { relatedTarget } = event;
-		if (relatedTarget === null && document.activeElement === event.target) {
+		if (isWindowFocusLoss(event)) {
 			return;
 		}
+		const { relatedTarget } = event;
 		if (!this.config.settleFocus) {
 			this.reportFocus(relatedTarget, event);
 			return;

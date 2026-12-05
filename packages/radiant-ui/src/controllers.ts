@@ -97,6 +97,11 @@ export {
 	type FocusTrapControllerConfig,
 } from './controllers/focus-trap-controller';
 export {
+	FocusWithinController,
+	createFocusWithinController,
+	type FocusWithinControllerConfig,
+} from './controllers/focus-within-controller';
+export {
 	MediaRecorderController,
 	createMediaRecorderController,
 	type MediaRecorderControllerConfig,

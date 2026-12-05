@@ -1,0 +1,240 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ControllerHost } from './controller';
+import { FocusWithinController, createFocusWithinController } from './focus-within-controller';
+import { PortalController } from './portal-controller';
+
+describe('FocusWithinController', () => {
+	const controllers: { destroy(): void }[] = [];
+
+	afterEach(() => {
+		controllers.splice(0).forEach((controller) => controller.destroy());
+		document.body.replaceChildren();
+	});
+
+	function mount() {
+		const before = document.createElement('button');
+		const root = document.createElement('div');
+		const first = document.createElement('button');
+		const second = document.createElement('button');
+		const popup = document.createElement('div');
+		const option = document.createElement('button');
+		const after = document.createElement('button');
+		popup.append(option);
+		root.append(first, second, popup);
+		document.body.append(before, root, after);
+		const log: string[] = [];
+		const controller = new FocusWithinController({
+			getRoot: () => root,
+			onEnter: () => log.push('enter'),
+			onLeave: () => log.push('leave'),
+		});
+		controllers.push(controller);
+		return { before, root, first, second, popup, option, after, log, controller };
+	}
+
+	it('enters once when focus comes in from outside and leaves once when it goes outside', () => {
+		const { before, first, after, log, controller } = mount();
+		controller.attach();
+
+		before.focus();
+		first.focus();
+		expect(log).toEqual(['enter']);
+		expect(controller.isFocused).toBe(true);
+
+		after.focus();
+		expect(log).toEqual(['enter', 'leave']);
+		expect(controller.isFocused).toBe(false);
+	});
+
+	it('reports nothing while focus moves between the descendants of the root', () => {
+		const { first, second, after, log, controller } = mount();
+		controller.attach();
+
+		first.focus();
+		second.focus();
+		first.focus();
+		expect(log).toEqual(['enter']);
+
+		after.focus();
+		expect(log).toEqual(['enter', 'leave']);
+	});
+
+	it('counts a popup a PortalController moved out of the root as inside, and back', () => {
+		const { first, popup, option, after, log, controller } = mount();
+		const portal = new PortalController({ getNode: () => popup });
+		portal.attach();
+		controller.attach();
+		expect(popup.parentNode).toBe(document.body);
+
+		first.focus();
+		option.focus();
+		first.focus();
+		expect(log).toEqual(['enter']);
+
+		option.focus();
+		after.focus();
+		expect(log).toEqual(['enter', 'leave']);
+
+		portal.destroy();
+	});
+
+	it('does not count a portaled node whose origin is outside the root', () => {
+		const { first, after, log, controller } = mount();
+		const stranger = document.createElement('div');
+		const strangerButton = document.createElement('button');
+		stranger.append(strangerButton);
+		after.after(stranger);
+		const portal = new PortalController({ getNode: () => stranger });
+		portal.attach();
+		controller.attach();
+
+		first.focus();
+		strangerButton.focus();
+		expect(log).toEqual(['enter', 'leave']);
+
+		portal.destroy();
+	});
+
+	it('leaves when focus moves to nothing, but not when the window loses focus', () => {
+		const { first, log, controller } = mount();
+		controller.attach();
+		first.focus();
+
+		first.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+		expect(document.activeElement).toBe(first);
+		expect(log).toEqual(['enter']);
+
+		first.blur();
+		expect(log).toEqual(['enter', 'leave']);
+	});
+
+	it('settles a window blur by the next focus outside, and reports no second enter for the same element', () => {
+		const { first, second, after, log, controller } = mount();
+		controller.attach();
+		first.focus();
+		first.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+
+		second.focus();
+		expect(log).toEqual(['enter']);
+
+		first.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+		after.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+		expect(log).toEqual(['enter', 'leave']);
+	});
+
+	it('hands the event that caused each report to the callbacks', () => {
+		const { first, after, root } = mount();
+		const events: string[] = [];
+		const controller = new FocusWithinController({
+			getRoot: () => root,
+			onEnter: (event) => events.push(`${event.type} ${event.target === first}`),
+			onLeave: (event) => events.push(`${event.type} ${event.relatedTarget === after}`),
+		});
+		controllers.push(controller);
+		controller.attach();
+
+		first.focus();
+		after.focus();
+		expect(events).toEqual(['focusin true', 'focusout true']);
+	});
+
+	it('takes focus the root holds at attach as inside without an enter', () => {
+		const { first, after, log, controller } = mount();
+		first.focus();
+
+		controller.attach();
+		expect(controller.isFocused).toBe(true);
+		first.focus();
+		expect(log).toEqual([]);
+
+		after.focus();
+		expect(log).toEqual(['leave']);
+	});
+
+	it('reads the root on every event and reports nothing for a null root', () => {
+		const { first, root, log } = mount();
+		let current: HTMLElement | null = null;
+		const controller = new FocusWithinController({
+			getRoot: () => current,
+			onEnter: () => log.push('enter'),
+			onLeave: () => log.push('leave'),
+		});
+		controllers.push(controller);
+		controller.attach();
+
+		first.focus();
+		expect(log).toEqual([]);
+
+		current = root;
+		first.blur();
+		first.focus();
+		expect(log).toEqual(['enter']);
+	});
+
+	it('reports nothing after destroy, and attaches again', () => {
+		const { before, first, log, controller } = mount();
+		controller.attach();
+		controller.destroy();
+
+		first.focus();
+		expect(log).toEqual([]);
+
+		before.focus();
+		controller.attach();
+		first.focus();
+		expect(log).toEqual(['enter']);
+	});
+
+	it('orders the leave of one controller before the enter of the next when focus moves between them', () => {
+		const one = document.createElement('div');
+		const two = document.createElement('div');
+		const inputOne = document.createElement('input');
+		const inputTwo = document.createElement('input');
+		one.append(inputOne);
+		two.append(inputTwo);
+		document.body.append(one, two);
+		const log: string[] = [];
+		for (const [name, root] of [
+			['one', one],
+			['two', two],
+		] as const) {
+			const controller = new FocusWithinController({
+				getRoot: () => root,
+				onEnter: () => log.push(`enter ${name}`),
+				onLeave: () => log.push(`leave ${name}`),
+			});
+			controllers.push(controller);
+			controller.attach();
+		}
+
+		inputOne.focus();
+		inputTwo.focus();
+		expect(log).toEqual(['enter one', 'leave one', 'enter two']);
+	});
+
+	it('attaches and destroys with its host through createFocusWithinController', () => {
+		const { first, root, log } = mount();
+		let connect = () => {};
+		let cleanup = () => {};
+		const host: ControllerHost = {
+			registerConnectedCallback: (callback) => (connect = callback),
+			registerCleanupCallback: (callback) => (cleanup = callback),
+		};
+		const onEnter = vi.fn(() => log.push('enter'));
+		createFocusWithinController(host, { getRoot: () => root, onEnter, onLeave: () => log.push('leave') });
+
+		first.focus();
+		first.blur();
+		expect(log).toEqual([]);
+
+		connect();
+		first.focus();
+		expect(log).toEqual(['enter']);
+
+		cleanup();
+		first.blur();
+		first.focus();
+		expect(onEnter).toHaveBeenCalledTimes(1);
+		expect(log).toEqual(['enter']);
+	});
+});
