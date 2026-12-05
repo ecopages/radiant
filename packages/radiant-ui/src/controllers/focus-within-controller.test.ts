@@ -6,7 +6,10 @@ import { PortalController } from './portal-controller';
 describe('FocusWithinController', () => {
 	const controllers: { destroy(): void }[] = [];
 
+	const cleanupSilence: Array<() => void> = [];
+
 	afterEach(() => {
+		cleanupSilence.splice(0).forEach((undo) => undo());
 		controllers.splice(0).forEach((controller) => controller.destroy());
 		document.body.replaceChildren();
 	});
@@ -117,8 +120,8 @@ describe('FocusWithinController', () => {
 		second.focus();
 		expect(log).toEqual(['enter']);
 
-		first.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
-		after.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+		second.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+		after.focus();
 		expect(log).toEqual(['enter', 'leave']);
 	});
 
@@ -210,6 +213,59 @@ describe('FocusWithinController', () => {
 		inputOne.focus();
 		inputTwo.focus();
 		expect(log).toEqual(['enter one', 'leave one', 'enter two']);
+	});
+
+	function mountPair() {
+		const roots = ['a', 'b'].map((name) => {
+			const root = document.createElement('div');
+			const button = document.createElement('button');
+			root.append(button);
+			document.body.append(root);
+			return { name, root, button };
+		});
+		const log: string[] = [];
+		const attach = (order: readonly string[]) => {
+			for (const name of order) {
+				const { root } = roots.find((candidate) => candidate.name === name)!;
+				const controller = new FocusWithinController({
+					getRoot: () => root,
+					onEnter: () => log.push(`enter ${name}`),
+					onLeave: () => log.push(`leave ${name}`),
+				});
+				controllers.push(controller);
+				controller.attach();
+			}
+		};
+		return { a: roots[0]!, b: roots[1]!, log, attach };
+	}
+
+	it('drops a focusin that a handler outran by moving focus on, so the redirect target is the only enter', () => {
+		const { a, b, log } = mountPair();
+		const c = document.createElement('button');
+		const wrapper = document.createElement('div');
+		wrapper.append(c);
+		document.body.append(wrapper);
+		const redirect = (event: Event) => {
+			if (event.target === b.button) c.focus();
+		};
+		document.body.addEventListener('focusin', redirect);
+		const roots = [a, b, { name: 'c', root: wrapper, button: c }];
+		for (const { name, root } of roots) {
+			const controller = new FocusWithinController({
+				getRoot: () => root,
+				onEnter: () => log.push(`enter ${name}`),
+				onLeave: () => log.push(`leave ${name}`),
+			});
+			controllers.push(controller);
+			controller.attach();
+		}
+
+		a.button.focus();
+		b.button.focus();
+		document.body.removeEventListener('focusin', redirect);
+
+		expect(document.activeElement).toBe(c);
+		expect(log).toEqual(['enter a', 'leave a', 'enter c']);
 	});
 
 	it('attaches and destroys with its host through createFocusWithinController', () => {

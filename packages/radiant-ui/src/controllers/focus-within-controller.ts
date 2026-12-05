@@ -24,6 +24,9 @@ export type FocusWithinControllerConfig = {
  * `document`, so a portaled popup needs no wiring of its own, and the controller needs nothing from the root but
  * its place in the tree.
  *
+ * A `focusin` whose target is no longer `document.activeElement` is stale, as when a handler on an ancestor moved
+ * focus on before the event reached the document: the move has its own event, which is the one that counts.
+ *
  * A `focusout` with no `relatedTarget` while `document.activeElement` is still the element that blurred is the
  * window or tab losing focus, not a leave: the element gets focus back with the window. If focus then returns to
  * another element outside the root, the `focusin` there is what reports the leave. Focus that moves to nothing, as
@@ -76,6 +79,9 @@ export class FocusWithinController implements Controller {
 	}
 
 	private onFocusIn(event: FocusEvent): void {
+		if (event.target !== document.activeElement) {
+			return;
+		}
 		if (this.contains(event.target)) {
 			if (!this.inside) {
 				this.inside = true;
