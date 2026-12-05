@@ -194,6 +194,14 @@ export class RuiField extends RadiantElement {
 	 * was reported to hears the visit too. The field never reads it: the form decides whether a visit is open.
 	 */
 	private visitStore: FormStateStore | null = null;
+	/**
+	 * The registration the open visit was reported through.
+	 *
+	 * @remarks A control that loses its name and gets another while it keeps focus is registered again, as a new
+	 * registration, and the visit of the old one is over: only a visit opened through the current registration blocks
+	 * a new focus report.
+	 */
+	private visitRegistration: FormFieldHandle | undefined;
 	private nameObserver?: MutationObserver;
 	private watchedControl: HTMLElement | null = null;
 	/**
@@ -501,10 +509,11 @@ export class RuiField extends RadiantElement {
 	 */
 	private enterVisit(source: FormStateFocusSource): void {
 		this.registerIfNamed();
-		if (this.visitStore || !this.registration?.name) {
+		if ((this.visitStore && this.visitRegistration === this.registration) || !this.registration?.name) {
 			return;
 		}
 		this.visitStore = this.currentFormContext?.store ?? null;
+		this.visitRegistration = this.registration;
 		this.registration.focus(source);
 	}
 
@@ -518,6 +527,7 @@ export class RuiField extends RadiantElement {
 	private leaveVisit(): void {
 		if (this.visitStore) {
 			this.visitStore = null;
+			this.visitRegistration = undefined;
 			this.registration?.blur();
 		}
 	}

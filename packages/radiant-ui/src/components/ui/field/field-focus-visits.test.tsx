@@ -672,6 +672,57 @@ describe('rui-field visit when the field goes away or is renamed', () => {
 	});
 });
 
+describe('rui-field visit when a focused control loses its name and gets another', () => {
+	it('opens a visit for the new name while the control keeps focus, and blurs it once', async () => {
+		const { store, log } = createVisitStore();
+		const { host, after } = await mountVisit(
+			<RuiField>
+				<RuiInput name="target" aria-label="Target" />
+			</RuiField>,
+			store,
+		);
+		const input = host.querySelector('input[name="target"]') as HTMLInputElement;
+		input.focus();
+		log.length = 0;
+
+		input.removeAttribute('name');
+		await settle();
+		input.setAttribute('name', 'renamed');
+		await settle();
+		expect(log).toContain('focus renamed user');
+
+		after.focus();
+		await settle();
+
+		expect(log.filter((entry) => entry.startsWith('blur renamed'))).toEqual(['blur renamed']);
+		expect(store.getFocusedPath()).toBe('after');
+	});
+
+	it('marks the new name touched on the built-in store when the user leaves it', async () => {
+		const { host, form, after } = await mountVisit(
+			<RuiField>
+				<RuiInput name="target" aria-label="Target" />
+			</RuiField>,
+		);
+		const store = (
+			form as unknown as { formProvider: { getContext(): FormContextValue } }
+		).formProvider.getContext().store as FormStore;
+		const input = host.querySelector('input[name="target"]') as HTMLInputElement;
+		input.focus();
+
+		input.removeAttribute('name');
+		await settle();
+		input.setAttribute('name', 'renamed');
+		await settle();
+		expect(store.getFocusedPath()).toBe('renamed');
+
+		after.focus();
+		await settle();
+
+		expect(store.touched).toMatchObject({ renamed: true });
+	});
+});
+
 describe('the built-in store focus and blur', () => {
 	it('keeps the path the user is in until they leave it', async () => {
 		const { host, form, after } = await mountVisit(
