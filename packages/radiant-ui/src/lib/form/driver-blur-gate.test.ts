@@ -40,6 +40,40 @@ describe('the driver blur gate', () => {
 		expect(elsewhere.blur).not.toHaveBeenCalled();
 	});
 
+	it('does not blur when the write that syncs the value ended the visit', async () => {
+		let focusedPath: string | undefined = 'a';
+		const blur = vi.fn();
+		const store: FormStateStore = {
+			getValue: () => '',
+			setValue() {
+				focusedPath = undefined;
+			},
+			focus() {},
+			getFocusedPath: () => focusedPath,
+			blur,
+			reportNative() {},
+			getSnapshot: () => ({ values: {}, errors: {}, warnings: {} }),
+			subscribe: () => () => {},
+			reset() {},
+			async validate() {
+				return { outcome: 'passed' };
+			},
+		};
+		const driver = new InjectedFormDriver(store);
+		let value = '';
+		driver.register({
+			element: document.createElement('div'),
+			name: 'a',
+			getValue: () => value,
+			setValue() {},
+		});
+		value = 'typed';
+
+		await driver.handleFieldBlur('a');
+
+		expect(blur).not.toHaveBeenCalled();
+	});
+
 	it('marks a path of the built-in store touched only while the store holds the visit', async () => {
 		const store = new FormStore();
 		const driver = new OwnFormDriver(store);
