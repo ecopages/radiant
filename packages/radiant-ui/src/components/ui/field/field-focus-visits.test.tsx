@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { RuiForm } from '../form';
 import { RuiForm as RuiFormElement } from '../form/form.script';
-import { RuiField } from '.';
+import { RuiField, RuiFieldDescription } from '.';
 import { RuiField as RuiFieldElement } from './field.script';
 import { RuiInput } from '../input';
 import { RuiTextarea } from '../textarea';
@@ -16,6 +16,10 @@ import { RuiDateInput as RuiDateInputElement } from '../date-input/date-input.sc
 import { RuiRadioGroup, RuiRadioGroupElement } from '../radio-group';
 import { RuiCheckboxGroup } from '../checkbox-group';
 import { RuiCheckboxGroup as RuiCheckboxGroupElement } from '../checkbox-group/checkbox-group.script';
+import { RuiCheckbox } from '../checkbox';
+import { RuiCheckbox as RuiCheckboxElement } from '../checkbox/checkbox.script';
+import { RuiSwitch } from '../switch';
+import { RuiSwitch as RuiSwitchElement } from '../switch/switch.script';
 import { RuiSlider } from '../slider';
 import { RuiSlider as RuiSliderElement } from '../slider/slider.script';
 import { FormStore } from '@/lib/form/form-store';
@@ -30,6 +34,8 @@ void RuiDateInputElement;
 void RuiRadioGroupElement;
 void RuiCheckboxGroupElement;
 void RuiSliderElement;
+void RuiCheckboxElement;
+void RuiSwitchElement;
 
 const cleanups: Array<() => void> = [];
 
@@ -323,6 +329,94 @@ describe.each(CASES)('rui-field visit of a $name', (visitCase) => {
 			'blur target',
 			'focus after user',
 		]);
+	});
+});
+
+describe('rui-field visit when the user presses part of the field that cannot take focus', () => {
+	const checkboxOptions = [
+		{ value: 'a', label: 'Alpha' },
+		{ value: 'b', label: 'Beta' },
+	];
+
+	const PRESSES = [
+		{
+			name: 'checkbox',
+			view: (
+				<RuiField>
+					<RuiCheckbox name="target">Agree</RuiCheckbox>
+				</RuiField>
+			),
+			press: '.rui-checkbox__label',
+		},
+		{
+			name: 'switch',
+			view: (
+				<RuiField>
+					<RuiSwitch name="target">Notify</RuiSwitch>
+				</RuiField>
+			),
+			press: '.rui-switch__label',
+		},
+		{
+			name: 'radio group',
+			view: (
+				<RuiField>
+					<RuiRadioGroup name="target" label="Target" options={options} value="cat" />
+				</RuiField>
+			),
+			press: '.rui-radio:last-child .rui-radio__label',
+		},
+		{
+			name: 'checkbox group',
+			view: (
+				<RuiField>
+					<RuiCheckboxGroup name="target" label="Target" options={checkboxOptions} />
+				</RuiField>
+			),
+			press: '.rui-checkbox:last-child .rui-checkbox__label',
+		},
+	];
+
+	it.each(PRESSES)('stays one visit when the label of a $name is pressed', async ({ view, press: selector }) => {
+		const { store, log } = createVisitStore();
+		const { host, before, after } = await mountVisit(view, store);
+		before.focus();
+		await userEvent.tab();
+		await settle();
+		expect(log).toEqual(['focus before user', 'blur before', 'focus target user']);
+
+		await userEvent.click(host.querySelector(selector) as HTMLElement);
+		await settle();
+		expect(log).toEqual(['focus before user', 'blur before', 'focus target user']);
+
+		await userEvent.click(after);
+		await settle();
+		expect(log).toEqual([
+			'focus before user',
+			'blur before',
+			'focus target user',
+			'blur target',
+			'focus after user',
+		]);
+	});
+
+	it('ends the visit once, when the press ends, for text of the field that no control takes focus back for', async () => {
+		const { store, log } = createVisitStore();
+		const { host, before } = await mountVisit(
+			<RuiField>
+				<RuiInput name="target" aria-label="Target" />
+				<RuiFieldDescription>About the target</RuiFieldDescription>
+			</RuiField>,
+			store,
+		);
+		before.focus();
+		await userEvent.tab();
+		await settle();
+
+		await userEvent.click(host.querySelector('p') as HTMLElement);
+		await settle();
+
+		expect(log).toEqual(['focus before user', 'blur before', 'focus target user', 'blur target']);
 	});
 });
 

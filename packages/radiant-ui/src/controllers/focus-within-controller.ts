@@ -32,6 +32,12 @@ export type FocusWithinControllerConfig = {
  * another element outside the root, the `focusin` there is what reports the leave. Focus that moves to nothing, as
  * a press on the page background does, is a leave.
  *
+ * A press (`pointerdown`) that starts inside the root holds back the leave of focus that goes to nothing until the
+ * press ends, because pressing a part that cannot take focus, such as a label, moves focus to nothing before the
+ * label's activation focuses its control again. When the press ends and focus is inside the root, the visit
+ * continues with no leave and no enter; otherwise the held leave runs then. A press that starts outside every root,
+ * and focus that moves to another element, leave at once.
+ *
  * `attach()` takes the focus the root already holds, such as an `autofocus` element, as inside without calling
  * `onEnter`; read it with `isFocused`. A `focusin` is judged for every controller before any callback runs, and
  * every leave it settles runs before every enter, whatever order the controllers attached in: the leave of the
@@ -49,12 +55,20 @@ export type FocusWithinControllerConfig = {
  */
 export class FocusWithinController implements Controller {
 	private inside = false;
+	/** Whether a press that started inside the root is still down, so focus going to nothing is not yet a leave. */
+	private pressed = false;
+	/** The `focusout` to nothing a press held back, until the press ends or focus comes back. */
+	private held: FocusEvent | undefined;
 	private readonly settler: Settler = {
 		leave: (event) => {
+			if (this.contains(event.target)) {
+				this.held = undefined;
+			}
 			if (!this.inside || this.contains(event.target)) {
 				return undefined;
 			}
 			this.inside = false;
+			this.held = undefined;
 			return () => this.config.onLeave(event);
 		},
 		enter: (event) => {
@@ -67,6 +81,23 @@ export class FocusWithinController implements Controller {
 		leaveFocusOut: (event) => {
 			const staying = isWindowFocusLoss(event) || this.contains(event.relatedTarget);
 			if (!this.inside || !this.contains(event.target) || staying) {
+				return undefined;
+			}
+			if (this.pressed && event.relatedTarget === null) {
+				this.held = event;
+				return undefined;
+			}
+			this.inside = false;
+			return () => this.config.onLeave(event);
+		},
+		press: (event) => {
+			this.pressed = this.contains(event.target);
+		},
+		endPress: () => {
+			const event = this.held;
+			this.pressed = false;
+			this.held = undefined;
+			if (!event || !this.inside || this.contains(document.activeElement)) {
 				return undefined;
 			}
 			this.inside = false;
@@ -84,13 +115,17 @@ export class FocusWithinController implements Controller {
 	attach(): void {
 		attached.add(this.settler);
 		events.attach();
+		presses.attach();
 		this.inside = this.contains(document.activeElement);
 	}
 
 	destroy(): void {
+		this.pressed = false;
+		this.held = undefined;
 		attached.delete(this.settler);
 		if (attached.size === 0) {
 			events.destroy();
+			presses.destroy();
 		}
 		this.inside = false;
 	}
@@ -109,6 +144,8 @@ type Settler = {
 	leave(event: FocusEvent): (() => void) | undefined;
 	enter(event: FocusEvent): (() => void) | undefined;
 	leaveFocusOut(event: FocusEvent): (() => void) | undefined;
+	press(event: PointerEvent): void;
+	endPress(): (() => void) | undefined;
 };
 
 /** The attached controllers, in attach order, which the one pair of document listeners below serves. */
@@ -134,6 +171,46 @@ const events = new EventListenerController<Document, 'focusin' | 'focusout'>({
 				...settlers.map((settler) => settler.leave(event)),
 				...settlers.map((settler) => settler.enter(event)),
 			]);
+		}
+	},
+});
+
+/**
+ * How long after `pointerup` a press waits for its `click`.
+ *
+ * @remarks A browser may dispatch the `click` of a press in a later task than its `pointerup`, so a timer of zero would
+ * end the press before the label's activation focused its control again.
+ */
+const CLICK_WAIT_MS = 100;
+
+let pressTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Runs the leaves a press held back, and ends the press for every controller. */
+function endPress(): void {
+	clearTimeout(pressTimer);
+	run([...attached].map((settler) => settler.endPress()));
+}
+
+/**
+ * The pointer listeners that let a press inside a root hold back the leave of focus that goes to nothing.
+ *
+ * @remarks
+ * Pressing a part of a root that cannot take focus, such as a label, moves focus to nothing before the label's
+ * activation focuses its control again. They run in the capture phase, so a handler that stops the event does not
+ * hide the press. A press ends one task after `click`, once the activation of a label has focused its control, or a short wait
+ * after `pointerup` or `pointercancel` when no click comes, so a held leave never outlives the press; a new press ends the one before.
+ */
+const presses = new EventListenerController<Document, 'pointerdown' | 'pointerup' | 'pointercancel' | 'click'>({
+	getTarget: () => document,
+	type: ['pointerdown', 'pointerup', 'pointercancel', 'click'],
+	options: { capture: true },
+	listener: (event) => {
+		if (event instanceof PointerEvent && event.type === 'pointerdown') {
+			endPress();
+			attached.forEach((settler) => settler.press(event));
+		} else {
+			clearTimeout(pressTimer);
+			pressTimer = setTimeout(endPress, event.type === 'click' ? 0 : CLICK_WAIT_MS);
 		}
 	},
 });

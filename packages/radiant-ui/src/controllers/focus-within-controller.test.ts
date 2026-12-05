@@ -310,6 +310,122 @@ describe('FocusWithinController', () => {
 		},
 	);
 
+	describe('a press inside the root', () => {
+		function mountPress() {
+			const mounted = mount();
+			const chrome = document.createElement('span');
+			mounted.root.append(chrome);
+			const pointer = (type: string, target: Element) =>
+				target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1 }));
+			return { ...mounted, chrome, pointer };
+		}
+
+		it('holds the leave of focus that goes to nothing until the press ends, and continues the visit when focus returns', async () => {
+			const { first, chrome, log, controller, pointer } = mountPress();
+			controller.attach();
+			first.focus();
+
+			pointer('pointerdown', chrome);
+			first.blur();
+			expect(log).toEqual(['enter']);
+
+			pointer('pointerup', chrome);
+			chrome.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			first.focus();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+
+			expect(log).toEqual(['enter']);
+			expect(controller.isFocused).toBe(true);
+		});
+
+		it('runs the held leave at the end of the press when focus is not inside', async () => {
+			const { first, chrome, log, controller, pointer } = mountPress();
+			controller.attach();
+			first.focus();
+
+			pointer('pointerdown', chrome);
+			first.blur();
+			chrome.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			expect(log).toEqual(['enter']);
+
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(log).toEqual(['enter', 'leave']);
+			expect(controller.isFocused).toBe(false);
+		});
+
+		it('settles at pointerup when no click follows, so a held leave never outlives the press', async () => {
+			const { first, chrome, log, controller, pointer } = mountPress();
+			controller.attach();
+			first.focus();
+
+			pointer('pointerdown', chrome);
+			first.blur();
+			pointer('pointerup', chrome);
+			expect(log).toEqual(['enter']);
+
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			expect(log).toEqual(['enter', 'leave']);
+		});
+
+		it('settles at pointercancel', async () => {
+			const { first, chrome, log, controller, pointer } = mountPress();
+			controller.attach();
+			first.focus();
+
+			pointer('pointerdown', chrome);
+			first.blur();
+			pointer('pointercancel', chrome);
+			await new Promise((resolve) => setTimeout(resolve, 200));
+
+			expect(log).toEqual(['enter', 'leave']);
+		});
+
+		it('still leaves at once when focus moves to an element outside while the press is held', () => {
+			const { first, chrome, after, log, controller, pointer } = mountPress();
+			controller.attach();
+			first.focus();
+
+			pointer('pointerdown', chrome);
+			after.focus();
+
+			expect(log).toEqual(['enter', 'leave']);
+		});
+
+		it('leaves at once for a press that starts outside every root', () => {
+			const { first, after, log, controller, pointer } = mountPress();
+			controller.attach();
+			first.focus();
+
+			pointer('pointerdown', after);
+			first.blur();
+
+			expect(log).toEqual(['enter', 'leave']);
+		});
+
+		it('keeps the leave before the next enter when the press ends with focus in another controller', () => {
+			const { first, chrome, log, controller, pointer } = mountPress();
+			const other = document.createElement('div');
+			const otherButton = document.createElement('button');
+			other.append(otherButton);
+			document.body.append(other);
+			const second = new FocusWithinController({
+				getRoot: () => other,
+				onEnter: () => log.push('enter other'),
+				onLeave: () => log.push('leave other'),
+			});
+			controllers.push(second);
+			second.attach();
+			controller.attach();
+			first.focus();
+
+			pointer('pointerdown', chrome);
+			first.blur();
+			otherButton.focus();
+
+			expect(log).toEqual(['enter', 'leave', 'enter other']);
+		});
+	});
+
 	it('attaches and destroys with its host through createFocusWithinController', () => {
 		const { first, root, log } = mount();
 		let connect = () => {};
