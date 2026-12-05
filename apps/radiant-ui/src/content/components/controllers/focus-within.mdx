@@ -80,10 +80,11 @@ export function mount(root: HTMLElement): () => void {
 
 ## Lifecycle
 
-`attach()` adds a `focusin` and a `focusout` listener on `document`; `destroy()` removes them. `attach()` takes focus the root already holds, such as an `autofocus` element, as inside without calling `onEnter`; `isFocused` reads it. With a host, `createFocusWithinController(host, config)` does the same on connect and disconnect; see [bindController](/docs/controllers/bind-controller).
+`attach()` joins one `focusin` and `focusout` listener pair on `document` that serves every attached controller; `destroy()` leaves it. A `focusin` is judged for every controller before any callback runs, and every leave runs before every enter, so with several controllers the one focus left reports its leave first, whatever order they attached in. `attach()` takes focus the root already holds, such as an `autofocus` element, as inside without calling `onEnter`; `isFocused` reads it. With a host, `createFocusWithinController(host, config)` does the same on connect and disconnect; see [bindController](/docs/controllers/bind-controller).
 
 ## What counts as inside
 
 - Any descendant of the root, so moving focus between them reports nothing.
-- A node a [PortalController](/docs/controllers/portal) took out of the root, or out of a portaled node that is itself inside it. A select, combobox or date picker whose popup moved to `document.body` is still part of its field, with no wiring of its own. `isWithin(root, node)` in `portal-controller.ts` is the one lookup, and `DismissController` asks it too.
+- A node a [PortalController](/docs/controllers/portal) took out of the root, or out of a portaled node that is itself inside it. A select, combobox or date picker whose popup moved to `document.body` is still part of its field, with no wiring of its own. `DismissController` counts a portaled popup as inside its surface by the same rule.
+- A `focusin` whose target is no longer the focused element is stale, because a handler moved focus on first; the move has its own event, which is the one that counts.
 - A `focusout` with no `relatedTarget` while `document.activeElement` is still the element that blurred is the window or tab losing focus, not a leave. Focus that moves to nothing, as a press on the page background does, is a leave.
