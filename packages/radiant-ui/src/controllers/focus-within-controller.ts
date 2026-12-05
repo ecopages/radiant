@@ -20,9 +20,9 @@ export type FocusWithinControllerConfig = {
  * @remarks
  * Moving focus between the root's own descendants reports nothing, and neither does moving it into a node a
  * `PortalController` took out of the root, such as the popup of a select, and back (see `isWithin`): the popup is
- * part of the root. The root is read on every event, so it may change while attached. Both listeners sit on
- * `document`, so a portaled popup needs no wiring of its own, and the controller needs nothing from the root but
- * its place in the tree.
+ * part of the root. The root is read on every event, so it may change while attached. One pair of listeners on
+ * `document` serves every attached controller, so a portaled popup needs no wiring of its own, and the controller
+ * needs nothing from the root but its place in the tree.
  *
  * A `focusin` whose target is no longer `document.activeElement` is stale, as when a handler on an ancestor moved
  * focus on before the event reached the document: the move has its own event, which is the one that counts.
@@ -33,8 +33,9 @@ export type FocusWithinControllerConfig = {
  * a press on the page background does, is a leave.
  *
  * `attach()` takes the focus the root already holds, such as an `autofocus` element, as inside without calling
- * `onEnter`; read it with `isFocused`. Leaves and enters keep the order the browser dispatches them in, so with
- * several controllers the leave of the element focus moved out of comes before the enter of the one it moved into.
+ * `onEnter`; read it with `isFocused`. A `focusin` is judged for every controller before any callback runs, and
+ * every leave it settles runs before every enter, whatever order the controllers attached in: the leave of the
+ * element focus moved out of comes before the enter of the one it moved into.
  *
  * @example
  * ```ts
@@ -47,16 +48,33 @@ export type FocusWithinControllerConfig = {
  * ```
  */
 export class FocusWithinController implements Controller {
-	private readonly events: EventListenerController<Document, 'focusin' | 'focusout'>;
 	private inside = false;
+	private readonly settler: Settler = {
+		leave: (event) => {
+			if (!this.inside || this.contains(event.target)) {
+				return undefined;
+			}
+			this.inside = false;
+			return () => this.config.onLeave(event);
+		},
+		enter: (event) => {
+			if (this.inside || !this.contains(event.target)) {
+				return undefined;
+			}
+			this.inside = true;
+			return () => this.config.onEnter(event);
+		},
+		leaveFocusOut: (event) => {
+			const staying = isWindowFocusLoss(event) || this.contains(event.relatedTarget);
+			if (!this.inside || !this.contains(event.target) || staying) {
+				return undefined;
+			}
+			this.inside = false;
+			return () => this.config.onLeave(event);
+		},
+	};
 
-	constructor(private readonly config: FocusWithinControllerConfig) {
-		this.events = new EventListenerController({
-			getTarget: () => document,
-			type: ['focusin', 'focusout'],
-			listener: (event) => (event.type === 'focusin' ? this.onFocusIn(event) : this.onFocusOut(event)),
-		});
-	}
+	constructor(private readonly config: FocusWithinControllerConfig) {}
 
 	/** Whether focus is within the root now: since the last enter, or at `attach()`, and until the last leave. */
 	get isFocused(): boolean {
@@ -64,12 +82,16 @@ export class FocusWithinController implements Controller {
 	}
 
 	attach(): void {
-		this.events.attach();
+		attached.add(this.settler);
+		events.attach();
 		this.inside = this.contains(document.activeElement);
 	}
 
 	destroy(): void {
-		this.events.destroy();
+		attached.delete(this.settler);
+		if (attached.size === 0) {
+			events.destroy();
+		}
 		this.inside = false;
 	}
 
@@ -77,31 +99,48 @@ export class FocusWithinController implements Controller {
 		const root = this.config.getRoot();
 		return root !== null && node instanceof Node && isWithin(root, node);
 	}
+}
 
-	private onFocusIn(event: FocusEvent): void {
-		if (event.target !== document.activeElement) {
-			return;
-		}
-		if (this.contains(event.target)) {
-			if (!this.inside) {
-				this.inside = true;
-				this.config.onEnter(event);
-			}
-		} else if (this.inside) {
-			this.inside = false;
-			this.config.onLeave(event);
-		}
-	}
+/**
+ * What the shared listeners ask of a controller: each judges the event, changes its own state, and returns the
+ * callback to run, so every controller is judged before any callback runs.
+ */
+type Settler = {
+	leave(event: FocusEvent): (() => void) | undefined;
+	enter(event: FocusEvent): (() => void) | undefined;
+	leaveFocusOut(event: FocusEvent): (() => void) | undefined;
+};
 
-	private onFocusOut(event: FocusEvent): void {
-		if (!this.inside || !this.contains(event.target) || isWindowFocusLoss(event)) {
-			return;
+/** The attached controllers, in attach order, which the one pair of document listeners below serves. */
+const attached = new Set<Settler>();
+
+/**
+ * The one `focusin` and `focusout` listener pair for every attached controller.
+ *
+ * @remarks
+ * A `focusin` is judged for all controllers before any callback runs, and every leave runs before every enter, so
+ * the order the store hears the visits in does not depend on which controller attached first: the field that
+ * focus left reports its leave before the field it moved into reports its enter.
+ */
+const events = new EventListenerController<Document, 'focusin' | 'focusout'>({
+	getTarget: () => document,
+	type: ['focusin', 'focusout'],
+	listener: (event) => {
+		const settlers = [...attached];
+		if (event.type === 'focusout') {
+			run(settlers.map((settler) => settler.leaveFocusOut(event)));
+		} else if (event.target === document.activeElement) {
+			run([
+				...settlers.map((settler) => settler.leave(event)),
+				...settlers.map((settler) => settler.enter(event)),
+			]);
 		}
-		if (this.contains(event.relatedTarget)) {
-			return;
-		}
-		this.inside = false;
-		this.config.onLeave(event);
+	},
+});
+
+function run(callbacks: ReadonlyArray<(() => void) | undefined>): void {
+	for (const callback of callbacks) {
+		callback?.();
 	}
 }
 

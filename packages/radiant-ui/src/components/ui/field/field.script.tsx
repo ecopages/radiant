@@ -221,7 +221,7 @@ export class RuiField extends RadiantElement {
 			this.syncField();
 		});
 		this.focusWithin = createFocusWithinController(this, {
-			getRoot: () => findFieldControl(this),
+			getRoot: () => this,
 			onEnter: () => this.enterVisit(isMovingFocus() ? 'program' : 'user'),
 			onLeave: () => this.leaveVisit(),
 		});
@@ -488,11 +488,12 @@ export class RuiField extends RadiantElement {
 	}
 
 	/**
-	 * Opens the visit when focus comes into the control from outside it, popup included, with the source `program`
+	 * Opens the visit when focus comes into the field from outside it, popup included, with the source `program`
 	 * only while Radiant itself moves focus (see `moveFocus` in `program-focus.ts`).
 	 *
 	 * @remarks The form is told once per visit, so moving between the control's own elements, or into the portaled popup
-	 * of a `rui-select`, `rui-combobox` or `rui-date-range-picker` and back, is no new visit.
+	 * of a `rui-select`, `rui-combobox` or `rui-date-range-picker` and back, is no new visit. The watched root is the
+	 * field element, so no event resolves the control: a focus elsewhere in the page is ruled out by one `contains`.
 	 */
 	private enterVisit(source: FormStateFocusSource): void {
 		this.registerIfNamed();

@@ -268,6 +268,48 @@ describe('FocusWithinController', () => {
 		expect(log).toEqual(['enter a', 'leave a', 'enter c']);
 	});
 
+	/** Stops every `focusout` before it reaches the document, as a browser that reports none does. */
+	function silenceFocusOut(): void {
+		const stop = (event: Event) => event.stopPropagation();
+		window.addEventListener('focusout', stop, true);
+		cleanupSilence.push(() => window.removeEventListener('focusout', stop, true));
+	}
+
+	it.each([
+		['b then a', ['b', 'a']],
+		['a then b', ['a', 'b']],
+	])(
+		'runs the leave before the enter whatever the attach order (%s), when a focusin settles the leave',
+		(_name, order) => {
+			const { a, b, log, attach } = mountPair();
+			attach(order);
+			a.button.focus();
+			silenceFocusOut();
+
+			b.button.focus();
+
+			expect(log).toEqual(['enter a', 'leave a', 'enter b']);
+		},
+	);
+
+	it.each([
+		['b then a', ['b', 'a']],
+		['a then b', ['a', 'b']],
+	])(
+		'runs the leave before the enter whatever the attach order (%s), after the focused node was removed',
+		(_name, order) => {
+			const { a, b, log, attach } = mountPair();
+			attach(order);
+			a.button.focus();
+			silenceFocusOut();
+			a.button.remove();
+
+			b.button.focus();
+
+			expect(log).toEqual(['enter a', 'leave a', 'enter b']);
+		},
+	);
+
 	it('attaches and destroys with its host through createFocusWithinController', () => {
 		const { first, root, log } = mount();
 		let connect = () => {};
