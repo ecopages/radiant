@@ -520,6 +520,64 @@ describe('rui-field visit already open when the form takes over', () => {
 	});
 });
 
+describe('rui-field visit when the field goes away or is renamed', () => {
+	const view = (
+		<RuiField>
+			<RuiInput name="target" aria-label="Target" />
+		</RuiField>
+	);
+
+	/** A browser may report no `focusout` for a focused element that is removed, so none reaches the document here. */
+	function silenceFocusOut(): void {
+		const stop = (event: Event) => event.stopPropagation();
+		window.addEventListener('focusout', stop, true);
+		cleanups.push(() => window.removeEventListener('focusout', stop, true));
+	}
+
+	it('tells the form the user left a field that is removed mid-visit, once', async () => {
+		const { store, log } = createVisitStore();
+		const { host } = await mountVisit(view, store);
+		(host.querySelector('input[name="target"]') as HTMLInputElement).focus();
+		log.length = 0;
+
+		silenceFocusOut();
+		host.querySelectorAll('rui-field')[1]!.remove();
+		await settle();
+
+		expect(log).toEqual(['blur target']);
+		expect(store.getFocusedPath()).toBeUndefined();
+	});
+
+	it('tells the form nothing for a field removed after the store ended the visit', async () => {
+		const { store, log, endVisit } = createVisitStore();
+		const { host } = await mountVisit(view, store);
+		(host.querySelector('input[name="target"]') as HTMLInputElement).focus();
+		log.length = 0;
+
+		endVisit();
+		silenceFocusOut();
+		host.querySelectorAll('rui-field')[1]!.remove();
+		await settle();
+
+		expect(log).toEqual([]);
+	});
+
+	it('blurs under the key a store that follows a rename holds the visit under', async () => {
+		const { store, log, follow } = createVisitStore();
+		const { host, after } = await mountVisit(view, store);
+		const input = host.querySelector('input[name="target"]') as HTMLInputElement;
+		input.focus();
+		log.length = 0;
+
+		input.name = 'renamed';
+		follow('renamed');
+		await settle();
+		after.focus();
+
+		expect(log).toEqual(['blur renamed', 'focus after user']);
+	});
+});
+
 describe('the built-in store focus and blur', () => {
 	it('keeps the path the user is in until they leave it', async () => {
 		const { host, form, after } = await mountVisit(

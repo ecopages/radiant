@@ -96,7 +96,8 @@ export type FormStateFocusSource = 'user' | 'program';
  *   touched and validation-on-blur policy.
  * - `getFocusedPath` is asked before each blur: the store's open visit is the
  *   one that counts, so a field whose visit a reset or a row removal ended does
- *   not report a blur for it.
+ *   not report a blur for it, and a field that leaves the document mid-visit
+ *   ends the visit with one.
  * - `reportNative` receives control facts, keyed by path.
  * - `getSnapshot` and `subscribe` publish presentation and the submit values.
  * - `reset` backs the native `reset` event when no `resetHandler` is set; the form
@@ -130,8 +131,8 @@ export interface FormStateStore<TIssue extends FieldError = FieldError> {
 	 * Mark `path` touched and run any validation the store ties to blur. Notifies
 	 * when state changed.
 	 *
-	 * @remarks Called once per visit, when focus leaves the field, and only while {@link FormStateStore.getFocusedPath}
-	 * still names `path`.
+	 * @remarks Called once per visit, when focus leaves the field or the field leaves the document, and only while
+	 * {@link FormStateStore.getFocusedPath} still names `path`. A window or tab losing focus is not a leave.
 	 */
 	blur(path: string): void;
 	/**
@@ -139,7 +140,8 @@ export interface FormStateStore<TIssue extends FieldError = FieldError> {
 	 *
 	 * @remarks It is the store's answer, not what `<rui-form>` reported: a reset, or a row removal in a store that
 	 * has rows, can end the visit while the field still holds focus in the DOM, and the field then reports no blur.
-	 * Return the path the visit is at now when a row operation moved it.
+	 * Return the path the store holds the visit under now: the form compares it with the key it resolved for the
+	 * field, so a store that follows a row's move or rename keeps its blur, and one that does not gets none.
 	 */
 	getFocusedPath(): string | undefined;
 	/**

@@ -245,6 +245,7 @@ export class RuiField extends RadiantElement {
 	}
 
 	override disconnectedCallback(): void {
+		this.leaveVisit();
 		this.watchName(null);
 		this.releaseRegistration();
 		super.disconnectedCallback();
