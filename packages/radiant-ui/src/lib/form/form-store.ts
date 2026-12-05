@@ -1,6 +1,7 @@
 import { createRulesResolver } from './resolvers';
 import { isSameValue } from './same-value';
 import type {
+	FormStateFocusSource,
 	FormStateStore,
 	FormStateStoreSnapshot,
 	FormStateValidateResult,
@@ -87,6 +88,13 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	private readonly validatedNative = new Map<string, string | null>();
 	private snapshot:
 		{ values: FieldValues; errors: Record<string, FieldError>; value: FormStateStoreSnapshot } | undefined;
+	/**
+	 * The registration the visit belongs to, so it follows the control through renames, including two fields that
+	 * swap names, where the path alone would pass from one to the other.
+	 */
+	private focusedEntry: InternalField | undefined;
+	/** The visit's path when no registration held it at `focus`; unused while `focusedEntry` is set. */
+	private focusedPath: string | undefined;
 	touched: Record<string, boolean> = {};
 	dirty: Record<string, boolean> = {};
 	isSubmitting = false;
@@ -280,6 +288,12 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		entry.carried = undefined;
 		if (this.fields.get(entry.name) === entry) {
 			this.fields.delete(entry.name);
+			if (this.focusedPath === entry.name) {
+				this.focusedPath = undefined;
+			}
+		}
+		if (this.focusedEntry === entry) {
+			this.focusedEntry = undefined;
 		}
 		this.notify();
 	}
@@ -305,6 +319,9 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		}
 		if (this.fields.get(from) === entry) {
 			this.fields.delete(from);
+			if (this.focusedPath === from) {
+				this.focusedPath = to;
+			}
 		}
 		this.fields.set(to, entry);
 		entry.name = to;
@@ -682,12 +699,31 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		}
 	}
 
+	/**
+	 * Records the field the user is in; nothing else depends on it, as the store has no commit of its own.
+	 *
+	 * @remarks The `source` is accepted for the {@link FormStateStore} contract and not kept.
+	 */
+	focus(path: string, _options: { source: FormStateFocusSource }): void {
+		this.focusedEntry = this.fields.get(path);
+		this.focusedPath = this.focusedEntry ? undefined : path;
+	}
+
+	/** The field the user is in: from `focus` until its `blur`, a `reset`, or the removal of the field. */
+	getFocusedPath(): string | undefined {
+		return this.focusedEntry ? this.focusedEntry.name : this.focusedPath;
+	}
+
 	/** Interface form of {@link FormStore.handleFieldBlur}; validation runs per `mode`. */
 	blur(path: string): void {
 		this.handleFieldBlur(path).catch((error: unknown) => reportError(error));
 	}
 
 	async handleFieldBlur(name: string): Promise<void> {
+		if (this.getFocusedPath() === name) {
+			this.focusedEntry = undefined;
+			this.focusedPath = undefined;
+		}
 		this.markTouched(name);
 		if (this.shouldValidate(name, 'blur')) {
 			await this.validatePath(name);
@@ -795,6 +831,8 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		this.dirty = {};
 		this.isSubmitted = false;
 		this.isSubmitting = false;
+		this.focusedEntry = undefined;
+		this.focusedPath = undefined;
 		for (const field of this.fields.values()) {
 			field.setValue(getPath(this.values, field.name));
 		}

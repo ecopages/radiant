@@ -31,7 +31,9 @@ function recordingStore(): { store: FormStateStore; written: () => unknown } {
 			snapshot = { values, errors: {}, warnings: {} };
 			for (const listener of [...listeners]) listener();
 		},
+		focus() {},
 		blur() {},
+		getFocusedPath: () => undefined,
 		reportNative() {},
 		getSnapshot: () => snapshot,
 		subscribe(listener) {

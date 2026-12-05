@@ -1,5 +1,5 @@
 import type { FormDriver } from './form-driver';
-import type { FormStateStore, FormStateValidateResult, NativeValidity } from './form-state-store';
+import type { FormStateFocusSource, FormStateStore, FormStateValidateResult, NativeValidity } from './form-state-store';
 import { isSameValue } from './same-value';
 import type { FieldError, FieldRegistration, FieldRegistrationHandle, FieldValues, RegisterOptions } from './types';
 
@@ -16,6 +16,8 @@ type BoundField = {
 	writing?: boolean;
 	/** The fact last reported for this control, so a repeated event reports nothing new. `undefined` until reported. */
 	lastFact?: NativeValidity | null;
+	/** Counts the visits reported for this control, so a blur can tell the visit it closes from a later one. */
+	visits: number;
 };
 
 /**
@@ -191,7 +193,7 @@ export class InjectedFormDriver implements FormDriver {
 	}
 
 	register(registration: FieldRegistration): FieldRegistrationHandle {
-		const entry: BoundField = { registration, name: registration.name, live: true };
+		const entry: BoundField = { registration, name: registration.name, live: true, visits: 0 };
 		this.fields.set(entry.name, entry);
 		this.seed(entry);
 		return {
@@ -442,13 +444,33 @@ export class InjectedFormDriver implements FormDriver {
 		}
 	}
 
+	/** @remarks Sync, so the focus of the next field reaches the store right after the blur of the one before. */
+	handleFieldFocus(name: string, source: FormStateFocusSource): void {
+		const entry = this.fields.get(name);
+		if (entry) {
+			entry.visits += 1;
+			this.state.focus(name, { source });
+		}
+	}
+
+	/**
+	 * @remarks Reports only while the store holds the visit under `name`: a reset or a row removal can end it while
+	 * the control keeps focus, and a store that follows a row's rename holds it under the key the form resolved. The gate is read again after the
+	 * write that syncs the value, which a subscriber may answer by resetting the store, removing the row, renaming
+	 * controls onto this path, or ending the visit and focusing the control again: a visit of another control, or a
+	 * new one of this control, is not the one this blur closes.
+	 */
 	async handleFieldBlur(name: string): Promise<void> {
 		const entry = this.fields.get(name);
-		if (!entry) {
+		if (!entry || this.state.getFocusedPath() !== name) {
 			return;
 		}
+		const visit = entry.visits;
 		if (this.isChanged(entry)) {
 			this.pushUserChange(name, entry);
+			if (this.fields.get(name) !== entry || entry.visits !== visit || this.state.getFocusedPath() !== name) {
+				return;
+			}
 		}
 		this.state.blur(name);
 		this.bump();

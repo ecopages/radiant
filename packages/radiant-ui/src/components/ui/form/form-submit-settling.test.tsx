@@ -36,7 +36,9 @@ function createThrowingStore(error: Error): FormStateStore {
 	return {
 		getValue: () => undefined,
 		setValue() {},
+		focus() {},
 		blur() {},
+		getFocusedPath: () => undefined,
 		getSnapshot: () => snapshot,
 		subscribe: () => () => {},
 		reset() {},

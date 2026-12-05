@@ -78,7 +78,9 @@ function hostStore(initial: Record<string, unknown>) {
 	const store: FormStateStore = {
 		getValue: (path) => initial[path],
 		setValue() {},
+		focus() {},
 		blur() {},
+		getFocusedPath: () => undefined,
 		getSnapshot: () => snapshot,
 		subscribe: () => () => {},
 		reset() {},

@@ -73,7 +73,9 @@ function createRecordingStore(initial: Record<string, unknown>): Recorded {
 			snapshot = { values: { ...recorded.values }, errors: {}, warnings: {} };
 			for (const listener of [...listeners]) listener();
 		},
+		focus() {},
 		blur() {},
+		getFocusedPath: () => undefined,
 		getSnapshot: () => snapshot,
 		subscribe(listener) {
 			listeners.add(listener);

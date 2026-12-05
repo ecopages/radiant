@@ -117,6 +117,8 @@ function createTestStore(initial: Record<string, unknown>, options: TestStoreOpt
 	let allShown = false;
 	const listeners = new Set<() => void>();
 	const blurCalls: string[] = [];
+	const focusCalls: { path: string; source: string }[] = [];
+	let focusedPath: string | undefined;
 	const calls: Call[] = [];
 	let notifications = 0;
 
@@ -187,8 +189,17 @@ function createTestStore(initial: Record<string, unknown>, options: TestStoreOpt
 			}
 			publish();
 		},
+		focus(path, { source }) {
+			requireHeld(path);
+			focusCalls.push({ path, source });
+			focusedPath = path;
+		},
+		getFocusedPath: () => focusedPath,
 		blur(path) {
 			requireHeld(path);
+			if (focusedPath === path) {
+				focusedPath = undefined;
+			}
 			calls.push({ kind: 'blur', path });
 			blurCalls.push(path);
 			shown.add(path);
@@ -250,6 +261,7 @@ function createTestStore(initial: Record<string, unknown>, options: TestStoreOpt
 		calls,
 		facts: () => native,
 		blurCalls,
+		focusCalls,
 		notifications: () => notifications,
 		listenerCount: () => listeners.size,
 	};
