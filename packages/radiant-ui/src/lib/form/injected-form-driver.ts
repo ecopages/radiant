@@ -456,8 +456,9 @@ export class InjectedFormDriver implements FormDriver {
 	/**
 	 * @remarks Reports only while the store holds the visit under `name`: a reset or a row removal can end it while
 	 * the control keeps focus, and a store that follows a row's rename holds it under the key the form resolved. The gate is read again after the
-	 * write that syncs the value, which a subscriber may answer by resetting the store, removing the row, or ending
-	 * the visit and focusing the control again: that new visit is not the one this blur closes.
+	 * write that syncs the value, which a subscriber may answer by resetting the store, removing the row, renaming
+	 * controls onto this path, or ending the visit and focusing the control again: a visit of another control, or a
+	 * new one of this control, is not the one this blur closes.
 	 */
 	async handleFieldBlur(name: string): Promise<void> {
 		const entry = this.fields.get(name);
@@ -467,7 +468,7 @@ export class InjectedFormDriver implements FormDriver {
 		const visit = entry.visits;
 		if (this.isChanged(entry)) {
 			this.pushUserChange(name, entry);
-			if (!entry.live || entry.visits !== visit || this.state.getFocusedPath() !== name) {
+			if (this.fields.get(name) !== entry || entry.visits !== visit || this.state.getFocusedPath() !== name) {
 				return;
 			}
 		}

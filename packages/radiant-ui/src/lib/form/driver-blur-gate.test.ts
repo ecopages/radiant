@@ -114,6 +114,56 @@ describe('the driver blur gate', () => {
 		expect(focusedPath).toBe('a');
 	});
 
+	it('does not close the visit of another control that took the path during the write that synced the value', async () => {
+		let focusedPath: string | undefined = 'a';
+		const blur = vi.fn();
+		let driver: InjectedFormDriver;
+		let handleA: ReturnType<InjectedFormDriver['register']>;
+		let handleB: ReturnType<InjectedFormDriver['register']>;
+		const store: FormStateStore = {
+			getValue: () => '',
+			setValue() {
+				focusedPath = undefined;
+				handleA.rename('c');
+				handleB.rename('a');
+				driver.handleFieldFocus('a', 'user');
+			},
+			focus(path) {
+				focusedPath = path;
+			},
+			getFocusedPath: () => focusedPath,
+			blur,
+			reportNative() {},
+			getSnapshot: () => ({ values: {}, errors: {}, warnings: {} }),
+			subscribe: () => () => {},
+			reset() {},
+			async validate() {
+				return { outcome: 'passed' };
+			},
+		};
+		driver = new InjectedFormDriver(store);
+		let value = '';
+		handleA = driver.register({
+			element: document.createElement('div'),
+			name: 'a',
+			getValue: () => value,
+			setValue() {},
+		});
+		handleB = driver.register({
+			element: document.createElement('div'),
+			name: 'b',
+			getValue: () => '',
+			setValue() {},
+		});
+		driver.handleFieldFocus('a', 'user');
+		value = 'typed';
+
+		await driver.handleFieldBlur('a');
+
+		expect(blur).not.toHaveBeenCalled();
+		expect(focusedPath).toBe('a');
+	});
+
 	it('marks a path of the built-in store touched only while the store holds the visit', async () => {
 		const store = new FormStore();
 		const driver = new OwnFormDriver(store);
