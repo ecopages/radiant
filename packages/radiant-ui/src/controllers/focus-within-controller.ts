@@ -37,7 +37,7 @@ export type FocusWithinControllerConfig = {
  * label's activation focuses its control again. The press settles one task after its `click`, or earlier at the
  * next `pointerdown`, `keydown`, `focusin` or window blur; no timer settles it, so a press that gets no click keeps
  * the visit open until one of those; `pointerup` does not end it, since a click handler may still move focus before
- * the label's activation. Focus coming back inside the root clears the press. When it settles and focus is inside the
+ * the label's activation. Focus coming back inside the root from outside it or from nothing clears the press, and a move between its own descendants keeps it. When it settles and focus is inside the
  * root, the visit continues with no leave and no enter; otherwise the held leave runs then. A press that starts
  * outside every root, and focus that moves to another element, leave at once.
  *
@@ -68,7 +68,7 @@ export class FocusWithinController implements Controller {
 	private held: FocusEvent | undefined;
 	private readonly settler: Settler = {
 		leave: (event) => {
-			if (this.contains(event.target)) {
+			if (this.contains(event.target) && (this.held || !this.inside)) {
 				this.pressed = false;
 				this.held = undefined;
 			}
@@ -87,7 +87,7 @@ export class FocusWithinController implements Controller {
 			return () => this.config.onEnter(event);
 		},
 		leaveFocusOut: (event) => {
-			const staying = isWindowFocusLoss(event) || this.contains(event.relatedTarget);
+			const staying = windowFocusLosses.has(event) || this.contains(event.relatedTarget);
 			if (!this.inside || !this.contains(event.target) || staying) {
 				return undefined;
 			}
@@ -192,6 +192,12 @@ function settle(event: FocusEvent): void {
 	}
 }
 
+/**
+ * The `focusout` events that were the window or tab losing focus, read when they were dispatched: an event judged
+ * later, because a handler stopped it, would otherwise see the element focused again and mistake a blur for it.
+ */
+const windowFocusLosses = new WeakSet<FocusEvent>();
+
 /** The focus events the capture phase has seen and no controller has judged yet, in dispatch order. */
 let pending: FocusEvent[] = [];
 let pendingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -236,6 +242,9 @@ const recorder = new EventListenerController<Document, 'focusin' | 'focusout'>({
 	type: ['focusin', 'focusout'],
 	options: { capture: true },
 	listener: (event) => {
+		if (event.type === 'focusout' && isWindowFocusLoss(event)) {
+			windowFocusLosses.add(event);
+		}
 		pending.push(event);
 		pendingTimer ??= setTimeout(settleStopped, 0);
 	},

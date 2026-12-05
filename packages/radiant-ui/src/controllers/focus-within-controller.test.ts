@@ -365,6 +365,34 @@ describe('FocusWithinController', () => {
 		expect(log).toEqual(['enter', 'leave']);
 	});
 
+	it('reports the leave before the new enter for a blur then a focus in one task, when a wrapper stops the events', async () => {
+		const wrapper = document.createElement('div');
+		const root = document.createElement('div');
+		const input = document.createElement('input');
+		root.append(input);
+		wrapper.append(root);
+		document.body.append(wrapper);
+		for (const type of ['focusin', 'focusout']) {
+			wrapper.addEventListener(type, (event) => event.stopPropagation());
+		}
+		const log: string[] = [];
+		const controller = new FocusWithinController({
+			getRoot: () => root,
+			onEnter: () => log.push('enter'),
+			onLeave: () => log.push('leave'),
+		});
+		controllers.push(controller);
+		controller.attach();
+		input.focus();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		input.blur();
+		input.focus();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(log).toEqual(['enter', 'leave', 'enter']);
+	});
+
 	it('judges a focusin at the document bubble phase, after an ancestor handler that redirects focus', () => {
 		const { a, b, log } = mountPair();
 		const c = document.createElement('button');
@@ -565,6 +593,25 @@ describe('FocusWithinController', () => {
 			pointer('pointerdown', chrome);
 			pointer('pointerup', chrome);
 			chrome.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			await new Promise((resolve) => setTimeout(resolve, 0));
+
+			expect(log).toEqual(['enter']);
+			expect(controller.isFocused).toBe(true);
+		});
+
+		it('keeps the press when focus moves between descendants of the root, so one visit survives the click', async () => {
+			const { first, second, chrome, log, controller, pointer } = mountPress();
+			controller.attach();
+			first.focus();
+			second.addEventListener('click', () => {
+				second.blur();
+				first.focus();
+			});
+
+			pointer('pointerdown', chrome);
+			second.focus();
+			pointer('pointerup', chrome);
+			second.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 			await new Promise((resolve) => setTimeout(resolve, 0));
 
 			expect(log).toEqual(['enter']);
