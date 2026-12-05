@@ -186,10 +186,14 @@ export class RuiField extends RadiantElement {
 
 	private registration?: FormFieldHandle;
 	private readonly focusWithin: FocusWithinController;
-	/** Whether this field told the form that the user is in it, until it tells that the user left. */
-	private visitOpen = false;
-	/** The store the open visit was reported to, so a store `connect` put in its place hears the visit too. */
-	private visitStore: FormStateStore | undefined;
+	/**
+	 * The store the form was told the user is in this field, from the focus until the field says the user left, or
+	 * `null` between visits.
+	 *
+	 * @remarks Held only to tell one store from another, so a store `connect` puts in the place of the one the visit
+	 * was reported to hears the visit too. The field never reads it: the form decides whether a visit is open.
+	 */
+	private visitStore: FormStateStore | null = null;
 	private nameObserver?: MutationObserver;
 	private watchedControl: HTMLElement | null = null;
 	/**
@@ -241,7 +245,6 @@ export class RuiField extends RadiantElement {
 	}
 
 	override disconnectedCallback(): void {
-		this.visitOpen = false;
 		this.watchName(null);
 		this.releaseRegistration();
 		super.disconnectedCallback();
@@ -436,7 +439,7 @@ export class RuiField extends RadiantElement {
 			this.registering = false;
 		}
 		this.syncField();
-		this.followFocusToStore(ctx);
+		this.enterFocusedField();
 	}
 
 	/** Registers the field with a ready form first when its control has gained a name since. */
@@ -497,41 +500,44 @@ export class RuiField extends RadiantElement {
 	 */
 	private enterVisit(source: FormStateFocusSource): void {
 		this.registerIfNamed();
-		if (this.visitOpen || !this.registration?.name) {
+		if (this.visitStore || !this.registration?.name) {
 			return;
 		}
-		this.visitOpen = true;
-		this.visitStore = this.currentFormContext?.store;
+		this.visitStore = this.currentFormContext?.store ?? null;
 		this.registration.focus(source);
 	}
 
 	/**
-	 * Ends the visit when focus goes outside the control and the popup it owns.
+	 * Tells the form the user left, when focus goes outside the field and the popup it owns, or when the field
+	 * leaves the document mid-visit.
 	 *
-	 * @remarks The visit is the store's: a reset, or a row removal in a store that has rows, can end it while the
-	 * field still holds focus, and then no blur is reported for it. The form refuses a path it holds no field for.
+	 * @remarks The form reports the blur only while the store holds the visit under the field's key: a reset, or a row
+	 * removal in a store that has rows, can end it while the field still holds focus, and then the store hears none.
 	 */
 	private leaveVisit(): void {
-		this.visitOpen = false;
-		const name = this.registration?.name;
-		if (name && this.currentFormContext?.store?.getFocusedPath() === name) {
+		if (this.visitStore) {
+			this.visitStore = null;
 			this.registration?.blur();
 		}
 	}
 
 	/**
 	 * Opens the visit of a field that already holds focus when the form registers it, as a server-rendered `autofocus`
-	 * control does before any script ran, and again for a store that `connect` put in place of the one the visit was
-	 * opened with.
+	 * control does before any script ran.
 	 */
-	private followFocusToStore(ctx: FormContextValue | undefined): void {
-		if (!this.focusWithin.isFocused) {
-			return;
-		}
-		if (!this.visitOpen) {
+	private enterFocusedField(): void {
+		if (this.focusWithin.isFocused) {
 			this.enterVisit('user');
-		} else if (ctx?.store !== this.visitStore && this.registration?.name) {
-			this.visitStore = ctx?.store;
+		}
+	}
+
+	/**
+	 * Reports the visit in progress to a store that `connect` put in place of the one it was reported to; the replaced
+	 * store hears no blur.
+	 */
+	private followFocusToStore(ctx: FormContextValue): void {
+		if (this.visitStore && ctx.store !== this.visitStore && this.registration?.name) {
+			this.visitStore = ctx.store ?? null;
 			this.registration.focus('user');
 		}
 	}

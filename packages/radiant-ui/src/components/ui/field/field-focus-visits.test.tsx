@@ -90,6 +90,10 @@ function createVisitStore() {
 	return {
 		store,
 		log,
+		/** What a store that follows a row's rename does when the row moves to `path`. */
+		follow: (path: string) => {
+			focused = path;
+		},
 		/** What a reset or a row removal does to the visit: the store ends it and the control keeps DOM focus. */
 		endVisit: () => {
 			focused = undefined;

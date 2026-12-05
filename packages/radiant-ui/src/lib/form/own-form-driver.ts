@@ -70,8 +70,9 @@ export class OwnFormDriver implements FormDriver {
 		this.store.focus(name, { source });
 	}
 
+	/** @remarks Blurs only while the store holds the visit under `name`, as an injected store's driver does. */
 	handleFieldBlur(name: string): Promise<void> {
-		return this.store.handleFieldBlur(name);
+		return this.store.getFocusedPath() === name ? this.store.handleFieldBlur(name) : Promise.resolve();
 	}
 
 	handleSubmit(

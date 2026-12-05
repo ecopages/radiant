@@ -1,0 +1,56 @@
+import { describe, expect, it, vi } from 'vitest';
+import { FormStore } from './form-store';
+import type { FormStateStore } from './form-state-store';
+import { InjectedFormDriver } from './injected-form-driver';
+import { OwnFormDriver } from './own-form-driver';
+
+function injectedDriver(focusedPath: string | undefined) {
+	const blur = vi.fn();
+	const store: FormStateStore = {
+		getValue: () => '',
+		setValue() {},
+		focus() {},
+		getFocusedPath: () => focusedPath,
+		blur,
+		reportNative() {},
+		getSnapshot: () => ({ values: {}, errors: {}, warnings: {} }),
+		subscribe: () => () => {},
+		reset() {},
+		async validate() {
+			return { outcome: 'passed' };
+		},
+	};
+	const driver = new InjectedFormDriver(store);
+	driver.register({ element: document.createElement('div'), name: 'a', getValue: () => '', setValue() {} });
+	return { driver, blur };
+}
+
+describe('the driver blur gate', () => {
+	it('blurs an injected store only while it holds the visit under the key', async () => {
+		const held = injectedDriver('a');
+		await held.driver.handleFieldBlur('a');
+		expect(held.blur).toHaveBeenCalledWith('a');
+
+		const dropped = injectedDriver(undefined);
+		await dropped.driver.handleFieldBlur('a');
+		expect(dropped.blur).not.toHaveBeenCalled();
+
+		const elsewhere = injectedDriver('b');
+		await elsewhere.driver.handleFieldBlur('a');
+		expect(elsewhere.blur).not.toHaveBeenCalled();
+	});
+
+	it('marks a path of the built-in store touched only while the store holds the visit', async () => {
+		const store = new FormStore();
+		const driver = new OwnFormDriver(store);
+		driver.register({ element: document.createElement('div'), name: 'a', getValue: () => '', setValue() {} });
+
+		await driver.handleFieldBlur('a');
+		expect(store.touched).toEqual({});
+
+		store.focus('a', { source: 'user' });
+		await driver.handleFieldBlur('a');
+		expect(store.touched).toEqual({ a: true });
+		expect(store.getFocusedPath()).toBeUndefined();
+	});
+});

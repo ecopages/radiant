@@ -449,9 +449,13 @@ export class InjectedFormDriver implements FormDriver {
 		}
 	}
 
+	/**
+	 * @remarks Reports only while the store holds the visit under `name`: a reset or a row removal can end it while
+	 * the control keeps focus, and a store that follows a row's rename holds it under the key the form resolved.
+	 */
 	async handleFieldBlur(name: string): Promise<void> {
 		const entry = this.fields.get(name);
-		if (!entry) {
+		if (!entry || this.state.getFocusedPath() !== name) {
 			return;
 		}
 		if (this.isChanged(entry)) {
