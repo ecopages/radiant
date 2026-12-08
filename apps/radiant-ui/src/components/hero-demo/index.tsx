@@ -3,12 +3,8 @@ import path from 'node:path';
 import { eco } from '@ecopages/core';
 import { unsafeHtml, type JsxRenderable } from '@ecopages/jsx';
 import { RuiButton } from '@ecopages/radiant-ui/button';
-import { RuiField } from '@ecopages/radiant-ui/field';
-import { RuiLabel } from '@ecopages/radiant-ui/label';
-import { RuiSelect } from '@ecopages/radiant-ui/select';
 import { RuiTab, RuiTabList, RuiTabPanel, RuiTabPanels, RuiTabs } from '@ecopages/radiant-ui/tabs';
 import { CopyIcons } from '@/components/code-tabs/code-tabs.script';
-import { defaultDocsThemeSelection, docsThemeColorOptions } from '@/lib/docs-theme-preview';
 import { highlightToHtml } from '@/lib/pierre-highlight';
 import { SettingsCard } from './settings-card';
 import './hero-demo.script';
@@ -24,11 +20,9 @@ const SETTINGS_CARD_SOURCE = readFileSync(
 
 const SETTINGS_CARD_HTML = `<figure data-rehype-pretty-code-figure class="home-code-block">${highlightToHtml(SETTINGS_CARD_SOURCE, 'tsx')}</figure>`;
 
-const THEME_OPTIONS = docsThemeColorOptions.map(({ value, label }) => ({ value, label }));
-
 /**
- * Homepage hero demo: a live settings card under a Preview tab, its source file beside it, and a theme select that
- * re-themes the docs the same way the theme lab does.
+ * Homepage hero demo: a live preferences card under a Preview tab and its source file beside it. The card's theme
+ * field re-themes the docs the same way the theme lab does.
  */
 export const HeroDemo = eco.component<{}, JsxRenderable>({
 	dependencies: {
@@ -46,18 +40,8 @@ export const HeroDemo = eco.component<{}, JsxRenderable>({
 				</RuiTabList>
 				<RuiTabPanels>
 					<RuiTabPanel id="preview" selected class="hero-demo__preview">
-						<RuiField class="hero-demo__toolbar">
-							<RuiLabel class="hero-demo__theme-label">Theme</RuiLabel>
-							<RuiSelect
-								class="hero-demo__theme"
-								data-hero-theme=""
-								value={defaultDocsThemeSelection.colors}
-								options={THEME_OPTIONS}
-							/>
-						</RuiField>
-						<div class="hero-demo__stage">
-							<SettingsCard />
-						</div>
+						<SettingsCard />
+						<p class="hero-demo__status" data-hero-status="" role="status" />
 					</RuiTabPanel>
 					<RuiTabPanel id="code" class="hero-demo__code">
 						<div class="hero-demo__code-body">
@@ -75,7 +59,7 @@ export const HeroDemo = eco.component<{}, JsxRenderable>({
 					</RuiTabPanel>
 				</RuiTabPanels>
 			</RuiTabs>
-			<p class="hero-demo__status" data-hero-status="" role="status" />
+			<p class="hero-demo__copy-status" data-copy-status="" role="status" />
 		</radiant-hero-demo>
 	),
 });

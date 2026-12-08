@@ -3,34 +3,23 @@ radiant-hero-demo {
 }
 
 .hero-demo__preview {
-	@apply flex flex-col gap-4 p-4 sm:p-6;
-}
-
-.hero-demo__toolbar .rui-field {
-	@apply flex-row items-center justify-end;
-}
-
-.hero-demo__theme-label {
-	@apply text-sm text-on-background/70;
-}
-
-.hero-demo__theme {
-	@apply w-48;
-}
-
-.hero-demo__stage {
-	@apply flex justify-center;
+	@apply relative p-6 sm:p-8;
 }
 
 .hero-demo__status {
-	@apply m-0 min-h-5 text-center text-sm text-on-background/70;
+	@apply absolute bottom-6 left-6 m-0 text-sm text-on-background/70 sm:bottom-8 sm:left-8;
+	line-height: 2.25rem;
+}
+
+.hero-demo__copy-status {
+	@apply sr-only;
 }
 
 .hero-demo__code-body {
 	@apply relative min-w-0;
 
 	[data-rehype-pretty-code-figure] {
-		@apply max-h-[30rem] overflow-auto;
+		@apply max-h-[34rem] overflow-auto;
 	}
 
 	[data-rehype-pretty-code-figure] > pre {
@@ -48,7 +37,7 @@ radiant-hero-demo {
 }
 
 .settings-card {
-	@apply flex w-full max-w-md flex-col rounded-md border border-border bg-background p-6;
+	@apply flex flex-col;
 	gap: var(--space-5);
 }
 
