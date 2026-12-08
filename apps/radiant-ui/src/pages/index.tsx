@@ -10,49 +10,18 @@ import {
 	RuiFeedArticleHeader,
 } from '@ecopages/radiant-ui/feed';
 import { RuiHeading, RuiHeadingDescription, RuiHeadingEyebrow, RuiHeadingTitle } from '@ecopages/radiant-ui/heading';
-import { RuiInput } from '@ecopages/radiant-ui/input';
-import { RuiSwitch } from '@ecopages/radiant-ui/switch';
 import { CodeTabs } from '@/components/code-tabs';
-import { previewExampleCode } from '@/data/home-code-examples';
+import { HeroDemo } from '@/components/hero-demo';
 import { BaseLayout } from '@/layouts/base-layout';
 import { componentNavEntries, firstComponentHref, groupedComponentNavEntries } from '@/lib/component-nav';
-import { DOCS_DEFAULT_THEME_IMPORT } from '@/lib/docs-theme-preview';
-import { highlightToHtml } from '@/lib/pierre-highlight';
-
-const previewStylesExample = `@import '${DOCS_DEFAULT_THEME_IMPORT}';
-@import '@ecopages/radiant-ui/styles.css';`;
-
-const previewExample = highlightToHtml(previewExampleCode, 'tsx');
-
-const previewStyles = highlightToHtml(previewStylesExample, 'css');
 
 const componentCount = componentNavEntries.length;
 const firstActionsHref = firstComponentHref('Actions');
-
-function highlightedCodeFigure(html: string): string {
-	return `<figure data-rehype-pretty-code-figure class="home-code-block">${html}</figure>`;
-}
 
 const INSTALL_TABS = [
 	{ id: 'npm', label: 'npm', code: 'npm install @ecopages/radiant-ui' },
 	{ id: 'pnpm', label: 'pnpm', code: 'pnpm add @ecopages/radiant-ui' },
 	{ id: 'bun', label: 'bun', code: 'bun add @ecopages/radiant-ui' },
-];
-
-const PREVIEW_TABS = [
-	{
-		id: 'preview',
-		label: 'preview.tsx',
-		html: highlightedCodeFigure(previewExample),
-		content: previewExampleCode,
-	},
-	{
-		id: 'styles',
-		label: 'styles.css',
-		html: highlightedCodeFigure(previewStyles),
-		content: previewStylesExample,
-		themeImport: true,
-	},
 ];
 
 type HomeFeedArticleData = {
@@ -348,16 +317,6 @@ const HomeSidebar = () => (
 	</aside>
 );
 
-const HomePreviewCluster = () => (
-	<div class="home-cluster">
-		<RuiButton>Save</RuiButton>
-		<RuiButton variant="ghost">Cancel</RuiButton>
-		<RuiChip variant="primary">light DOM</RuiChip>
-		<RuiSwitch checked={true}>Notifications</RuiSwitch>
-		<RuiInput id="home-preview-name" placeholder="Andrea" aria-label="Name" />
-	</div>
-);
-
 const HomeHero = () => (
 	<header class="home-header">
 		<div class="home-hero">
@@ -382,16 +341,8 @@ const HomeHero = () => (
 					</RuiButton>
 				</div>
 			</div>
-			<div class="home-hero__code">
-				<CodeTabs
-					label="Preview source"
-					tabs={PREVIEW_TABS}
-					copyLabel="Copy code"
-					defaultSelectedKey="preview"
-				/>
-				<div class="home-hero__demo">
-					<HomePreviewCluster />
-				</div>
+			<div class="home-hero__demo">
+				<HeroDemo />
 			</div>
 		</div>
 	</header>
@@ -476,7 +427,7 @@ const HomePage = () => (
 export default eco.page({
 	layout: BaseLayout,
 	dependencies: {
-		components: [CodeTabs],
+		components: [CodeTabs, HeroDemo],
 		scripts: ['./index.script.ts'],
 		stylesheets: ['./index.css'],
 	},

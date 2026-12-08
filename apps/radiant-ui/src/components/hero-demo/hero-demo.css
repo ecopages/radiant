@@ -1,0 +1,58 @@
+radiant-hero-demo {
+	@apply block min-w-0;
+}
+
+.hero-demo__preview {
+	@apply flex flex-col gap-4 p-4 sm:p-6;
+}
+
+.hero-demo__toolbar .rui-field {
+	@apply flex-row items-center justify-end;
+}
+
+.hero-demo__theme-label {
+	@apply text-sm text-on-background/70;
+}
+
+.hero-demo__theme {
+	@apply w-48;
+}
+
+.hero-demo__stage {
+	@apply flex justify-center;
+}
+
+.hero-demo__status {
+	@apply m-0 min-h-5 text-center text-sm text-on-background/70;
+}
+
+.hero-demo__code-body {
+	@apply relative min-w-0;
+
+	[data-rehype-pretty-code-figure] {
+		@apply max-h-[30rem] overflow-auto;
+	}
+
+	[data-rehype-pretty-code-figure] > pre {
+		@apply overflow-visible;
+	}
+}
+
+.hero-demo__copy {
+	@apply absolute right-1.5 top-1.5 z-10 rounded-sm border border-border bg-background p-0 text-on-background;
+
+	&:hover,
+	&:focus-visible {
+		@apply border-primary/40 text-primary;
+	}
+}
+
+.settings-card {
+	@apply flex w-full max-w-md flex-col rounded-md border border-border bg-background p-6;
+	gap: var(--space-5);
+}
+
+.settings-card__actions {
+	@apply flex flex-wrap justify-end;
+	gap: var(--space-2);
+}

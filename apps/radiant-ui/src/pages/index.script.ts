@@ -1,4 +1,2 @@
-/** Registers the Radiant UI custom elements rendered by the homepage cluster. */
-import '@ecopages/radiant-ui/select';
-import '@ecopages/radiant-ui/switch';
+/** Registers the Radiant UI custom elements rendered by the homepage. */
 import '@ecopages/radiant-ui/tabs';
