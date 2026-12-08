@@ -8,7 +8,10 @@ import { RuiSelect } from '@ecopages/radiant-ui/select';
 import { RuiSwitch } from '@ecopages/radiant-ui/switch';
 
 export const SettingsCard = () => (
-	<RuiForm class="settings-card" defaultValues={{ theme: 'rui-default', email: '', digest: 'weekly', mentions: true }}>
+	<RuiForm
+		class="settings-card"
+		defaultValues={{ theme: 'rui-default', email: '', digest: 'weekly', mentions: true }}
+	>
 		<RuiHeading size="sm">
 			<RuiHeadingTitle as="h2">Preferences</RuiHeadingTitle>
 			<RuiHeadingDescription>Choose how the app looks and what reaches your inbox.</RuiHeadingDescription>
