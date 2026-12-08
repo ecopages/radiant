@@ -15,6 +15,9 @@ linkWorkspacePackages: true
 # tsup 8 pins esbuild ~0.27, which has an advisory fixed in 0.28.1; tsup works with 0.28.
 overrides:
     'tsup>esbuild': ^0.28.2
+    # The Dev Toolbar depends on the published jsx and radiant; Ecopages 0.11 refuses a second copy beside the workspace ones.
+    '@ecopages/dev-toolbar>@ecopages/jsx': 'workspace:*'
+    '@ecopages/dev-toolbar>@ecopages/radiant': 'workspace:*'
 
 allowBuilds:
     esbuild: true

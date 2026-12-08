@@ -3,8 +3,8 @@ import type { JsxRenderable } from '@ecopages/jsx';
 import { RuiButton } from '@ecopages/radiant-ui/button';
 import { Logo } from '@/components/logo/logo';
 import { ThemeToggle } from '@/components/theme-toggle/theme-toggle';
-import rootJson from '../../../../../packages/radiant/package.json';
 import { RuiChip } from '@ecopages/radiant-ui/chip';
+import { radiantVersion } from '@/lib/radiant-version';
 
 export type BaseLayoutProps = {
 	children: JsxRenderable;
@@ -41,7 +41,7 @@ export const BaseLayout = eco.component<BaseLayoutProps, JsxRenderable>({
 							<div class="site-header__start">
 								<Logo href="/" target="_self" title="Radiant" />
 								<RuiChip variant="default" class="max-md:hidden">
-									{rootJson.version}
+									{radiantVersion}
 								</RuiChip>
 							</div>
 							<nav class="site-header__nav" aria-label="Site">
