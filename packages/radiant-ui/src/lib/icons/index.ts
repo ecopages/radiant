@@ -8,5 +8,6 @@ export { RuiIconChevronRight } from './chevron-right';
 export { RuiIconInfo } from './info';
 export { RuiIconMinus } from './minus';
 export { RuiIconPlus } from './plus';
+export { RuiIconSearch } from './search';
 export { RuiIconX } from './x';
 export type { RuiIconProps } from './types';
