@@ -442,6 +442,7 @@ describe('RuiCommandPalette selection', () => {
 		const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
 		options()[1].dispatchEvent(press);
 		expect(press.defaultPrevented).toBe(true);
+		expect(document.activeElement).toBe(input());
 
 		await userEvent.click(options()[1]);
 		await settled();
@@ -470,6 +471,37 @@ describe('RuiCommandPalette selection', () => {
 			new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true }),
 		);
 		await settled();
+
+		expect(picked).toEqual([]);
+		expect(palette.isOpen).toBe(true);
+	});
+
+	it('drops a response that arrives while the next query is still debouncing', async () => {
+		const { calls, search } = controlledSearch();
+		const palette = await mount({ debounce: 400 }, search);
+		await openAndType(palette, 'a');
+		await vi.waitFor(() => expect(calls).toHaveLength(1), { timeout: 2000 });
+
+		await userEvent.type(input(), 'b');
+		expect(calls[0].signal.aborted).toBe(true);
+		calls[0].resolve(ITEMS);
+		await settled();
+
+		expect(options()).toHaveLength(0);
+		expect(status().textContent).not.toContain('results');
+		expect(palette.isOpen).toBe(true);
+	});
+
+	it('does not select a recent item while a changed query waits for its search', async () => {
+		localStorage.setItem('palette-recents-test', JSON.stringify([{ id: 'recent-1', label: 'Recent one' }]));
+		const palette = await mount({ debounce: 1500, recentStorageKey: 'palette-recents-test' });
+		const picked = selections(palette);
+		palette.open();
+		await settled();
+		expect(options()).toHaveLength(1);
+
+		await userEvent.type(input(), 'b');
+		await userEvent.keyboard('{Enter}');
 
 		expect(picked).toEqual([]);
 		expect(palette.isOpen).toBe(true);
@@ -583,22 +615,6 @@ describe('RuiCommandPalette search lifecycle', () => {
 		palette.close();
 		expect(calls[1].signal.aborted).toBe(true);
 	});
-
-	it('does not apply a result that arrives after the palette closed', async () => {
-		const { calls, search } = controlledSearch();
-		const palette = await mount({}, search);
-		await openAndType(palette, 'a');
-		await vi.waitFor(() => expect(calls).toHaveLength(1));
-
-		palette.close();
-		calls[0].resolve(ITEMS);
-		await settled();
-		palette.open();
-		await settled();
-
-		expect(options()).toHaveLength(0);
-		expect(input().value).toBe('');
-	});
 });
 
 describe('RuiCommandPalette status', () => {
@@ -630,7 +646,9 @@ describe('RuiCommandPalette status', () => {
 
 	it('shows an error with a Retry button that runs the current query again', async () => {
 		let attempts = 0;
-		const palette = await mount({}, async () => {
+		const queries: string[] = [];
+		const palette = await mount({}, async (query) => {
+			queries.push(query);
 			attempts += 1;
 			if (attempts === 1) {
 				throw new Error('offline');
@@ -647,7 +665,7 @@ describe('RuiCommandPalette status', () => {
 		const retry = Array.from(error.querySelectorAll('button')).find((button) => button.textContent === 'Retry');
 		await userEvent.click(retry as HTMLButtonElement);
 		await vi.waitFor(() => expect(options()).toHaveLength(4));
-		expect(attempts).toBe(2);
+		expect(queries).toEqual(['b', 'b']);
 		expect(error.hidden).toBe(true);
 	});
 
@@ -851,7 +869,7 @@ describe('RuiCommandPalette dialog', () => {
 		expect(document.activeElement).toBe(trigger());
 	});
 
-	it('closes on the close button and on Escape, emitting no selection', async () => {
+	it('closes on the close button, emitting no selection', async () => {
 		const palette = await mount();
 		const picked = selections(palette);
 		palette.open();

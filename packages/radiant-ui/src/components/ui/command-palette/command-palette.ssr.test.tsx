@@ -32,7 +32,7 @@ describe('RuiCommandPalette SSR', () => {
 	it('leaves the shortcut hint and its key binding out when the shortcut is off', () => {
 		const html = render(<RuiCommandPalette shortcut={false} />);
 
-		expect(html).not.toContain('rui-command-palette__shortcut');
+		expect(html).not.toContain('Ctrl K');
 		expect(html).not.toContain('aria-keyshortcuts');
 	});
 });

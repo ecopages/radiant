@@ -93,7 +93,7 @@ export const Default: Story = {
 	},
 };
 
-/** Recent selections are kept under `recent-storage-key` and listed while the query is empty. */
+/** Recent selections are kept under `recent-storage-key` and listed while the query is shorter than the minimum length. */
 export const WithRecents: Story = {
 	args: { recentStorageKey: 'rui-command-palette-story', maxRecent: 3 },
 };

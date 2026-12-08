@@ -58,11 +58,14 @@ describe('highlightText', () => {
 	it('renders a mark around each match and plain text elsewhere', () => {
 		const host = document.createElement('p');
 		document.body.append(host);
-		createRoot(host).render(<>{highlightText('Date range', 'ra')}</>);
+		try {
+			createRoot(host).render(<>{highlightText('Date range', 'ra')}</>);
 
-		expect(host.innerHTML).toContain('<mark>ra</mark>');
-		expect(host.textContent).toBe('Date range');
-		expect(host.querySelectorAll('mark')).toHaveLength(1);
-		host.remove();
+			expect(host.innerHTML).toContain('<mark>ra</mark>');
+			expect(host.textContent).toBe('Date range');
+			expect(host.querySelectorAll('mark')).toHaveLength(1);
+		} finally {
+			host.remove();
+		}
 	});
 });

@@ -13,8 +13,8 @@ function escapeRegExp(value: string): string {
  * Splits `text` into runs, marking the runs that match a token of `query`.
  *
  * @remarks
- * The query is split into tokens on anything that is not a Unicode letter or number, so `CJK`, accented and
- * non-Latin text tokenize like Latin text. A token matches case-insensitively at the start of a word, so `conf`
+ * The query is split into tokens on anything that is not a Unicode letter or number, so accented and non-Latin
+ * letters count as word characters. Scripts written without spaces match only from the start of a run. A token matches case-insensitively at the start of a word, so `conf`
  * marks the start of `Configuration` and a search engine that matches prefixes is highlighted correctly. Only the
  * matched characters are marked, not the rest of the word. Longer tokens win over their own prefixes. Text with
  * no match, or a query with no token, comes back as one unmarked segment, and adjacent runs are never split.

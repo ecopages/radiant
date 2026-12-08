@@ -7,6 +7,15 @@ rui-command-palette {
 	@apply inline-flex;
 }
 
+/*
+ * Unlayered on purpose: dialog.css sets these knobs on the unlayered `rui-dialog` element, and an unlayered rule
+ * beats any layered one, so the palette's values must be unlayered and more specific to win.
+ */
+rui-command-palette rui-dialog {
+	--rui-dialog-max-width: var(--rui-command-palette-max-width);
+	--rui-dialog-padding: 0;
+}
+
 @layer components {
 	.rui-command-palette__shortcut,
 	.rui-command-palette__hints kbd {
@@ -15,11 +24,6 @@ rui-command-palette {
 		padding-inline: var(--space-1, 0.25rem);
 		font-size: 0.75em;
 		line-height: 1.5;
-	}
-
-	.rui-command-palette__dialog {
-		--rui-dialog-max-width: var(--rui-command-palette-max-width);
-		--rui-dialog-padding: 0;
 	}
 
 	.rui-command-palette__dialog .rui-dialog {

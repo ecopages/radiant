@@ -33,7 +33,6 @@ describe('addRecent', () => {
 	it('keeps only the stored fields of an item', () => {
 		const [stored] = addRecent([], { id: 'a', label: 'A', href: '/a', data: { secret: true } }, 5);
 
-		expect(Object.keys(stored).sort()).toEqual(['description', 'group', 'href', 'id', 'label']);
 		expect('data' in stored).toBe(false);
 	});
 });

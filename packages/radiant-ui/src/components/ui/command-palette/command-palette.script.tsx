@@ -114,7 +114,7 @@ function usesCommandKey(): boolean {
  * through its router, run a command). The host `render()`s the trigger and, while open, the dialog, so the server
  * output is the trigger alone and there is no authored child contract.
  *
- * Implements the WAI-ARIA APG Combobox pattern (list autocomplete with manual selection) inside the Dialog (Modal)
+ * Implements the WAI-ARIA APG Combobox pattern (list autocomplete) inside the Dialog (Modal)
  * pattern. DOM focus stays in the input: it carries `role="combobox"`, `aria-expanded`, `aria-controls`,
  * `aria-autocomplete="list"` and `aria-activedescendant`, and Arrow Down and Arrow Up move the active option, wrapping
  * at both ends. Enter chooses the active option, or the first one when none is active. Escape closes. Home and End
@@ -139,12 +139,12 @@ function usesCommandKey(): boolean {
  * content-editable element, except Cmd or Ctrl plus K from the palette's own input, which closes it. Each element
  * adds one `keydown` listener on `window` while connected, and one that already handled a key press makes the
  * others skip it. Enable `shortcut` on one palette only. To open it from another control, call `open()` on that one
- * palette.
+ * palette. `isOpen` tells whether the dialog is open, and `close()` and `toggle()` complete `open()`.
  *
  * ## Recents
  *
  * With `recent-storage-key`, a selected item is stored as `{ id, label, description, group, href }` (newest first,
- * one entry per `id`, at most `max-recent`) and listed under `recent-text` while the query is empty. Reading and
+ * one entry per `id`, at most `max-recent`) and listed under `recent-text` while the trimmed query is shorter than `min-query-length`. Reading and
  * writing storage never throws, and an entry that is not of that shape is ignored.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
@@ -257,7 +257,6 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 		});
 	}
 
-	/** Whether the dialog is open. */
 	get isOpen(): boolean {
 		return this.opened;
 	}
@@ -265,7 +264,8 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 	/**
 	 * Opens the dialog and focuses the input. Does nothing while open.
 	 *
-	 * @remarks Focus returns to the element that had it, or to the trigger when that is the page itself, on close.
+	 * @remarks On close, focus returns to the element that had it before opening, or to the trigger when nothing was
+	 * focused.
 	 */
 	open(): void {
 		if (this.opened) {
@@ -285,7 +285,6 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 		this.opened = false;
 	}
 
-	/** Opens the dialog when it is closed and closes it when it is open. */
 	toggle(): void {
 		if (this.opened) {
 			this.close();
@@ -329,6 +328,7 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 			return;
 		}
 		const target = this.returnFocus?.isConnected ? this.returnFocus : this.triggerTarget;
+		this.returnFocus = null;
 		target?.focus();
 	}
 
@@ -352,7 +352,8 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 	/**
 	 * @remarks
 	 * A query shorter than `min-query-length` is not searched: the results clear at once, with no debounce, and the
-	 * recents show. Otherwise the search starts after `debounce` ms, or now when `immediate`.
+	 * recents show. Otherwise the search starts after `debounce` ms, or now when `immediate`. A search still running
+	 * for the previous text is cancelled as soon as the text changes, so its response cannot land during the debounce.
 	 */
 	private applyQuery(immediate: boolean): void {
 		clearTimeout(this.timer);
@@ -366,6 +367,7 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 			void this.runSearch(query);
 			return;
 		}
+		this.cancelSearch();
 		this.timer = setTimeout(() => void this.runSearch(this.trimmedQuery()), this.debounce);
 	}
 
@@ -414,7 +416,8 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 	/** Whether the listed items belong to the text in the input. */
 	private isCurrent(): boolean {
 		const { phase, resultsFor } = this.panel;
-		return phase === 'idle' || (phase === 'done' && resultsFor === this.trimmedQuery());
+		const query = this.trimmedQuery();
+		return phase === 'idle' ? query.length < this.minQueryLength : phase === 'done' && resultsFor === query;
 	}
 
 	private statusMessage(panel: Panel): { text: string; kind: 'searching' | 'empty' | 'count' | 'none' } {
@@ -431,12 +434,19 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 		return { text: template.replaceAll('{count}', String(panel.items.length)), kind: 'count' };
 	}
 
-	private setActive(index: number): void {
+	/**
+	 * @remarks
+	 * Only keyboard movement scrolls the option into view: scrolling under a hovering pointer would move another
+	 * option beneath it and make the list creep.
+	 */
+	private setActive(index: number, scroll = false): void {
 		if (index === this.panel.activeIndex) {
 			return;
 		}
 		this.panel = { ...this.panel, activeIndex: index };
-		document.getElementById(this.optionId(index))?.scrollIntoView({ block: 'nearest' });
+		if (scroll) {
+			document.getElementById(this.optionId(index))?.scrollIntoView({ block: 'nearest' });
+		}
 	}
 
 	private move(direction: 1 | -1): void {
@@ -444,7 +454,7 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 		if (count === 0) {
 			return;
 		}
-		this.setActive(wrapCollectionIndex(this.panel.activeIndex, direction, count));
+		this.setActive(wrapCollectionIndex(this.panel.activeIndex, direction, count), true);
 	}
 
 	private choose(item: CommandPaletteItem): void {
@@ -525,7 +535,8 @@ export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 	 * @remarks
 	 * The key press that comes from the palette's own input is the one editable source that still toggles, so the
 	 * shortcut that opened the palette also closes it. A key press another element already handled, such as a second
-	 * palette with the shortcut on, is left alone.
+	 * palette with the shortcut on, is left alone. A key press without a string `key`, such as the synthetic
+	 * `keydown` some browsers dispatch when autofill fills a field, is ignored.
 	 */
 	@onEvent({ window: true, type: 'keydown' })
 	onWindowKeydown(event: KeyboardEvent): void {
