@@ -362,3 +362,32 @@ describe('RuiInput mask attributes', () => {
 		expect(mount({ inputmode: 'decimal' }).getAttribute('inputmode')).toBe('decimal');
 	});
 });
+
+describe('RuiInput key handlers', () => {
+	it('passes on:keydown through, with and without a mask', async () => {
+		for (const mask of [undefined, '00-00']) {
+			const keys: string[] = [];
+			const input = mount({ mask, 'on:keydown': (event: KeyboardEvent) => void keys.push(event.key) });
+			input.focus();
+			await userEvent.keyboard('{ArrowDown}');
+			expect(keys).toEqual(['ArrowDown']);
+		}
+	});
+
+	it('passes on:keyup through, with and without a mask', async () => {
+		for (const mask of [undefined, '00-00']) {
+			const keys: string[] = [];
+			const input = mount({ mask, 'on:keyup': (event: KeyboardEvent) => void keys.push(event.key) });
+			input.focus();
+			await userEvent.keyboard('{ArrowDown}');
+			expect(keys).toEqual(['ArrowDown']);
+		}
+	});
+
+	it('lets a keydown handler prevent the default so the key does not edit the field', async () => {
+		const input = mount({ 'on:keydown': (event: KeyboardEvent) => event.preventDefault() });
+		input.focus();
+		await userEvent.keyboard('a');
+		expect(input.value).toBe('');
+	});
+});
