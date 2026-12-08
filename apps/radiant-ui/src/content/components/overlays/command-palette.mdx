@@ -68,7 +68,7 @@ type CommandPaletteItem = {
 };
 ```
 
-`id` identifies the item. Results are grouped by `group` in order of first appearance, and items without a group come first, ungrouped. `href` and `data` are yours: the palette passes the item back in `rui-select` and uses neither. An item chosen from the recents list comes back as it was stored, which has no `data`.
+`id` identifies the item. Results are grouped by `group` in order of first appearance, and items without a group come first, ungrouped. `href` and `data` are yours: the palette passes the item back in `rui-select` and uses neither. An item chosen from the recents list comes back as it was stored: with the same `data` when that is JSON, and without it otherwise (see [Recent selections](#recent-selections)).
 
 ### The search function
 
@@ -106,7 +106,7 @@ Cmd or Ctrl plus K toggles the palette (`shortcut`, on by default), and `/` open
 
 ## Recent selections
 
-Set `recent-storage-key` to keep recents in `localStorage`. A selected item is stored as `{ id, label, description, group, href }`, newest first, one entry per `id`, at most `max-recent`, and listed under the `recent-text` heading while the query is shorter than `min-query-length`, which includes the empty query. Reading and writing storage never throws, and stored entries are validated before use. Recents are off without the key.
+Set `recent-storage-key` to keep recents in `localStorage`. A selected item is stored as `{ id, label, description, group, href, data }`, newest first, one entry per `id`, at most `max-recent`, and listed under the `recent-text` heading while the query is shorter than `min-query-length`, which includes the empty query. `data` is kept only when it is plain JSON that survives a round trip: `null`, booleans, finite numbers, strings, and arrays and plain objects of those. Any other `data` (`undefined`, a function, a symbol, a bigint, a class instance, `NaN` or `Infinity`, a cycle) is left out of the stored recent and the item stays, so selecting it later hands you the item without `data`. Reading and writing storage never throws, and stored entries are validated before use, with `data` held to the same rule. Recents are off without the key.
 
 <Canvas of={WithRecents} meta={CommandPaletteMeta} />
 

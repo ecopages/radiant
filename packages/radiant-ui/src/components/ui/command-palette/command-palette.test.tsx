@@ -703,9 +703,32 @@ describe('RuiCommandPalette recents', () => {
 		return JSON.parse(localStorage.getItem(KEY) ?? 'null');
 	}
 
-	it('stores a selection without its data, newest first, once per id', async () => {
+	it('stores a selection with its JSON data, newest first, once per id', async () => {
 		const palette = await mount({ recentStorageKey: KEY }, async () => [
-			{ ...ITEMS[0], data: { secret: true } },
+			{ ...ITEMS[0], data: { run: 'open', args: [1, null] } },
+			ITEMS[1],
+		]);
+
+		await choose(palette, 'b');
+		expect(stored()).toEqual([
+			{
+				id: 'button',
+				label: 'Button',
+				description: 'A clickable control',
+				group: 'Actions',
+				href: '/button',
+				data: { run: 'open', args: [1, null] },
+			},
+		]);
+
+		await choose(palette, 'b', 2);
+		await choose(palette, 'b', 1);
+		expect((stored() as { id: string }[]).map((entry) => entry.id)).toEqual(['button', 'dialog']);
+	});
+
+	it('stores the item without data that is not JSON, and still lists it', async () => {
+		const palette = await mount({ recentStorageKey: KEY }, async () => [
+			{ ...ITEMS[0], data: { run: () => 1 } },
 			ITEMS[1],
 		]);
 
@@ -713,10 +736,24 @@ describe('RuiCommandPalette recents', () => {
 		expect(stored()).toEqual([
 			{ id: 'button', label: 'Button', description: 'A clickable control', group: 'Actions', href: '/button' },
 		]);
+		palette.open();
+		await settled();
+		expect(names()).toEqual(['Button, A clickable control']);
+	});
 
-		await choose(palette, 'b', 2);
-		await choose(palette, 'b', 1);
-		expect((stored() as { id: string }[]).map((entry) => entry.id)).toEqual(['button', 'dialog']);
+	it('hands the stored data to rui-select when a recent is selected', async () => {
+		localStorage.setItem(
+			KEY,
+			JSON.stringify([{ id: 'dialog', label: 'Dialog', href: '/dialog', data: { run: 'open', args: [1] } }]),
+		);
+		const palette = await mount({ recentStorageKey: KEY });
+		const picked = selections(palette);
+		palette.open();
+		await settled();
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(picked).toEqual([{ id: 'dialog', label: 'Dialog', href: '/dialog', data: { run: 'open', args: [1] } }]);
 	});
 
 	it('keeps at most max-recent entries', async () => {
