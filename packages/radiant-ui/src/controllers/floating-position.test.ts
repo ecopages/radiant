@@ -91,3 +91,75 @@ describe('floating position inside a containing block for fixed elements', () =>
 		cleanup();
 	});
 });
+
+describe('floating surface whose anchor leaves the visible area', () => {
+	afterEach(() => {
+		document.body.replaceChildren();
+	});
+
+	function mountInScroller() {
+		const scroller = document.createElement('div');
+		scroller.style.cssText = 'position: fixed; left: 0; top: 100px; width: 300px; height: 200px; overflow: auto;';
+		const spacer = document.createElement('div');
+		spacer.style.cssText = 'height: 1000px;';
+		const anchor = document.createElement('button');
+		anchor.style.cssText = 'position: absolute; left: 20px; top: 20px; width: 80px; height: 30px;';
+		const floating = document.createElement('div');
+		floating.style.cssText = 'width: 100px; height: 40px;';
+		scroller.append(spacer, anchor);
+		document.body.append(scroller, floating);
+		return { scroller, anchor, floating };
+	}
+
+	it('hides the surface while the anchor is scrolled out of its clipping ancestor and shows it again', () => {
+		const { scroller, anchor, floating } = mountInScroller();
+		const cleanup = attachFloating({ anchor, floating, getPlacement: () => 'bottom-start', gap: 8 });
+		expect(floating.style.visibility).toBe('visible');
+
+		scroller.scrollTop = 300;
+		scroller.dispatchEvent(new Event('scroll'));
+		expect(floating.style.visibility).toBe('hidden');
+		expect(floating.hasAttribute('data-anchor-hidden')).toBe(true);
+
+		scroller.scrollTop = 0;
+		scroller.dispatchEvent(new Event('scroll'));
+		expect(floating.style.visibility).toBe('visible');
+		expect(floating.hasAttribute('data-anchor-hidden')).toBe(false);
+		cleanup();
+	});
+
+	it('hides the surface while the anchor is above the viewport', () => {
+		const anchor = document.createElement('button');
+		anchor.style.cssText = 'position: fixed; left: 20px; top: -80px; width: 80px; height: 30px;';
+		const floating = document.createElement('div');
+		document.body.append(anchor, floating);
+
+		applyFloatingPosition(anchor, floating, 'bottom-start', 8);
+
+		expect(floating.style.visibility).toBe('hidden');
+	});
+
+	it('keeps the surface shown while part of the anchor is in view', () => {
+		const anchor = document.createElement('button');
+		anchor.style.cssText = 'position: fixed; left: 20px; top: -20px; width: 80px; height: 30px;';
+		const floating = document.createElement('div');
+		document.body.append(anchor, floating);
+
+		applyFloatingPosition(anchor, floating, 'bottom-start', 8);
+
+		expect(floating.style.visibility).toBe('visible');
+	});
+
+	it('keeps the surface shown when body clips overflow, as a scroll lock does', () => {
+		document.body.style.overflow = 'hidden';
+		const anchor = document.createElement('button');
+		anchor.style.cssText = 'position: fixed; left: 20px; top: 20px; width: 80px; height: 30px;';
+		const floating = document.createElement('div');
+		document.body.append(anchor, floating);
+
+		applyFloatingPosition(anchor, floating, 'bottom-start', 8);
+
+		expect(floating.style.visibility).toBe('visible');
+		document.body.style.overflow = '';
+	});
+});
