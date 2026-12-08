@@ -3,12 +3,11 @@ radiant-hero-demo {
 }
 
 .hero-demo__preview {
-	@apply relative p-6 sm:p-8;
+	@apply p-6 sm:p-8;
 }
 
 .hero-demo__status {
-	@apply absolute bottom-6 left-6 m-0 text-sm text-on-background/70 sm:bottom-8 sm:left-8;
-	line-height: 2.25rem;
+	@apply m-0 mt-3 min-h-5 text-sm text-on-background/70;
 }
 
 .hero-demo__copy-status {
@@ -36,7 +35,7 @@ radiant-hero-demo {
 	}
 }
 
-.settings-card {
+.settings-card .rui-form {
 	@apply flex flex-col;
 	gap: var(--space-5);
 }
