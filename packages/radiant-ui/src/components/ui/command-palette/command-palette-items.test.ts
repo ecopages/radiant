@@ -31,8 +31,9 @@ describe('addRecent', () => {
 	});
 
 	it('keeps only the stored fields of an item', () => {
-		const [stored] = addRecent([], { id: 'a', label: 'A', href: '/a', data: { secret: true } }, 5);
+		const selected = { id: 'a', label: 'A', href: '/a', extra: true };
+		const [stored] = addRecent([], selected, 5);
 
-		expect('data' in stored).toBe(false);
+		expect('extra' in stored).toBe(false);
 	});
 });

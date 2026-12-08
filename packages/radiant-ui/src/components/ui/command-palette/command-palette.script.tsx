@@ -143,9 +143,10 @@ function usesCommandKey(): boolean {
  *
  * ## Recents
  *
- * With `recent-storage-key`, a selected item is stored as `{ id, label, description, group, href }` (newest first,
+ * With `recent-storage-key`, a selected item is stored as `{ id, label, description, group, href, data }` (newest first,
  * one entry per `id`, at most `max-recent`) and listed under `recent-text` while the trimmed query is shorter than `min-query-length`. Reading and
- * writing storage never throws, and an entry that is not of that shape is ignored.
+ * writing storage never throws, and an entry that is not of that shape is ignored. `data` is kept only when it is JSON; any
+ * other `data` is left out and the item stays.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/

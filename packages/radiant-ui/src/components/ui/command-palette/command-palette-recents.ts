@@ -1,7 +1,49 @@
 import type { CommandPaletteItem } from './command-palette-items';
 
-/** What the palette keeps of a selected item: enough to list it again, never `data`. */
-export type RecentItem = Pick<CommandPaletteItem, 'id' | 'label' | 'description' | 'group' | 'href'>;
+/** What the palette keeps of a selected item: enough to list and select it again. `data` is kept only when it is JSON. */
+export type RecentItem = Pick<CommandPaletteItem, 'id' | 'label' | 'description' | 'group' | 'href' | 'data'>;
+
+function isPlainObject(value: object): boolean {
+	const prototype = Object.getPrototypeOf(value);
+	return prototype === Object.prototype || prototype === null;
+}
+
+function isJson(value: unknown, ancestors: Set<object>): boolean {
+	if (value === null || typeof value === 'string' || typeof value === 'boolean') {
+		return true;
+	}
+	if (typeof value === 'number') {
+		return Number.isFinite(value);
+	}
+	if (typeof value !== 'object' || ancestors.has(value)) {
+		return false;
+	}
+	ancestors.add(value);
+	const valid = Array.isArray(value)
+		? Array.from({ length: value.length }, (_, index) => value[index]).every((entry) => isJson(entry, ancestors))
+		: isPlainObject(value) &&
+			Object.getOwnPropertySymbols(value).length === 0 &&
+			Object.values(value).every((entry) => isJson(entry, ancestors));
+	ancestors.delete(value);
+	return valid;
+}
+
+/**
+ * Whether `value` is plain JSON that `JSON.stringify` and `JSON.parse` give back unchanged: `null`, booleans, finite
+ * numbers, strings, arrays and plain objects of those.
+ *
+ * @remarks
+ * `undefined`, functions, symbols, bigints, class instances, non-finite numbers and cycles are not JSON, and neither
+ * is an `undefined` array entry or object property, which a round trip turns into `null` or drops. A value that
+ * throws while it is inspected, such as a throwing getter or a structure too deep to walk, is not JSON.
+ */
+export function isJsonValue(value: unknown): boolean {
+	try {
+		return isJson(value, new Set());
+	} catch {
+		return false;
+	}
+}
 
 function optionalString(value: unknown): boolean {
 	return value === undefined || typeof value === 'string';
@@ -22,13 +64,19 @@ function isRecentItem(value: unknown): value is RecentItem {
 	);
 }
 
+/**
+ * @remarks
+ * `data` is left out, and the item kept, when it is not JSON, so a recent never throws on write and never comes back
+ * as something other than what was selected.
+ */
 function toRecent(item: CommandPaletteItem): RecentItem {
-	const { id, label, description, group, href } = item;
-	return { id, label, description, group, href };
+	const { id, label, description, group, href, data } = item;
+	return isJsonValue(data) ? { id, label, description, group, href, data } : { id, label, description, group, href };
 }
 
 /**
- * Reads the stored recents, keeping only entries that have the shape of a {@link RecentItem}.
+ * Reads the stored recents, keeping only entries that have the shape of a {@link RecentItem}, and their `data` only
+ * when it is JSON.
  *
  * @remarks
  * Storage can be unavailable (private mode, a blocked origin), hold text that is not JSON, or hold what another

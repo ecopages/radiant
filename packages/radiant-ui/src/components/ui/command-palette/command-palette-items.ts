@@ -1,4 +1,11 @@
-/** One result the palette lists. `id` is the item's identity; `data` is passed back untouched in `rui-select`. */
+/**
+ * One result the palette lists. `id` is the item's identity; `data` is passed back untouched in `rui-select`.
+ *
+ * @remarks
+ * Recents keep `data` only when it is JSON: `null`, booleans, finite numbers, strings, and arrays and plain objects of
+ * those. Any other `data` is left out of the stored recent, and the item stays, so a recent selected later carries no
+ * `data`.
+ */
 export type CommandPaletteItem = {
 	id: string;
 	label: string;
