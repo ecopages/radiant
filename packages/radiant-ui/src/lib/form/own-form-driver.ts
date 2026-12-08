@@ -1,4 +1,5 @@
 import type { FormDriver } from './form-driver';
+import type { FormStateFocusSource } from './form-state-store';
 import type { FormStore } from './form-store';
 import type { FieldError, FieldRegistration, FieldRegistrationHandle, FieldValues, RegisterOptions } from './types';
 
@@ -65,8 +66,13 @@ export class OwnFormDriver implements FormDriver {
 		return this.store.handleFieldChange(name);
 	}
 
+	handleFieldFocus(name: string, source: FormStateFocusSource): void {
+		this.store.focus(name, { source });
+	}
+
+	/** @remarks Blurs only while the store holds the visit under `name`, as an injected store's driver does. */
 	handleFieldBlur(name: string): Promise<void> {
-		return this.store.handleFieldBlur(name);
+		return this.store.getFocusedPath() === name ? this.store.handleFieldBlur(name) : Promise.resolve();
 	}
 
 	handleSubmit(

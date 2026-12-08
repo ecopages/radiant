@@ -28,13 +28,15 @@ Use the form's own store (`FormStore`) when rules on `RuiField` are enough. Writ
 
 ## The contract
 
-`FormStateStore` has eight members. `RuiForm` calls each for one reason:
+`FormStateStore` has ten members. `RuiForm` calls each for one reason:
 
 | Member | Why the form calls it |
 | --- | --- |
 | `getValue(path)` | Seed a control when it registers, and compare controls with the store on every notification. |
 | `setValue(path, value)` | A control changed. |
-| `blur(path)` | A control lost focus. |
+| `focus(path, { source })` | The user entered a field. Called once per visit, after the `blur` of the field they left. `source` is `'program'` when Radiant moved focus itself, as `rui-form.focusField(paths)` does for the first invalid field after a failed submit, and `'user'` otherwise. |
+| `blur(path)` | The user left a field. Called once per visit, and only while `getFocusedPath()` still returns `path`. |
+| `getFocusedPath()` | The path of the visit your store has open, or `undefined`. A reset, or a row removal in a store that has rows, can end the visit while the field still holds focus in the DOM; the field then reports no `blur`. |
 | `getSnapshot()` | The values, `errors` and `warnings` to show. The same object until state changes. |
 | `subscribe(listener)` | Notify the form when state changed. |
 | `reset()` | A native reset, unless you pass a `resetHandler`. Clear values, errors, field state and every native fact. |
@@ -79,6 +81,7 @@ export type DemoStoreOptions = {
 export function createDemoStore({ initial, rules = {}, warnings = {} }: DemoStoreOptions): FormStateStore {
 	let values: Tree = initial;
 	let facts: Record<string, NativeValidity> = {};
+	let focused: string | undefined;
 	const checked = new Set<string>();
 	const listeners = new Set<() => void>();
 	const problems = (path: string): FieldError | undefined => {
@@ -121,7 +124,12 @@ export function createDemoStore({ initial, rules = {}, warnings = {} }: DemoStor
 			checked.add(path);
 			publish();
 		},
+		focus(path) {
+			focused = path;
+		},
+		getFocusedPath: () => focused,
 		blur(path) {
+			if (focused === path) focused = undefined;
 			checked.add(path);
 			publish();
 		},
@@ -133,6 +141,7 @@ export function createDemoStore({ initial, rules = {}, warnings = {} }: DemoStor
 		reset() {
 			values = initial;
 			facts = {};
+			focused = undefined;
 			checked.clear();
 			publish();
 		},

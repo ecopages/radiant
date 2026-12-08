@@ -30,6 +30,6 @@ describe('OwnFormDriver', () => {
 
 		expect('sync' in store).toBe(false);
 		expect('warnings' in store).toBe(false);
-		expect('focus' in store).toBe(false);
+		expect('handleFieldFocus' in store).toBe(false);
 	});
 });

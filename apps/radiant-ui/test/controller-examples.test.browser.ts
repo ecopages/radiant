@@ -128,6 +128,19 @@ describe('controller page examples', () => {
 		expect(status(root).textContent).toBe('Dismissed by escape');
 	});
 
+	test('FocusWithinController reports one enter and one leave across the buttons of the card', async () => {
+		const root = await mountExample('focus-within');
+		const [first, second] = root.querySelectorAll('button');
+
+		first.focus();
+		expect(status(root).textContent).toBe('Focus is inside');
+		second.focus();
+		expect(status(root).textContent).toBe('Focus is inside');
+
+		second.blur();
+		expect(status(root).textContent).toBe('Focus is outside');
+	});
+
 	test('PopoverController shows the panel beside the button and hides it on Escape', async () => {
 		const root = await mountExample('popover');
 		const panel = root.querySelector<HTMLElement>('[data-box]')!;

@@ -28,4 +28,6 @@ bun add @ecopages/radiant @ecopages/jsx @ecopages/signals
 
 `@ecopages/jsx` and `@ecopages/signals` are peer dependencies of `@ecopages/radiant`. Radiant and JSX must share one Signals instance.
 
+To try unreleased work, install a canary: every push to `main` with a pending changeset and a passing CI run publishes the packages it versions under the `canary` dist-tag (`pnpm add @ecopages/radiant@canary`), as `<next version>-canary-<UTC datetime>-<short commit>`. Pin the exact version for a reproducible install. Details and the release-candidate rule are in [`.agents/skills/changesets/references/project.md`](.agents/skills/changesets/references/project.md#canary-builds).
+
 Maintainers: versioning and publishing live in [`.agents/skills/changesets/`](.agents/skills/changesets/SKILL.md).

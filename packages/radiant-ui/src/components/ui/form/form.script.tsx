@@ -83,6 +83,7 @@ const noopUnregister = () => {};
 const noopHandle: FormFieldHandle = {
 	name: '',
 	change: () => {},
+	focus: () => {},
 	blur: () => {},
 	updateOptions: () => {},
 	refresh: () => {},
@@ -238,6 +239,17 @@ export class RuiForm extends RadiantElement {
 					return registrations.has(entry) ? entry.registration.name : '';
 				},
 				change: () => this.runFieldTrigger(entry, (driver, key) => driver.handleFieldChange(key)),
+				focus: (source) => {
+					const key = this.resolveKey(entry);
+					if (!key) {
+						return;
+					}
+					try {
+						this.ensureDriver().handleFieldFocus(key, source);
+					} catch (error) {
+						reportError(error);
+					}
+				},
 				blur: () => this.runFieldTrigger(entry, (driver, key) => driver.handleFieldBlur(key)),
 				updateOptions: (options) => {
 					const key = this.resolveKey(entry);
@@ -287,7 +299,8 @@ export class RuiForm extends RadiantElement {
 	 *
 	 * @remarks Fields come from the form's own registrations, never from a tag name, so
 	 * a `RuiField` subclass under another tag is found. Named `focusField`, not
-	 * `focus`, so the element keeps `HTMLElement.focus`.
+	 * `focus`, so the element keeps `HTMLElement.focus`. The store hears the focus with the source `program`
+	 * (see {@link FormStateStore.focus}), as it does for the first invalid field after a failed submit.
 	 */
 	focusField(paths: readonly string[]): void {
 		this.resolveKeys();

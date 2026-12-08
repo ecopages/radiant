@@ -33,11 +33,14 @@ import {
 	writeControlValue,
 } from '@/lib/form/control-protocol';
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
+import type { FormStateFocusSource, FormStateStore } from '@/lib/form/form-state-store';
+import { isProgramFocus } from '@/lib/form/program-focus';
 import { fieldContext, type FieldContextValue } from './field-context';
 import type { FieldRules, FormFieldHandle, FormFieldRegistration } from '@/lib/form/types';
 import { bindVisibleLabel, releaseVisibleLabel } from '../shared/field-label';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
+import { createFocusWithinController, type FocusWithinController } from '../../../controllers/focus-within-controller';
 import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
 
 /**
@@ -182,6 +185,23 @@ export class RuiField extends RadiantElement {
 	}
 
 	private registration?: FormFieldHandle;
+	private readonly focusWithin: FocusWithinController;
+	/**
+	 * The store the form was told the user is in this field, from the focus until the field says the user left, or
+	 * `null` between visits.
+	 *
+	 * @remarks Held only to tell one store from another, so a store `connect` puts in the place of the one the visit
+	 * was reported to hears the visit too. The field never reads it: the form decides whether a visit is open.
+	 */
+	private visitStore: FormStateStore | null = null;
+	/**
+	 * The registration the open visit was reported through.
+	 *
+	 * @remarks A control that loses its name and gets another while it keeps focus is registered again, as a new
+	 * registration, and the visit of the old one is over: only a visit opened through the current registration blocks
+	 * a new focus report.
+	 */
+	private visitRegistration: FormFieldHandle | undefined;
 	private nameObserver?: MutationObserver;
 	private watchedControl: HTMLElement | null = null;
 	/**
@@ -212,6 +232,11 @@ export class RuiField extends RadiantElement {
 			this.fieldProvider.setContext({ rules: this.readFieldRules() });
 			this.syncField();
 		});
+		this.focusWithin = createFocusWithinController(this, {
+			getRoot: () => this,
+			onEnter: (event) => this.enterVisit(isProgramFocus(event) ? 'program' : 'user'),
+			onLeave: () => this.leaveVisit(),
+		});
 		createEventListenerController(this, {
 			getTarget: () => this,
 			type: ['input', 'change'],
@@ -228,6 +253,7 @@ export class RuiField extends RadiantElement {
 	}
 
 	override disconnectedCallback(): void {
+		this.leaveVisit();
 		this.watchName(null);
 		this.releaseRegistration();
 		super.disconnectedCallback();
@@ -422,6 +448,7 @@ export class RuiField extends RadiantElement {
 			this.registering = false;
 		}
 		this.syncField();
+		this.enterFocusedField();
 	}
 
 	/** Registers the field with a ready form first when its control has gained a name since. */
@@ -442,6 +469,7 @@ export class RuiField extends RadiantElement {
 			return;
 		}
 		this.syncField();
+		this.followFocusToStore(ctx);
 	}
 
 	@onUpdated(['rules', 'defaultValue', 'defaultValueData'])
@@ -471,18 +499,58 @@ export class RuiField extends RadiantElement {
 		this.registration?.refresh();
 	}
 
-	/** @remarks Focus moving into a portaled popup leaves the control's DOM and counts as blur. */
-	@onEvent({ selector: '*', type: 'focusout' })
-	onControlFocusOut(event: FocusEvent): void {
-		const control = findFieldControl(this);
-		if (!control || !(event.target instanceof Node) || !control.contains(event.target)) {
-			return;
-		}
-		if (event.relatedTarget instanceof Node && control.contains(event.relatedTarget)) {
-			return;
-		}
+	/**
+	 * Opens the visit when focus comes into the field from outside it, popup included, with the source `program`
+	 * only while Radiant itself moves focus (see `moveFocus` in `program-focus.ts`).
+	 *
+	 * @remarks The form is told once per visit, so moving between the control's own elements, or into the portaled popup
+	 * of a `rui-select`, `rui-combobox` or `rui-date-range-picker` and back, is no new visit. The watched root is the
+	 * field element, so no event resolves the control: a focus elsewhere in the page is ruled out by one `contains`.
+	 */
+	private enterVisit(source: FormStateFocusSource): void {
 		this.registerIfNamed();
-		this.registration?.blur();
+		if ((this.visitStore && this.visitRegistration === this.registration) || !this.registration?.name) {
+			return;
+		}
+		this.visitStore = this.currentFormContext?.store ?? null;
+		this.visitRegistration = this.registration;
+		this.registration.focus(source);
+	}
+
+	/**
+	 * Tells the form the user left, when focus goes outside the field and the popup it owns, or when the field
+	 * leaves the document mid-visit.
+	 *
+	 * @remarks The form reports the blur only while the store holds the visit under the field's key: a reset, or a row
+	 * removal in a store that has rows, can end it while the field still holds focus, and then the store hears none.
+	 */
+	private leaveVisit(): void {
+		if (this.visitStore) {
+			this.visitStore = null;
+			this.visitRegistration = undefined;
+			this.registration?.blur();
+		}
+	}
+
+	/**
+	 * Opens the visit of a field that already holds focus when the form registers it, as a server-rendered `autofocus`
+	 * control does before any script ran.
+	 */
+	private enterFocusedField(): void {
+		if (this.focusWithin.isFocused) {
+			this.enterVisit('user');
+		}
+	}
+
+	/**
+	 * Reports the visit in progress to a store that `connect` put in place of the one it was reported to; the replaced
+	 * store hears no blur.
+	 */
+	private followFocusToStore(ctx: FormContextValue): void {
+		if (this.visitStore && ctx.store !== this.visitStore && this.registration?.name) {
+			this.visitStore = ctx.store ?? null;
+			this.registration.focus('user');
+		}
 	}
 
 	/**

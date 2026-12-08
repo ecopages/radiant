@@ -76,6 +76,24 @@ export function portalOrigin(node: Node): Comment | null {
 }
 
 /**
+ * Whether `node` is inside `root`, counting a node a `PortalController` moved out of `root` (or out of a portaled
+ * node that is itself inside `root`) as inside.
+ *
+ * @remarks
+ * One lookup for every question of the form "is this part of that surface": it walks from `node` through the
+ * places portaled nodes came from, so a popup of a select, combobox or date picker counts as inside the element
+ * that owns it, as a React portal bubbles to its parent. `DismissController` and `FocusWithinController` ask it.
+ */
+export function isWithin(root: Node, node: Node): boolean {
+	for (let current: Node | null = node; current; current = portalOrigin(current)) {
+		if (root.contains(current)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * Moves a surface out of its container, for example to `document.body` so it stacks above the page, and puts it
  * back on `destroy()`.
  *
@@ -94,7 +112,7 @@ export function portalOrigin(node: Node): Comment | null {
  * (`.card { --rui-x: ... }`) cannot be listed from the DOM and do not travel; DESIGN.md puts the `--rui-*`
  * defaults and overrides of a portaled surface on the surface class for that reason.
  *
- * While mounted, `portalOrigin(node)` answers where the node came from, so `DismissController` counts a portaled popup as part of the surface it left, as a React portal bubbles to its parent.
+ * While mounted, `portalOrigin(node)` answers where the node came from, so {@link isWithin} counts a portaled popup as part of the surface it left, as a React portal bubbles to its parent.
  *
  * `destroy()` skips the move back when something removed the comment in the meantime, such as a re-render of the
  * origin, and still takes the carried theme off the node.

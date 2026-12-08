@@ -34,7 +34,9 @@ function createHostStore(initial: Record<string, unknown>) {
 			snapshot = { values, errors: snapshot.errors, warnings: {} };
 			for (const listener of [...listeners]) listener();
 		}),
+		focus() {},
 		blur() {},
+		getFocusedPath: () => undefined,
 		getSnapshot: () => snapshot,
 		subscribe(listener) {
 			listeners.add(listener);
@@ -148,6 +150,19 @@ describe('FormStore rename keeps field state with the control', () => {
 		expect(store.touched).toEqual({ 'c.1.e': true });
 		expect(store.dirty).toEqual({ 'c.0.e': true });
 		expect(store.getSnapshot().values).toEqual({ c: [{ e: 'B' }, { e: 'A' }] });
+	});
+
+	it('keeps the focused visit with the field that holds it when two fields swap names', () => {
+		const store = new FormStore({ defaultValues: { c: [{ e: 'A' }, { e: 'B' }] } });
+		const first = store.register(control('c.0.e', 'A'));
+		const second = store.register(control('c.1.e', 'B'));
+		store.focus('c.1.e', { source: 'user' });
+
+		first.rename('c.1.e');
+		expect(store.getFocusedPath()).toBe('c.1.e');
+		second.rename('c.0.e');
+
+		expect(store.getFocusedPath()).toBe('c.0.e');
 	});
 
 	it('notifies once per rename and never reports the field missing', () => {
