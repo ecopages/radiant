@@ -18,6 +18,9 @@ overrides:
     # The Dev Toolbar depends on the published jsx and radiant; Ecopages 0.11 refuses a second copy beside the workspace ones.
     '@ecopages/dev-toolbar>@ecopages/jsx': 'workspace:*'
     '@ecopages/dev-toolbar>@ecopages/radiant': 'workspace:*'
+    # The ecopages CLI pins core and file-system exactly; keep it on the apps' patch so one copy of core is installed.
+    'ecopages>@ecopages/core': 0.11.2
+    'ecopages>@ecopages/file-system': 0.11.2
 
 allowBuilds:
     esbuild: true
