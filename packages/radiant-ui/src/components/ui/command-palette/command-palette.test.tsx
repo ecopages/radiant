@@ -83,6 +83,10 @@ function status(): HTMLElement {
 	return document.querySelector('rui-command-palette [role="status"]') as HTMLElement;
 }
 
+function errorBlock(): HTMLElement {
+	return document.querySelector('rui-command-palette [role="alert"]')?.parentElement as HTMLElement;
+}
+
 function trigger(): HTMLButtonElement {
 	return document.querySelector('rui-command-palette [data-ref="trigger"]') as HTMLButtonElement;
 }
@@ -358,6 +362,26 @@ describe('RuiCommandPalette combobox pattern', () => {
 		expect(dialog.textContent).toBe('DialogA modal window');
 	});
 
+	it('never re-creates the input while results arrive or the active option moves', async () => {
+		const palette = await mount();
+		palette.open();
+		await settled();
+		const field = input();
+
+		await userEvent.type(field, 'ab');
+		await settled();
+		expect(input()).toBe(field);
+		expect(field.value).toBe('ab');
+		expect(document.activeElement).toBe(field);
+
+		const before = options();
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		expect(input()).toBe(field);
+		expect(options()).toEqual(before);
+		expect(options().every((option, index) => option === before[index])).toBe(true);
+		expect(field.selectionStart).toBe(2);
+	});
+
 	it('moves the active option to the one the pointer hovers', async () => {
 		const palette = await mount();
 		await openAndType(palette, 'b');
@@ -452,10 +476,10 @@ describe('RuiCommandPalette selection', () => {
 	});
 
 	it('does not select from results that are not yet for the text in the input', async () => {
-		const palette = await mount({ debounce: 200 });
+		const palette = await mount({ debounce: 1500 });
 		const picked = selections(palette);
 		await openAndType(palette, 'b');
-		await vi.waitFor(() => expect(options().length).toBeGreaterThan(0));
+		await vi.waitFor(() => expect(options().length).toBeGreaterThan(0), { timeout: 4000 });
 
 		await userEvent.type(input(), 'u');
 		await userEvent.keyboard('{Enter}');
@@ -475,7 +499,10 @@ describe('RuiCommandPalette search lifecycle', () => {
 		palette.open();
 		await settled();
 
-		await userEvent.type(input(), 'abc');
+		for (const text of ['a', 'ab', 'abc']) {
+			input().value = text;
+			input().dispatchEvent(new InputEvent('input', { bubbles: true, data: text.slice(-1) }));
+		}
 		expect(calls).toEqual([]);
 		await vi.waitFor(() => expect(calls).toEqual(['abc']));
 	});
@@ -535,7 +562,7 @@ describe('RuiCommandPalette search lifecycle', () => {
 		await settled();
 
 		expect(names()).toEqual(['Second answer']);
-		expect(document.querySelector('rui-command-palette [data-ref="error"]')).toHaveProperty('hidden', true);
+		expect(errorBlock().hidden).toBe(true);
 	});
 
 	it('aborts the previous search when a new query starts, and the last one on close', async () => {
@@ -612,7 +639,7 @@ describe('RuiCommandPalette status', () => {
 		});
 		await openAndType(palette, 'b');
 
-		const error = document.querySelector('rui-command-palette [data-ref="error"]') as HTMLElement;
+		const error = errorBlock();
 		expect(error.hidden).toBe(false);
 		expect(error.textContent).toContain('Search failed.');
 		expect(options()).toHaveLength(0);

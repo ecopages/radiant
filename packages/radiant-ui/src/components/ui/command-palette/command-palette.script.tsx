@@ -4,10 +4,8 @@ import { isServer } from '@ecopages/radiant/is-server';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { uniqueId } from '@/lib/unique-id';
 import type { WithoutChildren } from '../../../lib/without-children';
-import { clearCollectionActive, setCollectionActive } from '../../../controllers/collection-navigation';
 import { wrapCollectionIndex } from '../../../controllers/collection-index';
-import { CommandPaletteDialog, CommandPaletteTrigger } from './command-palette';
-import { createResultNodes } from './command-palette-dom';
+import { CommandPaletteDialog, CommandPaletteResults, CommandPaletteTrigger } from './command-palette';
 import {
 	flattenGroups,
 	groupItems,
@@ -65,6 +63,25 @@ export type RuiCommandPaletteProps = {
 export type RuiCommandPaletteSelectDetail = { item: CommandPaletteItem };
 
 type Phase = 'idle' | 'searching' | 'done' | 'error';
+
+/**
+ * Everything the dialog paints from: the one reactive value the status, the error, the options and the input's
+ * `aria-*` bindings derive from. Replaced, never mutated.
+ */
+type Panel = {
+	phase: Phase;
+	items: readonly CommandPaletteItem[];
+	/** The trimmed query `items` answer; only meaningful when `phase` is `done`. */
+	resultsFor: string;
+	/** The recents listed while `phase` is `idle`. */
+	recents: readonly RecentItem[];
+	/** Index in the listed items of the active option, or `-1`. */
+	activeIndex: number;
+};
+
+type PaletteBindings = { panel: Panel };
+
+const EMPTY_PANEL: Panel = { phase: 'idle', items: [], resultsFor: '', recents: [], activeIndex: -1 };
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
@@ -162,18 +179,13 @@ function usesCommandKey(): boolean {
  *
  * @remarks
  * Derived Tree: the host owns the tree, so the dialog and its input are created on open and removed on close, which
- * also resets the query and results. The results are painted imperatively from private state, because the list
- * changes on every response and a re-render must not replace the input; `updated()` paints again after any render.
- * Search is not a form control, so the input is not form-associated and the host has no `value`.
- *
- * @cssclass rui-command-palette__option - One result; `data-active` marks the active one.
- * @cssclass rui-command-palette__option-label - The label of a result, with `<mark>` around matches.
- * @cssclass rui-command-palette__option-description - The description of a result.
- * @cssclass rui-command-palette__group-heading - The visible name of a group.
- * @cssclass rui-command-palette__group - A `role="group"` of results under a heading.
+ * also resets the query and results. The status, error and options are bindings derived from one `panel` state
+ * (`this.$.panel.map(...)`), hoisted into fields: a response or an arrow key patches only its own region, so the
+ * input is never re-created and keeps its focus, value and caret. Search is not a form control, so the input is not
+ * form-associated and the host has no `value`.
  */
 @customElement('rui-command-palette')
-export class RuiCommandPalette extends RadiantElement {
+export class RuiCommandPalette extends RadiantElement<PaletteBindings> {
 	declare readonly [JSX_PROPS]?: WithoutChildren<RuiCommandPaletteProps>;
 
 	@prop({ type: String, defaultValue: 'Search' }) label: string;
@@ -199,13 +211,10 @@ export class RuiCommandPalette extends RadiantElement {
 
 	@state opened = false;
 	@state shortcutHint = 'Ctrl K';
+	@state panel: Panel = EMPTY_PANEL;
 
 	@ref('trigger') triggerTarget: HTMLElement | null;
 	@query('[data-ref="input"]') inputTarget: HTMLInputElement | null;
-	@query('[data-ref="listbox"]') listboxTarget: HTMLElement | null;
-	@query('[data-ref="status"]') statusTarget: HTMLElement | null;
-	@query('[data-ref="error"]') errorTarget: HTMLElement | null;
-	@query('[data-ref="error-message"]') errorMessageTarget: HTMLElement | null;
 
 	@event({ name: 'rui-select', bubbles: true, composed: true })
 	selectEvent: EventEmitter<RuiCommandPaletteSelectDetail>;
@@ -214,14 +223,31 @@ export class RuiCommandPalette extends RadiantElement {
 	private wasOpened = false;
 	private returnFocus: HTMLElement | null = null;
 	private query = '';
-	private phase: Phase = 'idle';
-	private items: CommandPaletteItem[] = [];
-	private resultsFor = '';
-	private recents: RecentItem[] = [];
-	private activeIndex = -1;
 	private requestId = 0;
 	private controller: AbortController | null = null;
 	private timer: ReturnType<typeof setTimeout> | undefined;
+
+	/**
+	 * Derived bindings, created once: a binding is keyed by identity, so building one inside `render()` would
+	 * subscribe a new region on every render.
+	 */
+	private readonly expanded = this.$.panel.map((panel) => this.listedItems(panel).length > 0);
+	private readonly activeId = this.$.panel.map((panel) =>
+		panel.activeIndex >= 0 ? this.optionId(panel.activeIndex) : undefined,
+	);
+	private readonly statusText = this.$.panel.map((panel) => this.statusMessage(panel).text);
+	private readonly statusKind = this.$.panel.map((panel) => this.statusMessage(panel).kind);
+	private readonly errorHidden = this.$.panel.map((panel) => panel.phase !== 'error');
+	private readonly errorMessage = this.$.panel.map((panel) => (panel.phase === 'error' ? this.errorText : ''));
+	private readonly listboxHidden = this.$.panel.map((panel) => this.listedItems(panel).length === 0);
+	private readonly results = this.$.panel.map((panel) => (
+		<CommandPaletteResults
+			groups={this.groupsOf(panel)}
+			uid={this.uid}
+			activeIndex={panel.activeIndex}
+			query={panel.phase === 'idle' ? '' : panel.resultsFor}
+		/>
+	));
 
 	constructor() {
 		super();
@@ -283,11 +309,10 @@ export class RuiCommandPalette extends RadiantElement {
 				this.onClosed();
 			}
 		}
-		this.syncView();
 	}
 
 	private onOpened(): void {
-		this.recents = readRecents(this.recentStorageKey, this.maxRecent);
+		this.panel = { ...this.panel, recents: readRecents(this.recentStorageKey, this.maxRecent) };
 		this.inputTarget?.focus();
 		this.applyQuery(true);
 	}
@@ -311,10 +336,7 @@ export class RuiCommandPalette extends RadiantElement {
 		clearTimeout(this.timer);
 		this.cancelSearch();
 		this.query = '';
-		this.phase = 'idle';
-		this.items = [];
-		this.resultsFor = '';
-		this.activeIndex = -1;
+		this.panel = { ...EMPTY_PANEL, recents: this.panel.recents };
 	}
 
 	private cancelSearch(): void {
@@ -337,11 +359,7 @@ export class RuiCommandPalette extends RadiantElement {
 		const query = this.trimmedQuery();
 		if (query.length < this.minQueryLength) {
 			this.cancelSearch();
-			this.phase = 'idle';
-			this.items = [];
-			this.resultsFor = '';
-			this.activeIndex = -1;
-			this.syncView();
+			this.panel = { ...EMPTY_PANEL, recents: this.panel.recents };
 			return;
 		}
 		if (immediate || this.debounce <= 0) {
@@ -362,126 +380,71 @@ export class RuiCommandPalette extends RadiantElement {
 		const controller = new AbortController();
 		this.controller = controller;
 		const requestId = this.requestId;
-		this.phase = 'searching';
-		this.items = [];
-		this.activeIndex = -1;
-		this.syncView();
+		this.panel = { ...this.panel, phase: 'searching', items: [], activeIndex: -1 };
 		try {
 			const found = this.search ? await this.search(query, { signal: controller.signal }) : [];
 			if (requestId !== this.requestId) {
 				return;
 			}
-			this.items = [...found];
-			this.phase = 'done';
-			this.resultsFor = query;
+			this.panel = { ...this.panel, phase: 'done', items: [...found], resultsFor: query, activeIndex: -1 };
 		} catch {
 			if (requestId !== this.requestId) {
 				return;
 			}
-			this.items = [];
-			this.phase = 'error';
+			this.panel = { ...this.panel, phase: 'error', items: [], activeIndex: -1 };
 		}
-		this.activeIndex = -1;
-		this.syncView();
 	}
 
-	private currentGroups(): CommandPaletteGroup[] {
-		if (this.phase === 'idle') {
-			return this.recents.length > 0 ? [{ label: this.recentText, items: this.recents }] : [];
-		}
-		return groupItems(this.items);
+	private optionId(index: number): string {
+		return `${this.uid}-option-${index}`;
 	}
 
-	private currentItems(): CommandPaletteItem[] {
-		return flattenGroups(this.currentGroups());
+	private groupsOf(panel: Panel): CommandPaletteGroup[] {
+		if (panel.phase === 'idle') {
+			return panel.recents.length > 0 ? [{ label: this.recentText, items: panel.recents }] : [];
+		}
+		return groupItems(panel.items);
+	}
+
+	/** The items in the order the options are listed, which is the order of keyboard movement. */
+	private listedItems(panel: Panel): CommandPaletteItem[] {
+		return flattenGroups(this.groupsOf(panel));
 	}
 
 	/** Whether the listed items belong to the text in the input. */
 	private isCurrent(): boolean {
-		return this.phase === 'idle' || (this.phase === 'done' && this.resultsFor === this.trimmedQuery());
+		const { phase, resultsFor } = this.panel;
+		return phase === 'idle' || (phase === 'done' && resultsFor === this.trimmedQuery());
 	}
 
-	private statusMessage(): { text: string; kind: 'searching' | 'empty' | 'count' | 'none' } {
-		if (this.phase === 'searching') {
+	private statusMessage(panel: Panel): { text: string; kind: 'searching' | 'empty' | 'count' | 'none' } {
+		if (panel.phase === 'searching') {
 			return { text: this.searchingText, kind: 'searching' };
 		}
-		if (this.phase !== 'done') {
+		if (panel.phase !== 'done') {
 			return { text: '', kind: 'none' };
 		}
-		if (this.items.length === 0) {
-			return { text: this.noResultsText.replaceAll('{query}', this.resultsFor), kind: 'empty' };
+		if (panel.items.length === 0) {
+			return { text: this.noResultsText.replaceAll('{query}', panel.resultsFor), kind: 'empty' };
 		}
-		const template = this.items.length === 1 ? this.resultCountOneText : this.resultCountText;
-		return { text: template.replaceAll('{count}', String(this.items.length)), kind: 'count' };
-	}
-
-	/**
-	 * Paints the status, the error and the results from the private state. Idempotent, so a render that follows
-	 * can call it again.
-	 */
-	private syncView(): void {
-		const input = this.inputTarget;
-		const listbox = this.listboxTarget;
-		const status = this.statusTarget;
-		const error = this.errorTarget;
-		const errorMessage = this.errorMessageTarget;
-		if (!this.opened || !input || !listbox || !status || !error || !errorMessage) {
-			return;
-		}
-
-		const message = this.statusMessage();
-		if (status.textContent !== message.text) {
-			status.textContent = message.text;
-		}
-		status.dataset.kind = message.kind;
-
-		const failed = this.phase === 'error';
-		error.hidden = !failed;
-		errorMessage.textContent = failed ? this.errorText : '';
-
-		const groups = this.currentGroups();
-		const count = flattenGroups(groups).length;
-		const highlight = this.phase === 'idle' ? '' : this.resultsFor;
-		listbox.replaceChildren(...createResultNodes(groups, this.uid, highlight));
-		listbox.hidden = count === 0;
-		input.setAttribute('aria-expanded', String(count > 0));
-		this.activeIndex = Math.min(this.activeIndex, count - 1);
-		this.applyActive();
-	}
-
-	private options(): HTMLElement[] {
-		return Array.from(this.listboxTarget?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
-	}
-
-	private applyActive(): void {
-		const input = this.inputTarget;
-		const options = this.options();
-		for (const option of options) {
-			option.setAttribute('aria-selected', 'false');
-		}
-		const active = options[this.activeIndex];
-		if (!active) {
-			clearCollectionActive(options, input);
-			return;
-		}
-		setCollectionActive(options, options, this.activeIndex, input, `${this.uid}-active`);
-		active.setAttribute('aria-selected', 'true');
+		const template = panel.items.length === 1 ? this.resultCountOneText : this.resultCountText;
+		return { text: template.replaceAll('{count}', String(panel.items.length)), kind: 'count' };
 	}
 
 	private setActive(index: number): void {
-		if (index === this.activeIndex) {
+		if (index === this.panel.activeIndex) {
 			return;
 		}
-		this.activeIndex = index;
-		this.applyActive();
+		this.panel = { ...this.panel, activeIndex: index };
+		document.getElementById(this.optionId(index))?.scrollIntoView({ block: 'nearest' });
 	}
 
 	private move(direction: 1 | -1): void {
-		const count = this.options().length;
+		const count = this.listedItems(this.panel).length;
 		if (count === 0) {
 			return;
 		}
-		this.setActive(wrapCollectionIndex(this.activeIndex, direction, count));
+		this.setActive(wrapCollectionIndex(this.panel.activeIndex, direction, count));
 	}
 
 	private choose(item: CommandPaletteItem): void {
@@ -514,8 +477,8 @@ export class RuiCommandPalette extends RadiantElement {
 		}
 		if (event.key === 'Enter') {
 			event.preventDefault();
-			const items = this.currentItems();
-			const item = items[this.activeIndex] ?? items[0];
+			const items = this.listedItems(this.panel);
+			const item = items[this.panel.activeIndex] ?? items[0];
 			if (item && this.isCurrent()) {
 				this.choose(item);
 			}
@@ -552,7 +515,7 @@ export class RuiCommandPalette extends RadiantElement {
 	@onEvent({ selector: '[role="listbox"] [role="option"]', type: 'click' })
 	onOptionClick(event: Event): void {
 		const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
-		const item = option ? this.currentItems()[Number(option.dataset.index)] : undefined;
+		const item = option ? this.listedItems(this.panel)[Number(option.dataset.index)] : undefined;
 		if (item) {
 			this.choose(item);
 		}
@@ -593,6 +556,14 @@ export class RuiCommandPalette extends RadiantElement {
 				{this.opened ? (
 					<CommandPaletteDialog
 						label={this.label}
+						expanded={this.expanded}
+						activeId={this.activeId}
+						statusText={this.statusText}
+						statusKind={this.statusKind}
+						errorHidden={this.errorHidden}
+						errorText={this.errorMessage}
+						listboxHidden={this.listboxHidden}
+						results={this.results}
 						placeholder={this.placeholder}
 						listboxId={`${this.uid}-listbox`}
 						retryText={this.retryText}
