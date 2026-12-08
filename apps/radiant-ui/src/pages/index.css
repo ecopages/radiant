@@ -14,32 +14,12 @@
 	@apply flex flex-col lg:col-span-6;
 
 	radiant-code-tabs {
-		@apply mt-8;
-	}
-}
-
-.home-hero__code {
-	@apply flex min-w-0 flex-col lg:col-span-6;
-
-	radiant-code-tabs {
-		@apply my-0;
-	}
-
-	radiant-code-tabs rui-tabs {
-		@apply rounded-b-none;
-	}
-
-	/**
-	 * @remarks The hero code joins the preview strip below it into one card. GitHub draws its tab panel as a separate
-	 * rounded box, so square that panel's bottom corners; its bottom border divides the code from the strip.
-	 */
-	:root[data-rui-theme='github'] & radiant-code-tabs .rui-tabs__panel {
-		@apply rounded-b-none;
+		@apply mt-8 mb-0;
 	}
 }
 
 .home-hero__demo {
-	@apply min-w-0;
+	@apply min-w-0 lg:col-span-6;
 }
 
 .home-header__heading {
@@ -52,28 +32,6 @@
 
 .home-header__actions {
 	@apply mt-8 flex flex-wrap items-center gap-3;
-}
-
-.home-cluster {
-	@apply flex flex-wrap items-center rounded-sm rounded-t-none border border-t-0 border-border bg-background-accent p-4;
-	gap: var(--space-3);
-}
-
-.home-cluster .rui-input {
-	flex: 1 1 10rem;
-	min-width: 10rem;
-}
-
-.home-hero__code radiant-code-tabs .code-tabs__code:has([data-rehype-pretty-code-figure]) {
-	overflow-y: auto;
-
-	[data-rehype-pretty-code-figure] {
-		overflow: auto;
-
-		& > pre {
-			overflow: auto;
-		}
-	}
 }
 
 .home-main {

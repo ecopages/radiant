@@ -42,7 +42,8 @@ export type RadiantCodeTabsProps = {
 
 const COPY_STATUS_TIMEOUT_MS = 2000;
 
-function CopyIcons() {
+/** The copy and check icons a `[data-copy-button]` swaps between; `copy-button.css` animates them. */
+export function CopyIcons() {
 	return (
 		<>
 			{(Object.keys(COPY_ICON_SHAPES) as (keyof typeof COPY_ICON_SHAPES)[]).map((kind) => (
