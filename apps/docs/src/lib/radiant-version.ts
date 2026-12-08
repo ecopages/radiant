@@ -1,7 +1,8 @@
-import packageJson from '../../../../packages/radiant/package.json';
+import packageJson from '@ecopages/radiant/package.json' with { type: 'json' };
 
 /**
  * @remarks
- * Read from the workspace package so the header chip follows each release.
+ * Read through the package specifier so the header chip follows each release. A relative path into
+ * `packages/radiant` would make the build see a second copy of `@ecopages/radiant` beside the linked `dist`.
  */
 export const radiantVersion: string = packageJson.version;

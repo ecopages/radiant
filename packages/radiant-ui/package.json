@@ -281,6 +281,13 @@
 		"./combobox/styles.css": {
 			"default": "./dist/components/ui/combobox/combobox.css"
 		},
+		"./command-palette": {
+			"types": "./dist/components/ui/command-palette/index.d.ts",
+			"import": "./dist/components/ui/command-palette/index.js"
+		},
+		"./command-palette/styles.css": {
+			"default": "./dist/components/ui/command-palette/command-palette.css"
+		},
 		"./cycle-toggle": {
 			"types": "./dist/components/ui/cycle-toggle/index.d.ts",
 			"import": "./dist/components/ui/cycle-toggle/index.js"

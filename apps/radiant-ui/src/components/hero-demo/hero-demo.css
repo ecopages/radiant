@@ -1,0 +1,47 @@
+radiant-hero-demo {
+	@apply block min-w-0;
+}
+
+.hero-demo__preview {
+	@apply relative p-6 sm:p-8;
+}
+
+.hero-demo__status {
+	@apply absolute bottom-6 left-6 m-0 text-sm text-on-background/70 sm:bottom-8 sm:left-8;
+	line-height: 2.25rem;
+}
+
+.hero-demo__copy-status {
+	@apply sr-only;
+}
+
+.hero-demo__code-body {
+	@apply relative min-w-0;
+
+	[data-rehype-pretty-code-figure] {
+		@apply max-h-[34rem] overflow-auto;
+	}
+
+	[data-rehype-pretty-code-figure] > pre {
+		@apply overflow-visible;
+	}
+}
+
+.hero-demo__copy {
+	@apply absolute right-1.5 top-1.5 z-10 rounded-sm border border-border bg-background p-0 text-on-background;
+
+	&:hover,
+	&:focus-visible {
+		@apply border-primary/40 text-primary;
+	}
+}
+
+.settings-card {
+	@apply flex flex-col;
+	gap: var(--space-5);
+}
+
+.settings-card__actions {
+	@apply flex flex-wrap justify-end;
+	gap: var(--space-2);
+}

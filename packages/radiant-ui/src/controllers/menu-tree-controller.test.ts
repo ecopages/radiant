@@ -111,9 +111,10 @@ describe('MenuTreeController', () => {
 	});
 
 	it('opens a submenu to the left on ArrowLeft and closes it on ArrowRight in a right-to-left menu', () => {
-		const { root, share, submenu, tree, cleanup } = createTree();
+		const { root, rootMenu, share, submenu, tree, cleanup } = createTree();
 		root.dir = 'rtl';
-		root.style.cssText = 'position: absolute; top: 100px; left: 300px; width: 240px';
+		root.style.cssText = 'position: absolute; top: 100px; left: 180px; width: 140px';
+		rootMenu.style.display = 'grid';
 		const email = submenu.querySelector('[data-value="email"]') as HTMLElement;
 
 		expect(tree.handleKeydown(keyEvent('ArrowRight', share))).toBe(false);
