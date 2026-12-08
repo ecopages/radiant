@@ -1,0 +1,229 @@
+---
+title: Command Palette
+description: A search-engine-agnostic command palette. A trigger opens a modal dialog with a search input and grouped results; your code finds the items and decides what choosing one does.
+---
+
+import { meta as CommandPaletteMeta, Default, Shortcuts, WithRecents } from '@/content/stories/command-palette';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+# Command Palette
+
+<p class="docs-lede">
+	A command palette is a trigger and a modal dialog with a search input and grouped results. It never searches by
+	itself and never navigates: you give it a `search` function, and you handle `rui-select`.
+</p>
+
+## Try it
+
+<Demo of={Default} meta={CommandPaletteMeta} />
+
+Type a component name such as `dia`, use the arrow keys, and press Enter. Nothing happens on selection in this demo except that the palette closes.
+
+## Usage
+
+The element renders its own trigger, so it shows before the script loads, and builds the dialog when it opens. Set the `search` property to a function from a query to items, and listen for `rui-select`. The palette does not set `window.location` and does not follow `item.href`; navigate yourself, for example with your client router.
+
+```tsx
+import { RuiCommandPalette, type CommandPaletteSearch } from '@ecopages/radiant-ui/command-palette';
+
+const search: CommandPaletteSearch = async (query, { signal }) => {
+	const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal });
+	return response.json();
+};
+
+<RuiCommandPalette label="Search the docs" search={search} recentStorageKey="docs-recent" />;
+```
+
+```ts
+import type { CommandPaletteItem } from '@ecopages/radiant-ui/command-palette';
+
+document.querySelector('rui-command-palette')?.addEventListener('rui-select', (event) => {
+	const { item } = (event as CustomEvent<{ item: CommandPaletteItem }>).detail;
+	if (item.href) router.navigate(item.href);
+});
+```
+
+### Items
+
+```ts
+type CommandPaletteItem = {
+	id: string;
+	label: string;
+	description?: string;
+	group?: string;
+	href?: string;
+	data?: unknown;
+};
+```
+
+`id` identifies the item. Results are grouped by `group` in order of first appearance, and items without a group come first, ungrouped. `href` and `data` are yours: the palette passes the item back in `rui-select` and uses neither. An item chosen from the recents list comes back as it was stored, which has no `data`.
+
+### The search function
+
+`search(query, { signal })` returns a promise of the items for `query`, in the order to show them.
+
+- It runs `debounce` milliseconds after the last keystroke, and only when the trimmed query has at least `min-query-length` characters. A shorter query clears the results and shows the recents.
+- Starting a search aborts the previous one through `signal`. Pass it to `fetch`, or ignore it: a result that is not for the latest search is dropped either way.
+- While the results are not for the text in the input, Enter does nothing, so a choice never lands on a stale list.
+- A rejection shows `error-text` and a Retry button that runs the current query again. A failure is not remembered.
+
+### Highlighting a match
+
+The palette marks the text that matches your query with `<mark>` in each label and description. `highlightText` does the same for your own markup. It matches each word of the query, ignoring case, at the start of a word. Words are runs of letters and numbers, so text in a script without spaces matches only from the start of a run.
+
+```tsx
+import { highlightText, splitHighlight } from '@ecopages/radiant-ui/command-palette';
+
+<span>{highlightText(item.label, query)}</span>;
+splitHighlight('Configuration', 'conf'); // [{ text: 'Conf', match: true }, { text: 'iguration', match: false }]
+```
+
+### Opening it from elsewhere
+
+Call `open()` on the element from any control, such as a second trigger in a mobile menu. Use one palette per page and enable `shortcut` on that one only; with two palettes on, only the first to see a key press reacts, and which one that is depends on page order.
+
+```ts
+document.querySelector('rui-command-palette')?.open();
+```
+
+## Shortcuts
+
+Cmd or Ctrl plus K toggles the palette (`shortcut`, on by default), and `/` opens it when `slash-shortcut` is set. Both are ignored while an IME composition is running and when the key press comes from an input, a textarea, a select or a content-editable element. The one exception is Cmd or Ctrl plus K typed in the palette's own input, which closes it. The trigger shows the shortcut and carries `aria-keyshortcuts`.
+
+<Canvas of={Shortcuts} meta={CommandPaletteMeta} />
+
+## Recent selections
+
+Set `recent-storage-key` to keep recents in `localStorage`. A selected item is stored as `{ id, label, description, group, href }`, newest first, one entry per `id`, at most `max-recent`, and listed under the `recent-text` heading while the query is shorter than `min-query-length`, which includes the empty query. Reading and writing storage never throws, and stored entries are validated before use. Recents are off without the key.
+
+<Canvas of={WithRecents} meta={CommandPaletteMeta} />
+
+## Translating the text
+
+Every message and hint is a property: `searching-text`, `no-results-text` (with `{query}`), `result-count-text` (with `{count}`), `result-count-one-text`, `error-text`, `retry-text`, `close-text`, `recent-text` and the three key hints `navigate-hint`, `select-hint` and `close-hint`, besides `label` and `placeholder`.
+
+## Theming
+
+The dialog surface is a `rui-dialog`, so its `--rui-dialog-*` properties apply; the palette sets the maximum width and removes the padding. Override the palette's own properties on `rui-command-palette`.
+
+| Part                         | Default            | Override                                                             |
+| ---------------------------- | ------------------ | -------------------------------------------------------------------- |
+| Surface max inline size      | `36rem`            | `--rui-command-palette-max-width`                                    |
+| Results max block size       | `min(24rem, 60vh)` | `--rui-command-palette-results-max-height`                           |
+| Space above the surface      | `min(12vh, 6rem)`  | `--rui-command-palette-top`                                          |
+| Surface fill, radius, shadow | dialog roles       | `--rui-dialog-surface`, `--rui-dialog-radius`, `--rui-dialog-shadow` |
+
+```css
+rui-command-palette {
+	--rui-command-palette-max-width: 44rem;
+}
+```
+
+## Accessibility
+
+- The input follows the WAI-ARIA combobox pattern in a modal dialog. DOM focus stays in the input, which has `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant`. Arrow Down and Arrow Up move the active option and wrap, Enter chooses the active option or the first result, Escape closes, and Home and End edit the text.
+- Options have stable ids and `aria-selected` on the active one. A group is `role="group"` named by its visible heading. An option is named by its label then its description in plain text, so highlighting never changes what a screen reader says.
+- A polite live region announces `Searching...`, the result count and `No results for "query"`. An error is announced as an alert.
+- The dialog traps focus, locks page scroll, and returns focus to the element that had it, or to the trigger.
+- Pointer: hover moves the active option, a click chooses it. Pressing an option does not take focus from the input.
+- Motion follows the dialog's, and stops under `prefers-reduced-motion`.
+
+## API
+
+`RuiCommandPalette` is a custom element (`<rui-command-palette>`) that renders its own tree. It has no authored children and no query contract to stamp: use the attributes, the property and the events below.
+
+### Attributes (`<rui-command-palette>`)
+
+| Attribute               | Type      | Default                    | Description                                                                      |
+| ----------------------- | --------- | -------------------------- | -------------------------------------------------------------------------------- |
+| `label`                 | `string`  | `Search`                   | Accessible name of the trigger, dialog, input and results.                       |
+| `placeholder`           | `string`  | `Search...`                | Placeholder of the input.                                                        |
+| `debounce`              | `number`  | `150`                      | Milliseconds after the last keystroke before searching.                          |
+| `min-query-length`      | `number`  | `1`                        | Shortest trimmed query that searches.                                            |
+| `shortcut`              | `boolean` | `true`                     | Cmd or Ctrl plus K toggles the palette. Write `shortcut="false"` to turn it off. |
+| `slash-shortcut`        | `boolean` | `false`                    | `/` opens the palette.                                                           |
+| `recent-storage-key`    | `string`  | `''`                       | `localStorage` key for recents; recents are off when empty.                      |
+| `max-recent`            | `number`  | `5`                        | Most recents kept and shown.                                                     |
+| `searching-text`        | `string`  | `Searching...`             | Status while a search runs.                                                      |
+| `no-results-text`       | `string`  | `No results for "{query}"` | Status when nothing matches; `{query}` is replaced.                              |
+| `result-count-text`     | `string`  | `{count} results`          | Announcement of the count; `{count}` is replaced.                                |
+| `result-count-one-text` | `string`  | `1 result`                 | Announcement for one result.                                                     |
+| `error-text`            | `string`  | `Search failed.`           | Message when `search` rejects.                                                   |
+| `retry-text`            | `string`  | `Retry`                    | Label of the Retry button.                                                       |
+| `close-text`            | `string`  | `Close`                    | Accessible name of the close button.                                             |
+| `recent-text`           | `string`  | `Recent`                   | Heading of the recents.                                                          |
+| `navigate-hint`         | `string`  | `Navigate`                 | Key hint for the arrow keys.                                                     |
+| `select-hint`           | `string`  | `Select`                   | Key hint for Enter.                                                              |
+| `close-hint`            | `string`  | `Close`                    | Key hint for Escape.                                                             |
+
+### Properties
+
+| Property | Type                                                                                          | Description                                 |
+| -------- | --------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `search` | `(query: string, context: { signal: AbortSignal }) => Promise<readonly CommandPaletteItem[]>` | Finds the items for a query. Property only. |
+| `isOpen` | `boolean`                                                                                     | Whether the dialog is open. Read only.      |
+
+### Methods
+
+| Method     | Description                                                      |
+| ---------- | ---------------------------------------------------------------- |
+| `open()`   | Opens the dialog and focuses the input. Does nothing while open. |
+| `close()`  | Closes the dialog and resets the query and results.              |
+| `toggle()` | Opens a closed palette and closes an open one.                   |
+
+### Events
+
+| Event        | Detail                         | Description                                                                                             |
+| ------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `rui-select` | `{ item: CommandPaletteItem }` | A result was chosen. Bubbles and is composed. The palette closes right after it, and does not navigate. |
+
+### Exports
+
+| Export                                                              | Description                                                                                                         |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `RuiCommandPalette`                                                 | The element, usable as a JSX component and as `<rui-command-palette>`. Also exported as `RuiCommandPaletteElement`. |
+| `CommandPaletteItem`, `CommandPaletteGroup`, `CommandPaletteSearch` | Types of an item, of a group of items and of the `search` function.                                                 |
+| `RuiCommandPaletteProps`, `RuiCommandPaletteSelectDetail`           | Types of the element's props and of the `rui-select` detail.                                                        |
+| `highlightText(text, query)`                                        | Returns `text` with `<mark>` around the matches of `query`.                                                         |
+| `splitHighlight(text, query)`, `HighlightSegment`                   | The same as `{ text, match }` segments, and the type of a segment.                                                  |
+
+### CSS classes
+
+Presentation only; the element does not query them.
+
+| Class                                                                    | Description                                                      |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `.rui-command-palette__trigger`                                          | The trigger button.                                              |
+| `.rui-command-palette__shortcut`                                         | The shortcut hint in the trigger.                                |
+| `.rui-command-palette__dialog`                                           | The `rui-dialog` host.                                           |
+| `.rui-command-palette`                                                   | Dialog content column.                                           |
+| `.rui-command-palette__search`                                           | Row with the icon, input and close button.                       |
+| `.rui-command-palette__input`                                            | The combobox input.                                              |
+| `.rui-command-palette__status`                                           | The live region; visually hidden when it only announces a count. |
+| `.rui-command-palette__error`                                            | The failure message and Retry button.                            |
+| `.rui-command-palette__listbox`                                          | The results.                                                     |
+| `.rui-command-palette__group`, `.rui-command-palette__group-heading`     | A group and its heading.                                         |
+| `.rui-command-palette__option`, `__option-label`, `__option-description` | A result; `data-active` marks the active one.                    |
+| `.rui-command-palette__hints`                                            | The key hints row.                                               |
+
+### Theme roles
+
+| Part               | CSS variables consumed                                                    |
+| ------------------ | ------------------------------------------------------------------------- |
+| Surface            | `--background`, `--on-background`, `--shadow-modal`, `--radius-container` |
+| Active option      | `--surface-container`, `--surface-container-low`, `--radius-control`      |
+| Focus ring         | `--focus-ring`                                                            |
+| Dividers, key caps | `--border`, `--surface-container-low`, `--on-surface`                     |
+| Error              | `--error`                                                                 |

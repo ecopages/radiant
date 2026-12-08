@@ -1,0 +1,154 @@
+@reference '../../../styles/radiant-ui.css';
+
+rui-command-palette {
+	--rui-command-palette-max-width: 36rem;
+	--rui-command-palette-results-max-height: min(24rem, 60vh);
+	--rui-command-palette-top: min(12vh, 6rem);
+	@apply inline-flex;
+}
+
+/*
+ * Unlayered on purpose: dialog.css sets these knobs on the unlayered `rui-dialog` element, and an unlayered rule
+ * beats any layered one, so the palette's values must be unlayered and more specific to win.
+ */
+rui-command-palette rui-dialog {
+	--rui-dialog-max-width: var(--rui-command-palette-max-width);
+	--rui-dialog-padding: 0;
+}
+
+@layer components {
+	.rui-command-palette__shortcut,
+	.rui-command-palette__hints kbd {
+		@apply inline-flex items-center justify-center rounded-control border border-border bg-surface-container-low font-sans text-on-surface;
+		min-inline-size: 1.25rem;
+		padding-inline: var(--space-1, 0.25rem);
+		font-size: 0.75em;
+		line-height: 1.5;
+	}
+
+	.rui-command-palette__dialog .rui-dialog {
+		@apply items-start;
+		padding-block-start: var(--rui-command-palette-top);
+	}
+
+	.rui-command-palette {
+		@apply flex min-w-0 flex-col;
+	}
+
+	.rui-command-palette__search {
+		@apply flex items-center border-b border-border;
+		gap: var(--space-inline);
+		padding-inline: var(--space-inset);
+		padding-inline-end: calc(var(--space-inset) + 2rem);
+	}
+
+	.rui-command-palette__search > svg {
+		@apply shrink-0 text-on-surface;
+	}
+
+	.rui-command-palette__input {
+		@apply min-w-0 flex-1 border-0 bg-transparent text-on-background outline-none;
+		box-shadow: none;
+		min-block-size: calc(var(--size-control-lg) + 0.25rem);
+		font-size: var(--text-control-input);
+	}
+
+	.rui-command-palette__input:focus,
+	.rui-command-palette__input:focus-visible {
+		box-shadow: none;
+		outline: none;
+	}
+
+	.rui-command-palette__search:focus-within {
+		@apply ring-2 ring-inset ring-focus-ring;
+		border-start-start-radius: var(--rui-dialog-radius);
+		border-start-end-radius: var(--rui-dialog-radius);
+	}
+
+	.rui-command-palette__body {
+		@apply flex min-w-0 flex-col;
+	}
+
+	.rui-command-palette__status {
+		@apply text-sm text-on-surface;
+		padding: var(--space-inset);
+	}
+
+	.rui-command-palette__status:is([data-kind='none'], [data-kind='count']) {
+		@apply sr-only;
+	}
+
+	.rui-command-palette__error {
+		@apply flex flex-col items-start text-sm text-error;
+		gap: var(--space-inline);
+		padding: var(--space-inset);
+	}
+
+	.rui-command-palette__error[hidden] {
+		@apply hidden;
+	}
+
+	.rui-command-palette__listbox {
+		@apply grid overflow-auto;
+		gap: 0.125rem;
+		padding: var(--space-1, 0.25rem);
+		max-block-size: var(--rui-command-palette-results-max-height);
+	}
+
+	.rui-command-palette__listbox[hidden] {
+		@apply hidden;
+	}
+
+	.rui-command-palette__group {
+		@apply grid;
+		gap: 0.125rem;
+	}
+
+	.rui-command-palette__group-heading {
+		@apply text-xs font-medium text-on-surface;
+		padding-inline: var(--space-control-x);
+		padding-block: var(--space-control-y);
+	}
+
+	.rui-command-palette__option {
+		@apply flex cursor-pointer flex-col rounded-control text-sm text-on-background;
+		padding-inline: var(--space-control-x);
+		padding-block: var(--space-control-y);
+	}
+
+	.rui-command-palette__option[data-active] {
+		@apply bg-surface-container;
+	}
+
+	@media (hover: hover) {
+		.rui-command-palette__option:hover:not([data-active]) {
+			@apply bg-surface-container-low;
+		}
+	}
+
+	.rui-command-palette__option-label {
+		@apply truncate;
+	}
+
+	.rui-command-palette__option-description {
+		@apply truncate text-xs text-on-surface;
+	}
+
+	.rui-command-palette__option mark {
+		@apply rounded-control bg-transparent font-semibold text-inherit underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.rui-command-palette__hints {
+		@apply flex flex-wrap items-center border-t border-border text-xs text-on-surface;
+		gap: var(--space-inline);
+		column-gap: var(--space-inset);
+		padding-inline: var(--space-inset);
+		padding-block: var(--space-control-y);
+	}
+
+	.rui-command-palette__hints > span {
+		@apply inline-flex items-center;
+		gap: 0.25rem;
+	}
+}

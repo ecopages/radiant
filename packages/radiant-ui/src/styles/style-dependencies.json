@@ -102,6 +102,21 @@
 				"@ecopages/radiant-ui/combobox/styles.css"
 			]
 		},
+		"command-palette": {
+			"direct": [
+				"button",
+				"dialog",
+				"input",
+				"primitives"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/dialog/styles.css",
+				"@ecopages/radiant-ui/input/styles.css",
+				"@ecopages/radiant-ui/command-palette/styles.css"
+			]
+		},
 		"cycle-toggle": {
 			"direct": [
 				"button"

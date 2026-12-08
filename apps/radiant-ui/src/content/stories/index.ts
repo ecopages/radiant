@@ -17,6 +17,7 @@ import './combobox';
 import './date-field';
 import './date-input';
 import './date-range-picker';
+import './command-palette';
 import './dialog';
 import './disclosure';
 import './feed';

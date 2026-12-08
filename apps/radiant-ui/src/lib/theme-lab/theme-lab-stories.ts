@@ -13,6 +13,7 @@ import { meta as checkboxGroupMeta, Default as checkboxGroupDefault } from '@/co
 import { meta as chipMeta, Default as chipDefault } from '@/content/stories/chip';
 import { meta as chipListMeta, Default as chipListDefault } from '@/content/stories/chip-list';
 import { meta as comboboxMeta, Default as comboboxDefault } from '@/content/stories/combobox';
+import { meta as commandPaletteMeta, Default as commandPaletteDefault } from '@/content/stories/command-palette';
 import { meta as cycleToggleMeta, Default as cycleToggleDefault } from '@/content/stories/cycle-toggle';
 import { meta as dateFieldMeta, Default as dateFieldDefault } from '@/content/stories/date-field';
 import { meta as dateInputMeta, Default as dateInputDefault } from '@/content/stories/date-input';
@@ -81,6 +82,11 @@ export const themeLabStories: ThemeLabStory[] = [
 	{ slug: 'chip', meta: chipMeta as DocsMetaAny, story: chipDefault as DocsStoryAny },
 	{ slug: 'chip-list', meta: chipListMeta as DocsMetaAny, story: chipListDefault as DocsStoryAny },
 	{ slug: 'combobox', meta: comboboxMeta as DocsMetaAny, story: comboboxDefault as DocsStoryAny },
+	{
+		slug: 'command-palette',
+		meta: commandPaletteMeta as DocsMetaAny,
+		story: commandPaletteDefault as DocsStoryAny,
+	},
 	{ slug: 'cycle-toggle', meta: cycleToggleMeta as DocsMetaAny, story: cycleToggleDefault as DocsStoryAny },
 	{ slug: 'date-field', meta: dateFieldMeta as DocsMetaAny, story: dateFieldDefault as DocsStoryAny },
 	{ slug: 'date-input', meta: dateInputMeta as DocsMetaAny, story: dateInputDefault as DocsStoryAny },
