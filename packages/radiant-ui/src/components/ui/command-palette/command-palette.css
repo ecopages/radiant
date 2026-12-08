@@ -9,9 +9,10 @@ rui-command-palette {
 
 /*
  * Unlayered on purpose: dialog.css sets these knobs on the unlayered `rui-dialog` element, and an unlayered rule
- * beats any layered one, so the palette's values must be unlayered and more specific to win.
+ * beats any layered one, so the palette's values must be unlayered and more specific to win. `:root` also outranks a
+ * theme's `:root rui-dialog`, such as Material's dialog padding.
  */
-rui-command-palette rui-dialog {
+:root rui-command-palette rui-dialog {
 	--rui-dialog-max-width: var(--rui-command-palette-max-width);
 	--rui-dialog-padding: 0;
 }
@@ -47,22 +48,37 @@ rui-command-palette rui-dialog {
 	}
 
 	.rui-command-palette__input {
-		@apply min-w-0 flex-1 border-0 bg-transparent text-on-background outline-none;
-		box-shadow: none;
+		@apply min-w-0 flex-1 text-on-background;
 		min-block-size: calc(var(--size-control-lg) + 0.25rem);
 		font-size: var(--text-control-input);
 	}
 
-	.rui-command-palette__input:focus,
-	.rui-command-palette__input:focus-visible {
+	/**
+	 * @remarks The input is a `RuiInput`, so it carries `.rui-input` and every theme's field frame, hover fill and focus
+	 * ring. It sits on the search row, which draws the only ring, so the frame is removed here with `:root` and the
+	 * interaction states: the strongest theme rule is `:root .rui-input:hover:not(:disabled)`.
+	 */
+	:root .rui-command-palette__search .rui-input,
+	:root .rui-command-palette__search .rui-input:is(:hover, :active, :focus, :focus-visible):not(:disabled) {
+		border-width: 0;
+		border-radius: 0;
+		background-color: transparent;
 		box-shadow: none;
 		outline: none;
+		height: auto;
 	}
 
+	/**
+	 * @remarks Focus shows as a line under the search row, not a ring around it: a ring met the dialog's rounded
+	 * corners and the hints bar below.
+	 */
 	.rui-command-palette__search:focus-within {
-		@apply ring-2 ring-inset ring-focus-ring;
-		border-start-start-radius: var(--rui-dialog-radius);
-		border-start-end-radius: var(--rui-dialog-radius);
+		box-shadow: inset 0 calc(-1 * var(--focus-ring-width, 2px)) 0 0 var(--color-focus-ring);
+	}
+
+	/** @remarks Centred on the search row, which is taller than the dialog header the close button is placed for. */
+	.rui-command-palette__dialog .rui-dialog__close {
+		top: calc((var(--size-control-lg) + 0.25rem - 2rem) / 2);
 	}
 
 	.rui-command-palette__body {
