@@ -62,6 +62,33 @@ function fixedOrigin(floating: HTMLElement): FixedOrigin {
 }
 
 /**
+ * Whether any part of the anchor shows inside the viewport and inside every ancestor that clips its overflow.
+ *
+ * @remarks Edges are inclusive, so a zero-size anchor inside the visible area counts as shown. `body` is taken as the
+ * viewport, as in `fixedOrigin`, so a scroll lock that sets its `overflow` does not hide every surface.
+ */
+function isAnchorShown(anchor: HTMLElement, rect: DOMRect): boolean {
+	let top = Math.max(rect.top, 0);
+	let left = Math.max(rect.left, 0);
+	let bottom = Math.min(rect.bottom, window.innerHeight);
+	let right = Math.min(rect.right, window.innerWidth);
+	for (
+		let node = anchor.parentElement;
+		node && node !== document.body && top <= bottom && left <= right;
+		node = node.parentElement
+	) {
+		const style = getComputedStyle(node);
+		if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+		const box = node.getBoundingClientRect();
+		top = Math.max(top, box.top);
+		left = Math.max(left, box.left);
+		bottom = Math.min(bottom, box.bottom);
+		right = Math.min(right, box.right);
+	}
+	return top <= bottom && left <= right;
+}
+
+/**
  * Applies fixed coords to a floating element.
  *
  * @remarks Coordinates are corrected for an ancestor that acts as the containing block of fixed elements; see `fixedOrigin`.
@@ -73,6 +100,10 @@ function fixedOrigin(floating: HTMLElement): FixedOrigin {
  * An `inline-start` or `inline-end` side, and a `-start` or `-end` alignment on `top` or `bottom`, resolve against
  * the anchor's direction (`isRtl`); `data-placement` and the return value name the physical placement, so the
  * enter transition's origin faces the edge the surface is aligned with.
+ *
+ * While the anchor is scrolled out of view, or clipped by an ancestor's overflow, the surface stays open but gets
+ * `visibility: hidden` and `data-anchor-hidden`, so it does not stay pinned to the viewport edge apart from its anchor.
+ * It shows again on the next update with the anchor in view.
  */
 export function applyFloatingPosition(
 	anchor: HTMLElement,
@@ -103,8 +134,10 @@ export function applyFloatingPosition(
 		clearMatchAnchorWidthStyles(floating);
 	}
 
+	const anchorRect = anchor.getBoundingClientRect();
+	const anchorShown = isAnchorShown(anchor, anchorRect);
 	const { coords, placement: resolved } = computeFloatingPosition(
-		anchor.getBoundingClientRect(),
+		anchorRect,
 		size,
 		placement,
 		gap,
@@ -117,8 +150,9 @@ export function applyFloatingPosition(
 		top: `${(coords.y - origin.top) / origin.scale}px`,
 		right: 'auto',
 		bottom: 'auto',
-		visibility: 'visible',
+		visibility: anchorShown ? 'visible' : 'hidden',
 	});
+	floating.toggleAttribute('data-anchor-hidden', !anchorShown);
 	floating.setAttribute('data-placement', resolved);
 	return resolved;
 }
