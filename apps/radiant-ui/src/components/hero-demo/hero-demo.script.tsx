@@ -12,10 +12,11 @@ import { applySavedTheme, readCurrentAppearance } from '@/lib/docs-saved-themes'
 import { isDocsThemeColor } from '@/lib/docs-theme-preview';
 
 const STATUS_TIMEOUT_MS = 2000;
+const THEME_SELECT = '.settings-card rui-select[name="theme"]';
 
 /**
- * Wires the homepage demo: the theme select applies a built-in docs theme and follows theme changes made elsewhere,
- * the settings card confirms a save instead of submitting, and the source tab copies the card's file.
+ * Wires the homepage demo: the card's theme field applies a built-in docs theme and follows a theme chosen elsewhere
+ * when the card lists it, the card confirms a save instead of submitting, and the source tab copies the card's file.
  */
 @customElement('radiant-hero-demo')
 export class HeroDemoElement extends RadiantElement {
@@ -30,14 +31,16 @@ export class HeroDemoElement extends RadiantElement {
 		getText: () => this.querySelector('.hero-demo__code pre')!.textContent ?? '',
 		announce: (message) =>
 			this.setStatus(
+				'[data-copy-status]',
 				message === 'Copied' ? 'settings-card.tsx copied to clipboard' : 'Failed to copy settings-card.tsx',
 			),
 	});
 
 	private readonly syncTheme = (): void => {
-		const select = this.querySelector<RuiSelectElement>('rui-select[data-hero-theme]');
+		const select = this.querySelector<RuiSelectElement>(THEME_SELECT);
 		const { colors } = readCurrentAppearance();
-		if (select && select.value[0] !== colors) select.value = [colors];
+		if (!select || select.value[0] === colors) return;
+		if (select.querySelector(`[role="option"][data-value="${colors}"]`)) select.value = [colors];
 	};
 
 	override connectedCallback(): void {
@@ -54,7 +57,7 @@ export class HeroDemoElement extends RadiantElement {
 		super.disconnectedCallback();
 	}
 
-	@onEvent({ selector: 'rui-select[data-hero-theme]', type: 'change' })
+	@onEvent({ selector: THEME_SELECT, type: 'change' })
 	onChooseTheme(event: Event): void {
 		const select = event.target;
 		if (!(select instanceof RuiSelectElement)) return;
@@ -66,16 +69,20 @@ export class HeroDemoElement extends RadiantElement {
 	@onEvent({ selector: '.settings-card', type: 'submit' })
 	onSave(event: Event): void {
 		event.preventDefault();
-		this.setStatus('Preferences saved');
+		this.setStatus('[data-hero-status]', 'Preferences saved');
 	}
 
 	@onEvent({ selector: '.settings-card', type: 'reset' })
 	onCancel(): void {
-		this.setStatus('');
+		this.setStatus('[data-hero-status]', '');
 	}
 
-	private setStatus(text: string): void {
-		const status = this.querySelector<HTMLElement>('[data-hero-status]');
+	/**
+	 * @remarks The save status sits in the preview panel and the copy status outside the tabs, since a live region in a
+	 * hidden panel is not announced.
+	 */
+	private setStatus(selector: string, text: string): void {
+		const status = this.querySelector<HTMLElement>(selector);
 		if (!status) return;
 		status.textContent = text;
 		clearTimeout(this.statusTimer);

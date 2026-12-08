@@ -6,6 +6,15 @@ import { RuiLabel } from '@ecopages/radiant-ui/label';
 import { RuiSelect } from '@ecopages/radiant-ui/select';
 import { RuiSwitch } from '@ecopages/radiant-ui/switch';
 
+const THEME_OPTIONS = [
+	{ value: 'rui-default', label: 'Radiant Default' },
+	{ value: 'github', label: 'GitHub' },
+	{ value: 'material', label: 'Material Design' },
+	{ value: 'macos', label: 'macOS' },
+	{ value: 'windows95', label: 'Windows 95' },
+	{ value: 'high-contrast', label: 'High Contrast' },
+];
+
 const DIGEST_OPTIONS = [
 	{ value: 'daily', label: 'Daily' },
 	{ value: 'weekly', label: 'Weekly' },
@@ -15,9 +24,13 @@ const DIGEST_OPTIONS = [
 export const SettingsCard = () => (
 	<form class="settings-card">
 		<RuiHeading size="sm">
-			<RuiHeadingTitle as="h2">Notifications</RuiHeadingTitle>
-			<RuiHeadingDescription>Choose what reaches your inbox.</RuiHeadingDescription>
+			<RuiHeadingTitle as="h2">Preferences</RuiHeadingTitle>
+			<RuiHeadingDescription>Choose how the app looks and what reaches your inbox.</RuiHeadingDescription>
 		</RuiHeading>
+		<RuiField>
+			<RuiLabel>Theme</RuiLabel>
+			<RuiSelect name="theme" value="rui-default" options={THEME_OPTIONS} />
+		</RuiField>
 		<RuiField>
 			<RuiLabel>Email</RuiLabel>
 			<RuiInput name="email" type="email" placeholder="you@example.com" />
