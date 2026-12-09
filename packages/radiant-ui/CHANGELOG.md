@@ -1,5 +1,11 @@
 # @ecopages/radiant-ui
 
+## 0.8.5
+
+### Patch Changes
+
+- [#868](https://github.com/ecopages/radiant/pull/868) [`9171d00`](https://github.com/ecopages/radiant/commit/9171d00113d61976478b753e370251b4b0282e1b) Thanks [@andeeplus](https://github.com/andeeplus)! - Command palette recents now keep an item's `data` when it is JSON, so selecting a recent hands `rui-select` the same item as the first time.
+
 ## 0.8.4
 
 ### Patch Changes
