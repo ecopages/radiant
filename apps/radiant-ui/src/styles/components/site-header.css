@@ -30,7 +30,6 @@
 	height: 2rem;
 	min-width: 2rem;
 	padding: 0;
-	border: 1px solid var(--site-header-border);
 	border-radius: 6px;
 	background-color: transparent;
 }

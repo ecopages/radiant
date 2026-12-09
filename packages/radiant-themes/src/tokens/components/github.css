@@ -275,8 +275,14 @@
 		@apply overflow-visible rounded-none border-0 bg-transparent shadow-none;
 	}
 
+	/**
+	 * @remarks The divider is an inset shadow, not a bottom border, so the selected tab's underline paints over it as in
+	 * Primer's underline nav. A border would sit below the tabs and leave the underline floating above the line, and the
+	 * list's horizontal scrolling clips a negative margin that would pull the tabs onto it.
+	 */
 	:root rui-tabs[variant='boxed'] .rui-tabs__list {
-		@apply gap-2 border-b border-border bg-transparent px-0 pt-0;
+		@apply gap-2 border-b-0 bg-transparent px-0 pt-0;
+		box-shadow: inset 0 -1px 0 var(--color-border);
 	}
 
 	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
