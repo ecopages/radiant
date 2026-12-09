@@ -1,5 +1,13 @@
 # @ecopages/radiant-ui
 
+## 0.8.6
+
+### Patch Changes
+
+- [#871](https://github.com/ecopages/radiant/pull/871) [`9e8d8de`](https://github.com/ecopages/radiant/commit/9e8d8def6c69bb4231f2d9b90a10b2f297638ef4) Thanks [@andeeplus](https://github.com/andeeplus)! - Fix the command palette's search row. The input no longer shows its own field frame and focus ring inside the row, which drew a second box and a double ring under some stylesheet orders and themes; focus now shows as one line under the row. The close button is centred on the row, and a theme's dialog padding, such as Material's, no longer insets the palette.
+
+- [#871](https://github.com/ecopages/radiant/pull/871) [`b1d906c`](https://github.com/ecopages/radiant/commit/b1d906c62f60d4324bf877859d5628fb2301cdd9) Thanks [@andeeplus](https://github.com/andeeplus)! - Fix a native form reset inside `rui-form` for `rui-switch`, `rui-checkbox` and `rui-checkbox-group`. The browser resets only their inner checkboxes, so a control whose form default is on came back off: the form found its own state unchanged and wrote nothing back. The form now reads and writes the inner checkboxes these controls submit, so they return to the form's defaults.
+
 ## 0.8.5
 
 ### Patch Changes
