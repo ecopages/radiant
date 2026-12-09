@@ -162,16 +162,21 @@ const numberFieldValueAdapter: ControlValueAdapter = {
 	},
 };
 
+/**
+ * @remarks `write` sets the inner checkbox as well as the host's attribute. A native form reset returns only the inner
+ * checkbox to its default, so the host can still hold the value the form writes back: the attribute then changes
+ * nothing and, without the direct write, the checkbox the form submits keeps the browser's reset value.
+ */
 const booleanValueAdapter: ControlValueAdapter = {
 	read: (host) => {
 		const input = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
 		return input?.checked ?? host.hasAttribute('checked');
 	},
 	write: (host, value) => {
-		if (value) {
-			host.setAttribute('checked', '');
-		} else {
-			host.removeAttribute('checked');
+		host.toggleAttribute('checked', Boolean(value));
+		const input = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
+		if (input) {
+			input.checked = Boolean(value);
 		}
 	},
 };
@@ -218,22 +223,30 @@ const checkboxDisabled = disabledMembers('input[type="checkbox"]');
  * what to do with a disabled control. A value several checkboxes share stays while one of them is enabled, as
  * that one submits it.
  */
+/**
+ * @remarks Reads and writes the member checkboxes' inputs, which are what the form submits. A native form reset returns
+ * only those inputs to their defaults, so the group's and the members' own state can still hold the value the form
+ * writes back: reading that state would hide the reset from the form, and writing it would change nothing.
+ */
 const checkboxGroupValueAdapter: ControlValueAdapter = {
 	...stringArrayValueAdapter,
 	read: (host) => {
-		const selected = stringArrayValueAdapter.read(host) as string[];
-		if (Reflect.get(host, 'disabled') === true) {
-			return selected;
-		}
-		const disabled = new Set<unknown>();
-		const enabled = new Set<unknown>();
+		const groupDisabled = Reflect.get(host, 'disabled') === true;
+		const selected: unknown[] = [];
 		for (const checkbox of host.querySelectorAll('rui-checkbox')) {
 			const input = checkbox.querySelector<HTMLInputElement>('input[type="checkbox"]');
-			if (input) {
-				(isDisabledElement(input) ? disabled : enabled).add(Reflect.get(checkbox, 'value'));
+			if (input?.checked && (groupDisabled || !isDisabledElement(input))) {
+				selected.push(Reflect.get(checkbox, 'value'));
 			}
 		}
-		return selected.filter((value) => enabled.has(value) || !disabled.has(value));
+		return selected;
+	},
+	write: (host, value) => {
+		writeHostValue(host, value);
+		const selected = new Set(multiValueTransform.fromProperty?.(value));
+		for (const checkbox of host.querySelectorAll<HTMLElement>('rui-checkbox')) {
+			booleanValueAdapter.write(checkbox, selected.has(Reflect.get(checkbox, 'value')));
+		}
 	},
 };
 

@@ -3,6 +3,8 @@ import { RadiantElement, customElement, onEvent } from '@ecopages/radiant';
 import { createCopyController } from '@ecopages/radiant-ui/controllers';
 import '@ecopages/radiant-ui/button';
 import '@ecopages/radiant-ui/field';
+import '@ecopages/radiant-ui/form';
+import type { RuiFormSubmitDetail } from '@ecopages/radiant-ui/form';
 import '@ecopages/radiant-ui/input';
 import { RuiSelectElement } from '@ecopages/radiant-ui/select';
 import '@ecopages/radiant-ui/switch';
@@ -11,12 +13,12 @@ import { DOCS_DEFAULT_THEME_TUNING } from '@/lib/docs-default-theme-tuning';
 import { applySavedTheme, readCurrentAppearance } from '@/lib/docs-saved-themes';
 import { isDocsThemeColor } from '@/lib/docs-theme-preview';
 
-const STATUS_TIMEOUT_MS = 2000;
+const STATUS_TIMEOUT_MS = 4000;
 const THEME_SELECT = '.settings-card rui-select[name="theme"]';
 
 /**
  * Wires the homepage demo: the card's theme field applies a built-in docs theme and follows a theme chosen elsewhere
- * when the card lists it, the card confirms a save instead of submitting, and the source tab copies the card's file.
+ * when the card lists it, a valid save lists the submitted values, and the source tab copies the card's file.
  */
 @customElement('radiant-hero-demo')
 export class HeroDemoElement extends RadiantElement {
@@ -66,21 +68,16 @@ export class HeroDemoElement extends RadiantElement {
 		applySavedTheme({ colors: value, tuning: DOCS_DEFAULT_THEME_TUNING, fonts: {} });
 	}
 
-	@onEvent({ selector: '.settings-card', type: 'submit' })
+	/** Lists the values the form collected from its controls, which shows they take part in the form. */
+	@onEvent({ selector: '.settings-card', type: 'rui-submit' })
 	onSave(event: Event): void {
-		event.preventDefault();
-		this.setStatus('[data-hero-status]', 'Preferences saved');
+		const { values } = (event as CustomEvent<RuiFormSubmitDetail>).detail;
+		const summary = Object.entries(values)
+			.map(([name, value]) => `${name}: ${String(value)}`)
+			.join(', ');
+		this.setStatus('[data-hero-status]', `Saved ${summary}`);
 	}
 
-	@onEvent({ selector: '.settings-card', type: 'reset' })
-	onCancel(): void {
-		this.setStatus('[data-hero-status]', '');
-	}
-
-	/**
-	 * @remarks The save status sits in the preview panel and the copy status outside the tabs, since a live region in a
-	 * hidden panel is not announced.
-	 */
 	private setStatus(selector: string, text: string): void {
 		const status = this.querySelector<HTMLElement>(selector);
 		if (!status) return;

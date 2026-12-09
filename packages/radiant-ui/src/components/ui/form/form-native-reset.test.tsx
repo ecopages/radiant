@@ -1,10 +1,14 @@
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { afterEach, expect, it } from 'vitest';
+import { RuiCheckbox } from '../checkbox';
+import { RuiCheckboxGroup, RuiCheckboxGroupControl } from '../checkbox-group';
 import { RuiCombobox } from '../combobox';
 import { RuiDateInput } from '../date-input';
 import { RuiField } from '../field';
 import { RuiInput } from '../input';
+import { RuiRadioGroup } from '../radio-group';
 import { RuiSelect } from '../select';
+import { RuiSwitch } from '../switch';
 import { RuiForm } from './form';
 
 const options = [
@@ -65,6 +69,78 @@ it('returns every control to the store defaults after the native reset of the fo
 	expect(Array.from(new FormData(form))).toEqual([
 		['name', 'Ada'],
 		['when', '2026-08-20'],
+		['topics', 'news'],
+	]);
+});
+
+it('turns a switch and a checkbox that default on back on after the native reset of the form', async () => {
+	const form = await mount(
+		<RuiForm defaultValues={{ mentions: true, terms: true }}>
+			<RuiField>
+				<RuiSwitch name="mentions">Mentions</RuiSwitch>
+			</RuiField>
+			<RuiField>
+				<RuiCheckbox name="terms">Terms</RuiCheckbox>
+			</RuiField>
+		</RuiForm>,
+	);
+	const toggle = form.querySelector('rui-switch') as HTMLElement & { checked: boolean };
+	const checkbox = form.querySelector('rui-checkbox') as HTMLElement & { checked: boolean };
+	for (const input of form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+		input.click();
+	}
+	await settle();
+	expect(Array.from(new FormData(form))).toEqual([]);
+
+	form.reset();
+	await settle();
+
+	expect(toggle.checked).toBe(true);
+	expect(checkbox.checked).toBe(true);
+	expect(Array.from(new FormData(form))).toEqual([
+		['mentions', 'on'],
+		['terms', 'on'],
+	]);
+});
+
+it('returns a checkbox group and a radio group to the store defaults after the native reset of the form', async () => {
+	const form = await mount(
+		<RuiForm defaultValues={{ plan: 'b', topics: ['news'] }}>
+			<RuiField>
+				<RuiRadioGroup
+					name="plan"
+					options={[
+						{ value: 'a', label: 'A' },
+						{ value: 'b', label: 'B' },
+					]}
+				/>
+			</RuiField>
+			<RuiField>
+				<RuiCheckboxGroup name="topics">
+					<RuiCheckboxGroupControl>
+						<RuiCheckbox value="news">News</RuiCheckbox>
+						<RuiCheckbox value="travel">Travel</RuiCheckbox>
+					</RuiCheckboxGroupControl>
+				</RuiCheckboxGroup>
+			</RuiField>
+		</RuiForm>,
+	);
+	const group = form.querySelector('rui-checkbox-group') as HTMLElement & { value: string[] };
+	(form.querySelector('input[type="radio"][value="a"]') as HTMLInputElement).click();
+	(form.querySelector('input[type="checkbox"][value="travel"]') as HTMLInputElement).click();
+	await settle();
+	expect(Array.from(new FormData(form))).toEqual([
+		['plan', 'a'],
+		['topics', 'news'],
+		['topics', 'travel'],
+	]);
+
+	form.reset();
+	await settle();
+
+	expect(group.value).toEqual(['news']);
+	expect(Array.from(new FormData(form))).toEqual([
+		['plan', 'b'],
 		['topics', 'news'],
 	]);
 });
