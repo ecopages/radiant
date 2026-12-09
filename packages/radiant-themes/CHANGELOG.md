@@ -1,5 +1,13 @@
 # @ecopages/radiant-themes
 
+## 0.8.6
+
+### Patch Changes
+
+- [#871](https://github.com/ecopages/radiant/pull/871) [`1b0702a`](https://github.com/ecopages/radiant/commit/1b0702ae83ff9f6475f1816d9525335b53eb6bd0) Thanks [@andeeplus](https://github.com/andeeplus)! - GitHub theme: the selected tab's underline now sits on the tab list's divider, as in Primer's underline nav, instead of floating one pixel above it.
+- Updated dependencies [[`9e8d8de`](https://github.com/ecopages/radiant/commit/9e8d8def6c69bb4231f2d9b90a10b2f297638ef4), [`b1d906c`](https://github.com/ecopages/radiant/commit/b1d906c62f60d4324bf877859d5628fb2301cdd9)]:
+    - @ecopages/radiant-ui@0.8.6
+
 ## 0.8.5
 
 ### Patch Changes
