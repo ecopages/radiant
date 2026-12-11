@@ -22,6 +22,9 @@ export const Variants: Story = {
 			<RuiBadge variant="destructive">Destructive</RuiBadge>
 			<RuiBadge variant="ghost">Ghost</RuiBadge>
 			<RuiBadge variant="muted">Muted</RuiBadge>
+			<RuiBadge variant="info">Info</RuiBadge>
+			<RuiBadge variant="success">Success</RuiBadge>
+			<RuiBadge variant="warning">Warning</RuiBadge>
 		</div>
 	),
 };

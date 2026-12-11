@@ -10,4 +10,10 @@ describe('RuiBadge SSR', () => {
 		expect(html).toContain('rui-badge--destructive');
 		expect(html).toContain('Error');
 	});
+
+	it.each(['info', 'success', 'warning'] as const)('renders the %s status modifier', (variant) => {
+		const html = renderToString(<RuiBadge variant={variant}>Status</RuiBadge>);
+
+		expect(html).toContain(`class="rui-badge rui-badge--${variant}"`);
+	});
 });
