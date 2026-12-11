@@ -1,58 +1,47 @@
 import path from 'node:path';
 import { defineConfig } from '@ecopages/core/config';
-import { ecopagesJsxPlugin } from '@ecopages/ecopages-jsx';
-import { contentProcessorPlugin } from '@ecopages/content-processor/plugin';
+import { docsFrontmatterSchema } from '@ecopages/docs-kit/config';
+import { withDocs } from '@ecopages/docs-kit/app';
+import { devToolbar } from '@ecopages/dev-toolbar/config';
 import { lightningCssProcessorPlugin } from '@ecopages/lightningcss-processor';
 import { suffixNesting } from '@ecopages/lightningcss-processor/plugins/suffix-nesting';
 import { tailwindV4Preset } from '@ecopages/lightningcss-processor/presets/tailwind-v4';
-import { createDocsMdxPlugins } from './src/mdx/plugins';
-import { remarkMermaid } from './src/lib/remark-mermaid';
-import { compareDocsEntries, docsFrontmatterSchema } from './src/content/docs';
-import { configuredSiteOrigin } from './src/lib/docs/site-meta';
-import { devToolbar } from '@ecopages/dev-toolbar/config';
+import { docs } from './src/docs.config';
+import { SECTION_PAGES_COLLECTION } from './src/lib/docs/section-pages';
 
-export default defineConfig({
-	rootDir: import.meta.dirname,
-	baseUrl: configuredSiteOrigin(),
-	sitemap: {
-		enabled: true,
-		extraUrls: ['/llms.txt', '/skill.txt'],
-		exclude: ['/404', '/500'],
-	},
-	integrations: [
-		ecopagesJsxPlugin({
-			mdx: {
-				...createDocsMdxPlugins({ remarkPlugins: [remarkMermaid] }),
+export default defineConfig(
+	withDocs(
+		docs,
+		{
+			rootDir: import.meta.dirname,
+			baseUrl: process.env.ECOPAGES_BASE_URL ?? 'https://radiant.ecopages.app',
+			sitemap: { extraUrls: ['/skill.txt'] },
+			defaultMetadata: {
+				title: 'Radiant | Docs',
+				description: docs.site.description,
+				image: docs.site.image,
+				keywords: ['typescript', 'framework', 'static'],
 			},
-		}),
-	],
-	defaultMetadata: {
-		title: 'Radiant | Docs',
-		description: 'Radiant is a minimalist web component library designed for simplicity and flexibility.',
-		image: '/assets/images/default-og.png',
-		keywords: ['typescript', 'framework', 'static'],
-	},
-	processors: [
-		lightningCssProcessorPlugin({
-			...tailwindV4Preset({
-				referencePath: path.resolve(import.meta.dirname, 'src/styles/tailwind.css'),
-			}),
-			targets: ['chrome >= 111', 'safari >= 16.4', 'firefox >= 128'],
-			plugins: [suffixNesting()],
-		}),
-		contentProcessorPlugin({
-			options: {
-				collections: {
-					docs: {
-						contentDir: 'content/docs',
-						orderBy: compareDocsEntries,
-						schema: docsFrontmatterSchema,
-						entryType: './src/content/docs#DocsFrontmatter',
-					},
+			processors: [
+				lightningCssProcessorPlugin({
+					...tailwindV4Preset({
+						referencePath: path.resolve(import.meta.dirname, 'src/styles/tailwind.css'),
+					}),
+					targets: ['chrome >= 111', 'safari >= 16.4', 'firefox >= 128'],
+					plugins: [suffixNesting()],
+				}),
+			],
+			additionalWatchPaths: ['src/data'],
+			devToolbar: devToolbar(),
+		},
+		{
+			collections: {
+				[SECTION_PAGES_COLLECTION]: {
+					contentDir: 'content/sections',
+					schema: docsFrontmatterSchema,
+					entryType: '@ecopages/docs-kit/config#DocsFrontmatter',
 				},
 			},
-		}),
-	],
-	additionalWatchPaths: ['src/data', 'src/content'],
-	devToolbar: devToolbar(),
-});
+		},
+	),
+);

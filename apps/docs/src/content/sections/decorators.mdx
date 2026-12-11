@@ -1,0 +1,168 @@
+---
+title: "Decorators"
+description: "Overview of the Radiant decorator surface across RadiantElement and RadiantController."
+---
+
+# Decorators
+
+Radiant decorators fall into a few groups:
+
+- host registration and HTML input: [@customElement](/docs/decorators/custom-element), [@controller](/docs/decorators/controller), [@attr](/docs/decorators/attr), [@prop](/docs/decorators/prop)
+- reactive state and bindings: [@state](/docs/decorators/state), [@signal](/docs/decorators/signal), [@fromStore](/docs/decorators/from-store), [@bindTo](/docs/decorators/bind-to), [@onUpdated](/docs/decorators/on-updated)
+- DOM and event wiring: [@onEvent](/docs/decorators/on-event), [@event](/docs/decorators/event), [@query](/docs/decorators/query) and `@queryAll`, [@ref](/docs/decorators/ref)
+- method helpers: [@bound](/docs/decorators/bound), [@debounce](/docs/decorators/debounce)
+- agent tooling (experimental): [@agentTool](/docs/decorators/agent-tool)
+
+## Host Support
+
+- `RadiantElement` supports the full custom-element decorator surface.
+- `RadiantController` supports the controller-oriented subset plus render-driven state and context authoring.
+
+For the controller capability matrix, see [RadiantController](/docs/components/radiant-controller).
+
+## Upgrade Safety
+
+Code outside a host can assign to an element before its tag is defined, for example to a server-rendered host whose definition loads later. The assignment becomes an own property of the not-yet-upgraded element. What happens to it at upgrade depends on the member:
+
+- `@prop` adopts it, and it wins over an authored attribute. Definition timing does not matter, so never defer an element definition to avoid losing input.
+- `@state`, `@signal` and `@fromStore` are internal, not public input. They keep their initializer (or the store snapshot) and discard the value.
+- A class accessor (hand-written `get`/`set`, an `accessor` field, or a library accessor decorator such as MobX `@observable accessor`) is shadowed by the own property, so the accessor and any reactivity behind it never sees the value.
+
+In development, the last two cases warn once per tag and member. Production builds drop the warnings, and `setDevWarningsEnabled(false)` from `@ecopages/jsx/jsx-dev-runtime` silences them.
+
+```tsx
+@customElement('x-renderer')
+class XRenderer extends RadiantElement {
+	@prop({ type: Object }) engine?: FormEngine; // public input: adopted when set before upgrade
+	@state status = 'idle'; // internal: a pre-upgrade value is discarded
+}
+
+const el = document.querySelector('x-renderer')!;
+el.engine = myEngine;
+el.status = 'ready';
+await import('./x-renderer'); // upgrade
+el.engine; // myEngine
+el.status; // 'idle', and development builds warn
+```
+
+The warning for `status` reads:
+
+```text
+[@ecopages/radiant] "status" on <x-renderer> was assigned before the element was upgraded, but @state is internal: the value was discarded and the initializer was kept. Declare it with @prop to accept it as public input.
+```
+
+The warning for a shadowed class accessor reads:
+
+```text
+[@ecopages/radiant] "mode" on <x-renderer> was assigned before the element was upgraded and now shadows the class accessor, so the accessor (and any reactivity behind it) never sees it. Declare it with @prop, or after upgrade save the value, delete the own property, and re-assign it so it goes through the setter.
+```
+
+To recover a shadowed accessor after upgrade, save the value, `delete` the own property, then assign the saved value again so it goes through the setter. To accept a value from outside the host, declare it with `@prop`. State from libraries such as MobX belongs in a store passed to the host through `@prop` or context, not in accessor members on the host.
+
+## Choosing A Reactive Field Type
+
+- use [@attr](/docs/decorators/attr) when the value should come from markup
+- use [@prop](/docs/decorators/prop) when the value is public API on a host
+- use [@state](/docs/decorators/state) for plain internal host state
+- use [@signal](/docs/decorators/signal) when the field itself should be a writable signal
+- use [@fromStore](/docs/decorators/from-store) when the value is a slice of a Zustand, Redux, or `useSyncExternalStore` store this host does not own ([Zustand recipe](/docs/examples/zustand-store), [Redux recipe](/docs/examples/redux-store))
+
+## Typing Decorated Fields
+
+Under standard decorators, TypeScript passes each field decorator the declared field type, and the decorator checks its options, or the value it installs, against it. The field type is the source of truth: `defaultValue`, `initial`, `source`, `transform`, `converter` and `type` must agree with it, and a mismatch is a compile error on the decorator. Legacy decorators, covered at the end of this section, cannot run these checks.
+
+### Declare The Type
+
+Prefer an initializer, so TypeScript infers the field type and there is no annotation to keep in sync:
+
+```ts
+import { RadiantElement, customElement, prop, signal, ref } from '@ecopages/radiant';
+import type { WritableSignal } from '@ecopages/signals';
+
+type Size = 'sm' | 'md' | 'lg';
+
+@customElement('size-picker')
+export class SizePicker extends RadiantElement {
+	@prop({ type: Number, defaultValue: 0 }) count = 0;
+	@prop({ type: String, defaultValue: 'md' }) size: Size = 'md';
+	@prop({ type: Boolean }) open?: boolean;
+	@signal({ initial: 0 }) clicks!: WritableSignal<number>;
+	@ref() input!: HTMLInputElement | null;
+}
+```
+
+Write the type yourself for:
+
+- a string literal union, such as `size: Size = 'md'`
+- a field with no initializer: `?` when the value can be absent, which adds `undefined`, and `!` when the decorator or a default supplies it, which only silences the missing-initializer error
+- `@signal`, `@query`, `@ref`, `@refAll` and the other fields a decorator installs, which have no initializer to infer from
+
+Declare a decorated field as a plain field. TypeScript rejects `declare` on it under standard decorators (TS1206), and an `accessor` field is not a target of these decorators.
+
+A field that disagrees with an option is rejected on the decorator. TypeScript may report it only as "Unable to resolve signature of property decorator", or alongside an error that names the option:
+
+```ts
+@prop({ type: Number, defaultValue: 0 }) count: string = ''; // defaultValue is a number
+@prop({ type: Number }) step?: string; // Number parses to a number
+@attr({ source: 'data-total' }) total = 0; // the raw attribute is a string
+@signal({ initial: 'x' }) label!: WritableSignal<number>; // initial is a string
+@ref() input!: HTMLInputElement; // null when nothing matches
+```
+
+### What Each Decorator Expects
+
+- [@state](/docs/decorators/state): any type. It is the type [@bindTo](/docs/decorators/bind-to) passes to `map`.
+- [@signal](/docs/decorators/signal): `WritableSignal<T>`, with `initial` a `T` and `source` a `WritableSignal<T>`, or a function returning one.
+- [@fromStore](/docs/decorators/from-store): the value `select` returns, or the whole snapshot without it. That is the type [@bindTo](/docs/decorators/bind-to) passes to `map`.
+- [@bindTo](/docs/decorators/bind-to): `map` receives the field type, so `@bindTo({ attr: 'data-n', map: (v) => v.toFixed() }) @state n = 0` types `v` as `number`. On a `@signal` field declared `WritableSignal<number>` it also types `v` as `number`, the value the runtime passes.
+- [@query](/docs/decorators/query): `T | null`, the first match of a selector or `null`. [@queryAll](/docs/decorators/query): `T[]` of elements, never `null`.
+- [@ref](/docs/decorators/ref): `T | null`. [@refAll](/docs/decorators/ref): `T[]`.
+- [@consumeContext](/docs/context/consume-context): `ContextProvider<typeof context>`, which may be optional but not wider.
+- [@provideContext](/docs/context/provide-context): `ContextProvider<typeof context>`. The provider is always installed, so the field cannot be optional or wider.
+- [@event](/docs/decorators/event): `EventEmitter<Detail>`. The emitter is always installed, so the field cannot be optional.
+- [@onContextUpdate](/docs/context/on-context-update): a method whose parameter accepts the value `select` returns, or the whole context without `select`.
+- [@contextSelector](/docs/context/context-selector): the value `select` returns, or the whole context without `select`. The field may be optional or wider, such as `unknown`, but not narrower: it has to hold what the decorator writes.
+
+### @prop And @attr
+
+- The `type` constant must fit the field: `String` needs a `string`, `Number` a `number`, `Boolean` a `boolean`, `Array` an array (readonly included) and `Object` an object that is not an array. `null` and `undefined` are always allowed. A field of several parsed types, such as `string | number`, fits no constant.
+- A parser owns the value type: `transform.fromAttribute` on `@prop`, `converter.fromAttribute` on `@attr`. `type` is then not compared with the field, and `defaultValue` is checked against the field, not against `type`. On `@prop`, `type` still selects the value used when no attribute is set and neither `defaultValue` nor an initializer is given, such as `''` for `String`. Pass the parser inline or declare it with `satisfies PropTransform<T>` (`AttrConverter<T>` on `@attr`): an annotated declaration makes `fromAttribute` optional in its type, so `type` is checked again.
+- `@attr` without `type` or a parser holds the raw attribute string, so its field must be `string | null | undefined`. A string literal union fits. Any other field needs `type` or a parser.
+- `defaultValue: null` is accepted when the field allows `null`. Without a parser, a `defaultValue` that does not match `type` throws: when `@prop` is applied to the class, and when a host installs an `@attr`.
+
+```ts
+@prop({ type: String, transform: { fromAttribute: (v) => Number(v) } }) rank = 0;
+@attr({ converter: { fromAttribute: (v) => (v ? v.split(',') : []) } }) labels: string[] = [];
+@attr({ source: 'data-count', type: Number }) count = 0;
+@prop({ type: Number, defaultValue: null }) limit: number | null = null;
+```
+
+A field typed by the host's own type parameter does not compile with a `type` constant. On `@prop`, pass a parser that keeps the raw value. On `@attr`, drop `type`:
+
+```ts
+export class Select<V extends string> extends RadiantElement {
+	@prop({ type: String, transform: { fromAttribute: (v) => (v ?? '') as V } }) selected!: V;
+	@attr({ source: 'data-mode' }) mode?: V;
+}
+```
+
+### Legacy Decorators
+
+With `experimentalDecorators: true`, TypeScript calls a field decorator as `(prototype, key)` and never passes the field type. Radiant supports this mode, but none of the field checks above run in it. Every field in the rejected list above compiles there. The decorators also take no value type from the field, so a callback that uses the value, such as `@bindTo`'s `map` or a `transform`, sees `unknown` unless you pass the type argument. The type argument must be the whole field type, `undefined` included (`@bindTo<number | undefined>` on `n?: number`). Under legacy decorators it is still checked against the options, but not compared with the field.
+
+```ts
+// legacy: error, 'v' is of type 'unknown'
+@bindTo({ attr: 'data-n', map: (v) => v.toFixed() }) @state n = 0;
+// legacy and standard
+@bindTo<number>({ attr: 'data-n', map: (v) => v.toFixed() }) @state n = 0;
+```
+
+To get the field checks and drop the type arguments, compile with standard decorators and leave `experimentalDecorators` off.
+
+## Recommended Reading Order
+
+1. Start with [@attr](/docs/decorators/attr), [@state](/docs/decorators/state), and [@signal](/docs/decorators/signal). Add [@fromStore](/docs/decorators/from-store) when the host reads a store it does not own.
+2. If the host keeps authored light DOM, read [@bindTo](/docs/decorators/bind-to) for value-to-DOM paint and [@onEvent](/docs/decorators/on-event) for events.
+3. If the host renders, read [@onUpdated](/docs/decorators/on-updated) only for procedures that are not a straight DOM copy, and use `this.$` for leaves in `render()`.
+4. For custom-element public API, add [@prop](/docs/decorators/prop).
+5. For controller discovery, add [@controller](/docs/decorators/controller).

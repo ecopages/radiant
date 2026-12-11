@@ -1,30 +1,17 @@
 import { eco } from '@ecopages/core';
-import type { HtmlTemplateProps } from '@ecopages/core';
 import type { JsxRenderable } from '@ecopages/jsx';
-import { colorSchemeBootScript } from '@ecopages/radiant-ui/helpers';
-import { Head } from '@/includes/head';
-import { DOCS_COLOR_SCHEME_OPTIONS } from '@/lib/color-scheme';
+import { DOCS_COLOR_SCHEME_BOOT_SCRIPT, DocsHtml } from '@ecopages/docs-kit/layouts';
+import { docs } from '@/docs.config';
 
-const themeScript = colorSchemeBootScript(DOCS_COLOR_SCHEME_OPTIONS);
-
-const HtmlTemplate = eco.component<HtmlTemplateProps<JsxRenderable>, JsxRenderable>({
+export default eco.html<JsxRenderable>({
 	dependencies: {
-		components: [Head],
+		stylesheets: ['../styles/tailwind.css'],
 		scripts: [
-			{
-				content: themeScript,
-			},
+			{ content: DOCS_COLOR_SCHEME_BOOT_SCRIPT },
+			{ src: '@ecopages/docs-kit/elements', ssr: true },
+			{ src: '@ecopages/radiant-ui/chip', ssr: true },
+			'@ecopages/docs-kit/client',
 		],
 	},
-
-	render: ({ children, metadata, headContent = '', language = 'en' }) => {
-		return (
-			<html lang={language}>
-				<Head metadata={metadata}>{headContent}</Head>
-				{children as 'safe'}
-			</html>
-		);
-	},
+	render: (props) => <DocsHtml docs={docs} {...props} />,
 });
-
-export default HtmlTemplate;
