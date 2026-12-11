@@ -323,6 +323,18 @@
 		color: var(--color-github-muted-fg);
 	}
 
+	:root .rui-badge--info {
+		@apply border-info bg-transparent text-info;
+	}
+
+	:root .rui-badge--success {
+		@apply border-success bg-transparent text-success;
+	}
+
+	:root .rui-badge--warning {
+		@apply border-warning bg-transparent text-warning;
+	}
+
 	:root .rui-chip {
 		@apply rounded-pill;
 	}
