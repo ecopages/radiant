@@ -1,5 +1,11 @@
 # @ecopages/radiant-ui
 
+## 0.8.7
+
+### Patch Changes
+
+- [#875](https://github.com/ecopages/radiant/pull/875) [`b7c9120`](https://github.com/ecopages/radiant/commit/b7c9120d78fd67a88079e63b3505704baf07a9be) Thanks [@andeeplus](https://github.com/andeeplus)! - `RuiBadge` adds `info`, `success` and `warning` variants. They paint with the same status container roles as `RuiAlert` (`info-container` and `on-info-container`, and the same pair for `success` and `warning`), so they follow the theme, the color scheme and forced colors.
+
 ## 0.8.6
 
 ### Patch Changes
