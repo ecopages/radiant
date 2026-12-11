@@ -563,6 +563,66 @@ test('component states keep their border color over theme control styling', asyn
 	}
 });
 
+test('themes that outline badges draw the status variants as outlines in their status color', async () => {
+	const componentCss = await readFile(path.join(uiRoot, 'dist/styles/styles.css'), 'utf8');
+	const statuses = ['info', 'success', 'warning'];
+	const browser = await chromium.launch({ headless: true });
+	try {
+		const page = await browser.newPage();
+		let outlinedThemes = 0;
+		for (const theme of ['rui-default', ...optionalThemes]) {
+			await page.setContent(
+				`<style>${componentCss}\n${await readThemeCss(theme)}</style>
+				<span class="rui-badge rui-badge--filled" id="filled">Filled</span>
+				${statuses
+					.map(
+						(status) =>
+							`<span class="rui-badge rui-badge--${status}" id="${status}">${status}</span><i id="${status}-role" style="color: var(--${status})"></i>`,
+					)
+					.join('')}`,
+			);
+			await page.evaluate((theme) => (document.documentElement.dataset.ruiTheme = theme), theme);
+			for (const mode of ['light', 'dark']) {
+				const badges = await page.evaluate(
+					({ mode, statuses }) => {
+						document.documentElement.classList.toggle('dark', mode === 'dark');
+						const style = (id) => getComputedStyle(document.getElementById(id));
+						const read = (id) => ({
+							background: style(id).backgroundColor,
+							border: style(id).borderTopColor,
+							borderWidth: style(id).borderTopWidth,
+							color: style(id).color,
+						});
+						return {
+							filled: read('filled'),
+							...Object.fromEntries(
+								statuses.map((status) => [
+									status,
+									{ ...read(status), role: style(`${status}-role`).color },
+								]),
+							),
+						};
+					},
+					{ mode, statuses },
+				);
+				const outlined = badges.filled.background === 'rgba(0, 0, 0, 0)' && badges.filled.borderWidth !== '0px';
+				if (!outlined) continue;
+				outlinedThemes += 1;
+				for (const status of statuses) {
+					const badge = badges[status];
+					assert.equal(badge.background, 'rgba(0, 0, 0, 0)', `${theme} ${mode} ${status} badge has no fill`);
+					assert.notEqual(badge.borderWidth, '0px', `${theme} ${mode} ${status} badge has an outline`);
+					assert.equal(badge.border, badge.role, `${theme} ${mode} ${status} badge border uses --${status}`);
+					assert.equal(badge.color, badge.role, `${theme} ${mode} ${status} badge text uses --${status}`);
+				}
+			}
+		}
+		assert.ok(outlinedThemes > 0, 'expected at least one theme that outlines badges');
+	} finally {
+		await browser.close();
+	}
+});
+
 test('every theme defines each semantic color role in light and dark', async () => {
 	const semanticCss = await readFile(path.join(uiRoot, 'src/styles/tokens/semantic.css'), 'utf8');
 	const roles = [
