@@ -5,7 +5,7 @@ import { RuiTab, RuiTabList, RuiTabPanel, RuiTabPanels, RuiTabs } from '@ecopage
 import { RadiantElement, customElement, onEvent, prop, state } from '@ecopages/radiant';
 import { COPY_STATE_ATTRIBUTE, createCopyController } from '@ecopages/radiant-ui/controllers';
 import { DOCS_DEFAULT_THEME_IMPORT, docsThemeImportSpecifier, isDocsThemeColor } from '@/lib/docs-theme-preview';
-import { COPY_ICON_ATTRIBUTES, COPY_ICON_SHAPES } from '@/lib/copy-icons';
+import { COPY_ICON_ATTRIBUTES, COPY_ICON_SHAPES } from '@ecopages/docs-kit/components';
 import { renderTabLabel } from './code-tab-icons';
 
 /**

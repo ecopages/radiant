@@ -1,4 +1,4 @@
-import { highlightToHtml } from '@/lib/pierre-highlight';
+import { highlightToHtml } from '@ecopages/docs-kit/highlight';
 import { SCRIPT_SUFFIX, present, recipeFiles, type RecipeFile, type RecipePatternId } from './recipe-files';
 import type { RadiantCodeTabItem } from '@/components/code-tabs/code-tabs.script';
 

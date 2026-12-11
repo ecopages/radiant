@@ -7,9 +7,9 @@
  */
 declare module 'ecopages:content/components' {
 	import type { ContentEntry } from '@ecopages/content-processor/types';
-	import type { ComponentDocsFrontmatter } from '@/content/components';
+	import type { DocsFrontmatter } from '@ecopages/docs-kit/config';
 
-	export type Entry = ContentEntry<ComponentDocsFrontmatter & Record<string, unknown>>;
+	export type Entry = ContentEntry<DocsFrontmatter>;
 	export const entries: readonly Entry[];
 	export function getEntry(slug: string): Entry;
 	export function getEntryBySegments(segments: string[]): Entry;
@@ -19,5 +19,5 @@ declare module 'ecopages:content/components/server' {
 	import type { EcoComponent, PageDependenciesResult } from '@ecopages/core';
 
 	export function getComponent(slug: string): Promise<EcoComponent<Record<string, unknown>>>;
-	export function getEntryDependencies(slug: string): Promise<PageDependenciesResult | undefined>;
+	export function getEntryDependencies(slug: string): Promise<PageDependenciesResult>;
 }

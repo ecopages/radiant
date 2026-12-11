@@ -1,7 +1,7 @@
+import { DOCS_ROOT } from '@ecopages/docs-kit/config';
 import { entries as contentComponentEntries } from 'ecopages:content/components';
 import {
 	compareDocsEntries,
-	DOCS_ROOT,
 	DOCS_SECTION_CONFIG,
 	DOCS_SECTION_ORDER,
 	NON_COMPONENT_SECTIONS,

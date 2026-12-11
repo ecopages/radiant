@@ -1,6 +1,6 @@
 /**
  * Site header, adapted to the selected theme so the docs preview reads like the product it is borrowing from. Radiant
- * Default keeps the shared header from the layouts.
+ * Default keeps the docs kit's header.
  */
 
 /**
@@ -18,14 +18,12 @@
 	--site-header-border: #3d444d;
 }
 
-:root[data-rui-theme='github'] :is(.site-header, .rui-sidebar-provider__site-header) {
+:root[data-rui-theme='github'] .docs-site-header {
 	background-color: var(--site-header-bg);
 	border-bottom: 1px solid var(--site-header-border);
 }
 
-:root[data-rui-theme='github']
-	:is(.site-header, .rui-sidebar-provider__site-header)
-	:is(.rui-button--ghost[aria-label], .rui-sidebar__trigger) {
+:root[data-rui-theme='github'] .docs-site-header :is(.rui-button--ghost[aria-label], .rui-sidebar__trigger) {
 	width: 2rem;
 	height: 2rem;
 	min-width: 2rem;
@@ -34,15 +32,11 @@
 	background-color: transparent;
 }
 
-:root[data-rui-theme='github']
-	:is(.site-header, .rui-sidebar-provider__site-header)
-	:is(.rui-button--ghost[aria-label], .rui-sidebar__trigger):hover {
+:root[data-rui-theme='github'] .docs-site-header :is(.rui-button--ghost[aria-label], .rui-sidebar__trigger):hover {
 	background-color: var(--site-header-button-hover);
 }
 
-:root[data-rui-theme='github']
-	:is(.site-header__nav, .rui-sidebar-provider__site-header-nav)
-	a.rui-button--ghost:not([aria-label]) {
+:root[data-rui-theme='github'] .docs-site-header__link {
 	font-weight: 600;
 }
 
@@ -51,21 +45,11 @@
  * default 6px push-button radius.
  */
 :root:is([data-rui-theme='windows95'], [data-rui-theme='macos-classic'])
-	:is(.site-header, .rui-sidebar-provider__site-header)
+	.docs-site-header
 	:is(.rui-button--ghost, .rui-sidebar__trigger) {
 	border-radius: 0;
 }
 
-/**
- * Phones have room for the logo, the navigation trigger, and a link or two. The light, dark, and system toggle is a
- * desktop preview control, so it hides below the `md` breakpoint; a saved or system theme still applies.
- */
-@media (width < 48rem) {
-	:is(.site-header__nav, .rui-sidebar-provider__site-header-nav) :is(theme-toggle, li:has(> theme-toggle)) {
-		display: none;
-	}
-}
-
-:is(.site-header, .rui-sidebar-provider__site-header) .ui-logo {
+.docs-site-header .ui-logo {
 	white-space: nowrap;
 }

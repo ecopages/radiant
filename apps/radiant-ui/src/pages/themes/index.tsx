@@ -3,7 +3,9 @@ import type { JsxRenderable } from '@ecopages/jsx';
 import Canvas from '@/components/component-docs/canvas';
 import { ThemeKit } from '@/components/theme-lab/theme-kit';
 import { ThemeLabPicker } from '@/components/theme-lab/theme-lab-picker';
-import { BaseLayout } from '@/layouts/base-layout';
+import { docsBaseLayout } from '@ecopages/docs-kit/layouts';
+import { docs } from '@/docs.config';
+import { siteLayout } from '@/layouts/site-layout';
 import { COMPONENT_CATEGORY_ORDER, componentNavEntries } from '@/lib/component-nav';
 import { themeLabStories } from '@/lib/theme-lab/theme-lab-stories';
 
@@ -21,7 +23,7 @@ const sections = COMPONENT_CATEGORY_ORDER.map((category) => ({
 })).filter((section) => section.items.length > 0);
 
 export default eco.page<{}, JsxRenderable>({
-	layout: BaseLayout,
+	layout: docsBaseLayout(docs, siteLayout),
 	dependencies: {
 		stylesheets: ['./themes.css'],
 		components: [ThemeLabPicker, ThemeKit, Canvas],

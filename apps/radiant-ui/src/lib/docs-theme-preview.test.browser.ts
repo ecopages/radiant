@@ -26,7 +26,6 @@ import {
 	keepDocsThemeStylesheetLast,
 	readDocsThemeSelection,
 	readDocsDefaultThemeTuning,
-	readDocsThemeModeOverride,
 	writeDocsDefaultThemeTuning,
 	writeDocsThemeMode,
 	updateDocsThemeSelection,
@@ -89,7 +88,7 @@ describe('docs-theme-preview', () => {
 	afterEach(() => {
 		localStorage.removeItem(DOCS_THEME_STORAGE_KEY);
 		localStorage.removeItem(DOCS_APPEARANCE_STORAGE_KEY);
-		localStorage.removeItem('theme');
+		localStorage.removeItem('rui-color-scheme');
 		history.replaceState(history.state, '', '/');
 		clearThemeStylesheets();
 		document.head.querySelector('link[href="/assets/styles/tailwind.css"]')?.remove();
@@ -227,7 +226,7 @@ describe('docs-theme-preview', () => {
 	});
 
 	it('applies stored theme and tuning preferences in a compact boot script', () => {
-		localStorage.setItem('theme', 'dark');
+		localStorage.setItem('rui-color-scheme', 'dark');
 		localStorage.setItem(
 			DOCS_APPEARANCE_STORAGE_KEY,
 			JSON.stringify({ colors: 'material', tuning: { ...DOCS_DEFAULT_THEME_TUNING, primaryHue: 300 } }),
@@ -237,7 +236,6 @@ describe('docs-theme-preview', () => {
 		const root = document.documentElement;
 		expect(root.dataset.ruiTheme).toBe('material');
 		expect(root.style.getPropertyValue('--rui-primary')).toBe('');
-		expect(root.getAttribute('data-theme')).toBe('dark');
 		expect(root.classList.contains('dark')).toBe(true);
 		expect(
 			appendedThemeLinks
@@ -295,7 +293,7 @@ describe('docs-theme-preview', () => {
 	});
 
 	it('lets shareable URL state override saved appearance and preserves unrelated query state', () => {
-		localStorage.setItem('theme', 'light');
+		localStorage.setItem('rui-color-scheme', 'light');
 		localStorage.setItem(
 			DOCS_APPEARANCE_STORAGE_KEY,
 			JSON.stringify({ v: DOCS_APPEARANCE_VERSION, colors: 'github', tuning: { primaryHue: 285, density: 1.1 } }),
@@ -307,7 +305,6 @@ describe('docs-theme-preview', () => {
 		);
 
 		expect(readDocsThemeSelection()).toEqual({ colors: 'cloudflare' });
-		expect(readDocsThemeModeOverride()).toBe('dark');
 		expect(readDocsDefaultThemeTuning()).toEqual({
 			...DOCS_DEFAULT_THEME_TUNING,
 			primaryHue: 310,
@@ -326,8 +323,8 @@ describe('docs-theme-preview', () => {
 		expect(localStorage.getItem(DOCS_THEME_STORAGE_KEY)).toBeNull();
 	});
 
-	it('applies URL appearance overrides in the generated reload boot script', () => {
-		localStorage.setItem('theme', 'light');
+	it('applies URL appearance overrides in the generated reload boot script and saves the shared mode', () => {
+		localStorage.setItem('rui-color-scheme', 'light');
 		localStorage.setItem(
 			DOCS_APPEARANCE_STORAGE_KEY,
 			JSON.stringify({
@@ -344,8 +341,8 @@ describe('docs-theme-preview', () => {
 		runBootScript();
 
 		expect(document.documentElement.dataset.ruiTheme).toBe('rui-default');
-		expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
 		expect(document.documentElement.classList.contains('dark')).toBe(true);
+		expect(localStorage.getItem('rui-color-scheme')).toBe('dark');
 		expect(document.documentElement.style.getPropertyValue('--rui-primary')).toBe('oklch(52% 0.19 310)');
 		expect(document.documentElement.style.getPropertyValue('--rui-border-alpha')).toBe('80%');
 		expect(appendedThemeLinks).toHaveLength(0);
