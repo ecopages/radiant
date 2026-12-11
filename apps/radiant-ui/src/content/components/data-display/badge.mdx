@@ -3,7 +3,7 @@ title: Badge
 description: Badges display compact status, counts, or inline labels next to headings and controls.
 ---
 
-import { meta as BadgeMeta, Default, Destructive } from '@/content/stories/badge';
+import { meta as BadgeMeta, Default, Destructive, Success } from '@/content/stories/badge';
 import Canvas from '@/components/component-docs/canvas';
 import Demo from '@/components/component-docs/demo';
 
@@ -47,6 +47,12 @@ import { RuiBadge } from '@ecopages/radiant-ui/badge';
 
 <Canvas of={Destructive} meta={BadgeMeta} />
 
+### Status
+
+<p>`info`, `success` and `warning` mark a status such as `New`, `Deployed` or `Expiring`. They use the same status roles as `RuiAlert`, so a badge next to an alert of the same status shares its color. For errors use `destructive`.</p>
+
+<Canvas of={Success} meta={BadgeMeta} />
+
 ## Theming
 
 | `variant` | Semantic roles |
@@ -56,6 +62,9 @@ import { RuiBadge } from '@ecopages/radiant-ui/badge';
 | `destructive` | `error`, `on-error` |
 | `ghost` | `on-surface` |
 | `muted` | `surface-container`, `on-surface` |
+| `info` | `info-container`, `on-info-container` |
+| `success` | `success-container`, `on-success-container` |
+| `warning` | `warning-container`, `on-warning-container` |
 
 ## API
 
@@ -65,7 +74,7 @@ import { RuiBadge } from '@ecopages/radiant-ui/badge';
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `variant` | `filled` · `outline` · `destructive` · `ghost` · `muted` | `filled` | Visual tone. |
+| `variant` | `filled` · `outline` · `destructive` · `ghost` · `muted` · `info` · `success` · `warning` | `filled` | Visual tone. |
 
 ### CSS classes
 
@@ -77,3 +86,6 @@ import { RuiBadge } from '@ecopages/radiant-ui/badge';
 | `.rui-badge--destructive` | Error emphasis. |
 | `.rui-badge--ghost` | Subtle text-only badge. |
 | `.rui-badge--muted` | Muted surface badge. |
+| `.rui-badge--info` | Informational status on `info-container`. |
+| `.rui-badge--success` | Success status on `success-container`. |
+| `.rui-badge--warning` | Warning status on `warning-container`. |
