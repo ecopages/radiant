@@ -3,8 +3,7 @@
  * landing pages that moved from `/docs/<section>/index` to `/docs/<section>`.
  *
  * @remarks
- * `scripts/generate-redirects.ts` turns this map into the Cloudflare Pages `_redirects` file, and sends the legacy
- * `/llms-content/<old slug>.txt` exports to the page's Markdown twin through it. Add an entry whenever a page under
+ * `scripts/generate-redirects.ts` turns this map into the Cloudflare Pages `_redirects` file. Add an entry whenever a page under
  * `src/content/docs` or `src/content/sections` moves; never remove one, so links published before the move keep
  * resolving.
  */

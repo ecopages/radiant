@@ -274,7 +274,6 @@ test('Docs pages link their Markdown twins and llms.txt lists them', async () =>
 
 	const llmsTxt = await (await fetch(`${origin}/llms.txt`)).text();
 	assert.match(llmsTxt, /\/docs\/getting-started\/introduction\.md\)/);
-	assert.doesNotMatch(llmsTxt, /\/docs-llm\/|\/llms-content\//);
 });
 
 test('Docs section index pages are served at the section URL', async () => {

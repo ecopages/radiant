@@ -28,4 +28,4 @@ Server-rendered catalog views do not register their custom elements in the brows
 
 The build writes public files to `apps/docs/dist/client` and private server files to `dist/server`. Configure the Cloudflare Pages build output directory as `apps/docs/dist/client` when the repository root is the build root (or `dist/client` when this app is the build root).
 
-The build also writes `dist/client/_redirects` (`scripts/generate-redirects.ts`). Cloudflare Pages reads it and answers with a 301 every docs URL from before the section-folder move (`src/lib/docs/moved-docs-paths.ts`), and every Markdown export from before the Markdown twins, `/docs-llm/<section>/<slug>.md` and `/llms-content/<slug>.txt`, with the page's twin.
+The build also writes `dist/client/_redirects` (`scripts/generate-redirects.ts`). Cloudflare Pages reads it and answers every docs URL from before the section-folder move (`src/lib/docs/moved-docs-paths.ts`) with a 301 to the page's current URL.

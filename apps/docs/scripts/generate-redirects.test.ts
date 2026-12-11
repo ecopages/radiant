@@ -1,9 +1,34 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { MOVED_DOCS_PATHS } from '../src/lib/docs/moved-docs-paths';
-import { generateRedirects, legacyMarkdownPaths, readDocsContentSlugs, renderRedirects } from './generate-redirects';
+import { generateRedirects, renderRedirects } from './generate-redirects';
+
+/** The pages a redirect can point at: docs page slugs (`<section>/<page>`) and section landing page slugs. */
+type DocsContentSlugs = {
+	docs: readonly string[];
+	sections: readonly string[];
+};
+
+/** The slugs of the `.mdx` files under `directory`, as paths relative to it without the extension. */
+async function listContentSlugs(directory: string): Promise<string[]> {
+	const entries = await readdir(directory, { recursive: true, withFileTypes: true });
+	return entries
+		.filter((entry) => entry.isFile() && entry.name.endsWith('.mdx'))
+		.map((entry) => relative(directory, join(entry.parentPath, entry.name)).replace(/\.mdx$/, ''))
+		.sort();
+}
+
+/** Reads the slugs of the docs collection and of the section landing pages. */
+async function readDocsContentSlugs(
+	contentRoot = join(import.meta.dirname, '..', 'src/content'),
+): Promise<DocsContentSlugs> {
+	return {
+		docs: await listContentSlugs(join(contentRoot, 'docs')),
+		sections: await listContentSlugs(join(contentRoot, 'sections')),
+	};
+}
 
 /** The Site Paths the content serves: `/docs/<section>/<page>` and `/docs/<section>`. */
 async function listDocsPaths(): Promise<Set<string>> {
@@ -30,35 +55,10 @@ describe('moved docs paths', () => {
 	});
 });
 
-describe('legacyMarkdownPaths', () => {
-	test('sends each old export to the Markdown twin, under the slug the page had before it moved', () => {
-		expect(
-			legacyMarkdownPaths(
-				{ docs: ['signals/signals-overview'], sections: ['decorators'] },
-				{
-					'/docs/packages/signals-overview': '/docs/signals/signals-overview',
-					'/docs/decorators/index': '/docs/decorators',
-				},
-			),
-		).toEqual([
-			['/docs-llm/signals/signals-overview.md', '/docs/signals/signals-overview.md'],
-			['/llms-content/packages/signals-overview.txt', '/docs/signals/signals-overview.md'],
-			['/docs-llm/decorators/index.md', '/docs/decorators.md'],
-			['/llms-content/decorators/index.txt', '/docs/decorators.md'],
-		]);
-	});
-});
-
 describe('renderRedirects', () => {
-	test('writes a permanent rule for each old path with and without a trailing slash, then the old exports', () => {
-		expect(renderRedirects({ docs: ['section/old'], sections: [] }, { '/docs/old': '/docs/section/old' })).toBe(
-			[
-				'/docs/old /docs/section/old 301',
-				'/docs/old/ /docs/section/old 301',
-				'/docs-llm/section/old.md /docs/section/old.md 301',
-				'/llms-content/old.txt /docs/section/old.md 301',
-				'',
-			].join('\n'),
+	test('writes a permanent rule for each old path with and without a trailing slash', () => {
+		expect(renderRedirects({ '/docs/old': '/docs/section/old' })).toBe(
+			'/docs/old /docs/section/old 301\n/docs/old/ /docs/section/old 301\n',
 		);
 	});
 
@@ -66,9 +66,8 @@ describe('renderRedirects', () => {
 		const outputRoot = await mkdtemp(join(tmpdir(), 'docs-redirects-'));
 		try {
 			await generateRedirects(outputRoot);
-			const { docs, sections } = await readDocsContentSlugs();
 			const lines = (await readFile(join(outputRoot, '_redirects'), 'utf8')).trim().split('\n');
-			expect(lines).toHaveLength(Object.keys(MOVED_DOCS_PATHS).length * 2 + (docs.length + sections.length) * 2);
+			expect(lines).toHaveLength(Object.keys(MOVED_DOCS_PATHS).length * 2);
 		} finally {
 			await rm(outputRoot, { recursive: true, force: true });
 		}

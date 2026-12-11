@@ -2,8 +2,7 @@
  * Docs page paths that changed when pages moved into section folders, as old path to new path.
  *
  * @remarks
- * `scripts/generate-redirects.ts` turns this map into the Cloudflare Pages `_redirects` file, and sends the legacy
- * `/llms-content/<old slug>.txt` exports to the page's Markdown twin through it. Add an entry whenever a page under
+ * `scripts/generate-redirects.ts` turns this map into the Cloudflare Pages `_redirects` file. Add an entry whenever a page under
  * `src/content/components` moves; never remove one, so links published before the move keep resolving.
  */
 export const MOVED_DOCS_PATHS: Readonly<Record<string, string>> = {
