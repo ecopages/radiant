@@ -47,8 +47,5 @@
 		"prettier": "^3.7.4",
 		"tsx": "^4.20.6",
 		"typescript": "catalog:"
-	},
-	"dependencies": {
-		"rehype-pretty-code": "^0.14.1"
 	}
 }

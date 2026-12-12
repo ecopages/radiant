@@ -5,7 +5,7 @@ import { unsafeHtml, type JsxRenderable } from '@ecopages/jsx';
 import { RuiButton } from '@ecopages/radiant-ui/button';
 import { RuiTab, RuiTabList, RuiTabPanel, RuiTabPanels, RuiTabs } from '@ecopages/radiant-ui/tabs';
 import { CopyIcons } from '@/components/code-tabs/code-tabs.script';
-import { highlightToHtml } from '@/lib/pierre-highlight';
+import { highlightToHtml } from '@ecopages/docs-kit/highlight';
 import { SettingsCard } from './settings-card';
 import './hero-demo.script';
 

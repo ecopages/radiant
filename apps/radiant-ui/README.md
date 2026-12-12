@@ -2,7 +2,17 @@
 
 Documentation app for Radiant UI: landing page at `/`, component reference under `/docs`.
 
-The default Open Graph and Twitter preview is `src/public/assets/images/default-og.png`. It uses the site logo, Karla heading font, and the homepage hook; `src/lib/docs/site-meta.ts` supplies its public URL when a page has no custom image.
+The default Open Graph and Twitter preview is `src/public/assets/images/default-og.png`, set as `site.image` in `src/docs.config.ts`.
+
+## Docs shell
+
+The site is built on [`@ecopages/docs-kit`](https://www.npmjs.com/package/@ecopages/docs-kit). `src/docs.config.ts` describes it once: the title, header links, favicons, the `components` collection with its order (`compareDocsEntries`), the sidebar sections from `DOCS_SECTION_CONFIG` in `src/content/components.ts`, `llms.txt` and search. `eco.config.ts` wraps the app config in `withDocs()`, `src/includes/html.tsx` renders the kit's `DocsHtml`, and `src/layouts/site-layout.tsx` adds the Radiant UI mark and the version chip to the kit's layouts. The kit provides the header, sidebar, breadcrumb, Copy for LLM, previous and next links, table of contents, colour-scheme toggle, code highlighting with Copy buttons, heading anchors and the search palette. The site keeps its own code tabs (`src/components/code-tabs`), which swap the theme import for the selected docs theme and show a file's line count.
+
+The head boot script (`createDocsThemeBootScript` in `src/lib/docs-theme-preview.ts`) wraps the kit's `docsColorSchemeBootScript(docs)`: it applies the colour scheme, then the docs theme, its tuning and fonts, before first paint. `docs.colorScheme` (`DOCS_COLOR_SCHEME_OPTIONS`) saves the scheme under `theme` and reads `?rui-mode`, which shows a scheme for the page it opens without saving it. `src/includes/site.script.ts` writes the scheme chosen with the toggle back to `?rui-mode` and keeps the theme stylesheet last after each navigation.
+
+The `agent-tools` recipe sets `badge: experimental`, the kit's badge, which marks it in the sidebar, above the article, in search and in `llms.txt`. `/404.md` (`src/pages/404.md.file.ts`) is the not-found page's Markdown twin.
+
+The Umami analytics tag is in the head, from `src/includes/html.tsx`.
 
 ## Local development
 
@@ -112,7 +122,7 @@ export const config = {
 };
 ```
 
-Use `<Demo of={Default} meta={ButtonMeta} />` under **Try it**. Put copy-paste examples in **Usage** as fenced `tsx` blocks. `src/mdx/rehype-pierre-code.ts` highlights every fenced block with `@pierre/highlights` (the VS Code Light+ and Dark+ pair, through `src/lib/pierre-highlight.ts`) and adds the Copy button automatically; do not add one in MDX. Add `showLineNumbers` after the language (` ```ts showLineNumbers `) to draw a line-number gutter on one block; the numbers are a CSS counter, so they never reach the clipboard or a text selection. The recipe code tabs number every file and show its line count after the file name. The highlighter is WebAssembly and runs when the page build runs in Node, so no code is highlighted in the browser. The theme lab's CSS preview is the one exception, because its CSS comes from the reader's edits; it uses a minimal Shiki instance and not Pierre (see `src/lib/theme-lab/highlight-css.ts` for why), so `shiki` stays a dependency.
+Use `<Demo of={Default} meta={ButtonMeta} />` under **Try it**. Put copy-paste examples in **Usage** as fenced `tsx` blocks. The docs kit highlights every fenced block with `@pierre/highlights` (the VS Code Light+ and Dark+ pair) and adds the Copy button automatically; do not add one in MDX. Add `showLineNumbers` after the language (` ```ts showLineNumbers `) to draw a line-number gutter on one block; the numbers are a CSS counter, so they never reach the clipboard or a text selection. The recipe code tabs number every file and show its line count after the file name. The highlighter is WebAssembly and runs when the page build runs in Node, so no code is highlighted in the browser. The theme lab's CSS preview is the one exception, because its CSS comes from the reader's edits; it uses a minimal Shiki instance and not Pierre (see `src/lib/theme-lab/highlight-css.ts` for why), so `shiki` stays a dependency.
 
 Use `<Canvas of={Destructive} meta={ButtonMeta} />` for extra stories that should preview without controls.
 
@@ -137,10 +147,6 @@ Reuse fixtures such as option lists from `src/content/stories/demo-data.ts` when
 - `test/primitive-example.test.browser.ts` — with the frame CSS loaded: menu items sit in a column and popups sit above the code block that follows
 - `test/recipe-imports.test.ts` — recipe scripts import only `@ecopages/radiant-ui/*` entries, their own data and loader files (or those of the recipe a `<recipe>-<variant>` is built on) and, for the non-plain patterns, `@ecopages/radiant` and `@ecopages/signals`; only plain scripts import the mount helper; pages list their patterns in order with plain last; the code tabs are the files as written without the mount call; the live examples come from `RecipeExample`, with no markup copied into the page
 - `src/components/recipe-patterns/*.test.browser.ts` — the pattern switch shows the stored choice, destroys the old pattern and keeps one controller registry per document
-- `src/mdx/rehype-pierre-code.test.ts` — fences become figures with line spans and a copy button holding the exact source, including fences inside MDX JSX nodes
-- `src/lib/pierre-highlight.test.ts` — language fallback and one `.line` per source line, without a line for the final newline
-- `src/styles/components/copy-button.test.browser.ts` — the copy button states and icon animation styles
-- `src/layouts/base-layout/code-copy.test.browser.ts` — the click handler copies from `data-rehype-pretty-copy`, keeps the accessible name "Copy code" and announces the result through the base layout's `role="status"` region
 
 Add a render test when a story layout is easy to regress (trees, sidebars, overlays).
 
@@ -195,18 +201,12 @@ To add a recipe: write the files above with no user-visible behavior difference 
 
 Add a test to `test/controller-examples.test.browser.ts` for every interactive controller example. Descriptions in frontmatter are quoted when they contain a colon.
 
-## LLM docs export
+## Agent-facing exports
 
-```bash
-pnpm --filter @ecopages/radiant-ui-docs generate:llms
-```
-
-Runs before `dev`, `build` and `preview`. Pages appear in sidebar order (section, then frontmatter `order`).
-
-The command writes `llms.txt` and one raw-MDX Markdown export per page (with each recipe's source files written out as fenced blocks) at `src/public/docs-llm/<section>/<slug>.md`. Pages with `llms: false` in frontmatter are left out. Each page links its export as `rel="alternate"` (`src/lib/docs/docs-llm-url.ts`) and Copy for LLM fetches it. For one release the generator also writes the old `src/public/llms-content/<slug>.txt` exports, under the slug a page had before the section move (`/llms-content/button.txt`), so published links keep working; `LEGACY_LLMS_DIR` in `scripts/generate-llm-docs.ts` says what to delete afterwards. Both trees are generator-owned and staged before replacement, so a failed generation preserves the previous complete trees. `ECOPAGES_BASE_URL` is the canonical origin for configuration, generated links, and page metadata.
+The kit's Generated Files write `llms.txt` (`src/pages/llms.txt.file.ts`, with the preamble in `src/content/llms-preamble.md`), one Markdown twin per page at `/docs/<section>/<slug>.md` (`src/pages/docs/[...slug].md.file.ts`) and the search index (`src/pages/search-index.json.file.ts`). Pages appear in sidebar order. A twin writes each `RecipeCode` out as one fenced block per source file and drops each `RecipeExample` (`src/lib/docs/recipe-extract-rules.ts`). Pages with `llms: false` in frontmatter are left out of `llms.txt` and have no twin. Each page links its twin as `rel="alternate"` and Copy for LLM fetches it. `ECOPAGES_BASE_URL` is the canonical origin for configuration, generated links, and page metadata.
 
 ## Deployment
 
 The build writes public files to `apps/radiant-ui/dist/client` and private server files to `dist/server`. Configure the Cloudflare Pages build output directory as `apps/radiant-ui/dist/client` when the repository root is the build root (or `dist/client` when this app is the build root).
 
-The build also writes `dist/client/_redirects` from `src/lib/docs/moved-docs-paths.ts`. Cloudflare Pages reads it and answers every docs URL from before the section-folder move with a 301 to the page's current URL.
+The build also writes `dist/client/_redirects` (`scripts/generate-redirects.ts`). Cloudflare Pages reads it and answers every docs URL from before the section-folder move (`src/lib/docs/moved-docs-paths.ts`) with a 301 to the page's current URL.

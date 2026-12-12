@@ -1,5 +1,5 @@
 .home-layout {
-	@apply flex flex-col gap-8 px-6 py-8 md:py-12 lg:grid lg:grid-cols-12 lg:items-start;
+	@apply flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:items-start;
 }
 
 .home-header {
@@ -132,13 +132,5 @@
 
 	p {
 		@apply m-0 flex flex-wrap items-center gap-x-1;
-	}
-}
-
-.home-code-block[data-rehype-pretty-code-figure] {
-	@apply my-0 border-0 rounded-sm rounded-b-none border border-border bg-background-accent overflow-x-auto;
-
-	pre code {
-		@apply font-mono text-sm leading-relaxed;
 	}
 }

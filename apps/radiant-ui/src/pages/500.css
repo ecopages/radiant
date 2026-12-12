@@ -2,7 +2,7 @@
 	@apply flex flex-col;
 }
 
-.docs-layout__content:has(.error500) > .prose {
+.docs-layout__content:has(.error500) > .docs-layout__article {
 	@apply flex w-full flex-1 flex-col;
 }
 
@@ -27,6 +27,6 @@
 	}
 }
 
-.docs-layout__content:has(.error500) .docs-layout__pagination {
+.docs-layout__content:has(.error500) .docs-pagination {
 	@apply hidden;
 }

@@ -19,8 +19,8 @@ overrides:
     '@ecopages/dev-toolbar>@ecopages/jsx': 'workspace:*'
     '@ecopages/dev-toolbar>@ecopages/radiant': 'workspace:*'
     # The ecopages CLI pins core and file-system exactly; keep it on the apps' patch so one copy of core is installed.
-    'ecopages>@ecopages/core': 0.11.3
-    'ecopages>@ecopages/file-system': 0.11.3
+    'ecopages>@ecopages/core': 0.12.0
+    'ecopages>@ecopages/file-system': 0.12.0
 
 allowBuilds:
     esbuild: true

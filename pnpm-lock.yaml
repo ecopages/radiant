@@ -20,16 +20,12 @@ overrides:
   tsup>esbuild: ^0.28.2
   '@ecopages/dev-toolbar>@ecopages/jsx': workspace:*
   '@ecopages/dev-toolbar>@ecopages/radiant': workspace:*
-  ecopages>@ecopages/core: 0.11.3
-  ecopages>@ecopages/file-system: 0.11.3
+  ecopages>@ecopages/core: 0.12.0
+  ecopages>@ecopages/file-system: 0.12.0
 
 importers:
 
   .:
-    dependencies:
-      rehype-pretty-code:
-        specifier: ^0.14.1
-        version: 0.14.5(shiki@3.23.0)
     devDependencies:
       '@changesets/changelog-github':
         specifier: ^1.0.0
@@ -65,29 +61,35 @@ importers:
   apps/docs:
     devDependencies:
       '@ecopages/browser-router':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/core@0.11.3)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)
       '@ecopages/content-processor':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/core@0.11.3)(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/core':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
       '@ecopages/dev-toolbar':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/core@0.11.3)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)
+      '@ecopages/docs-kit':
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/browser-router@0.12.0(@ecopages/core@0.12.0))(@ecopages/content-processor@0.12.0(@ecopages/core@0.12.0)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/core@0.12.0)(@ecopages/ecopages-jsx@0.12.0(@ecopages/core@0.12.0)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/jsx@packages+jsx+dist)(@ecopages/mdx@0.12.0(@ecopages/core@0.12.0)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/radiant-ui@packages+radiant-ui)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)
       '@ecopages/ecopages-jsx':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/core@0.11.3)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/file-system':
-        specifier: 0.11.3
-        version: 0.11.3
+        specifier: 0.12.0
+        version: 0.12.0
       '@ecopages/jsx':
         specifier: workspace:*
         version: link:../../packages/jsx/dist
       '@ecopages/lightningcss-processor':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/core@0.11.3)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)
+      '@ecopages/mdx':
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/radiant':
         specifier: workspace:*
         version: link:../../packages/radiant/dist
@@ -106,24 +108,15 @@ importers:
       '@fontsource/ibm-plex-sans':
         specifier: ^5.3.0
         version: 5.3.0
-      '@mdx-js/esbuild':
-        specifier: ^3.1.1
-        version: 3.1.1(esbuild@0.28.2)(supports-color@7.2.0)
       '@mdx-js/mdx':
         specifier: ^3.1.1
         version: 3.1.1(supports-color@7.2.0)
-      '@rehype-pretty/transformers':
-        specifier: ^0.13.2
-        version: 0.13.2
       '@tailwindcss/node':
         specifier: ^4.3.5
         version: 4.3.5
       '@tailwindcss/oxide':
         specifier: ^4.3.5
         version: 4.3.5
-      '@types/hast':
-        specifier: ^3.0.4
-        version: 3.0.5
       '@types/node':
         specifier: ^24.13.2
         version: 24.13.3
@@ -134,23 +127,14 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(msw@2.15.0(@types/node@24.13.3)(typescript@7.0.2))(playwright@1.62.1)(vite@8.3.6(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))(vitest@4.1.12)
       ecopages:
-        specifier: 0.11.1
-        version: 0.11.1(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
-      pele:
-        specifier: ^1.13.0
-        version: 1.13.0
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
       playwright:
         specifier: ^1.62.1
         version: 1.62.1
-      rehype-pretty-code:
-        specifier: ^0.14.1
-        version: 0.14.5(shiki@3.23.0)
       remark-gfm:
         specifier: ^4.0.1
         version: 4.0.1(supports-color@7.2.0)
-      shiki:
-        specifier: ^3.20.0
-        version: 3.23.0
       tailwindcss:
         specifier: ^4.1.18
         version: 4.3.3
@@ -160,39 +144,39 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
-      unified:
-        specifier: ^11.0.5
-        version: 11.0.5
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@24.13.3)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-istanbul@4.1.12)(@vitest/coverage-v8@4.1.12)(msw@2.15.0(@types/node@24.13.3)(typescript@7.0.2))(vite@8.3.6(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
   apps/radiant-ui:
     devDependencies:
       '@ecopages/browser-router':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/core@0.11.3)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)
       '@ecopages/content-processor':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/core@0.11.3)(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/core':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
+      '@ecopages/docs-kit':
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/browser-router@0.12.0(@ecopages/core@0.12.0))(@ecopages/content-processor@0.12.0(@ecopages/core@0.12.0)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/core@0.12.0)(@ecopages/ecopages-jsx@0.12.0(@ecopages/core@0.12.0)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/jsx@packages+jsx+dist)(@ecopages/mdx@0.12.0(@ecopages/core@0.12.0)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/radiant-ui@packages+radiant-ui)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)
       '@ecopages/ecopages-jsx':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/core@0.11.3)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/file-system':
-        specifier: 0.11.3
-        version: 0.11.3
+        specifier: 0.12.0
+        version: 0.12.0
       '@ecopages/jsx':
         specifier: workspace:*
         version: link:../../packages/jsx/dist
       '@ecopages/lightningcss-processor':
-        specifier: 0.11.3
-        version: 0.11.3(@ecopages/core@0.11.3)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)
+      '@ecopages/mdx':
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/core@0.12.0)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/radiant':
         specifier: workspace:*
         version: link:../../packages/radiant/dist
@@ -211,18 +195,15 @@ importers:
       '@fontsource/ibm-plex-sans':
         specifier: ^5.3.0
         version: 5.3.0
-      '@pierre/highlights':
-        specifier: ^0.5.1
-        version: 0.5.1
       '@tailwindcss/node':
         specifier: ^4.3.5
         version: 4.3.5
       '@tailwindcss/oxide':
         specifier: ^4.3.5
         version: 4.3.5
-      '@types/hast':
-        specifier: ^3.0.4
-        version: 3.0.5
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
       '@types/node':
         specifier: ^24.13.2
         version: 24.13.3
@@ -233,14 +214,11 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(msw@2.15.0(@types/node@24.13.3)(typescript@7.0.2))(playwright@1.62.1)(vite@8.3.6(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))(vitest@4.1.12)
       ecopages:
-        specifier: 0.11.1
-        version: 0.11.1(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
+        specifier: 0.12.0
+        version: 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
       playwright:
         specifier: ^1.62.1
         version: 1.62.1
-      remark-gfm:
-        specifier: ^4.0.1
-        version: 4.0.1(supports-color@7.2.0)
       shiki:
         specifier: ^3.20.0
         version: 3.23.0
@@ -632,7 +610,7 @@ importers:
         version: 4.0.3
       nitro:
         specifier: latest
-        version: 3.0.261103-rc
+        version: 3.0.261211-rc
       rollup:
         specifier: ^4.53.2
         version: 4.63.1
@@ -712,7 +690,7 @@ importers:
         version: 4.3.3(vite@8.3.6(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))
       nitro:
         specifier: latest
-        version: 3.0.261103-rc
+        version: 3.0.261211-rc
       playwright:
         specifier: ^1.52.0
         version: 1.62.1
@@ -967,50 +945,70 @@ packages:
     resolution: {integrity: sha512-y7/yvZ2TPAnR9+jnc00klvNNLkJiXFFrQA/hlLCcxA9a2A4zQIOimyFQ9XfwYKiGD1fb5GY8vbKIIgO8d5Tb2A==}
     engines: {node: '>= 20.12.0'}
 
-  '@ecopages/browser-router@0.11.3':
-    resolution: {integrity: sha512-o2xAccc9opSeTIRJBUIIA0+0RoGdN3krZEtqwwnjtVpzjRiOXZoW0/gAuiCIe7DxoMOtYJl6SKSYELw4gTLVyw==}
+  '@ecopages/browser-router@0.12.0':
+    resolution: {integrity: sha512-PXRb9YsKMZohDKoel7kOavbDBpAr25hxANSmDzKmNcAsQ3pG59hl6B7w9leWy4a212AgFL52qQRwKl7nt8zBzw==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.11.3
+      '@ecopages/core': 0.12.0
 
-  '@ecopages/content-processor@0.11.3':
-    resolution: {integrity: sha512-gREwQbIuxWbETG7eREJX8YA/AwFwPD/OWv9RVqh+k8/MfvlaZWIj9casu4HPeqZi7yqdfooE3RtZQjmb2NOrSg==}
+  '@ecopages/content-processor@0.12.0':
+    resolution: {integrity: sha512-4KOyvNjY7sZDdmak4SIiQ1b+lmJQneAS9goxCmyd15v3nLyiPyteboAE59zqpR0SH23LfQy5+NOyFfCW4QvNhQ==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.11.3
+      '@ecopages/core': 0.12.0
 
-  '@ecopages/core@0.11.3':
-    resolution: {integrity: sha512-RFHE7qX2CFOu9fVdwACNY3YZWJrP697rUJvYq1Ev/8QlDsiiTwEsFpgZwT/gsT+cMIsFakFqRLiPhqQMn4pvJw==}
+  '@ecopages/core@0.12.0':
+    resolution: {integrity: sha512-P8Zg4YOPKQXuS5RlOfwIyITpJemphAeHgOql1MkBM4b0dVAcO8NN+O4F+EMbvYencA/hqadpPTv8uV3U7Px1VA==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/dev-toolbar': 0.11.3
+      '@ecopages/dev-toolbar': 0.12.0
     peerDependenciesMeta:
       '@ecopages/dev-toolbar':
         optional: true
 
-  '@ecopages/dev-toolbar@0.11.3':
-    resolution: {integrity: sha512-mthlhWxmVk1cxy9PqnNPvStRqbRbY2fh+UHBkrAAVEs7UwwETreEWgySnjrmGDZEnGemIGu63TxRbamRNh2m0g==}
+  '@ecopages/dev-toolbar@0.12.0':
+    resolution: {integrity: sha512-pamziYhEAZG/V7pkuRunjFYD30MqGauNhD7707r2RlgIxrEVg0IGaL/195laEWFBAX2doq7RPNQPsswWDgj8eg==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.11.3
+      '@ecopages/core': 0.12.0
 
-  '@ecopages/ecopages-jsx@0.11.3':
-    resolution: {integrity: sha512-BgCDT5/m+e/5xujsJrMtln3s9afAf10ptxONH/SjVbQ/ybGYpyCZIi9378nVKqjvyKx9kkVkF8YVlSU1nTbDDA==}
+  '@ecopages/docs-kit@0.12.0':
+    resolution: {integrity: sha512-BjU8jZW00XSYN70KLCLvqnnrOcnhxk/KF6GQtGRuw2vADDjT5tBCeI3UzzEhLjBR1ZcO3So37+DGyOx3LdgrBQ==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.11.3
-      '@ecopages/jsx': ^0.15.0
+      '@ecopages/browser-router': 0.12.0
+      '@ecopages/content-processor': 0.12.0
+      '@ecopages/core': 0.12.0
+      '@ecopages/ecopages-jsx': 0.12.0
+      '@ecopages/jsx': ^0.15.2
+      '@ecopages/mdx': 0.12.0
+      '@ecopages/radiant': ^0.15.2
+      '@ecopages/radiant-ui': ^0.8.7
+    peerDependenciesMeta:
+      '@ecopages/browser-router':
+        optional: true
+      '@ecopages/radiant':
+        optional: true
+      '@ecopages/radiant-ui':
+        optional: true
+
+  '@ecopages/ecopages-jsx@0.12.0':
+    resolution: {integrity: sha512-Xnja3u34eZhhKBsuAGOTFTnrMr1PkdG2D4qQqxDO7iLKzrfVp9obNIjvtibjeU1UK0PUYaMupQ3azBH3zMe8QQ==}
+    engines: {node: ^24.22.0 || >=26.0.0}
+    peerDependencies:
+      '@ecopages/core': 0.12.0
+      '@ecopages/jsx': ^0.15.2
       '@ecopages/radiant': ^0.15.0
 
-  '@ecopages/file-system@0.11.3':
-    resolution: {integrity: sha512-Zsz3N91d/vxvdr6NAGIHAU925PrYWS9SZys+waWTysMzNTTXXVt0xBxT7ydQ5HvJtmZh2j71mmsL+biYXcvv6w==}
+  '@ecopages/file-system@0.12.0':
+    resolution: {integrity: sha512-as2qufZlXdgOeoViJrI9p5c4ch7/1H2Tld4glJWzisj25Ufan4b+F5ZDi0+RC+r6q4sFiUNqfV4Hl7rEhHx0aw==}
     engines: {node: ^24.22.0 || >=26.0.0}
 
-  '@ecopages/lightningcss-processor@0.11.3':
-    resolution: {integrity: sha512-4Gj3XQ1gWuXjTheyCgWZtwtLTjFu6dEQTP3VngggU9oWF1tEuOGQpS0ACQCV+lGLaGuNsxnUif6EgQjB634lAw==}
+  '@ecopages/lightningcss-processor@0.12.0':
+    resolution: {integrity: sha512-oMglXhN0DdqDNzCfbZFP7JF2mIIWUvGamDUMQnk0dow2w7eyjo7ShjpXvRoYaE164yoIM1OelK0vEkrZhc3g9g==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.11.3
+      '@ecopages/core': 0.12.0
       '@tailwindcss/node': '>=4'
       '@tailwindcss/oxide': '>=4'
       tailwindcss: '>=4'
@@ -1027,11 +1025,11 @@ packages:
     peerDependencies:
       typescript: ^5.0.0
 
-  '@ecopages/mdx@0.11.3':
-    resolution: {integrity: sha512-U5oIOIkDsZwO/ysI6V+h5qa1jL4BNngLGy+deqlnsPJJLgrdPcMJAN1BtrQjDtgJ2OZCTw3roLrDZdMPFCP4Ow==}
+  '@ecopages/mdx@0.12.0':
+    resolution: {integrity: sha512-9Mietlad9D9tPo3ux16ONrKa412ThImathxvhDfvnr40iEVtyZ5YuoIlvL7cbIzngi+KGFdW88z48TwCQ96onA==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.11.3
+      '@ecopages/core': 0.12.0
       '@mdx-js/mdx': ^3.1.0
 
   '@ecopages/scripts-injector@0.1.5':
@@ -1300,11 +1298,6 @@ packages:
   '@manypkg/tools@2.1.2':
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
-
-  '@mdx-js/esbuild@3.1.1':
-    resolution: {integrity: sha512-NS35VhTdvKNj5/B1JSD5W3kN1R0WDHgk+zCWq+tSChQw5L2Bgeiz7yyZPFrc5LWuPVOxE1xMbJr82bO9VVzmfQ==}
-    peerDependencies:
-      esbuild: '>=0.14.0'
 
   '@mdx-js/mdx@3.1.1':
     resolution: {integrity: sha512-f6ZO2ifpwAQIpzGWaBQT2TXxPv6z3RBzQKpVftEWN78Vl/YweF1uwussDx8ECAXVtr3Rs89fKyG9YlzUs9DyGQ==}
@@ -1974,10 +1967,6 @@ packages:
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
-
-  '@rehype-pretty/transformers@0.13.2':
-    resolution: {integrity: sha512-p2ciQSwqy5Ip8aNUa9q6rdS/hJZXrxHYYfDVOHvKOsBu3t9HDmQ65YX6r9Qbl19vi160OAxmGF7MIoCRDJrRhg==}
-    engines: {node: '>=18'}
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
     resolution: {integrity: sha512-ia3DwAs0OsMGS7+IConptSiyk9pEXkOx/AbJ2n/lAGxH3QkWQus1t8d7gnAT38FCU2sQu8lUbeR6AiZFv4JxaA==}
@@ -3148,8 +3137,8 @@ packages:
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
 
-  ecopages@0.11.1:
-    resolution: {integrity: sha512-dqTXgakQQLYQrJLhAwcM0BKjvYq023dxWW3S7WaPBfjbkrghhIcSRRaWhJgkdtTk0LHzsCuwcs963iZBcZ5PLQ==}
+  ecopages@0.12.0:
+    resolution: {integrity: sha512-Oma/2LN7AexfjCTRE4a9cb/8sOEDG9boEn3LADQHt7Wpvh1a2KPaJbnae8IuheZaMc+Zij5ThldYD9hXnSu4BA==}
     engines: {node: ^24.22.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
@@ -3304,8 +3293,8 @@ packages:
     resolution: {integrity: sha512-Chq1s4CY7jmh8gO2qvLIJyfCDIN+EHLFW/9iShnp1z8FjBQMoodWP1kDC36VAMXXIvAjj4ARa7ntfAV2BrjsbA==}
     engines: {node: ^12.22.0 || ^14.16.0 || ^16.0.0 || >=17.0.0}
 
-  h3@2.0.8:
-    resolution: {integrity: sha512-ENuKlF9kC6E6PrvY1PUyE0qkrnnPTIt2/v48uyEEfTVfgoiqBCE0uwwf++2XrWwT1gxjQBDLQ8PAsmZVniKvTw==}
+  h3@2.1.1:
+    resolution: {integrity: sha512-yRUnPlR5YTaEjF7QMv1EupeJK8AiWot2VVyIJzMM/7dgdEvWGYCD1bDlTfm0o0tglpagRBlQKmnDliLS+0nFmA==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -3321,15 +3310,6 @@ packages:
     resolution: {integrity: sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==}
     engines: {node: '>=8'}
 
-  hast-util-from-html@2.0.3:
-    resolution: {integrity: sha512-CUSRHXyKjzHov8yKsQjGOElXy/3EKpyX56ELnkHH34vDVw1N1XSQ1ZcAvTyAPtGqLTuKP/uxM+aLkSPqF/EtMw==}
-
-  hast-util-from-parse5@8.0.3:
-    resolution: {integrity: sha512-3kxEVkEKt0zvcZ3hCRYI8rqrgwtlIOFMWkbclACvjlDw8Li9S2hk/d51OI0nr/gIpdMHNepwgOKqZ/sy0Clpyg==}
-
-  hast-util-parse-selector@4.0.0:
-    resolution: {integrity: sha512-wkQCkSYoOGCRKERFWcxMVMOcYE2K1AaNLU8DXS9arxnLOUEWbOXKXiJUNzEpqZ3JOKpnha3jkFrumEjVliDe7A==}
-
   hast-util-to-estree@3.1.3:
     resolution: {integrity: sha512-48+B/rJWAp0jamNbAAf9M7Uf//UVqAoMmgXhBdxTDJLGKY+LRnZ99qcG+Qjl5HfMpYNzS5v4EAwVEF34LeAj7w==}
 
@@ -3339,14 +3319,8 @@ packages:
   hast-util-to-jsx-runtime@2.3.6:
     resolution: {integrity: sha512-zl6s8LwNyo1P9uw+XJGvZtdFF1GdAkOg8ujOw+4Pyb76874fLps4ueHXDhXWdk6YHQ6OgUtinliG7RsYvCbbBg==}
 
-  hast-util-to-string@3.0.1:
-    resolution: {integrity: sha512-XelQVTDWvqcl3axRfI0xSeoVKzyIFPwsAGSLIsKdJKQMXDYJS4WYrBNF/8J7RdhIcFI2BOHgAifggsvsxp/3+A==}
-
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
-
-  hastscript@9.0.1:
-    resolution: {integrity: sha512-g7df9rMFX/SPi34tyGCyUBREQoKkapwdY/T04Qn9TDWfHhAYt4/I0gMVirzK5wEzeUqIjEB+LXC/ypb7Aqno5w==}
 
   headers-polyfill@5.0.1:
     resolution: {integrity: sha512-1TJ6Fih/b8h5TIcv+1+Hw0PDQWJTKDKzFZzcKOiW1wJza3XoAQlkCuXLbymPYB8+ZQyw8mHvdw560e8zVFIWyA==}
@@ -3839,6 +3813,9 @@ packages:
     resolution: {integrity: sha512-I9jwMn07Sy/IwOj3zVkVik2JTvgpaykDZEigL6Rx6N9LbMywwUSMtxET+7lVoDLLd3O3IXwJwvuuns8UB/HeAg==}
     engines: {node: '>=4'}
 
+  minisearch@7.2.0:
+    resolution: {integrity: sha512-dqT2XBYUOZOiC5t2HRnwADjhNS2cecp9u+TJRiJ1Qp/f5qjkeT5APcGPjHw+bz89Ms8Jp+cG4AlE+QZ/QnDglg==}
+
   mitata@1.0.34:
     resolution: {integrity: sha512-Mc3zrtNBKIMeHSCQ0XqRLo1vbdIx1wvFV9c8NJAiyho6AjNfMY8bVhbS12bwciUdd1t4rj8099CH3N3NFahaUA==}
 
@@ -3893,8 +3870,8 @@ packages:
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
-  nitro@3.0.261103-rc:
-    resolution: {integrity: sha512-tLD7r5fWCtwnQEE4ZkckLUnx1wkWDaLY48dD+BCJtcQ+srSWAUpxJEK3YfTsgN3v+e4UgBYRzuR7zV7Sqns/zA==}
+  nitro@3.0.261211-rc:
+    resolution: {integrity: sha512-10t9Y/hRS+Cs6mb6fz8JSfF2K6fcRnQHec7vJFKv5wcVgpJghO/TA1gZkrSH4QjKsGr3ZNmuE9iUvaejPggdjg==}
     engines: {node: '>=22.22.0'}
     hasBin: true
 
@@ -3922,8 +3899,8 @@ packages:
     resolution: {integrity: sha512-4a+OsYv9UktOJKE+l1A4OufDgdRF9PifWj+tJnHURo/P+WOxpG4GzUFL9qCalmWauao6ogiG+QvnCovwPoyAWA==}
     engines: {node: '>=12.20.0'}
 
-  ocache@0.3.1:
-    resolution: {integrity: sha512-qeBrhQ0ly6tgXsakgNwLx6diRUppJZIcV5OjVGa5yp9HzztutkaGDDXJqVMo1fKWz5fNDtTp3iPU2fuhHf0+Lg==}
+  ocache@0.3.2:
+    resolution: {integrity: sha512-wu82jmgyoORtWMBZy6PvyJ8dBhtaOOhCwfRnSKBRbnSLht/RqNUs5WUzOxw5/IikJLMC9e+s1ReReZm4XbrNoQ==}
 
   oniguruma-parser@0.12.2:
     resolution: {integrity: sha512-6HVa5oIrgMC6aA6WF6XyyqbhRPJrKR02L20+2+zpDtO5QAzGHAUGw5TKQvwi5vctNnRHkJYmjAhRVQF2EKdTQw==}
@@ -3970,9 +3947,6 @@ packages:
 
   parse-entities@4.0.2:
     resolution: {integrity: sha512-GG2AQYWoLgL877gQIKeRPGO1xF9+eG1ujIb5soS5gPvLQ1y2o8FL90w2QWNdf9I361Mpp7726c+lj3U0qK1uGw==}
-
-  parse-numeric-range@1.3.0:
-    resolution: {integrity: sha512-twN+njEipszzlMJd4ONUYgSfZPDxgHhT9Ahed5uTigpQn90FggW4SA/AIPq/6a149fTbE9qBEcSwE3FAEp6wQQ==}
 
   parse5@7.3.0:
     resolution: {integrity: sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw==}
@@ -4127,15 +4101,6 @@ packages:
   regex@6.1.0:
     resolution: {integrity: sha512-6VwtthbV4o/7+OaAF9I5L5V3llLEsoPyq9P1JVXkedTP33c7MfCG0/5NOPcSJn0TzXcG9YUrR0gQSWioew3LDg==}
 
-  rehype-parse@9.0.1:
-    resolution: {integrity: sha512-ksCzCD0Fgfh7trPDxr2rSylbwq9iYDkSn8TCDmEJ49ljEUBxDVCzCHv7QNzZOfODanX4+bWQ4WZqLCRWYLfhag==}
-
-  rehype-pretty-code@0.14.5:
-    resolution: {integrity: sha512-+DhMMNMgOwmE0xu2RmagN63nR0GRObPIQ9TuoNdUYYIDcCr8nWXU1CJUG6yca7vg99Gp5d+62A/+ZvksmsQXjA==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      shiki: ^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0
-
   rehype-recma@1.0.0:
     resolution: {integrity: sha512-lqA4rGUf1JmacCNWWZx0Wv1dHqMwxzsDWYMTowuplHF3xH0N/MmrZ/G3BDZnzAkRmxDadujCjaKM2hqYdCBOGw==}
 
@@ -4256,6 +4221,11 @@ packages:
 
   space-separated-tokens@2.0.2:
     resolution: {integrity: sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q==}
+
+  srvx@1.0.10:
+    resolution: {integrity: sha512-3kIzb8RHaNTTuQEy/9hgh/UQudSzqYP6kZzyzBBULm1D4kGbgBU867Q/2kCfWS0X3GZuVEgmOKcY0nAXXBePXg==}
+    engines: {node: '>=20.16.0'}
+    hasBin: true
 
   srvx@1.0.8:
     resolution: {integrity: sha512-ngFS/J6St4PJfHRHGjr78xkPPtbyXtdMOLNE4x/XZunEK3OhV7aGUWMHf9WTUEy6wm1U0W4okkd82ZFFWRVQTw==}
@@ -4499,9 +4469,6 @@ packages:
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
-  vfile-location@5.0.3:
-    resolution: {integrity: sha512-5yXvWDEgqeiYiBe1lbxYF7UMAIm/IcopxMHrMQDq3nvKcjPKIhZklUKL+AE7J7uApI4kwe2snsK+eI6UTj9EHg==}
-
   vfile-message@4.0.3:
     resolution: {integrity: sha512-QTHzsGd1EhbZs4AsQ20JX1rC3cOlt/IWJruk893DfLRr57lcnOeMaWG4K0JrRta4mIJZKth2Au3mM3u03/JWKw==}
 
@@ -4591,9 +4558,6 @@ packages:
         optional: true
       jsdom:
         optional: true
-
-  web-namespaces@2.0.1:
-    resolution: {integrity: sha512-bKr1DkiNa2krS7qxNtdrtHAmzuYGFQLiQ13TsorsdT6ULTkPLKuu5+GsFpDlg6JFjUTwX2DyhMPG2be8uPrqsQ==}
 
   webpack-virtual-modules@0.6.2:
     resolution: {integrity: sha512-66/V2i5hQanC51vBQKPH4aI8NMAcBW59FVBs+rC7eGHupMyfn34q7rZIE+ETlJ+XTevqfUhVVBgSUNSW2flEUQ==}
@@ -4982,15 +4946,15 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
-  '@ecopages/browser-router@0.11.3(@ecopages/core@0.11.3)':
+  '@ecopages/browser-router@0.12.0(@ecopages/core@0.12.0)':
     dependencies:
-      '@ecopages/core': 0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
+      '@ecopages/core': 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
       morphdom: 2.7.8
 
-  '@ecopages/content-processor@0.11.3(@ecopages/core@0.11.3)(supports-color@7.2.0)(typescript@7.0.2)':
+  '@ecopages/content-processor@0.12.0(@ecopages/core@0.12.0)(supports-color@7.2.0)(typescript@7.0.2)':
     dependencies:
-      '@ecopages/core': 0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
-      '@ecopages/file-system': 0.11.3
+      '@ecopages/core': 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       remark-frontmatter: 5.0.0(supports-color@7.2.0)
       unified: 11.0.5
@@ -4999,10 +4963,10 @@ snapshots:
       - supports-color
       - typescript
 
-  '@ecopages/core@0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)':
+  '@ecopages/core@0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)':
     dependencies:
       '@clack/prompts': 1.7.0
-      '@ecopages/file-system': 0.11.3
+      '@ecopages/file-system': 0.12.0
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       '@ecopages/scripts-injector': 0.1.5(typescript@7.0.2)
       '@jridgewell/remapping': 2.3.5
@@ -5014,25 +4978,54 @@ snapshots:
       rolldown: 1.3.3
       ws: 8.21.3
     optionalDependencies:
-      '@ecopages/dev-toolbar': 0.11.3(@ecopages/core@0.11.3)
+      '@ecopages/dev-toolbar': 0.12.0(@ecopages/core@0.12.0)
     transitivePeerDependencies:
       - bufferutil
       - typescript
       - utf-8-validate
 
-  '@ecopages/dev-toolbar@0.11.3(@ecopages/core@0.11.3)':
+  '@ecopages/dev-toolbar@0.12.0(@ecopages/core@0.12.0)':
     dependencies:
-      '@ecopages/core': 0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
+      '@ecopages/core': 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
       '@ecopages/jsx': link:packages/jsx/dist
       '@ecopages/radiant': link:packages/radiant/dist
       axe-core: 4.13.0
 
-  '@ecopages/ecopages-jsx@0.11.3(@ecopages/core@0.11.3)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)':
+  '@ecopages/docs-kit@0.12.0(@ecopages/browser-router@0.12.0(@ecopages/core@0.12.0))(@ecopages/content-processor@0.12.0(@ecopages/core@0.12.0)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/core@0.12.0)(@ecopages/ecopages-jsx@0.12.0(@ecopages/core@0.12.0)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/jsx@packages+jsx+dist)(@ecopages/mdx@0.12.0(@ecopages/core@0.12.0)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/radiant-ui@packages+radiant-ui)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)':
     dependencies:
-      '@ecopages/core': 0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
-      '@ecopages/file-system': 0.11.3
+      '@ecopages/content-processor': 0.12.0(@ecopages/core@0.12.0)(supports-color@7.2.0)(typescript@7.0.2)
+      '@ecopages/core': 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
+      '@ecopages/ecopages-jsx': 0.12.0(@ecopages/core@0.12.0)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0
       '@ecopages/jsx': link:packages/jsx/dist
-      '@ecopages/mdx': 0.11.3(@ecopages/core@0.11.3)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(typescript@7.0.2)
+      '@ecopages/mdx': 0.12.0(@ecopages/core@0.12.0)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
+      '@pierre/highlights': 0.5.1
+      '@types/estree': 1.0.9
+      '@types/hast': 3.0.5
+      '@types/mdast': 4.0.4
+      mdast-util-gfm: 3.1.0(supports-color@7.2.0)
+      mdast-util-mdx-jsx: 3.2.0(supports-color@7.2.0)
+      mdast-util-mdxjs-esm: 2.0.1(supports-color@7.2.0)
+      mdast-util-to-markdown: 2.1.2
+      mdast-util-to-string: 4.0.0
+      minisearch: 7.2.0
+      pele: 1.13.0
+      remark-gfm: 4.0.1(supports-color@7.2.0)
+      unified: 11.0.5
+      yaml: 2.9.0
+    optionalDependencies:
+      '@ecopages/browser-router': 0.12.0(@ecopages/core@0.12.0)
+      '@ecopages/radiant': link:packages/radiant/dist
+      '@ecopages/radiant-ui': link:packages/radiant-ui
+    transitivePeerDependencies:
+      - supports-color
+
+  '@ecopages/ecopages-jsx@0.12.0(@ecopages/core@0.12.0)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)':
+    dependencies:
+      '@ecopages/core': 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0
+      '@ecopages/jsx': link:packages/jsx/dist
+      '@ecopages/mdx': 0.12.0(@ecopages/core@0.12.0)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/radiant': link:packages/radiant/dist
       '@mdx-js/mdx': 3.1.1(supports-color@7.2.0)
       vfile: 6.0.3
@@ -5040,12 +5033,12 @@ snapshots:
       - supports-color
       - typescript
 
-  '@ecopages/file-system@0.11.3': {}
+  '@ecopages/file-system@0.12.0': {}
 
-  '@ecopages/lightningcss-processor@0.11.3(@ecopages/core@0.11.3)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)':
+  '@ecopages/lightningcss-processor@0.12.0(@ecopages/core@0.12.0)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)':
     dependencies:
-      '@ecopages/core': 0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
-      '@ecopages/file-system': 0.11.3
+      '@ecopages/core': 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       browserslist: 4.29.5
       lightningcss: 1.33.0
@@ -5060,15 +5053,20 @@ snapshots:
     dependencies:
       typescript: 7.0.2
 
-  '@ecopages/mdx@0.11.3(@ecopages/core@0.11.3)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(typescript@7.0.2)':
+  '@ecopages/mdx@0.12.0(@ecopages/core@0.12.0)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)':
     dependencies:
-      '@ecopages/core': 0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
-      '@ecopages/file-system': 0.11.3
+      '@ecopages/core': 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       '@mdx-js/mdx': 3.1.1(supports-color@7.2.0)
+      mdast-util-to-hast: 13.2.1
+      remark-mdx: 3.1.1(supports-color@7.2.0)
+      remark-parse: 11.0.0(supports-color@7.2.0)
       source-map: 0.8.0
+      unified: 11.0.5
       vfile: 6.0.3
     transitivePeerDependencies:
+      - supports-color
       - typescript
 
   '@ecopages/scripts-injector@0.1.5(typescript@7.0.2)':
@@ -5278,17 +5276,6 @@ snapshots:
       jju: 1.4.0
       tinyglobby: 0.2.17
       yaml: 2.9.0
-
-  '@mdx-js/esbuild@3.1.1(esbuild@0.28.2)(supports-color@7.2.0)':
-    dependencies:
-      '@mdx-js/mdx': 3.1.1(supports-color@7.2.0)
-      '@types/unist': 3.0.3
-      esbuild: 0.28.2
-      source-map: 0.7.6
-      vfile: 6.0.3
-      vfile-message: 4.0.3
-    transitivePeerDependencies:
-      - supports-color
 
   '@mdx-js/mdx@3.1.1(supports-color@7.2.0)':
     dependencies:
@@ -5713,8 +5700,6 @@ snapshots:
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
 
   '@polka/url@1.0.0-next.29': {}
-
-  '@rehype-pretty/transformers@0.13.2': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
     optional: true
@@ -6569,6 +6554,10 @@ snapshots:
 
   cookie@1.1.1: {}
 
+  crossws@0.4.17(srvx@1.0.10):
+    optionalDependencies:
+      srvx: 1.0.10
+
   crossws@0.4.17(srvx@1.0.8):
     optionalDependencies:
       srvx: 1.0.8
@@ -6618,11 +6607,11 @@ snapshots:
 
   dom-accessibility-api@0.6.3: {}
 
-  ecopages@0.11.1(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2):
+  ecopages@0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2):
     dependencies:
       '@clack/prompts': 1.7.0
-      '@ecopages/core': 0.11.3(@ecopages/dev-toolbar@0.11.3)(typescript@7.0.2)
-      '@ecopages/file-system': 0.11.3
+      '@ecopages/core': 0.12.0(@ecopages/dev-toolbar@0.12.0)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       giget: 2.0.0
       tsx: 4.23.13
@@ -6814,39 +6803,15 @@ snapshots:
 
   graphql@16.14.2: {}
 
-  h3@2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.1):
+  h3@2.1.1(crossws@0.4.17(srvx@1.0.10))(ocache@0.3.2):
     dependencies:
       rou3: 1.0.0
-      srvx: 1.0.8
+      srvx: 1.0.10
     optionalDependencies:
-      crossws: 0.4.17(srvx@1.0.8)
-      ocache: 0.3.1
+      crossws: 0.4.17(srvx@1.0.10)
+      ocache: 0.3.2
 
   has-flag@4.0.0: {}
-
-  hast-util-from-html@2.0.3:
-    dependencies:
-      '@types/hast': 3.0.5
-      devlop: 1.1.0
-      hast-util-from-parse5: 8.0.3
-      parse5: 7.3.0
-      vfile: 6.0.3
-      vfile-message: 4.0.3
-
-  hast-util-from-parse5@8.0.3:
-    dependencies:
-      '@types/hast': 3.0.5
-      '@types/unist': 3.0.3
-      devlop: 1.1.0
-      hastscript: 9.0.1
-      property-information: 7.2.0
-      vfile: 6.0.3
-      vfile-location: 5.0.3
-      web-namespaces: 2.0.1
-
-  hast-util-parse-selector@4.0.0:
-    dependencies:
-      '@types/hast': 3.0.5
 
   hast-util-to-estree@3.1.3(supports-color@7.2.0):
     dependencies:
@@ -6903,21 +6868,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  hast-util-to-string@3.0.1:
-    dependencies:
-      '@types/hast': 3.0.5
-
   hast-util-whitespace@3.0.0:
     dependencies:
       '@types/hast': 3.0.5
-
-  hastscript@9.0.1:
-    dependencies:
-      '@types/hast': 3.0.5
-      comma-separated-tokens: 2.0.3
-      hast-util-parse-selector: 4.0.0
-      property-information: 7.2.0
-      space-separated-tokens: 2.0.2
 
   headers-polyfill@5.0.1:
     dependencies:
@@ -7607,6 +7560,8 @@ snapshots:
 
   min-indent@1.0.1: {}
 
+  minisearch@7.2.0: {}
+
   mitata@1.0.34: {}
 
   mlly@1.8.2:
@@ -7666,14 +7621,14 @@ snapshots:
 
   nanoid@3.3.20: {}
 
-  nitro@3.0.261103-rc:
+  nitro@3.0.261211-rc:
     dependencies:
-      crossws: 0.4.17(srvx@1.0.8)
+      crossws: 0.4.17(srvx@1.0.10)
       env-runner: 0.3.11
-      h3: 2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.1)
-      ocache: 0.3.1
+      h3: 2.1.1(crossws@0.4.17(srvx@1.0.10))(ocache@0.3.2)
+      ocache: 0.3.2
       rou3: 1.0.0
-      srvx: 1.0.8
+      srvx: 1.0.10
 
   node-fetch-native@1.6.7: {}
 
@@ -7691,7 +7646,7 @@ snapshots:
 
   obug@2.1.4: {}
 
-  ocache@0.3.1: {}
+  ocache@0.3.2: {}
 
   oniguruma-parser@0.12.2: {}
 
@@ -7838,8 +7793,6 @@ snapshots:
       is-decimal: 2.0.1
       is-hexadecimal: 2.0.1
 
-  parse-numeric-range@1.3.0: {}
-
   parse5@7.3.0:
     dependencies:
       entities: 6.0.1
@@ -7983,22 +7936,6 @@ snapshots:
   regex@6.1.0:
     dependencies:
       regex-utilities: 2.3.0
-
-  rehype-parse@9.0.1:
-    dependencies:
-      '@types/hast': 3.0.5
-      hast-util-from-html: 2.0.3
-      unified: 11.0.5
-
-  rehype-pretty-code@0.14.5(shiki@3.23.0):
-    dependencies:
-      '@types/hast': 3.0.5
-      hast-util-to-string: 3.0.1
-      parse-numeric-range: 1.3.0
-      rehype-parse: 9.0.1
-      shiki: 3.23.0
-      unified: 11.0.5
-      unist-util-visit: 5.1.0
 
   rehype-recma@1.0.0(supports-color@7.2.0):
     dependencies:
@@ -8193,6 +8130,8 @@ snapshots:
   source-map@0.8.0: {}
 
   space-separated-tokens@2.0.2: {}
+
+  srvx@1.0.10: {}
 
   srvx@1.0.8: {}
 
@@ -8471,11 +8410,6 @@ snapshots:
     dependencies:
       react: 19.2.8
 
-  vfile-location@5.0.3:
-    dependencies:
-      '@types/unist': 3.0.3
-      vfile: 6.0.3
-
   vfile-message@4.0.3:
     dependencies:
       '@types/unist': 3.0.3
@@ -8530,8 +8464,6 @@ snapshots:
       '@vitest/coverage-v8': 4.1.12(@vitest/browser@4.1.12)(vitest@4.1.12)
     transitivePeerDependencies:
       - msw
-
-  web-namespaces@2.0.1: {}
 
   webpack-virtual-modules@0.6.2: {}
 

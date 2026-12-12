@@ -2,45 +2,45 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { docsPathForEntry } from '../src/lib/docs/docs-path';
 import { MOVED_DOCS_PATHS } from '../src/lib/docs/moved-docs-paths';
 import { generateRedirects, renderRedirects } from './generate-redirects';
 
-const contentRoot = join(import.meta.dirname, '..', 'src/content/docs');
-
-async function listDocsPaths(directory: string): Promise<Set<string>> {
+/** The slugs of the `.mdx` files under `directory`, as paths relative to it without the extension. */
+async function listContentSlugs(directory: string): Promise<string[]> {
 	const entries = await readdir(directory, { recursive: true, withFileTypes: true });
-	return new Set(
-		entries
-			.filter((entry) => entry.isFile() && entry.name.endsWith('.mdx'))
-			.map((entry) =>
-				docsPathForEntry(
-					relative(contentRoot, join(entry.parentPath, entry.name))
-						.replace(/\.mdx$/, '')
-						.split('/'),
-				),
-			),
-	);
+	return entries
+		.filter((entry) => entry.isFile() && entry.name.endsWith('.mdx'))
+		.map((entry) => relative(directory, join(entry.parentPath, entry.name)).replace(/\.mdx$/, ''))
+		.sort();
+}
+
+/** The slugs of the docs collection: `<section>/<page>` for a page and `<section>/index` for a section landing page. */
+async function readDocsContentSlugs(): Promise<string[]> {
+	return listContentSlugs(join(import.meta.dirname, '..', 'src/content/docs'));
+}
+
+/** The Site Paths the content serves: `/docs/<section>/<page>`, and `/docs/<section>` for a landing page. */
+async function listDocsPaths(): Promise<Set<string>> {
+	const slugs = await readDocsContentSlugs();
+	return new Set(slugs.map((slug) => `/docs/${slug.replace(/\/index$/, '')}`));
 }
 
 describe('moved docs paths', () => {
 	test('every old path redirects to an existing page', async () => {
-		const pages = await listDocsPaths(contentRoot);
+		const pages = await listDocsPaths();
 		const missing = Object.entries(MOVED_DOCS_PATHS).filter(([, to]) => !pages.has(to));
 		expect(missing).toEqual([]);
 	});
 
 	test('no old path is still a page', async () => {
-		const pages = await listDocsPaths(contentRoot);
+		const pages = await listDocsPaths();
 		expect(Object.keys(MOVED_DOCS_PATHS).filter((from) => pages.has(from))).toEqual([]);
 	});
 
-	test('every page sits in a section folder, and section index pages at the section URL', async () => {
-		const pages = await listDocsPaths(contentRoot);
-		expect([...pages].filter((page) => page.split('/').length !== 4).sort()).toEqual([
-			'/docs/context',
-			'/docs/decorators',
-		]);
+	test('every docs page sits in a section folder, and section landing pages at the section URL', async () => {
+		const slugs = await readDocsContentSlugs();
+		expect(slugs.filter((slug) => slug.split('/').length !== 2)).toEqual([]);
+		expect(slugs.filter((slug) => slug.endsWith('/index'))).toEqual(['context/index', 'decorators/index']);
 	});
 });
 

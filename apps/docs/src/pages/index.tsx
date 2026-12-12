@@ -1,6 +1,5 @@
-import { eco } from '@ecopages/core';
+import { eco, toAbsoluteUrl } from '@ecopages/core';
 import type { JsxRenderable } from '@ecopages/jsx';
-import { codeToHtml } from 'shiki';
 import { RuiButton } from '@ecopages/radiant-ui/button';
 import { RuiChip } from '@ecopages/radiant-ui/chip';
 import {
@@ -11,26 +10,13 @@ import {
 	RuiFeedArticleHeader,
 } from '@ecopages/radiant-ui/feed';
 import { RuiHeading, RuiHeadingDescription, RuiHeadingEyebrow, RuiHeadingTitle } from '@ecopages/radiant-ui/heading';
-import { BaseLayout } from '@/layouts/base-layout';
-import { CodeTabs } from '@/components/code-tabs';
+import { CodeTabs } from '@ecopages/docs-kit/code-tabs';
+import { docsBaseLayout, type DocsPageMetadata } from '@ecopages/docs-kit/layouts';
 import { RadiantJsxCounter as RadiantCounterDemo } from '@/components/radiant-counter/radiant-jsx-counter';
 import { counterElementExampleCode, counterUsageExampleCode } from '@/data/home-code-examples';
-
-const counterUsageExample = await codeToHtml(counterUsageExampleCode, {
-	lang: 'tsx',
-	themes: { light: 'light-plus', dark: 'dark-plus' },
-	defaultColor: false,
-});
-
-const counterElementExample = await codeToHtml(counterElementExampleCode, {
-	lang: 'tsx',
-	themes: { light: 'light-plus', dark: 'dark-plus' },
-	defaultColor: false,
-});
-
-function highlightedCodeFigure(html: string): string {
-	return `<figure data-rehype-pretty-code-figure class="home-code-block">${html}</figure>`;
-}
+import { docs } from '@/docs.config';
+import { siteLayout } from '@/layouts/site-layout';
+import { homepageSoftwareApplicationJsonLd } from '@/lib/docs/site-meta';
 
 const INSTALL_TABS = [
 	{ id: 'npm', label: 'npm', code: 'npm install @ecopages/radiant @ecopages/jsx @ecopages/signals' },
@@ -42,14 +28,12 @@ const COUNTER_EXAMPLE_TABS = [
 	{
 		id: 'radiant-counter',
 		label: 'radiant-counter.tsx',
-		html: highlightedCodeFigure(counterElementExample),
-		content: counterElementExampleCode,
+		code: counterElementExampleCode,
 	},
 	{
 		id: 'usage',
 		label: 'page.tsx',
-		html: highlightedCodeFigure(counterUsageExample),
-		content: counterUsageExampleCode,
+		code: counterUsageExampleCode,
 	},
 ];
 
@@ -435,16 +419,17 @@ const HomePage = () => (
 	</div>
 );
 
-export default eco.page({
-	layout: BaseLayout,
+export default eco.page<{}, JsxRenderable>({
+	layout: docsBaseLayout(docs, siteLayout),
 	dependencies: {
-		components: [CodeTabs, RadiantCounterDemo],
+		components: [RadiantCounterDemo],
 		stylesheets: ['./index.css'],
 	},
-	metadata: () => ({
+	metadata: (): DocsPageMetadata => ({
 		title: 'Radiant | Docs',
-		description: 'Radiant is a minimalist web component library designed for simplicity and flexibility.',
+		description: docs.site.description,
 		url: '/',
+		jsonLd: [homepageSoftwareApplicationJsonLd(docs.site.description, toAbsoluteUrl('/'))],
 	}),
 	render: HomePage,
 });

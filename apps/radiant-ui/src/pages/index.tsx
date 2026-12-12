@@ -1,4 +1,4 @@
-import { eco } from '@ecopages/core';
+import { eco, toAbsoluteUrl } from '@ecopages/core';
 import type { JsxRenderable } from '@ecopages/jsx';
 import { RuiButton } from '@ecopages/radiant-ui/button';
 import { RuiChip } from '@ecopages/radiant-ui/chip';
@@ -12,7 +12,10 @@ import {
 import { RuiHeading, RuiHeadingDescription, RuiHeadingEyebrow, RuiHeadingTitle } from '@ecopages/radiant-ui/heading';
 import { CodeTabs } from '@/components/code-tabs';
 import { HeroDemo } from '@/components/hero-demo';
-import { BaseLayout } from '@/layouts/base-layout';
+import { docsBaseLayout, type DocsPageMetadata } from '@ecopages/docs-kit/layouts';
+import { docs } from '@/docs.config';
+import { siteLayout } from '@/layouts/site-layout';
+import { homepageSoftwareApplicationJsonLd } from '@/lib/docs/site-meta';
 import { componentNavEntries, firstComponentHref, groupedComponentNavEntries } from '@/lib/component-nav';
 
 const componentCount = componentNavEntries.length;
@@ -425,16 +428,20 @@ const HomePage = () => (
 );
 
 export default eco.page({
-	layout: BaseLayout,
+	layout: docsBaseLayout(docs, siteLayout),
 	dependencies: {
 		components: [CodeTabs, HeroDemo],
 		scripts: ['./index.script.ts'],
 		stylesheets: ['./index.css'],
 	},
-	metadata: () => ({
-		title: 'Radiant UI',
-		description: 'Accessible light-DOM components for building interfaces with Radiant hosts.',
-		url: '/',
-	}),
+	metadata: (): DocsPageMetadata => {
+		const description = 'Accessible light-DOM components for building interfaces with Radiant hosts.';
+		return {
+			title: 'Radiant UI',
+			description,
+			url: '/',
+			jsonLd: [homepageSoftwareApplicationJsonLd(description, toAbsoluteUrl('/'))],
+		};
+	},
 	render: HomePage,
 });

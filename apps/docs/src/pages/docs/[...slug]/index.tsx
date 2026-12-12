@@ -1,68 +1,10 @@
 import { eco } from '@ecopages/core';
-import type { JsxRenderable } from '@ecopages/jsx';
-import { entries, getEntryBySegments } from 'ecopages:content/docs';
-import { getComponent, getEntryDependencies } from 'ecopages:content/docs/server';
-import type { Entry } from 'ecopages:content/docs';
-import { CopyForLlm } from '@/components/copy-for-llm';
-import { DocsBreadcrumb } from '@/components/docs-breadcrumb';
-import { DocsLayout } from '@/layouts/docs-layout';
-import { DOCS_ROOT } from '@/content/docs';
-import { getDocsLlmUrl } from '@/lib/docs/docs-llm-url';
-import { docsEntrySegments, docsPathForEntry, docsRouteSegments } from '@/lib/docs/docs-path';
+import { docsPage } from '@ecopages/docs-kit/page';
+import * as content from 'ecopages:content/docs';
+import * as server from 'ecopages:content/docs/server';
+import { docs } from '@/docs.config';
+import { siteLayout } from '@/layouts/site-layout';
 
-/**
- * @remarks
- * Returns `undefined` for an empty slug so the layout renders no pagination
- * instead of matching a `/docs/` href that no nav item has.
- */
-function docsHref(slug: string | string[] | undefined): string | undefined {
-	const segments = [slug ?? []].flat().filter(Boolean);
-	return segments.length > 0 ? `${DOCS_ROOT}/${segments.join('/')}` : undefined;
-}
-
-export default eco.page<{ entry: Entry }, JsxRenderable>({
-	layout: {
-		component: DocsLayout,
-		props: ({ params }) => ({ currentHref: docsHref(params?.slug) }),
-	},
-	dependencies: async ({ props }) => {
-		const entryDependencies = await getEntryDependencies(props.entry.slug);
-		return {
-			...entryDependencies,
-			components: [...(entryDependencies?.components ?? []), CopyForLlm],
-		};
-	},
-	paths: async () =>
-		entries.map((post) => ({
-			params: {
-				slug: docsRouteSegments(post.segments),
-			},
-		})),
-	props: async ({ params }) => {
-		const segments = Array.isArray(params.slug) ? params.slug : [params.slug];
-		const entry = getEntryBySegments(docsEntrySegments(segments));
-
-		return {
-			entry,
-		};
-	},
-	metadata: ({ props: { entry } }) => ({
-		title: `Docs | ${entry.title}`,
-		description: entry.description,
-		url: docsPathForEntry(entry.segments),
-	}),
-	render: async ({ entry }) => {
-		const Content = await getComponent(entry.slug);
-		const llmUrl = getDocsLlmUrl(entry.segments[0]!, entry.segments[entry.segments.length - 1]!);
-
-		return (
-			<section class="docs-page">
-				<div class="docs-bar unstyled">
-					<DocsBreadcrumb entry={entry} />
-					<CopyForLlm llmUrl={llmUrl} />
-				</div>
-				<Content />
-			</section>
-		);
-	},
-});
+export default eco.page(
+	docsPage(docs, content, server, { layout: siteLayout, title: (entry) => `Docs | ${entry.title}` }),
+);

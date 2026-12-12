@@ -235,10 +235,12 @@ test('Docs code examples copy their source', browserTestOptions, async () => {
 		});
 		await copyButton.click();
 
-		await waitForLocatorText(copyButton, 'Copied');
+		await page.waitForFunction(
+			() => document.querySelector('[data-rehype-pretty-copy]')?.dataset.copyState === 'copied',
+		);
 		assert.equal(await page.locator('html').getAttribute('data-docs-copied-code'), source);
 		assert.equal(await copyButton.getAttribute('aria-label'), 'Copy code');
-		await waitForLocatorText(page.locator('[data-code-copy-status]'), 'Code copied to clipboard');
+		await waitForLocatorText(page.locator('[data-copy-status]'), 'Code copied to clipboard');
 	});
 });
 
@@ -260,23 +262,18 @@ test('Docs redirects send every moved page to a built page', async () => {
 	}
 });
 
-test('Docs pages link Markdown exports and keep the legacy text exports', async () => {
+test('Docs pages link their Markdown twins and llms.txt lists them', async () => {
 	const html = await (await fetch(`${origin}/docs/signals/signals-overview`)).text();
 	const alternate = html.match(/<link rel="alternate" type="text\/markdown" href="([^"]+)"/)?.[1];
 	assert.ok(alternate, 'page advertises a Markdown alternate');
-	assert.equal(new URL(alternate).pathname, '/docs-llm/signals/signals-overview.md');
-	assert.match(html, /llm-url="\/docs-llm\/signals\/signals-overview\.md"/);
+	assert.equal(new URL(alternate).pathname, '/docs/signals/signals-overview.md');
 
-	const markdown = await fetch(`${origin}/docs-llm/signals/signals-overview.md`);
+	const markdown = await fetch(`${origin}/docs/signals/signals-overview.md`);
 	assert.equal(markdown.status, 200);
-	const body = await markdown.text();
-	const legacy = await fetch(`${origin}/llms-content/packages/signals-overview.txt`);
-	assert.equal(legacy.status, 200);
-	assert.equal(await legacy.text(), body);
+	assert.match(await markdown.text(), /^# /);
 
 	const llmsTxt = await (await fetch(`${origin}/llms.txt`)).text();
-	assert.match(llmsTxt, /\/docs-llm\/getting-started\/introduction\.md\)/);
-	assert.doesNotMatch(llmsTxt, /\/llms-content\//);
+	assert.match(llmsTxt, /\/docs\/getting-started\/introduction\.md\)/);
 });
 
 test('Docs section index pages are served at the section URL', async () => {
@@ -285,4 +282,5 @@ test('Docs section index pages are served at the section URL', async () => {
 	assert.match(html, /id="typing-decorated-fields"/);
 	assert.equal(await statusOf(`${origin}/docs/context`), 200);
 	assert.equal(await statusOf(`${origin}/docs/decorators/index/`), 404);
+	assert.equal(await statusOf(`${origin}/docs/decorators.md`), 200);
 });
