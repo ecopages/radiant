@@ -71,7 +71,7 @@ rui-slider:has(.rui-slider--vertical) {
 	}
 
 	.rui-slider__range-track {
-		@apply relative min-w-0;
+		@apply relative min-w-0 touch-none;
 		border-radius: var(--rui-slider-track-radius, var(--radius-control));
 		background: var(--rui-slider-track-color, var(--rui-track-fill));
 		block-size: var(--rui-slider-track-size, 0.375rem);
