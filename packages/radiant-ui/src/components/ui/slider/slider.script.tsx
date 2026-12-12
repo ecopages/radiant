@@ -681,9 +681,15 @@ export class RuiSlider extends FormAssociatedElement {
 		return Math.abs(next - low) <= Math.abs(next - high) ? 'min' : 'max';
 	}
 
-	/** Write the dragged or stepped value, then dispatch `input` if it moved. */
+	/**
+	 * Write the dragged or stepped value, then dispatch `input` if it moved.
+	 *
+	 * @remarks A key on the other thumb of a range during a pointer drag leaves the dragged thumb under the pointer.
+	 */
 	private moveThumb(thumb: RuiSliderThumb, next: number): void {
-		this.activeThumb = thumb;
+		if (!this.dragging) {
+			this.activeThumb = thumb;
+		}
 		const current = this.currentValues();
 		const values = this.isRange
 			? this.constrainPair(thumb === 'min' ? next : current[0], thumb === 'max' ? next : current[1], thumb)
@@ -703,7 +709,6 @@ export class RuiSlider extends FormAssociatedElement {
 	private commit(options: { changed: boolean }): void {
 		const values = this.currentValues();
 		if (!this.dragging) {
-			this.rangeTrack?.removeAttribute('data-dragging');
 			this.pressValues = null;
 			this.activeThumb = null;
 		}
@@ -768,7 +773,6 @@ export class RuiSlider extends FormAssociatedElement {
 			return;
 		}
 
-		this.rangeTrack?.setAttribute('data-dragging', '');
 		this.moveThumb(this.activeThumb, this.valueFromPointer(event));
 	}
 

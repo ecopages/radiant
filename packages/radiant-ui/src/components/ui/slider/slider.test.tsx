@@ -454,19 +454,51 @@ describe('RuiSlider drag events', () => {
 	});
 
 	it('keeps the drag running when a key is pressed during it', async () => {
-		const { host, track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+		const { host, slider, track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
 		const thumb = host.querySelector('[data-thumb]') as HTMLElement;
 
 		fire(track, 'pointerdown', 0.5);
 		press(thumb, 'ArrowRight');
 		expect(track.hasAttribute('data-dragging')).toBe(true);
-		fire(document, 'pointerup', 0.5);
+		fire(document, 'pointermove', 0.9);
+		expect(slider.value[0]).toBeGreaterThan(80);
+		fire(document, 'pointerup', 0.9);
 
 		expect(types(log).filter((type) => type === 'rui-drag-end')).toHaveLength(1);
 		expect(log.find(({ type }) => type === 'rui-drag-end')?.detail).toMatchObject({
 			reason: 'release',
 			before: [10],
 		});
+	});
+
+	it('keeps the dragged thumb under the pointer when a key moves the other thumb of a range', async () => {
+		const { host, slider, track, fire } = await mountDrag(
+			<RuiSlider variant="range" value={[20, 60]} min={0} max={100} />,
+		);
+		const max = host.querySelector('[data-thumb="max"]') as HTMLElement;
+
+		fire(track, 'pointerdown', 0.1);
+		press(max, 'ArrowRight');
+		expect(slider.value).toEqual([10, 61]);
+		fire(document, 'pointermove', 0.3);
+		fire(document, 'pointerup', 0.3);
+
+		expect(slider.value).toEqual([30, 61]);
+	});
+
+	it('reports copies, so a listener that mutates a detail cannot change the value a cancel restores', async () => {
+		const { slider, track, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+		slider.addEventListener('rui-drag-start', (event) => {
+			(event as CustomEvent<RuiDragStartDetail<number[]>>).detail.value[0] = 50;
+		});
+		slider.addEventListener('rui-drag-end', (event) => {
+			(event as CustomEvent<RuiDragEndDetail<number[]>>).detail.before[0] = 60;
+		});
+
+		fire(track, 'pointerdown', 0.8);
+		fire(document, 'pointercancel', 0.8);
+
+		expect(slider.value).toEqual([10]);
 	});
 
 	it('fires a keyboard input as a native InputEvent and no drag events', async () => {
