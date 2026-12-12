@@ -1,14 +1,31 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { bindTo, customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import { FormAssociatedElement, type FormValue } from '@ecopages/radiant/form-associated-element';
-import { createPointerDragController, type PointerDragEndReason } from '../../../controllers/pointer-drag-controller';
+import { createPointerDragController, type PointerDragEnd } from '../../../controllers/pointer-drag-controller';
 import { createNumericRange, valueFromSliderKey, valuesAlignOnStep } from '@/lib/numeric-range';
 import { createKnobRing, knobValueFromPointer } from './knob-geometry';
 import { announceControlConnect } from '@/lib/form/control-protocol';
-import { emitChange, emitInput, emitValueEvents } from '@/lib/form/value-events';
+import {
+	emitChange,
+	emitDragEnd,
+	emitDragStart,
+	emitInput,
+	emitValueEvents,
+	type RuiDragEndDetail,
+	type RuiDragStartDetail,
+	type RuiInputSource,
+} from '@/lib/form/value-events';
 import { forwardHostLabels } from '../shared/field-label';
 
 export type RuiKnobValuePosition = 'center' | 'below';
+
+export type { RuiInputDetail, RuiInputSource } from '@/lib/form/value-events';
+
+/** The `detail` of a knob `drag-start`; `value` is a `number`. */
+export type RuiKnobDragStartDetail = RuiDragStartDetail<number>;
+
+/** The `detail` of a knob `drag-end`; `before` and `value` are `number`s. */
+export type RuiKnobDragEndDetail = RuiDragEndDetail<number>;
 
 export type RuiKnobProps = {
 	value?: number;
@@ -92,8 +109,16 @@ export const KNOB_DEFAULT_VALUE = 50;
  * @attr {string} value-template - Readout template; `{value}` is replaced by the formatted value. Default: `'{value}'`.
  *
  * @fires input - Dispatched on the host on each pointer move or key that changes the value, after `value` holds it.
+ *   A `CustomEvent` whose `detail` is `{ source: 'pointer' | 'keyboard' }`; the restore of a cancelled drag is `pointer`.
  * @fires change - Dispatched on the host when the user commits: on pointer release if the value changed since the
  *   press, and right after `input` for a key. A cancelled drag restores `value` and fires `input` only.
+ * @fires drag-start - Dispatched on the host when a press on the control starts a drag, before the press moves the
+ *   value. A bubbling, composed `CustomEvent`; `detail` is `{ pointerId, value }` with the value before the drag
+ *   (`RuiKnobDragStartDetail`). A disabled or read-only knob fires nothing.
+ * @fires drag-end - Dispatched on the host once per drag, before the restoring `input` of a cancel and before the
+ *   `change` of a release. A bubbling, composed `CustomEvent`; `detail` is `{ pointerId, reason, before, value }`
+ *   (`RuiKnobDragEndDetail`), where `reason` is `release`, `cancel` or `destroy` (the host disconnected mid-drag,
+ *   with no `input` or `change` after it) and `value` is the value the host holds as the drag ends.
  *
  * @cssprop --rui-track-mix - Unfilled ring mix against `--on-background`. Inherited. Default: `45%`.
  * @cssprop --rui-track-fill - Unfilled ring color from that mix. Inherited.
@@ -153,14 +178,15 @@ export class RuiKnob extends FormAssociatedElement {
 			getTarget: (): HTMLElement => this,
 			getHandle: () => this.controlTarget,
 			canStart: () => !this.effectiveDisabled && !this.readOnly,
-			onStart: ({ event }) => {
+			onStart: ({ event, pointerId }) => {
 				this.pressValue = this.value;
 				this.controlTarget?.setAttribute('data-dragging', '');
+				emitDragStart(this, { pointerId, value: this.value });
 				this.commitFromPointer(event);
 				event.preventDefault();
 			},
 			onMove: ({ event }) => this.commitFromPointer(event),
-			onEnd: ({ reason }) => this.endDrag(reason),
+			onEnd: (info) => this.endDrag(info),
 		});
 	}
 
@@ -304,7 +330,7 @@ export class RuiKnob extends FormAssociatedElement {
 	}
 
 	/** Write the value, then tell listeners: `input` always, and `change` too when `commit` is set. */
-	private commitValue(next: number, options: { commit: boolean }): void {
+	private commitValue(next: number, options: { commit: boolean; source: RuiInputSource }): void {
 		if (this.effectiveDisabled || this.readOnly) {
 			return;
 		}
@@ -319,11 +345,12 @@ export class RuiKnob extends FormAssociatedElement {
 		emitValueEvents(this, options);
 	}
 
-	private endDrag(reason: PointerDragEndReason): void {
+	private endDrag({ pointerId, reason }: PointerDragEnd): void {
 		this.controlTarget?.removeAttribute('data-dragging');
-		const start = this.pressValue;
+		const start = this.pressValue ?? this.value;
 		this.pressValue = null;
-		if (reason === 'destroy' || start === null || valuesAlignOnStep(start, this.value, this.step)) {
+		emitDragEnd(this, { pointerId, reason, before: start, value: this.value });
+		if (reason === 'destroy' || valuesAlignOnStep(start, this.value, this.step)) {
 			return;
 		}
 		if (reason === 'release') {
@@ -332,7 +359,7 @@ export class RuiKnob extends FormAssociatedElement {
 		}
 		this.value = start;
 		this.paint(start);
-		emitInput(this);
+		emitInput(this, 'pointer');
 	}
 
 	private commitFromPointer(event: PointerEvent): void {
@@ -343,7 +370,7 @@ export class RuiKnob extends FormAssociatedElement {
 			this.numericRange,
 		);
 		if (value != null) {
-			this.commitValue(value, { commit: false });
+			this.commitValue(value, { commit: false, source: 'pointer' });
 		}
 	}
 
@@ -359,7 +386,7 @@ export class RuiKnob extends FormAssociatedElement {
 		}
 
 		event.preventDefault();
-		this.commitValue(next, { commit: true });
+		this.commitValue(next, { commit: true, source: 'keyboard' });
 	}
 }
 

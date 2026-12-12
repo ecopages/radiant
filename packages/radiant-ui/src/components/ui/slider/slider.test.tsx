@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { userEvent } from 'storybook/test';
 import { RuiSlider } from './slider';
-import { RuiSlider as RuiSliderElement } from './slider.script';
+import {
+	RuiSlider as RuiSliderElement,
+	type RuiSliderDragEndDetail,
+	type RuiSliderDragStartDetail,
+} from './slider.script';
 import './slider.css';
 void RuiSliderElement;
 
@@ -300,5 +304,196 @@ describe('RuiSlider legacy range attributes', () => {
 
 		expect(slider.value).toEqual([20, 80]);
 		expect(slider.hasAttribute('value')).toBe(true);
+	});
+});
+
+describe('RuiSlider drag events', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	type Logged = { type: string; detail: unknown; value: number[]; dragging: boolean };
+
+	async function mountDrag(element: JsxRenderable) {
+		const { host, cleanup } = mount(element);
+		await settled();
+		const slider = host.querySelector('rui-slider') as RuiSliderElement;
+		const track = host.querySelector('[data-ref="rangeTrack"]') as HTMLElement;
+		const rect = track.getBoundingClientRect();
+		const log: Logged[] = [];
+		for (const type of ['drag-start', 'input', 'drag-end', 'change']) {
+			slider.addEventListener(type, (event) =>
+				log.push({
+					type,
+					detail: event instanceof CustomEvent ? event.detail : undefined,
+					value: [...slider.value],
+					dragging: track.hasAttribute('data-dragging'),
+				}),
+			);
+		}
+		const at = (ratio: number) => ({
+			clientX: rect.left + rect.width * ratio,
+			clientY: rect.top + rect.height / 2,
+		});
+		const fire = (target: EventTarget, type: string, ratio: number) =>
+			target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, ...at(ratio) }));
+		return { host, slider, track, log, fire, cleanup };
+	}
+
+	const types = (log: Logged[]) => log.map(({ type }) => type);
+
+	it('fires drag-start before the first input of a track press, with the value before the drag', async () => {
+		const { slider, track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+
+		fire(track, 'pointerdown', 0.8);
+		fire(document, 'pointerup', 0.8);
+
+		expect(types(log)).toEqual(['drag-start', 'input', 'drag-end', 'change']);
+		expect(log[0].detail).toEqual({ pointerId: 7, value: [10] } satisfies RuiSliderDragStartDetail);
+		expect(log[0].value).toEqual([10]);
+		expect(log[1].value[0]).toBeGreaterThan(70);
+		expect(slider.value[0]).toBeGreaterThan(70);
+	});
+
+	it('sets data-dragging on a track press as the drag-start fires, and clears it before drag-end', async () => {
+		const { track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+
+		fire(track, 'pointerdown', 0.8);
+		expect(track.hasAttribute('data-dragging')).toBe(true);
+		fire(document, 'pointerup', 0.8);
+
+		expect(track.hasAttribute('data-dragging')).toBe(false);
+		expect(log.map(({ type, dragging }) => [type, dragging])).toEqual([
+			['drag-start', true],
+			['input', true],
+			['drag-end', false],
+			['change', false],
+		]);
+	});
+
+	it('fires drag-start for a thumb press, which moves nothing', async () => {
+		const { host, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+		const thumb = host.querySelector('[data-thumb]') as HTMLElement;
+
+		fire(thumb, 'pointerdown', 0.1);
+		fire(document, 'pointerup', 0.1);
+
+		expect(types(log)).toEqual(['drag-start', 'drag-end']);
+		expect(log[1].detail).toEqual({ pointerId: 7, reason: 'release', before: [10], value: [10] });
+	});
+
+	it('fires drag-end with release before change, once, with the value before and after', async () => {
+		const { track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+
+		fire(track, 'pointerdown', 0.5);
+		fire(document, 'pointermove', 0.9);
+		fire(document, 'pointerup', 0.9);
+		fire(document, 'pointerup', 0.9);
+
+		expect(types(log).filter((type) => type === 'drag-end')).toHaveLength(1);
+		expect(types(log).slice(-2)).toEqual(['drag-end', 'change']);
+		const end = log.find(({ type }) => type === 'drag-end');
+		const expected: RuiSliderDragEndDetail = {
+			pointerId: 7,
+			reason: 'release',
+			before: [10],
+			value: end?.value ?? [],
+		};
+		expect(end?.detail).toEqual(expected);
+		expect(end?.value[0]).toBeGreaterThan(80);
+	});
+
+	it('fires drag-end with cancel before the restoring input', async () => {
+		const { slider, track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+
+		fire(track, 'pointerdown', 0.8);
+		const dragged = [...slider.value];
+		log.length = 0;
+		fire(document, 'pointercancel', 0.8);
+
+		expect(types(log)).toEqual(['drag-end', 'input']);
+		expect(log[0].detail).toEqual({ pointerId: 7, reason: 'cancel', before: [10], value: dragged });
+		expect(log[0].value).toEqual(dragged);
+		expect(log[1].value).toEqual([10]);
+		expect(log[1].detail).toEqual({ source: 'pointer' });
+		expect(track.hasAttribute('data-dragging')).toBe(false);
+	});
+
+	it('reports the range value of a range slider', async () => {
+		const { track, log, fire } = await mountDrag(<RuiSlider variant="range" value={[20, 60]} min={0} max={100} />);
+
+		fire(track, 'pointerdown', 0.9);
+		fire(document, 'pointerup', 0.9);
+
+		expect(log[0].detail).toEqual({ pointerId: 7, value: [20, 60] });
+		expect(log[2].detail).toEqual({ pointerId: 7, reason: 'release', before: [20, 60], value: [20, 90] });
+	});
+
+	it('fires drag-end with destroy and nothing after it when the host disconnects mid-drag', async () => {
+		const { slider, track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+
+		fire(track, 'pointerdown', 0.8);
+		log.length = 0;
+		slider.remove();
+
+		expect(types(log)).toEqual(['drag-end']);
+		expect(log[0].detail).toMatchObject({ reason: 'destroy', before: [10] });
+	});
+
+	it.each([
+		['disabled', { disabled: true }],
+		['read-only', { readOnly: true }],
+	])('fires neither drag event for a %s press, on the track or a thumb', async (_name, props) => {
+		const { host, slider, track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+		Object.assign(slider, props);
+		await slider.updateComplete;
+
+		fire(track, 'pointerdown', 0.8);
+		fire(document, 'pointerup', 0.8);
+		fire(host.querySelector('[data-thumb]') as HTMLElement, 'pointerdown', 0.1);
+		fire(document, 'pointerup', 0.1);
+
+		expect(log).toEqual([]);
+		expect(slider.value).toEqual([10]);
+		expect(track.hasAttribute('data-dragging')).toBe(false);
+	});
+
+	it('names the pointer as the source of a drag input and the keyboard for a key', async () => {
+		const { host, track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+		const thumb = host.querySelector('[data-thumb]') as HTMLElement;
+
+		fire(track, 'pointerdown', 0.5);
+		fire(document, 'pointermove', 0.7);
+		press(thumb, 'ArrowRight');
+		fire(document, 'pointerup', 0.7);
+
+		expect(log.filter(({ type }) => type === 'input').map(({ detail }) => detail)).toEqual([
+			{ source: 'pointer' },
+			{ source: 'pointer' },
+			{ source: 'keyboard' },
+		]);
+	});
+
+	it('keeps the drag running when a key is pressed during it', async () => {
+		const { host, track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+		const thumb = host.querySelector('[data-thumb]') as HTMLElement;
+
+		fire(track, 'pointerdown', 0.5);
+		press(thumb, 'ArrowRight');
+		expect(track.hasAttribute('data-dragging')).toBe(true);
+		fire(document, 'pointerup', 0.5);
+
+		expect(types(log).filter((type) => type === 'drag-end')).toHaveLength(1);
+		expect(log.find(({ type }) => type === 'drag-end')?.detail).toMatchObject({ reason: 'release', before: [10] });
+	});
+
+	it('fires a keyboard input with its source and no drag events', async () => {
+		const { host, log } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+		press(host.querySelector('[data-thumb]') as HTMLElement, 'ArrowRight');
+
+		expect(log.map(({ type, detail }) => [type, detail])).toEqual([
+			['input', { source: 'keyboard' }],
+			['change', undefined],
+		]);
 	});
 });
