@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'storybook/test';
+import { userEvent, within } from 'storybook/test';
 import { userEvent as browserUserEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import {
@@ -13,6 +13,7 @@ import {
 } from './select';
 import { RuiListbox, RuiListboxOption } from '../listbox';
 import { RuiSelect as RuiSelectElement } from './select.script';
+import { RuiLabel } from '../label';
 void RuiSelectElement;
 
 const OPTIONS = [
@@ -566,5 +567,28 @@ describe('RuiSelect typeahead', () => {
 		expect(trigger.getAttribute('aria-expanded')).toBe('true');
 		expect(document.getElementById(trigger.getAttribute('aria-activedescendant') ?? '')?.textContent).toBe('Spain');
 		mounted.cleanup();
+	});
+});
+
+describe('RuiSelect label outside a field', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('focuses the trigger when a label beside a select outside a field is pressed', async () => {
+		const { host, cleanup } = mount(
+			<div>
+				<RuiLabel>Animal</RuiLabel>
+				<RuiSelect options={OPTIONS} />
+			</div>,
+		);
+		await settled();
+		const trigger = host.querySelector('[data-select-trigger]') as HTMLElement;
+
+		await browserUserEvent.click(host.querySelector('label') as HTMLElement);
+
+		expect(document.activeElement).toBe(trigger);
+		expect(within(host).getByRole('combobox', { name: 'Animal' })).toBe(trigger);
+		cleanup();
 	});
 });

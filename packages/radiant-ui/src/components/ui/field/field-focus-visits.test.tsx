@@ -8,6 +8,9 @@ import { RuiField as RuiFieldElement } from './field.script';
 import { RuiInput } from '../input';
 import { RuiTextarea } from '../textarea';
 import { RuiSelect } from '../select';
+import { RuiLabel } from '../label';
+import { RuiKnob } from '../knob';
+import { RuiKnob as RuiKnobElement } from '../knob/knob.script';
 import { RuiSelect as RuiSelectElement } from '../select/select.script';
 import { RuiCombobox } from '../combobox';
 import { RuiCombobox as RuiComboboxElement } from '../combobox/combobox.script';
@@ -34,6 +37,7 @@ void RuiDateInputElement;
 void RuiRadioGroupElement;
 void RuiCheckboxGroupElement;
 void RuiSliderElement;
+void RuiKnobElement;
 void RuiCheckboxElement;
 void RuiSwitchElement;
 
@@ -356,6 +360,36 @@ describe('rui-field visit when the user presses part of the field that cannot ta
 				</RuiField>
 			),
 			press: '.rui-switch__label',
+		},
+		{
+			name: 'select',
+			view: (
+				<RuiField>
+					<RuiLabel>Target</RuiLabel>
+					<RuiSelect name="target" options={options} />
+				</RuiField>
+			),
+			press: '[data-rui-field-label]',
+		},
+		{
+			name: 'knob',
+			view: (
+				<RuiField>
+					<RuiLabel>Target</RuiLabel>
+					<RuiKnob name="target" value={20} min={0} max={100} />
+				</RuiField>
+			),
+			press: '[data-rui-field-label]',
+		},
+		{
+			name: 'slider',
+			view: (
+				<RuiField>
+					<RuiLabel>Target</RuiLabel>
+					<RuiSlider name="target" value={20} min={0} max={100} />
+				</RuiField>
+			),
+			press: '[data-rui-field-label]',
 		},
 		{
 			name: 'radio group',

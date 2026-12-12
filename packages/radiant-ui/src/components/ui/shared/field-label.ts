@@ -67,6 +67,49 @@ export function forwardHostLabels(owner: LabelledHost, targets: Iterable<HTMLEle
 	}
 }
 
+const pressFocusedLabels = new WeakSet<HTMLLabelElement>();
+
+/**
+ * The targets that name a set of controls, as a `<legend>` does, rather than being one control: a `fieldset` and the
+ * `group`, `radiogroup` and `list` roles (the checkbox group, the radio group, the date input and the tag list).
+ */
+const GROUP_TARGET_SELECTOR = 'fieldset, [role="group"], [role="radiogroup"], [role="list"]';
+
+/**
+ * Makes pressing a label focus the element its `for` names, when that element is one focusable control the browser
+ * does not focus from a label.
+ *
+ * @remarks A browser moves focus on a label press only to a labelable element (a native control or a
+ * form-associated host), so a label whose `for` is a focusable `div`, such as the combobox surface of a select, would
+ * otherwise do nothing, and a press on it while the user is in the field would end the visit. A labelable target is
+ * left to the browser, which also keeps a disabled native control unfocused. A target that is not in the tab order
+ * (a disabled select trigger has `tabIndex` -1) is left alone too.
+ *
+ * A group target is never focused, whatever its own `tabIndex`: its label names the group, like a `<legend>`, and
+ * focusing a member would be a guess about which one. The role says which a target is, so there is one rule for a
+ * catalog host and for a host that declares its own ARIA target, and a group that later carries a roving `tabIndex`
+ * on its root keeps the behaviour. The target is read at press time, so one listener per label follows a changed `for`
+ * or role. A press whose default was prevented does nothing, as a native label does. Calling it again for the same
+ * label adds nothing.
+ */
+export function focusTargetOnLabelPress(label: HTMLLabelElement): void {
+	if (pressFocusedLabels.has(label)) {
+		return;
+	}
+	pressFocusedLabels.add(label);
+	label.addEventListener('click', (event) => {
+		if (event.defaultPrevented || label.control || !label.htmlFor) {
+			return;
+		}
+		const root = label.getRootNode();
+		const target =
+			root instanceof Document || root instanceof ShadowRoot ? root.getElementById(label.htmlFor) : null;
+		if (target instanceof HTMLElement && target.tabIndex >= 0 && !target.matches(GROUP_TARGET_SELECTOR)) {
+			target.focus();
+		}
+	});
+}
+
 /** Points a visible label at a composed control and prefers it over `aria-label`. */
 export function bindVisibleLabel(
 	label: HTMLLabelElement,
@@ -81,6 +124,7 @@ export function bindVisibleLabel(
 	}
 	control.setAttribute('aria-labelledby', [label.id, ...(options.extraLabelIds ?? [])].join(' '));
 	control.removeAttribute('aria-label');
+	focusTargetOnLabelPress(label);
 }
 
 function applyManagedFallback(control: HTMLElement, label: string, hasVisibleLabel: boolean): void {
