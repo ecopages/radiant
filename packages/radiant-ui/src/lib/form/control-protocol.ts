@@ -1026,6 +1026,38 @@ function getSelectedRadio(control: HTMLElement): HTMLInputElement | undefined {
 	return Array.from(radios).find(isChecked) ?? radios[0];
 }
 
+/**
+ * The roles of an ARIA target that name a set of controls and do not support `aria-invalid` (WAI-ARIA 1.2), so
+ * the attribute on them is ignored and an invalid control is never announced.
+ */
+const ARIA_INVALID_UNSUPPORTED_ROLES: ReadonlySet<string> = new Set(['group', 'list']);
+
+/**
+ * Whether an element with this `role` can carry `aria-invalid` for assistive technology.
+ *
+ * @remarks Decided by the explicit `role` alone: `group` and `list` do not support it; an element with no role, or
+ * any other role (`radiogroup`, `combobox`, `slider`, a native input), does. `radiogroup` is a group of controls
+ * that supports it, so a radio group keeps `aria-invalid` on its root. Both `rui-field` and `fieldAria` apply this
+ * one rule, so a host that paints its own ARIA and the field agree.
+ */
+export function supportsAriaInvalid(role: string | null | undefined): boolean {
+	return role == null || !ARIA_INVALID_UNSUPPORTED_ROLES.has(role.trim().toLowerCase());
+}
+
+/**
+ * The native controls (`input`, `select`, `textarea`, hidden inputs excluded) an ARIA target holds.
+ *
+ * @remarks Where the invalid state goes when the target's own role does not support `aria-invalid`: each checkbox of
+ * a `role="group"` is announced invalid while the group keeps naming and describing them. A target holding none has
+ * nowhere to put it: the tag list's tags (`listitem`) and the date input's segments (`span`s) are not native
+ * controls, so the field leaves `aria-invalid` on that target.
+ */
+export function getHeldNativeControls(target: HTMLElement): HTMLElement[] {
+	return Array.from(target.querySelectorAll<HTMLElement>('input, select, textarea')).filter(
+		(control) => control.getAttribute('type') !== 'hidden',
+	);
+}
+
 /** Focusable surfaces that Field should wire `aria-invalid` / `aria-describedby` onto. */
 export function getAriaControlTargets(control: HTMLElement): HTMLElement[] {
 	const declared = resolveDeclaredAriaTargets(control);

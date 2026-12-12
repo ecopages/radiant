@@ -16,6 +16,8 @@ import {
 	findFieldError,
 	findFieldErrorElements,
 	findFieldWarningElements,
+	getHeldNativeControls,
+	supportsAriaInvalid,
 	findFieldLabel,
 	focusFieldControl,
 	getAriaControlTargets,
@@ -100,6 +102,8 @@ export type RuiFieldProps = {
  *
  * On each ARIA target the host writes `id` (when missing), `data-rui-field-managed`,
  * `aria-invalid`, `aria-required`, and `aria-describedby`.
+ * A target with `role="group"` or `role="list"` that holds native controls gets no `aria-invalid`, which those roles
+ * do not support: the controls (the checkboxes of a checkbox group) carry `aria-invalid="true"` while invalid instead.
  * `aria-required` is set when the `required` attribute is present or a `required` rule exists:
  * the attribute is presentation only and works in every mode, including with an injected store
  * that ignores `rules`. `fieldContext.required` carries the same flag for a required marker.
@@ -485,15 +489,22 @@ export class RuiField extends RadiantElement {
 	/**
 	 * A control host announces itself when it connects, so a control inserted after the
 	 * field registered is seeded from the form and reports its validity.
+	 *
+	 * @remarks A member that connects inside the control (a checkbox of a group) repaints the field too, so the
+	 * ARIA it writes onto the members reaches one added later. The control's own connect repaints it for the role
+	 * and parts the host sets up as it connects, with or without a form.
 	 */
 	@onEvent({ selector: '*', type: RUI_CONTROL_CONNECT_EVENT })
 	onControlConnect(event: Event): void {
-		if (event.target !== findFieldControl(this)) {
+		const control = findFieldControl(this);
+		if (!control || !(event.target instanceof Node) || !control.contains(event.target)) {
 			return;
 		}
-		if (this.registeredWithForm) {
-			this.syncField();
-		} else {
+		this.syncField();
+		if (event.target !== control) {
+			return;
+		}
+		if (!this.registeredWithForm) {
 			this.registerIfNamed();
 		}
 		this.registration?.refresh();
@@ -714,11 +725,34 @@ export class RuiField extends RadiantElement {
 				this.assignedIds.set(target, target.id);
 			}
 			target.setAttribute(RUI_FIELD_MANAGED_ATTR, '');
-			target.setAttribute('aria-invalid', String(invalid));
+			this.syncInvalid(target, invalid);
 			target.toggleAttribute('aria-required', required);
 			if (required) target.setAttribute('aria-required', 'true');
 			if (describedBy.length) target.setAttribute('aria-describedby', describedBy.join(' '));
 			else target.removeAttribute('aria-describedby');
+		}
+	}
+
+	/**
+	 * Paints `aria-invalid` where assistive technology reads it.
+	 *
+	 * @remarks A target whose role supports it (a native input, `combobox`, `slider`, `radiogroup`) carries
+	 * `aria-invalid="true|false"`. One whose role does not (`group`, `list`) hands it to the native controls it holds
+	 * (the checkboxes of a group), which carry `aria-invalid="true"` while invalid and none while valid, and carries
+	 * none itself. A `group` or `list` that holds no native control (the tag list, the date input root) has nothing to
+	 * hand it to and keeps `aria-invalid="true|false"` as before, which assistive technology ignores. The field
+	 * repaints on every change and when a control connects inside the target, so a checkbox added later is marked too.
+	 */
+	private syncInvalid(target: HTMLElement, invalid: boolean): void {
+		const held = supportsAriaInvalid(target.getAttribute('role')) ? [] : getHeldNativeControls(target);
+		if (held.length === 0) {
+			target.setAttribute('aria-invalid', String(invalid));
+			return;
+		}
+		target.removeAttribute('aria-invalid');
+		for (const carrier of held) {
+			if (invalid) carrier.setAttribute('aria-invalid', 'true');
+			else carrier.removeAttribute('aria-invalid');
 		}
 	}
 
