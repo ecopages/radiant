@@ -67,6 +67,106 @@ export function forwardHostLabels(owner: LabelledHost, targets: Iterable<HTMLEle
 	}
 }
 
+const pressFocusedLabels = new WeakSet<HTMLLabelElement>();
+
+/**
+ * The targets that name a set of controls, as a `<legend>` does, rather than being one control: a `fieldset` and the
+ * `group`, `radiogroup` and `list` roles (the checkbox group, the radio group, the date input and the tag list).
+ */
+const GROUP_TARGET_SELECTOR = 'fieldset, [role="group"], [role="radiogroup"], [role="list"]';
+
+/**
+ * The interactive content a label may hold, whose own press the label does not activate: the HTML list of interactive
+ * content, plus an editable or focusable element.
+ */
+const INTERACTIVE_CONTENT_SELECTOR = [
+	'a[href]',
+	'audio[controls]',
+	'button',
+	'details',
+	'embed',
+	'iframe',
+	'img[usemap]',
+	'input:not([type="hidden"])',
+	'label',
+	'select',
+	'textarea',
+	'video[controls]',
+	'summary',
+	'[contenteditable]:not([contenteditable="false"])',
+	'[tabindex]',
+].join(', ');
+
+/**
+ * Whether `aria-disabled` makes the element disabled: the nearest explicit value on it or an ancestor decides, and the
+ * walk crosses shadow roots to their hosts.
+ *
+ * @remarks The state applies to the descendants of the element that declares it, so `closest()`, which stops at a
+ * shadow root, would miss a disabled host around a field rendered in its shadow root, and an explicit
+ * `aria-disabled="false"` on the target keeps it enabled, as the browser exposes it.
+ */
+function isAriaDisabled(element: Element): boolean {
+	let node: Element | null = element;
+	while (node) {
+		const value = node.getAttribute('aria-disabled');
+		if (value === 'true') return true;
+		if (value === 'false') return false;
+		const root = node.getRootNode();
+		node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+	}
+	return false;
+}
+
+/**
+ * Makes pressing a label focus the element its `for` names, when that element is one focusable control the browser
+ * does not focus from a label.
+ *
+ * @remarks A browser moves focus on a label press only to a labelable element (a native control or a
+ * form-associated host), so a label whose `for` is a focusable `div`, such as the combobox surface of a select, would
+ * otherwise do nothing, and a press on it while the user is in the field would end the visit. A labelable target is
+ * left to the browser, which also keeps a disabled native control unfocused. A target that is not in the tab order
+ * (a disabled select trigger has `tabIndex` -1) is left alone too.
+ *
+ * A group target is never focused, whatever its own `tabIndex`: its label names the group, like a `<legend>`, and
+ * focusing a member would be a guess about which one. The role says which a target is, so there is one rule for a
+ * catalog host and for a host that declares its own ARIA target, and a group that later carries a roving `tabIndex`
+ * on its root keeps the behaviour. The target is read at press time, so one listener per label follows a changed `for`
+ * or role. As a native label does, a press on interactive content inside the label (a link, a button) is left to that
+ * content, and a target that `aria-disabled` disables (see {@link isAriaDisabled}) is not focused. Calling it again for the same label adds nothing.
+ *
+ * A press whose default was prevented on the label or below it does nothing. A native label also honours a cancel
+ * from an ancestor's handler, which runs after this listener; this one cannot wait for it, because the field's visit
+ * (`FocusWithinController`) settles one task after the click, so the focus has to move inside the click's task, and a
+ * listener on the window, which would run last, is skipped by any ancestor that stops the click, as popovers and
+ * dialogs do.
+ */
+export function focusTargetOnLabelPress(label: HTMLLabelElement): void {
+	if (pressFocusedLabels.has(label)) {
+		return;
+	}
+	pressFocusedLabels.add(label);
+	label.addEventListener('click', (event) => {
+		if (event.defaultPrevented || label.control || !label.htmlFor) {
+			return;
+		}
+		const pressed = event.target instanceof Element ? event.target.closest(INTERACTIVE_CONTENT_SELECTOR) : null;
+		if (pressed && pressed !== label && label.contains(pressed)) {
+			return;
+		}
+		const root = label.getRootNode();
+		const target =
+			root instanceof Document || root instanceof ShadowRoot ? root.getElementById(label.htmlFor) : null;
+		if (
+			target instanceof HTMLElement &&
+			target.tabIndex >= 0 &&
+			!isAriaDisabled(target) &&
+			!target.matches(GROUP_TARGET_SELECTOR)
+		) {
+			target.focus();
+		}
+	});
+}
+
 /** Points a visible label at a composed control and prefers it over `aria-label`. */
 export function bindVisibleLabel(
 	label: HTMLLabelElement,
@@ -81,6 +181,7 @@ export function bindVisibleLabel(
 	}
 	control.setAttribute('aria-labelledby', [label.id, ...(options.extraLabelIds ?? [])].join(' '));
 	control.removeAttribute('aria-label');
+	focusTargetOnLabelPress(label);
 }
 
 function applyManagedFallback(control: HTMLElement, label: string, hasVisibleLabel: boolean): void {

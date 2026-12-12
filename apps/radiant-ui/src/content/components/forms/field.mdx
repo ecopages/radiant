@@ -275,5 +275,6 @@ Public BEM classes (documented via `@cssclass`):
 ## Accessibility
 
 - Associate labels with controls using `RuiLabel`; do not rely on placeholder text alone.
+- Pressing the label focuses the control, in a field or beside a control that wires its own label. A labelable control (an `input`, a `button`, the knob, a slider thumb, the combobox and number field inputs) is focused by the browser. A focusable control that is not labelable, such as the select trigger or the focusable `div` a host paints as its ARIA target, is focused by the field, and a press from inside the field keeps one visit. A target that names a set of controls (a `fieldset`, or an element with the `group`, `radiogroup` or `list` role, such as a checkbox group, a radio group, a tag group, a date input or a host's group of slots) focuses nothing, even when its root has a `tabIndex`: its accessible name is the label text, like a `<legend>`. A disabled control, or one marked `aria-disabled="true"` itself or through an ancestor, takes no focus, and a press on a link or button inside the label is left to it.
 - Error messages are linked to the input via `aria-describedby`.
 - Descriptions provide supplementary context without replacing the label.

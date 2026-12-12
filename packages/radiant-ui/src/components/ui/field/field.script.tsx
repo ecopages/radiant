@@ -37,7 +37,7 @@ import type { FormStateFocusSource, FormStateStore } from '@/lib/form/form-state
 import { isProgramFocus } from '@/lib/form/program-focus';
 import { fieldContext, type FieldContextValue } from './field-context';
 import type { FieldRules, FormFieldHandle, FormFieldRegistration } from '@/lib/form/types';
-import { bindVisibleLabel, releaseVisibleLabel } from '../shared/field-label';
+import { bindVisibleLabel, focusTargetOnLabelPress, releaseVisibleLabel } from '../shared/field-label';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createFocusWithinController, type FocusWithinController } from '../../../controllers/focus-within-controller';
@@ -643,6 +643,7 @@ export class RuiField extends RadiantElement {
 		if (paintedByHost) {
 			label.id ||= `${this.uid}-label`;
 			label.htmlFor = controlId;
+			focusTargetOnLabelPress(label);
 			return label.id;
 		}
 		if (!ariaTarget) {
