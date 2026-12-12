@@ -135,7 +135,7 @@ Token-select hosts (`rui-select`, `rui-combobox`, `rui-listbox`, `rui-checkbox-g
 - **HTML attribute:** comma-separated tokens (`value="ca,tx"`). Empty selection **omits** the attribute.
 - **JS property:** always `string[]` (`[]` when empty).
 - **JSX / `Rui*` views:** `string | readonly string[] | undefined`. A string is parsed as CSV; the host still stores an array.
-- **Events:** `input` and `change` on the host, with no detail; read `host.value`.
+- **Events:** `input` and `change` on the host, with no detail; read `host.value`. `rui-knob` and `rui-slider` also fire `drag-start` and `drag-end` and give `input` a `detail.source`, see their READMEs.
 
 `rui-slider` is the numeric variant: attribute `50` or `25,75`, property `number[]`, JSX `number | readonly number[]`, events the same `input` and `change`, with `value` already live. Two numbers are range mode.
 
