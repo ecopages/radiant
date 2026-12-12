@@ -695,7 +695,9 @@ export class RuiField extends RadiantElement {
 	 * arrived at connect, after the field's first sync).
 	 *
 	 * @remarks Only the field's own writes go: the managed marker identifies the ARIA, and an `id` is removed only
-	 * when it still holds the value the field assigned, so an `id` the author or the host set stays.
+	 * when it still holds the value the field assigned, so an `id` the author or the host set stays. The `aria-invalid`
+	 * the field put on the native controls a group host holds goes too: the host marks them itself from now on, and
+	 * it renders after this sync publishes the field context.
 	 */
 	private releaseHost(host: HTMLElement): void {
 		if (!host.hasAttribute(RUI_FIELD_MANAGED_ATTR)) {
@@ -704,6 +706,9 @@ export class RuiField extends RadiantElement {
 		host.removeAttribute(RUI_FIELD_MANAGED_ATTR);
 		for (const name of ['aria-invalid', 'aria-required', 'aria-describedby', 'aria-labelledby']) {
 			host.removeAttribute(name);
+		}
+		for (const control of getHeldNativeControls(host)) {
+			control.removeAttribute('aria-invalid');
 		}
 		const assigned = this.assignedIds.get(host);
 		this.assignedIds.delete(host);

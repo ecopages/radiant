@@ -19,6 +19,10 @@ rui-date-range-picker {
 		@apply ring-2 ring-focus-ring;
 	}
 
+	:root .rui-date-range-picker__group:has([aria-invalid='true']) {
+		@apply border-error;
+	}
+
 	.rui-date-range-picker__values {
 		@apply grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-inline;
 	}

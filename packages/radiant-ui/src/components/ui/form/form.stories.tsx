@@ -680,10 +680,17 @@ export const WithDateField: Story = {
 		const field = getFieldHost(canvasElement, 'appointment');
 		const control = field ? findFieldControl(field) : null;
 		const group = control ? getAriaControlTarget(control) : null;
+		const surface = canvasElement.querySelector<HTMLElement>('.rui-date-field__group');
+		const validBorder = surface ? getComputedStyle(surface).borderColor : '';
 
 		await step('submit without a date shows error', async () => {
 			await userEvent.click(canvas.getByRole('button', { name: 'Book' }));
 			await expectFieldError(canvasElement, 'appointment', 'Pick a date');
+		});
+
+		await step('the invalid date field shows the error border', async () => {
+			await expect(surface).not.toBeNull();
+			await expect(getComputedStyle(surface!).borderColor).not.toBe(validBorder);
 		});
 
 		await step('invalid state is reflected on each segment, not the group', async () => {
