@@ -147,12 +147,12 @@ Do not set control `tabindex`. Nested hosts: none. The `RuiKnob` view seeds read
 
 | Event | Detail | Description |
 | --- | --- | --- |
-| `drag-start` | `{ pointerId: number; value: number }` | Fired when a press on the control starts a drag, before the press moves the value, so `value` is the value before the drag. A disabled or read-only knob fires nothing. |
-| `input` | `{ source: 'pointer' \| 'keyboard' }` | Fired on each pointer move. A key press fires `input` then `change`. The restore of a cancelled drag is `pointer`. |
-| `drag-end` | `{ pointerId: number; reason: 'release' \| 'cancel' \| 'destroy'; before: number; value: number }` | Fired once per drag, however it ends, before the restoring `input` of a cancel and before the `change` of a release. `before` is the value at `drag-start`; `value` is what the knob holds as the drag ends. `destroy` means the host disconnected mid-drag; no `input` or `change` follows it. |
+| `rui-drag-start` | `{ pointerId: number; value: number }` | Fired when a press on the control starts a drag, before the press moves the value, so `value` is the value before the drag. A disabled or read-only knob fires nothing. |
+| `input` | none | Fired on each pointer move. A key press fires `input` then `change`. |
+| `rui-drag-end` | `{ pointerId: number; reason: 'release' \| 'cancel' \| 'destroy'; before: number; value: number }` | Fired once per drag, however it ends, before the restoring `input` of a cancel and before the `change` of a release. `before` is the value at `rui-drag-start`; `value` is what the knob holds as the drag ends. `destroy` means the host disconnected mid-drag; no `input` or `change` follows it. |
 | `change` | none | Fired once on release if the value changed since the press, and right after `input` for a key. A cancelled drag restores `value` and fires `input` only. |
 
-`drag-start`, `drag-end` and `input` are `CustomEvent`s; `change` is a plain `Event`. The detail types are `RuiKnobDragStartDetail`, `RuiKnobDragEndDetail` and `RuiInputDetail`. A press fires `drag-start`, `input`, `drag-end`, `change` in that order, so a store bound to the knob can ignore its own writes between `drag-start` and `drag-end` and tell a key press during a drag (`source: 'keyboard'`) from a drag write. Read the value from the control (`host.value`) for `input` and `change`. They fire on the host after `value` is updated, and a programmatic write (property, attribute, store, reset) dispatches nothing. Act only when `event.target` is the host: a nested part's events can reach a listener above the host.
+`rui-drag-start` and `rui-drag-end` are bubbling, composed `CustomEvent`s; `input` and `change` carry no `detail`. The detail types are `RuiDragStartDetail<number>` and `RuiDragEndDetail<number>`. A press fires `rui-drag-start`, `input`, `rui-drag-end`, `change` in that order, so a store bound to the knob can ignore its own writes between `rui-drag-start` and `rui-drag-end`. Read the value from the control (`host.value`) for `input` and `change`. They fire on the host after `value` is updated, and a programmatic write (property, attribute, store, reset) dispatches nothing. Act only when `event.target` is the host: a nested part's events can reach a listener above the host.
 
 ### View helpers
 
