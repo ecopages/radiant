@@ -501,6 +501,42 @@ describe('RuiSlider drag events', () => {
 		expect(slider.value).toEqual([10]);
 	});
 
+	it('lets a rui-drag-end listener mutate detail.value without changing whether change fires', async () => {
+		const { track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+		track.closest('rui-slider')!.addEventListener('rui-drag-end', (event) => {
+			(event as CustomEvent<RuiDragEndDetail<number[]>>).detail.value[0] = 10;
+		});
+
+		fire(track, 'pointerdown', 0.8);
+		fire(document, 'pointerup', 0.8);
+
+		expect(types(log).at(-1)).toBe('change');
+	});
+
+	it('skips the press jump when a rui-drag-start listener removes the slider', async () => {
+		const { slider, track, log, fire } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
+		slider.addEventListener('rui-drag-start', () => slider.remove(), { once: true });
+
+		fire(track, 'pointerdown', 0.8);
+
+		expect(types(log)).toEqual(['rui-drag-start', 'rui-drag-end']);
+		expect(slider.value).toEqual([10]);
+	});
+
+	it('syncs a prop changed during a drag once the drag ends', async () => {
+		const { host, slider, track, fire } = await mountDrag(
+			<RuiSlider value={10} min={0} max={100} step={2} label="Gain" />,
+		);
+		const thumb = host.querySelector('[data-thumb="value"]') as HTMLElement;
+
+		fire(track, 'pointerdown', 0.5);
+		slider.label = 'Volume';
+		await slider.updateComplete;
+		fire(document, 'pointerup', 0.5);
+
+		expect(thumb.getAttribute('aria-label')).toBe('Volume');
+	});
+
 	it('fires a keyboard input as a native InputEvent and no drag events', async () => {
 		const { host, slider, log } = await mountDrag(<RuiSlider value={10} min={0} max={100} step={2} />);
 		const events: Event[] = [];

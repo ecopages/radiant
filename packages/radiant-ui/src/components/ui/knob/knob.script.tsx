@@ -153,7 +153,11 @@ export class RuiKnob extends FormAssociatedElement {
 	@ref('centerValue') centerValueTarget: HTMLElement | null;
 	@ref('belowValue') belowValueTarget: HTMLElement | null;
 
-	/** The value when the drag started, to commit a change on release and to restore on cancel. */
+	/**
+	 * The value when the drag started, to commit a change on release and to restore on cancel.
+	 *
+	 * @remarks `null` again once the drag ended, so the press skips its jump when a `rui-drag-start` listener disconnected the host.
+	 */
 	private pressValue: number | null = null;
 	private rangeCommitQueued = false;
 
@@ -167,6 +171,9 @@ export class RuiKnob extends FormAssociatedElement {
 				this.pressValue = this.value;
 				this.controlTarget?.setAttribute('data-dragging', '');
 				emitDragStart(this, { pointerId, value: this.value });
+				if (this.pressValue === null) {
+					return;
+				}
 				this.commitFromPointer(event);
 				event.preventDefault();
 			},

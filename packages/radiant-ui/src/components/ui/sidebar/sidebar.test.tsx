@@ -1167,6 +1167,7 @@ describe('RuiSidebar resize drag events', () => {
 		pointer(document, 'pointermove', 140);
 		pointer(document, 'pointercancel', 140);
 
+		expect(log.filter(({ type }) => type === 'rui-drag-end')).toHaveLength(1);
 		expect(log.at(-1)).toEqual({
 			type: 'rui-drag-end',
 			detail: { pointerId: 5, reason: 'cancel', before: start, value: start + 40 },

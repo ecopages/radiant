@@ -248,6 +248,7 @@ describe('RuiWindowSplitter drag events', () => {
 		const dragged = splitter.value;
 		end('pointercancel');
 
+		expect(log.filter(({ type }) => type === 'rui-drag-end')).toHaveLength(1);
 		expect(log.at(-1)?.type).toBe('rui-drag-end');
 		expect(log.at(-1)?.detail).toEqual({ pointerId: 3, reason: 'cancel', before: 40, value: dragged });
 		expect(splitter.value).toBe(dragged);

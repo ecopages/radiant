@@ -736,12 +736,16 @@ export class RuiSlider extends FormAssociatedElement {
 		}
 	}
 
+	/** @remarks Props that changed mid-drag were skipped by `onPropsUpdated`, so the chrome is synced here. */
 	private endDrag({ pointerId, reason }: PointerDragEnd): void {
 		const before = this.pressValues ?? this.currentValues();
 		const values = this.currentValues();
 		this.dragging = false;
 		this.rangeTrack?.removeAttribute('data-dragging');
-		emitDragEnd(this, { pointerId, reason, before: [...before], value: values });
+		emitDragEnd(this, { pointerId, reason, before: [...before], value: [...values] });
+		if (reason !== 'destroy') {
+			this.syncChrome();
+		}
 		if (reason === 'release') {
 			this.commit({ changed: before.join(',') !== values.join(',') });
 		} else if (reason === 'cancel') {
@@ -751,6 +755,7 @@ export class RuiSlider extends FormAssociatedElement {
 		}
 	}
 
+	/** @remarks A `rui-drag-start` listener that disconnects the host ends the drag; the press jump is then skipped. */
 	private startDrag({ event, pointerId }: PointerDragInfo): void {
 		const thumbElement = (event.target as HTMLElement).closest<HTMLElement>('[data-thumb]');
 		const fromThumb = this.parseThumb(thumbElement?.getAttribute('data-thumb') ?? null);
@@ -761,6 +766,9 @@ export class RuiSlider extends FormAssociatedElement {
 		this.dragging = true;
 		this.rangeTrack?.setAttribute('data-dragging', '');
 		emitDragStart(this, { pointerId, value: [...this.pressValues] });
+		if (!this.dragging) {
+			return;
+		}
 		this.thumbFor(thumb)?.focus();
 		if (!fromThumb) {
 			this.moveThumb(thumb, next);
@@ -768,11 +776,13 @@ export class RuiSlider extends FormAssociatedElement {
 		event.preventDefault();
 	}
 
+	/** @remarks `data-dragging` is set again on each move, so a track a re-render replaced mid-drag gets it too. */
 	private dragTo(event: PointerEvent): void {
 		if (!this.activeThumb) {
 			return;
 		}
 
+		this.rangeTrack?.setAttribute('data-dragging', '');
 		this.moveThumb(this.activeThumb, this.valueFromPointer(event));
 	}
 

@@ -220,6 +220,17 @@ describe('rui-knob drag events', () => {
 		expect(control.hasAttribute('data-dragging')).toBe(false);
 	});
 
+	it('skips the press jump when a rui-drag-start listener moves the knob', async () => {
+		const { knob, control, center, radius } = await mountKnob();
+		const log = record(knob);
+		knob.addEventListener('rui-drag-start', () => knob.parentElement!.append(knob), { once: true });
+
+		pointer(control, 'pointerdown', center.x + radius, center.y);
+
+		expect(log.map(({ type }) => type)).toEqual(['rui-drag-start', 'rui-drag-end']);
+		expect(knob.value).toBe(0);
+	});
+
 	it.each([
 		['disabled', { disabled: true }],
 		['read-only', { readOnly: true }],
