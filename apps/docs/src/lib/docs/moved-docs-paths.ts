@@ -4,7 +4,7 @@
  *
  * @remarks
  * `scripts/generate-redirects.ts` turns this map into the Cloudflare Pages `_redirects` file. Add an entry whenever a page under
- * `src/content/docs` or `src/content/sections` moves; never remove one, so links published before the move keep
+ * `src/content/docs` moves; never remove one, so links published before the move keep
  * resolving.
  */
 export const MOVED_DOCS_PATHS: Readonly<Record<string, string>> = {

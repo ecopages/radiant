@@ -5,12 +5,6 @@ import { describe, expect, test } from 'vitest';
 import { MOVED_DOCS_PATHS } from '../src/lib/docs/moved-docs-paths';
 import { generateRedirects, renderRedirects } from './generate-redirects';
 
-/** The pages a redirect can point at: docs page slugs (`<section>/<page>`) and section landing page slugs. */
-type DocsContentSlugs = {
-	docs: readonly string[];
-	sections: readonly string[];
-};
-
 /** The slugs of the `.mdx` files under `directory`, as paths relative to it without the extension. */
 async function listContentSlugs(directory: string): Promise<string[]> {
 	const entries = await readdir(directory, { recursive: true, withFileTypes: true });
@@ -20,20 +14,15 @@ async function listContentSlugs(directory: string): Promise<string[]> {
 		.sort();
 }
 
-/** Reads the slugs of the docs collection and of the section landing pages. */
-async function readDocsContentSlugs(
-	contentRoot = join(import.meta.dirname, '..', 'src/content'),
-): Promise<DocsContentSlugs> {
-	return {
-		docs: await listContentSlugs(join(contentRoot, 'docs')),
-		sections: await listContentSlugs(join(contentRoot, 'sections')),
-	};
+/** The slugs of the docs collection: `<section>/<page>` for a page and `<section>/index` for a section landing page. */
+async function readDocsContentSlugs(): Promise<string[]> {
+	return listContentSlugs(join(import.meta.dirname, '..', 'src/content/docs'));
 }
 
-/** The Site Paths the content serves: `/docs/<section>/<page>` and `/docs/<section>`. */
+/** The Site Paths the content serves: `/docs/<section>/<page>`, and `/docs/<section>` for a landing page. */
 async function listDocsPaths(): Promise<Set<string>> {
-	const { docs, sections } = await readDocsContentSlugs();
-	return new Set([...docs, ...sections].map((slug) => `/docs/${slug}`));
+	const slugs = await readDocsContentSlugs();
+	return new Set(slugs.map((slug) => `/docs/${slug.replace(/\/index$/, '')}`));
 }
 
 describe('moved docs paths', () => {
@@ -49,9 +38,9 @@ describe('moved docs paths', () => {
 	});
 
 	test('every docs page sits in a section folder, and section landing pages at the section URL', async () => {
-		const { docs, sections } = await readDocsContentSlugs();
-		expect(docs.filter((slug) => slug.split('/').length !== 2)).toEqual([]);
-		expect(sections).toEqual(['context', 'decorators']);
+		const slugs = await readDocsContentSlugs();
+		expect(slugs.filter((slug) => slug.split('/').length !== 2)).toEqual([]);
+		expect(slugs.filter((slug) => slug.endsWith('/index'))).toEqual(['context/index', 'decorators/index']);
 	});
 });
 

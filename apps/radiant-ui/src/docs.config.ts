@@ -1,5 +1,6 @@
 import { defineDocs } from '@ecopages/docs-kit/config';
 import { COMPONENTS_COLLECTION, compareDocsEntries, DOCS_SECTION_CONFIG } from './content/components';
+import { DOCS_COLOR_SCHEME_OPTIONS } from './lib/docs-theme-preview';
 import { recipeExtractRules } from './lib/docs/recipe-extract-rules';
 import { RADIANT_GITHUB } from './lib/docs/site-meta';
 
@@ -48,4 +49,5 @@ export const docs = defineDocs({
 		search: { groupBy: 'section', recentStorageKey: 'radiant-ui-docs:search' },
 	},
 	extract: { components: recipeExtractRules },
+	colorScheme: DOCS_COLOR_SCHEME_OPTIONS,
 });

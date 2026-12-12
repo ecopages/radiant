@@ -17,9 +17,8 @@ import { RADIANT_GITHUB } from './lib/docs/site-meta';
  * The docs site: its identity, sections and features.
  *
  * @remarks
- * It loads no build tooling, so the Html, the Pages and the route files import it. The section landing pages served
- * at `/docs/<section>` are a second collection, `sections`, which `eco.config.ts` registers through `withDocs()`: the
- * kit serves a docs page only at `/docs/<section>/<page>`.
+ * It loads no build tooling, so the Html, the Pages and the route files import it. `colorScheme.storageKey` stays
+ * `theme`, the key the site saved the colour scheme under before the kit, so a visitor's choice carries over.
  */
 export const docs = defineDocs({
 	site: {
@@ -65,4 +64,5 @@ export const docs = defineDocs({
 		},
 		search: { groupBy: 'section', recentStorageKey: 'radiant-docs:search' },
 	},
+	colorScheme: { storageKey: 'theme' },
 });

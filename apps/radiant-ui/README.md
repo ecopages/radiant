@@ -8,7 +8,9 @@ The default Open Graph and Twitter preview is `src/public/assets/images/default-
 
 The site is built on [`@ecopages/docs-kit`](https://www.npmjs.com/package/@ecopages/docs-kit). `src/docs.config.ts` describes it once: the title, header links, favicons, the `components` collection with its order (`compareDocsEntries`), the sidebar sections from `DOCS_SECTION_CONFIG` in `src/content/components.ts`, `llms.txt` and search. `eco.config.ts` wraps the app config in `withDocs()`, `src/includes/html.tsx` renders the kit's `DocsHtml`, and `src/layouts/site-layout.tsx` adds the Radiant UI mark and the version chip to the kit's layouts. The kit provides the header, sidebar, breadcrumb, Copy for LLM, previous and next links, table of contents, colour-scheme toggle, code highlighting with Copy buttons, heading anchors and the search palette. The site keeps its own code tabs (`src/components/code-tabs`), which swap the theme import for the selected docs theme and show a file's line count.
 
-The head boot script (`createDocsThemeBootScript` in `src/lib/docs-theme-preview.ts`) replaces the kit's: it applies the colour scheme with the kit's options and the docs theme, its tuning and fonts before first paint. A shared link's `?rui-mode` is saved as the visitor's scheme, and `src/includes/site.script.ts` writes the scheme chosen with the toggle back to `?rui-mode` and keeps the theme stylesheet last after each navigation.
+The head boot script (`createDocsThemeBootScript` in `src/lib/docs-theme-preview.ts`) wraps the kit's `docsColorSchemeBootScript(docs)`: it applies the colour scheme, then the docs theme, its tuning and fonts, before first paint. `docs.colorScheme` (`DOCS_COLOR_SCHEME_OPTIONS`) saves the scheme under `theme` and reads `?rui-mode`, which shows a scheme for the page it opens without saving it. `src/includes/site.script.ts` writes the scheme chosen with the toggle back to `?rui-mode` and keeps the theme stylesheet last after each navigation.
+
+`/404.md` (`src/pages/404.md.file.ts`) is the not-found page's Markdown twin.
 
 ## Local development
 

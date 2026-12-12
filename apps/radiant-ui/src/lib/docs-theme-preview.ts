@@ -1,9 +1,4 @@
-import {
-	colorSchemeBootScript,
-	COLOR_SCHEME_PREFERENCES,
-	DEFAULT_COLOR_SCHEME_STORAGE_KEY,
-	type ColorSchemePreference,
-} from '@ecopages/radiant-ui/helpers';
+import type { ColorSchemePreference } from '@ecopages/radiant-ui/helpers';
 import {
 	applyDefaultThemeTuning,
 	clearDefaultThemeTuning,
@@ -35,6 +30,18 @@ export const DOCS_APPEARANCE_VERSION = 2;
 export const DOCS_THEME_STORAGE_KEY = 'radiant-ui-docs:theme';
 export const DOCS_THEME_QUERY_KEY = 'rui-theme';
 export const DOCS_MODE_QUERY_KEY = 'rui-mode';
+
+/**
+ * How the docs save and mark the colour scheme, the site's `docs.colorScheme`.
+ *
+ * @remarks
+ * `theme` is the key the site saved the scheme under before the docs kit, so a visitor's choice carries over.
+ * `?rui-mode` shows a scheme for the page it opens without saving it.
+ */
+export const DOCS_COLOR_SCHEME_OPTIONS = {
+	storageKey: 'theme',
+	queryKey: DOCS_MODE_QUERY_KEY,
+} as const;
 
 export const DOCS_THEME_BOOT_PENDING_GLOBAL = '__RUI_DOCS_THEME_BOOT_PENDING';
 
@@ -434,11 +441,9 @@ export function resetDocsAppearance(): void {
  * request starts long before `DOMContentLoaded`, which waits for every deferred module. The page stays hidden until
  * the link loads, so a visitor never sees the default theme.
  *
- * A shared link's `?rui-mode` is saved as the visitor's color scheme before the scheme is applied. The docs kit's
- * theme toggle reads only the saved choice when it connects, so a mode shown for the visit alone would be replaced
- * by the saved one as soon as the toggle loads.
+ * `colorSchemeScript` is the docs kit's `docsColorSchemeBootScript(docs)`, run before the theme is applied.
  */
-export function createDocsThemeBootScript(stylesheets: DocsThemeStylesheets): string {
+export function createDocsThemeBootScript(stylesheets: DocsThemeStylesheets, colorSchemeScript: string): string {
 	const stylesheetsLiteral = JSON.stringify(stylesheets).replaceAll('<', '\\u003c');
 	const tuningLiteral = JSON.stringify(DOCS_DEFAULT_THEME_TUNING);
 	const tuningSchemaLiteral = JSON.stringify(DOCS_DEFAULT_TUNING_SCHEMA).replaceAll('<', '\\u003c');
@@ -492,11 +497,7 @@ export function createDocsThemeBootScript(stylesheets: DocsThemeStylesheets): st
 				document.head.append(link);
 			}
 		}
-		const sharedMode = params.get(${JSON.stringify(DOCS_MODE_QUERY_KEY)});
-		if (${JSON.stringify(COLOR_SCHEME_PREFERENCES)}.includes(sharedMode)) {
-			try { localStorage.setItem(${JSON.stringify(DEFAULT_COLOR_SCHEME_STORAGE_KEY)}, sharedMode); } catch {}
-		}
-		${colorSchemeBootScript()}
+		${colorSchemeScript}
 		root.dataset.ruiTheme = colors;
 		if (colors === 'rui-default') applyDefaultTuning();
 		else clearDefaultTuning();

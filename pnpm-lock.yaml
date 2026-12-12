@@ -20,8 +20,8 @@ overrides:
   tsup>esbuild: ^0.28.2
   '@ecopages/dev-toolbar>@ecopages/jsx': workspace:*
   '@ecopages/dev-toolbar>@ecopages/radiant': workspace:*
-  ecopages>@ecopages/core: 0.12.0-canary-20261211171100-640fd6e
-  ecopages>@ecopages/file-system: 0.12.0-canary-20261211171100-640fd6e
+  ecopages>@ecopages/core: 0.12.0-canary-20261212181255-5927669
+  ecopages>@ecopages/file-system: 0.12.0-canary-20261212181255-5927669
 
 importers:
 
@@ -61,35 +61,35 @@ importers:
   apps/docs:
     devDependencies:
       '@ecopages/browser-router':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)
       '@ecopages/content-processor':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/core':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
       '@ecopages/dev-toolbar':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)
       '@ecopages/docs-kit':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/browser-router@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e))(@ecopages/content-processor@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/ecopages-jsx@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/jsx@packages+jsx+dist)(@ecopages/mdx@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/radiant-ui@packages+radiant-ui)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/browser-router@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669))(@ecopages/content-processor@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/ecopages-jsx@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/jsx@packages+jsx+dist)(@ecopages/mdx@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/radiant-ui@packages+radiant-ui)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)
       '@ecopages/ecopages-jsx':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/file-system':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669
       '@ecopages/jsx':
         specifier: workspace:*
         version: link:../../packages/jsx/dist
       '@ecopages/lightningcss-processor':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)
       '@ecopages/mdx':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/radiant':
         specifier: workspace:*
         version: link:../../packages/radiant/dist
@@ -127,8 +127,8 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(msw@2.15.0(@types/node@24.13.3)(typescript@7.0.2))(playwright@1.62.1)(vite@8.3.6(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))(vitest@4.1.12)
       ecopages:
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
       playwright:
         specifier: ^1.62.1
         version: 1.62.1
@@ -151,32 +151,32 @@ importers:
   apps/radiant-ui:
     devDependencies:
       '@ecopages/browser-router':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)
       '@ecopages/content-processor':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/core':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
       '@ecopages/docs-kit':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/browser-router@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e))(@ecopages/content-processor@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/ecopages-jsx@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/jsx@packages+jsx+dist)(@ecopages/mdx@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/radiant-ui@packages+radiant-ui)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/browser-router@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669))(@ecopages/content-processor@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/ecopages-jsx@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/jsx@packages+jsx+dist)(@ecopages/mdx@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/radiant-ui@packages+radiant-ui)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)
       '@ecopages/ecopages-jsx':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/file-system':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669
       '@ecopages/jsx':
         specifier: workspace:*
         version: link:../../packages/jsx/dist
       '@ecopages/lightningcss-processor':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)
       '@ecopages/mdx':
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/radiant':
         specifier: workspace:*
         version: link:../../packages/radiant/dist
@@ -214,8 +214,8 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(msw@2.15.0(@types/node@24.13.3)(typescript@7.0.2))(playwright@1.62.1)(vite@8.3.6(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))(vitest@4.1.12)
       ecopages:
-        specifier: 0.12.0-canary-20261211171100-640fd6e
-        version: 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
+        specifier: 0.12.0-canary-20261212181255-5927669
+        version: 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
       playwright:
         specifier: ^1.62.1
         version: 1.62.1
@@ -610,7 +610,7 @@ importers:
         version: 4.0.3
       nitro:
         specifier: latest
-        version: 3.0.261103-rc
+        version: 3.0.261211-rc
       rollup:
         specifier: ^4.53.2
         version: 4.63.1
@@ -690,7 +690,7 @@ importers:
         version: 4.3.3(vite@8.3.6(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))
       nitro:
         specifier: latest
-        version: 3.0.261103-rc
+        version: 3.0.261211-rc
       playwright:
         specifier: ^1.52.0
         version: 1.62.1
@@ -945,45 +945,45 @@ packages:
     resolution: {integrity: sha512-y7/yvZ2TPAnR9+jnc00klvNNLkJiXFFrQA/hlLCcxA9a2A4zQIOimyFQ9XfwYKiGD1fb5GY8vbKIIgO8d5Tb2A==}
     engines: {node: '>= 20.12.0'}
 
-  '@ecopages/browser-router@0.12.0-canary-20261211171100-640fd6e':
-    resolution: {integrity: sha512-Er6ClEkEe4YXslXP9RpjJG9dZ0gXIgUsIcjsgbe6QCg8ZCcrOeWquOi1jpVejYJVt+qkI8No8NyDFkAJLoeuWw==}
+  '@ecopages/browser-router@0.12.0-canary-20261212181255-5927669':
+    resolution: {integrity: sha512-rvr+5k0mqXzGyMfpsh/SEklnfxYUXBIkRlxe9I6vtMAvATCtruVVbmlOLfb9CLH76kbgxOFww4Qkx48xeLUP5g==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669
 
-  '@ecopages/content-processor@0.12.0-canary-20261211171100-640fd6e':
-    resolution: {integrity: sha512-6xt71hCuayljCucnpkEWvf2flQ8JtBJvIg54pbqxJtjx5+sqEC7JGBNJX/3FZ85Xbw3IxXRIKZzlsoW/yedoAw==}
+  '@ecopages/content-processor@0.12.0-canary-20261212181255-5927669':
+    resolution: {integrity: sha512-h6A7odOB/MUwCzVmEVvIF0pmf2q3PcDDPWMyg89Fds+K2rmrJIxHYa9aFVlXPWAnMgkbZ0KXUMTO818K6kjM5A==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669
 
-  '@ecopages/core@0.12.0-canary-20261211171100-640fd6e':
-    resolution: {integrity: sha512-ofY84FSsfmzyjHghP5oBCOkmSn2QErkCdVBCi6/B9EvO+m6wo8eUjgZw4PYEL/Ua7BVoKJitRcGy/E/PZum2ew==}
+  '@ecopages/core@0.12.0-canary-20261212181255-5927669':
+    resolution: {integrity: sha512-0wb8Relfsk9gXx5HnQ7ODxxfm0+fD7cFxNUIwKnyEweWk32iqLP4URE3vTaHmthkHDcpRyciwu0gWpUEadnXjw==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/dev-toolbar': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/dev-toolbar': 0.12.0-canary-20261212181255-5927669
     peerDependenciesMeta:
       '@ecopages/dev-toolbar':
         optional: true
 
-  '@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e':
-    resolution: {integrity: sha512-/wd9iB9XZ50FkWQYF9Xup0Dq1WKQqmsTAs33Eb4Qo8eHgW3/wCT0lyPsG96bw9vidhfV48AzONen0Mjz2NYk7A==}
+  '@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669':
+    resolution: {integrity: sha512-p5Pb3ACvU7/pVfJNYmCATFpzRYcMVhCurk5/lvHflE9FF8RTHCGL7CdMHvz3qNX4lKSu9jd/VPwq8u8gAe8B7A==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669
 
-  '@ecopages/docs-kit@0.12.0-canary-20261211171100-640fd6e':
-    resolution: {integrity: sha512-ZXfcw6FUUkvIDRpJco0F4F9LHWN5TjhimouCnVhPfgXTBpAqLZxtTTWbUuCxHfQzKCXT+OKZ0nQ21hi6V2n78Q==}
+  '@ecopages/docs-kit@0.12.0-canary-20261212181255-5927669':
+    resolution: {integrity: sha512-w5FRH8Y70AKW0oAFvFC5FxHstFDjLlTDsG0BgzWpFrsQCzUIoLujobGLC4J2J/VG5gIOeMlOD6IbzLoAy14uWQ==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/browser-router': 0.12.0-canary-20261211171100-640fd6e
-      '@ecopages/content-processor': 0.12.0-canary-20261211171100-640fd6e
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e
-      '@ecopages/ecopages-jsx': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/browser-router': 0.12.0-canary-20261212181255-5927669
+      '@ecopages/content-processor': 0.12.0-canary-20261212181255-5927669
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669
+      '@ecopages/ecopages-jsx': 0.12.0-canary-20261212181255-5927669
       '@ecopages/jsx': ^0.15.2
-      '@ecopages/mdx': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/mdx': 0.12.0-canary-20261212181255-5927669
       '@ecopages/radiant': ^0.15.2
-      '@ecopages/radiant-ui': ^0.8.5
+      '@ecopages/radiant-ui': ^0.8.7
     peerDependenciesMeta:
       '@ecopages/browser-router':
         optional: true
@@ -992,23 +992,23 @@ packages:
       '@ecopages/radiant-ui':
         optional: true
 
-  '@ecopages/ecopages-jsx@0.12.0-canary-20261211171100-640fd6e':
-    resolution: {integrity: sha512-gc/XsrBnNQNNgbYk0AaXkVGIXtxpi6CFqfH+9HIHCwM+yzQwzo0+k4/Hf+9mdc1u8LFimVjS+B1/WkQPCUraQg==}
+  '@ecopages/ecopages-jsx@0.12.0-canary-20261212181255-5927669':
+    resolution: {integrity: sha512-hRu8b7jTy3S8Js5gNNZArGm+kU0zjmPbyy+kJ7Vw5h3qlXfFd4W6JnPlwR2EENlMDvrDwQeuBYYZwDHNKYu8sQ==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669
       '@ecopages/jsx': ^0.15.2
       '@ecopages/radiant': ^0.15.0
 
-  '@ecopages/file-system@0.12.0-canary-20261211171100-640fd6e':
-    resolution: {integrity: sha512-YVMmt2qpRN2quIf64Co2siAZBCKNMB52DrU/yxppuGv55D5oBbTG7Jw3PtR9oNm9pKRdjSk1ACv7NvoRSpVbCQ==}
+  '@ecopages/file-system@0.12.0-canary-20261212181255-5927669':
+    resolution: {integrity: sha512-F7DM4N3CxluSHdvuul9x7T0+e/Hc/35T0P6k3MokUNH/LtuuG3JvXGGlZLB5QH/6DE0qLRb9KSbAaYNOjVwd+g==}
     engines: {node: ^24.22.0 || >=26.0.0}
 
-  '@ecopages/lightningcss-processor@0.12.0-canary-20261211171100-640fd6e':
-    resolution: {integrity: sha512-/EjSftlPVuK8dtJ7Yu7L5z1igfRlhJeCzOJpv8ptLfVvNVFYzYt/KgvN6hmQ0CtIvAJbsvpa3btUaZiTgs31rw==}
+  '@ecopages/lightningcss-processor@0.12.0-canary-20261212181255-5927669':
+    resolution: {integrity: sha512-9suFEjS19xj6Ih0iBCRno1uPTnse+n7PO7mK15dfED2zeBXwh5qvW/tyvg/20Ph9+KX/xDBpv5RpFkGk63XKTw==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669
       '@tailwindcss/node': '>=4'
       '@tailwindcss/oxide': '>=4'
       tailwindcss: '>=4'
@@ -1025,11 +1025,11 @@ packages:
     peerDependencies:
       typescript: ^5.0.0
 
-  '@ecopages/mdx@0.12.0-canary-20261211171100-640fd6e':
-    resolution: {integrity: sha512-uNYKeLNwMhial8YDmBFyEQTbEpuE6+8YyIGxbhjwQMEmkEoZEbHosg6iYOtxTzKMl5anzeqIlnw8u+EEnPgr7A==}
+  '@ecopages/mdx@0.12.0-canary-20261212181255-5927669':
+    resolution: {integrity: sha512-ybJl1D/tzhFafMqIemPnU0zSApExyzKdCgxs+v+T3e95o2ePTEX8X9K4gKoH6jVnUfYT9qdqwpavJjhxPg/keA==}
     engines: {node: ^24.22.0 || >=26.0.0}
     peerDependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669
       '@mdx-js/mdx': ^3.1.0
 
   '@ecopages/scripts-injector@0.1.5':
@@ -3137,8 +3137,8 @@ packages:
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
 
-  ecopages@0.12.0-canary-20261211171100-640fd6e:
-    resolution: {integrity: sha512-2xV6H/4j2x3XI9JJwh45b0b/OAGhznATjp/P2DNkMUaJqL/+ouEseIqBDO6Rc4qYf/8a1LeZUb0nUhif6hyq4w==}
+  ecopages@0.12.0-canary-20261212181255-5927669:
+    resolution: {integrity: sha512-ctZl1ifODsyQj7n8VmBP69Gr8r6dQh49HrbU0h/K29vRPc+njrEAF/lhcY1f9eObwOYQyUb8DKTuf+DkifB9Cw==}
     engines: {node: ^24.22.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
@@ -3293,8 +3293,8 @@ packages:
     resolution: {integrity: sha512-Chq1s4CY7jmh8gO2qvLIJyfCDIN+EHLFW/9iShnp1z8FjBQMoodWP1kDC36VAMXXIvAjj4ARa7ntfAV2BrjsbA==}
     engines: {node: ^12.22.0 || ^14.16.0 || ^16.0.0 || >=17.0.0}
 
-  h3@2.0.8:
-    resolution: {integrity: sha512-ENuKlF9kC6E6PrvY1PUyE0qkrnnPTIt2/v48uyEEfTVfgoiqBCE0uwwf++2XrWwT1gxjQBDLQ8PAsmZVniKvTw==}
+  h3@2.1.1:
+    resolution: {integrity: sha512-yRUnPlR5YTaEjF7QMv1EupeJK8AiWot2VVyIJzMM/7dgdEvWGYCD1bDlTfm0o0tglpagRBlQKmnDliLS+0nFmA==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -3870,8 +3870,8 @@ packages:
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
-  nitro@3.0.261103-rc:
-    resolution: {integrity: sha512-tLD7r5fWCtwnQEE4ZkckLUnx1wkWDaLY48dD+BCJtcQ+srSWAUpxJEK3YfTsgN3v+e4UgBYRzuR7zV7Sqns/zA==}
+  nitro@3.0.261211-rc:
+    resolution: {integrity: sha512-10t9Y/hRS+Cs6mb6fz8JSfF2K6fcRnQHec7vJFKv5wcVgpJghO/TA1gZkrSH4QjKsGr3ZNmuE9iUvaejPggdjg==}
     engines: {node: '>=22.22.0'}
     hasBin: true
 
@@ -3899,8 +3899,8 @@ packages:
     resolution: {integrity: sha512-4a+OsYv9UktOJKE+l1A4OufDgdRF9PifWj+tJnHURo/P+WOxpG4GzUFL9qCalmWauao6ogiG+QvnCovwPoyAWA==}
     engines: {node: '>=12.20.0'}
 
-  ocache@0.3.1:
-    resolution: {integrity: sha512-qeBrhQ0ly6tgXsakgNwLx6diRUppJZIcV5OjVGa5yp9HzztutkaGDDXJqVMo1fKWz5fNDtTp3iPU2fuhHf0+Lg==}
+  ocache@0.3.2:
+    resolution: {integrity: sha512-wu82jmgyoORtWMBZy6PvyJ8dBhtaOOhCwfRnSKBRbnSLht/RqNUs5WUzOxw5/IikJLMC9e+s1ReReZm4XbrNoQ==}
 
   oniguruma-parser@0.12.2:
     resolution: {integrity: sha512-6HVa5oIrgMC6aA6WF6XyyqbhRPJrKR02L20+2+zpDtO5QAzGHAUGw5TKQvwi5vctNnRHkJYmjAhRVQF2EKdTQw==}
@@ -4221,6 +4221,11 @@ packages:
 
   space-separated-tokens@2.0.2:
     resolution: {integrity: sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q==}
+
+  srvx@1.0.10:
+    resolution: {integrity: sha512-3kIzb8RHaNTTuQEy/9hgh/UQudSzqYP6kZzyzBBULm1D4kGbgBU867Q/2kCfWS0X3GZuVEgmOKcY0nAXXBePXg==}
+    engines: {node: '>=20.16.0'}
+    hasBin: true
 
   srvx@1.0.8:
     resolution: {integrity: sha512-ngFS/J6St4PJfHRHGjr78xkPPtbyXtdMOLNE4x/XZunEK3OhV7aGUWMHf9WTUEy6wm1U0W4okkd82ZFFWRVQTw==}
@@ -4941,15 +4946,15 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
-  '@ecopages/browser-router@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)':
+  '@ecopages/browser-router@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)':
     dependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
       morphdom: 2.7.8
 
-  '@ecopages/content-processor@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(supports-color@7.2.0)(typescript@7.0.2)':
+  '@ecopages/content-processor@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(supports-color@7.2.0)(typescript@7.0.2)':
     dependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
-      '@ecopages/file-system': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0-canary-20261212181255-5927669
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       remark-frontmatter: 5.0.0(supports-color@7.2.0)
       unified: 11.0.5
@@ -4958,10 +4963,10 @@ snapshots:
       - supports-color
       - typescript
 
-  '@ecopages/core@0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)':
+  '@ecopages/core@0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)':
     dependencies:
       '@clack/prompts': 1.7.0
-      '@ecopages/file-system': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/file-system': 0.12.0-canary-20261212181255-5927669
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       '@ecopages/scripts-injector': 0.1.5(typescript@7.0.2)
       '@jridgewell/remapping': 2.3.5
@@ -4973,27 +4978,27 @@ snapshots:
       rolldown: 1.3.3
       ws: 8.21.3
     optionalDependencies:
-      '@ecopages/dev-toolbar': 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)
+      '@ecopages/dev-toolbar': 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)
     transitivePeerDependencies:
       - bufferutil
       - typescript
       - utf-8-validate
 
-  '@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)':
+  '@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)':
     dependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
       '@ecopages/jsx': link:packages/jsx/dist
       '@ecopages/radiant': link:packages/radiant/dist
       axe-core: 4.13.0
 
-  '@ecopages/docs-kit@0.12.0-canary-20261211171100-640fd6e(@ecopages/browser-router@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e))(@ecopages/content-processor@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/ecopages-jsx@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/jsx@packages+jsx+dist)(@ecopages/mdx@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/radiant-ui@packages+radiant-ui)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)':
+  '@ecopages/docs-kit@0.12.0-canary-20261212181255-5927669(@ecopages/browser-router@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669))(@ecopages/content-processor@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/ecopages-jsx@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/jsx@packages+jsx+dist)(@ecopages/mdx@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(@ecopages/radiant-ui@packages+radiant-ui)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)':
     dependencies:
-      '@ecopages/content-processor': 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(supports-color@7.2.0)(typescript@7.0.2)
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
-      '@ecopages/ecopages-jsx': 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
-      '@ecopages/file-system': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/content-processor': 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(supports-color@7.2.0)(typescript@7.0.2)
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
+      '@ecopages/ecopages-jsx': 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0-canary-20261212181255-5927669
       '@ecopages/jsx': link:packages/jsx/dist
-      '@ecopages/mdx': 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
+      '@ecopages/mdx': 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
       '@pierre/highlights': 0.5.1
       '@types/estree': 1.0.9
       '@types/hast': 3.0.5
@@ -5007,19 +5012,20 @@ snapshots:
       pele: 1.13.0
       remark-gfm: 4.0.1(supports-color@7.2.0)
       unified: 11.0.5
+      yaml: 2.9.0
     optionalDependencies:
-      '@ecopages/browser-router': 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)
+      '@ecopages/browser-router': 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)
       '@ecopages/radiant': link:packages/radiant/dist
       '@ecopages/radiant-ui': link:packages/radiant-ui
     transitivePeerDependencies:
       - supports-color
 
-  '@ecopages/ecopages-jsx@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)':
+  '@ecopages/ecopages-jsx@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@ecopages/jsx@packages+jsx+dist)(@ecopages/radiant@packages+radiant+dist)(supports-color@7.2.0)(typescript@7.0.2)':
     dependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
-      '@ecopages/file-system': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0-canary-20261212181255-5927669
       '@ecopages/jsx': link:packages/jsx/dist
-      '@ecopages/mdx': 0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
+      '@ecopages/mdx': 0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
       '@ecopages/radiant': link:packages/radiant/dist
       '@mdx-js/mdx': 3.1.1(supports-color@7.2.0)
       vfile: 6.0.3
@@ -5027,12 +5033,12 @@ snapshots:
       - supports-color
       - typescript
 
-  '@ecopages/file-system@0.12.0-canary-20261211171100-640fd6e': {}
+  '@ecopages/file-system@0.12.0-canary-20261212181255-5927669': {}
 
-  '@ecopages/lightningcss-processor@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)':
+  '@ecopages/lightningcss-processor@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(tailwindcss@4.3.3)(typescript@7.0.2)':
     dependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
-      '@ecopages/file-system': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0-canary-20261212181255-5927669
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       browserslist: 4.29.5
       lightningcss: 1.33.0
@@ -5047,10 +5053,10 @@ snapshots:
     dependencies:
       typescript: 7.0.2
 
-  '@ecopages/mdx@0.12.0-canary-20261211171100-640fd6e(@ecopages/core@0.12.0-canary-20261211171100-640fd6e)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)':
+  '@ecopages/mdx@0.12.0-canary-20261212181255-5927669(@ecopages/core@0.12.0-canary-20261212181255-5927669)(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)':
     dependencies:
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
-      '@ecopages/file-system': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0-canary-20261212181255-5927669
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       '@mdx-js/mdx': 3.1.1(supports-color@7.2.0)
       mdast-util-to-hast: 13.2.1
@@ -6548,6 +6554,10 @@ snapshots:
 
   cookie@1.1.1: {}
 
+  crossws@0.4.17(srvx@1.0.10):
+    optionalDependencies:
+      srvx: 1.0.10
+
   crossws@0.4.17(srvx@1.0.8):
     optionalDependencies:
       srvx: 1.0.8
@@ -6597,11 +6607,11 @@ snapshots:
 
   dom-accessibility-api@0.6.3: {}
 
-  ecopages@0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2):
+  ecopages@0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2):
     dependencies:
       '@clack/prompts': 1.7.0
-      '@ecopages/core': 0.12.0-canary-20261211171100-640fd6e(@ecopages/dev-toolbar@0.12.0-canary-20261211171100-640fd6e)(typescript@7.0.2)
-      '@ecopages/file-system': 0.12.0-canary-20261211171100-640fd6e
+      '@ecopages/core': 0.12.0-canary-20261212181255-5927669(@ecopages/dev-toolbar@0.12.0-canary-20261212181255-5927669)(typescript@7.0.2)
+      '@ecopages/file-system': 0.12.0-canary-20261212181255-5927669
       '@ecopages/logger': 0.2.3(typescript@7.0.2)
       giget: 2.0.0
       tsx: 4.23.13
@@ -6793,13 +6803,13 @@ snapshots:
 
   graphql@16.14.2: {}
 
-  h3@2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.1):
+  h3@2.1.1(crossws@0.4.17(srvx@1.0.10))(ocache@0.3.2):
     dependencies:
       rou3: 1.0.0
-      srvx: 1.0.8
+      srvx: 1.0.10
     optionalDependencies:
-      crossws: 0.4.17(srvx@1.0.8)
-      ocache: 0.3.1
+      crossws: 0.4.17(srvx@1.0.10)
+      ocache: 0.3.2
 
   has-flag@4.0.0: {}
 
@@ -7611,14 +7621,14 @@ snapshots:
 
   nanoid@3.3.20: {}
 
-  nitro@3.0.261103-rc:
+  nitro@3.0.261211-rc:
     dependencies:
-      crossws: 0.4.17(srvx@1.0.8)
+      crossws: 0.4.17(srvx@1.0.10)
       env-runner: 0.3.11
-      h3: 2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.1)
-      ocache: 0.3.1
+      h3: 2.1.1(crossws@0.4.17(srvx@1.0.10))(ocache@0.3.2)
+      ocache: 0.3.2
       rou3: 1.0.0
-      srvx: 1.0.8
+      srvx: 1.0.10
 
   node-fetch-native@1.6.7: {}
 
@@ -7636,7 +7646,7 @@ snapshots:
 
   obug@2.1.4: {}
 
-  ocache@0.3.1: {}
+  ocache@0.3.2: {}
 
   oniguruma-parser@0.12.2: {}
 
@@ -8120,6 +8130,8 @@ snapshots:
   source-map@0.8.0: {}
 
   space-separated-tokens@2.0.2: {}
+
+  srvx@1.0.10: {}
 
   srvx@1.0.8: {}
 
