@@ -1,9 +1,7 @@
 export {
 	RuiKnob as RuiKnobElement,
-	type RuiInputDetail,
-	type RuiInputSource,
-	type RuiKnobDragEndDetail,
-	type RuiKnobDragStartDetail,
+	type RuiDragEndDetail,
+	type RuiDragStartDetail,
 	type RuiKnobProps,
 	type RuiKnobValuePosition,
 } from './knob.script';

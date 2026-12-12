@@ -21,28 +21,15 @@ import {
 	valuesAlignOnStep,
 } from '@/lib/numeric-range';
 import { announceControlConnect } from '@/lib/form/control-protocol';
-import {
-	emitChange,
-	emitDragEnd,
-	emitDragStart,
-	emitInput,
-	type RuiDragEndDetail,
-	type RuiDragStartDetail,
-	type RuiInputSource,
-} from '@/lib/form/value-events';
+import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
+import { emitChange, emitInput } from '@/lib/form/value-events';
 import { forwardHostLabels } from '../shared/field-label';
 
 export type RuiSliderVariant = 'single' | 'range';
 export type RuiSliderOrientation = 'horizontal' | 'vertical';
 export type RuiSliderThumb = 'value' | 'min' | 'max';
 
-export type { RuiInputDetail, RuiInputSource } from '@/lib/form/value-events';
-
-/** The `detail` of a slider `drag-start`; `value` is a `number[]` (`[50]` single, `[25, 75]` range). */
-export type RuiSliderDragStartDetail = RuiDragStartDetail<number[]>;
-
-/** The `detail` of a slider `drag-end`; `before` and `value` are `number[]`s. */
-export type RuiSliderDragEndDetail = RuiDragEndDetail<number[]>;
+export type { RuiDragEndDetail, RuiDragStartDetail } from '@/lib/drag-events';
 
 export type RuiSliderProps = {
 	variant?: RuiSliderVariant;
@@ -319,16 +306,15 @@ export function sliderTrackCssVars(values: number[], range: NumericRange): Recor
  * @cssprop --rui-slider-focus-ring-width - Focus ring width. Default: `2px`.
  *
  * @fires input - Dispatched on the host on each distinct snap of a drag or key, after `value` holds the new value
- *   (`number[]`: `[50]` single, `[25, 75]` range). A `CustomEvent` whose `detail` is
- *   `{ source: 'pointer' | 'keyboard' }`; the restore of a cancelled drag is `pointer`.
+ *   (`number[]`: `[50]` single, `[25, 75]` range).
  * @fires change - Dispatched on the host when the user commits: on pointer release if `value` changed since the
  *   press, and right after `input` for a key. A cancelled drag restores `value` and fires `input` only.
- * @fires drag-start - Dispatched on the host when a press on the track or a thumb starts a drag, before a press on the
+ * @fires rui-drag-start - Dispatched on the host when a press on the track or a thumb starts a drag, before a press on the
  *   track moves the nearest thumb. A bubbling, composed `CustomEvent`; `detail` is `{ pointerId, value }` with the
- *   `number[]` value before the drag (`RuiSliderDragStartDetail`). A disabled or read-only slider fires nothing.
- * @fires drag-end - Dispatched on the host once per drag, before the restoring `input` of a cancel and before the
+ *   `number[]` value before the drag (`RuiDragStartDetail<number[]>`). A disabled or read-only slider fires nothing.
+ * @fires rui-drag-end - Dispatched on the host once per drag, before the restoring `input` of a cancel and before the
  *   `change` of a release. A bubbling, composed `CustomEvent`; `detail` is `{ pointerId, reason, before, value }`
- *   (`RuiSliderDragEndDetail`), where `reason` is `release`, `cancel` or `destroy` (the host disconnected mid-drag,
+ *   (`RuiDragEndDetail<number[]>`), where `reason` is `release`, `cancel` or `destroy` (the host disconnected mid-drag,
  *   with no `input` or `change` after it) and `value` is the value the host holds as the drag ends.
  *
  * @remarks
@@ -696,7 +682,7 @@ export class RuiSlider extends FormAssociatedElement {
 	}
 
 	/** Write the dragged or stepped value, then dispatch `input` if it moved. */
-	private moveThumb(thumb: RuiSliderThumb, next: number, source: RuiInputSource): void {
+	private moveThumb(thumb: RuiSliderThumb, next: number): void {
 		this.activeThumb = thumb;
 		const current = this.currentValues();
 		const values = this.isRange
@@ -705,7 +691,7 @@ export class RuiSlider extends FormAssociatedElement {
 		this.reflectValues(values);
 		this.paint(values);
 		if (values.join(',') !== current.join(',')) {
-			emitInput(this, source);
+			emitInput(this);
 		}
 	}
 
@@ -727,7 +713,7 @@ export class RuiSlider extends FormAssociatedElement {
 		}
 	}
 
-	/** Teardown mid-drag (the host disconnected): drop the drag state and tell nobody but `drag-end`. */
+	/** Teardown mid-drag (the host disconnected): drop the drag state and tell nobody but `rui-drag-end`. */
 	private clearDrag(): void {
 		this.pressValues = null;
 		this.activeThumb = null;
@@ -741,7 +727,7 @@ export class RuiSlider extends FormAssociatedElement {
 		this.activeThumb = null;
 		this.syncValues(restored);
 		if (restored.join(',') !== dragged) {
-			emitInput(this, 'pointer');
+			emitInput(this);
 		}
 	}
 
@@ -772,7 +758,7 @@ export class RuiSlider extends FormAssociatedElement {
 		emitDragStart(this, { pointerId, value: [...this.pressValues] });
 		this.thumbFor(thumb)?.focus();
 		if (!fromThumb) {
-			this.moveThumb(thumb, next, 'pointer');
+			this.moveThumb(thumb, next);
 		}
 		event.preventDefault();
 	}
@@ -783,7 +769,7 @@ export class RuiSlider extends FormAssociatedElement {
 		}
 
 		this.rangeTrack?.setAttribute('data-dragging', '');
-		this.moveThumb(this.activeThumb, this.valueFromPointer(event), 'pointer');
+		this.moveThumb(this.activeThumb, this.valueFromPointer(event));
 	}
 
 	@onEvent({ selector: '[data-thumb]', type: 'keydown' })
@@ -807,7 +793,7 @@ export class RuiSlider extends FormAssociatedElement {
 		}
 
 		event.preventDefault();
-		this.moveThumb(thumb, next, 'keyboard');
+		this.moveThumb(thumb, next);
 		this.commit({ changed: this.currentValues().join(',') !== values.join(',') });
 	}
 }

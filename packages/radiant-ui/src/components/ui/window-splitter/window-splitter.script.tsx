@@ -2,6 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, event, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { createPointerDragController } from '../../../controllers/pointer-drag-controller';
+import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
 import { isRtl, logicalArrowKey } from '../../../controllers/direction';
 
 export type RuiWindowSplitterProps = {
@@ -13,6 +14,8 @@ export type RuiWindowSplitterProps = {
 };
 
 export type RuiWindowSplitterChangeDetail = { value: number };
+
+export type { RuiDragEndDetail, RuiDragStartDetail } from '@/lib/drag-events';
 
 /** Minimum primary pane size as a percentage. */
 export const WINDOW_SPLITTER_MIN = 20;
@@ -69,6 +72,13 @@ function isHorizontalSplit(orientation: string): boolean {
  * @attr {string} label - Accessible name for the separator. Default: `Split view`.
  *
  * @fires rui-splitter-change - Emitted with `{ value }` when the separator moves.
+ * @fires rui-drag-start - Emitted when a press on the separator starts a pointer drag, before the first move applies.
+ *   A bubbling, composed `CustomEvent`; `detail` is `{ pointerId, value }` with the splitter value before the drag
+ *   (`RuiDragStartDetail<number>`). Keyboard moves fire no drag event.
+ * @fires rui-drag-end - Emitted once per pointer drag from the drag controller. A bubbling, composed `CustomEvent`;
+ *   `detail` is `{ pointerId, reason, before, value }` (`RuiDragEndDetail<number>`), where `reason` is `release`,
+ *   `cancel` or `destroy` (the host disconnected mid-drag), `before` is the value at `rui-drag-start` and `value` the
+ *   value the splitter holds as the drag ends. A `cancel` keeps the dragged value.
  *
  * @remarks
  * Minimum tree: `[data-ref="root"]` > primary + separator + secondary. BEM classes live on the view.
@@ -99,12 +109,20 @@ export class RuiWindowSplitter extends RadiantElement {
 	@event({ name: 'rui-splitter-change', bubbles: true, composed: true })
 	changeEvent: EventEmitter<RuiWindowSplitterChangeDetail>;
 
+	private dragStartValue = WINDOW_SPLITTER_DEFAULT;
+
 	constructor() {
 		super();
 		createPointerDragController(this, {
 			getTarget: (): HTMLElement => this,
 			getHandle: () => this.separatorTarget,
+			onStart: ({ pointerId }) => {
+				this.dragStartValue = this.value;
+				emitDragStart(this, { pointerId, value: this.value });
+			},
 			onMove: ({ x, y }) => this.dragTo(x, y),
+			onEnd: ({ pointerId, reason }) =>
+				emitDragEnd(this, { pointerId, reason, before: this.dragStartValue, value: this.value }),
 		});
 	}
 

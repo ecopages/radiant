@@ -1,7 +1,7 @@
 import { createRoot } from '@ecopages/jsx';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RuiKnob } from './knob';
-import type { RuiKnob as RuiKnobElement, RuiKnobDragEndDetail, RuiKnobDragStartDetail } from './knob.script';
+import type { RuiKnob as RuiKnobElement, RuiDragEndDetail, RuiDragStartDetail } from './knob.script';
 
 const cleanups: Array<() => void> = [];
 
@@ -117,7 +117,7 @@ describe('rui-knob drag events', () => {
 
 	function record(knob: RuiKnobElement): Logged[] {
 		const log: Logged[] = [];
-		for (const type of ['drag-start', 'input', 'drag-end', 'change']) {
+		for (const type of ['rui-drag-start', 'input', 'rui-drag-end', 'change']) {
 			knob.addEventListener(type, (event) =>
 				log.push({
 					type,
@@ -129,15 +129,15 @@ describe('rui-knob drag events', () => {
 		return log;
 	}
 
-	it('fires drag-start before the first input of a press, with the value before the drag', async () => {
+	it('fires rui-drag-start before the first input of a press, with the value before the drag', async () => {
 		const { knob, control, center, radius } = await mountKnob();
 		const log = record(knob);
 
 		pointer(control, 'pointerdown', center.x + radius, center.y);
 		pointer(document, 'pointerup', center.x + radius, center.y);
 
-		expect(log.map(({ type }) => type)).toEqual(['drag-start', 'input', 'drag-end', 'change']);
-		expect(log[0].detail).toEqual({ pointerId: 1, value: 0 } satisfies RuiKnobDragStartDetail);
+		expect(log.map(({ type }) => type)).toEqual(['rui-drag-start', 'input', 'rui-drag-end', 'change']);
+		expect(log[0].detail).toEqual({ pointerId: 1, value: 0 } satisfies RuiDragStartDetail<number>);
 		expect(log[0].value).toBe(0);
 		expect(log[1].value).toBeGreaterThan(0);
 	});
@@ -145,8 +145,8 @@ describe('rui-knob drag events', () => {
 	it('bubbles composed events from the host', async () => {
 		const { knob, control, center, radius } = await mountKnob();
 		const events: Event[] = [];
-		document.addEventListener('drag-start', (event) => events.push(event), { once: true });
-		document.addEventListener('drag-end', (event) => events.push(event), { once: true });
+		document.addEventListener('rui-drag-start', (event) => events.push(event), { once: true });
+		document.addEventListener('rui-drag-end', (event) => events.push(event), { once: true });
 
 		pointer(control, 'pointerdown', center.x + radius, center.y);
 		pointer(document, 'pointerup', center.x + radius, center.y);
@@ -155,7 +155,7 @@ describe('rui-knob drag events', () => {
 		expect(events.every((event) => event.bubbles && event.composed)).toBe(true);
 	});
 
-	it('fires drag-end with release before change, once, with the value before and after', async () => {
+	it('fires rui-drag-end with release before change, once, with the value before and after', async () => {
 		const { knob, control, center, radius } = await mountKnob();
 		pointer(control, 'pointerdown', center.x - radius, center.y + radius);
 		const log = record(knob);
@@ -165,22 +165,22 @@ describe('rui-knob drag events', () => {
 		pointer(document, 'pointerup', center.x + radius, center.y + radius);
 
 		const types = log.map(({ type }) => type);
-		expect(types.filter((type) => type === 'drag-end')).toHaveLength(1);
-		expect(types.at(-2)).toBe('drag-end');
+		expect(types.filter((type) => type === 'rui-drag-end')).toHaveLength(1);
+		expect(types.at(-2)).toBe('rui-drag-end');
 		expect(types.at(-1)).toBe('change');
-		const end = log.find(({ type }) => type === 'drag-end');
+		const end = log.find(({ type }) => type === 'rui-drag-end');
 		expect(end?.detail).toEqual({
 			pointerId: 1,
 			reason: 'release',
 			before: 0,
 			value: knob.value,
-		} satisfies RuiKnobDragEndDetail);
+		} satisfies RuiDragEndDetail<number>);
 		expect(knob.value).not.toBe(dragged);
 		pointer(document, 'pointerup', center.x, center.y);
-		expect(log.filter(({ type }) => type === 'drag-end')).toHaveLength(1);
+		expect(log.filter(({ type }) => type === 'rui-drag-end')).toHaveLength(1);
 	});
 
-	it('fires drag-end with cancel before the restoring input', async () => {
+	it('fires rui-drag-end with cancel before the restoring input', async () => {
 		const { knob, control, center, radius } = await mountKnob();
 		pointer(control, 'pointerdown', center.x + radius, center.y);
 		const dragged = knob.value;
@@ -189,14 +189,13 @@ describe('rui-knob drag events', () => {
 
 		pointer(document, 'pointercancel', center.x + radius, center.y);
 
-		expect(log.map(({ type }) => type)).toEqual(['drag-end', 'input']);
+		expect(log.map(({ type }) => type)).toEqual(['rui-drag-end', 'input']);
 		expect(log[0].detail).toEqual({ pointerId: 1, reason: 'cancel', before: 0, value: dragged });
 		expect(log[0].value).toBe(dragged);
 		expect(log[1].value).toBe(0);
-		expect(log[1].detail).toEqual({ source: 'pointer' });
 	});
 
-	it('fires drag-end for a drag that never moved the value', async () => {
+	it('fires rui-drag-end for a drag that never moved the value', async () => {
 		const { knob, control, center, radius } = await mountKnob();
 		knob.step = 100;
 		await knob.updateComplete;
@@ -205,18 +204,18 @@ describe('rui-knob drag events', () => {
 		pointer(control, 'pointerdown', center.x - radius, center.y + radius);
 		pointer(document, 'pointerup', center.x - radius, center.y + radius);
 
-		expect(log.map(({ type }) => type)).toEqual(['drag-start', 'drag-end']);
+		expect(log.map(({ type }) => type)).toEqual(['rui-drag-start', 'rui-drag-end']);
 		expect(log[1].detail).toEqual({ pointerId: 1, reason: 'release', before: 0, value: 0 });
 	});
 
-	it('fires drag-end with destroy and nothing after it when the host disconnects mid-drag', async () => {
+	it('fires rui-drag-end with destroy and nothing after it when the host disconnects mid-drag', async () => {
 		const { knob, control, center, radius } = await mountKnob();
 		pointer(control, 'pointerdown', center.x + radius, center.y);
 		const log = record(knob);
 
 		knob.remove();
 
-		expect(log.map(({ type }) => type)).toEqual(['drag-end']);
+		expect(log.map(({ type }) => type)).toEqual(['rui-drag-end']);
 		expect(log[0].detail).toMatchObject({ reason: 'destroy', before: 0 });
 		expect(control.hasAttribute('data-dragging')).toBe(false);
 	});
@@ -237,18 +236,20 @@ describe('rui-knob drag events', () => {
 		expect(knob.value).toBe(0);
 	});
 
-	it('names the pointer as the source of a drag input and the keyboard for a key', async () => {
+	it('dispatches input as a native InputEvent and change as a plain Event, for a key and a drag', async () => {
 		const { knob, control, center, radius } = await mountKnob();
-		const sources: unknown[] = [];
-		knob.addEventListener('input', (event) =>
-			sources.push(event instanceof CustomEvent ? event.detail : undefined),
-		);
+		const events: Event[] = [];
+		knob.addEventListener('input', (event) => events.push(event));
+		knob.addEventListener('change', (event) => events.push(event));
 
 		pointer(control, 'pointerdown', center.x + radius, center.y);
-		pointer(document, 'pointermove', center.x, center.y - radius);
+		pointer(document, 'pointerup', center.x + radius, center.y);
 		control.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
-		pointer(document, 'pointerup', center.x, center.y - radius);
 
-		expect(sources).toEqual([{ source: 'pointer' }, { source: 'pointer' }, { source: 'keyboard' }]);
+		expect(events.map((event) => event.type)).toEqual(['input', 'change', 'input', 'change']);
+		expect(events.filter((event) => event.type === 'input').every((event) => event instanceof InputEvent)).toBe(
+			true,
+		);
+		expect(events.some((event) => event instanceof CustomEvent)).toBe(false);
 	});
 });

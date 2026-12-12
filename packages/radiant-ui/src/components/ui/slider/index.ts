@@ -1,9 +1,7 @@
 export {
 	RuiSlider as RuiSliderElement,
-	type RuiInputDetail,
-	type RuiInputSource,
-	type RuiSliderDragEndDetail,
-	type RuiSliderDragStartDetail,
+	type RuiDragEndDetail,
+	type RuiDragStartDetail,
 	type RuiSliderProps,
 	type RuiSliderOrientation,
 } from './slider.script';

@@ -1112,3 +1112,89 @@ describe('RuiSidebar matchActive', () => {
 		cleanup();
 	});
 });
+
+describe('RuiSidebar resize drag events', () => {
+	async function mountResizable(collapsible: 'off' | 'icon' | 'full') {
+		const { host, cleanup } = mount(
+			<RuiSidebar
+				id="primary-sidebar"
+				collapsible={collapsible}
+				defaultWidth={220}
+				resizable
+				mobileBreakpoint={0}
+				label="Primary"
+			>
+				<span>content</span>
+			</RuiSidebar>,
+		);
+		await settled();
+		const sidebar = host.querySelector('rui-sidebar') as SidebarEl;
+		const handle = host.querySelector('[data-ref="handle"]') as HTMLElement;
+		const log: Array<{ type: string; detail: unknown }> = [];
+		for (const type of ['rui-drag-start', 'rui-sidebar-resize', 'rui-drag-end']) {
+			sidebar.addEventListener(type, (event) => log.push({ type, detail: (event as CustomEvent).detail }));
+		}
+		const pointer = (target: EventTarget, type: string, x: number) =>
+			target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 5, button: 0, clientX: x }));
+		const start = Number.parseFloat(paneWidthVar(host));
+		return { host, sidebar, handle, log, pointer, start, cleanup };
+	}
+
+	it('fires rui-drag-start with the width before the drag, before the first resize, and rui-drag-end once on release', async () => {
+		const { handle, log, pointer, start, cleanup } = await mountResizable('off');
+
+		pointer(handle, 'pointerdown', 100);
+		pointer(document, 'pointermove', 140);
+		pointer(document, 'pointermove', 160);
+		pointer(document, 'pointerup', 160);
+		pointer(document, 'pointerup', 160);
+
+		expect(log.map(({ type }) => type)).toEqual([
+			'rui-drag-start',
+			'rui-sidebar-resize',
+			'rui-sidebar-resize',
+			'rui-drag-end',
+		]);
+		expect(log[0].detail).toEqual({ pointerId: 5, value: start });
+		expect(log[3].detail).toEqual({ pointerId: 5, reason: 'release', before: start, value: start + 60 });
+		cleanup();
+	});
+
+	it('reports a cancel and keeps the dragged width', async () => {
+		const { host, handle, log, pointer, start, cleanup } = await mountResizable('off');
+
+		pointer(handle, 'pointerdown', 100);
+		pointer(document, 'pointermove', 140);
+		pointer(document, 'pointercancel', 140);
+
+		expect(log.at(-1)).toEqual({
+			type: 'rui-drag-end',
+			detail: { pointerId: 5, reason: 'cancel', before: start, value: start + 40 },
+		});
+		expect(paneWidthVar(host)).toBe(`${start + 40}px`);
+		cleanup();
+	});
+
+	it('reports destroy when the host disconnects mid-drag', async () => {
+		const { sidebar, handle, log, pointer, start, cleanup } = await mountResizable('off');
+
+		pointer(handle, 'pointerdown', 100);
+		log.length = 0;
+		sidebar.remove();
+
+		expect(log.map(({ type }) => type)).toEqual(['rui-drag-end']);
+		expect(log[0].detail).toMatchObject({ reason: 'destroy', before: start });
+		cleanup();
+	});
+
+	it.each(['icon', 'full'] as const)('fires neither drag event for a press while collapsible is %s', async (mode) => {
+		const { handle, log, pointer, cleanup } = await mountResizable(mode);
+
+		pointer(handle, 'pointerdown', 100);
+		pointer(document, 'pointermove', 140);
+		pointer(document, 'pointerup', 140);
+
+		expect(log).toEqual([]);
+		cleanup();
+	});
+});

@@ -191,3 +191,101 @@ describe('RuiWindowSplitter input handling', () => {
 		root.unmount();
 	});
 });
+
+describe('RuiWindowSplitter drag events', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	async function mountDrag() {
+		const view = mount(<RuiWindowSplitter primary="A" secondary="B" value={40} />);
+		await settled();
+		const splitter = view.host.querySelector('rui-window-splitter') as RuiWindowSplitterElement;
+		const separator = view.host.querySelector('[data-ref="separator"]') as HTMLElement;
+		const rect = splitter.getBoundingClientRect();
+		const log: Array<{ type: string; detail: unknown; value: number }> = [];
+		for (const type of ['rui-drag-start', 'rui-splitter-change', 'rui-drag-end']) {
+			splitter.addEventListener(type, (event) =>
+				log.push({ type, detail: (event as CustomEvent).detail, value: splitter.value }),
+			);
+		}
+		const down = () => separator.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, bubbles: true }));
+		const move = (ratio: number) =>
+			document.dispatchEvent(
+				new PointerEvent('pointermove', { pointerId: 3, clientX: rect.left + rect.width * ratio }),
+			);
+		const end = (type: 'pointerup' | 'pointercancel') =>
+			document.dispatchEvent(new PointerEvent(type, { pointerId: 3 }));
+		return { ...view, splitter, separator, log, down, move, end };
+	}
+
+	it('fires rui-drag-start before the first move, with the value before the drag, and rui-drag-end once on release', async () => {
+		const { splitter, log, down, move, end, cleanup } = await mountDrag();
+
+		down();
+		move(0.65);
+		move(0.7);
+		end('pointerup');
+		end('pointerup');
+
+		expect(log.map(({ type }) => type)).toEqual([
+			'rui-drag-start',
+			'rui-splitter-change',
+			'rui-splitter-change',
+			'rui-drag-end',
+		]);
+		expect(log[0]).toEqual({ type: 'rui-drag-start', detail: { pointerId: 3, value: 40 }, value: 40 });
+		expect(log[3].detail).toEqual({ pointerId: 3, reason: 'release', before: 40, value: splitter.value });
+		expect(splitter.value).toBeCloseTo(70, 0);
+		cleanup();
+	});
+
+	it('reports a cancel and keeps the dragged value', async () => {
+		const { splitter, log, down, move, end, cleanup } = await mountDrag();
+
+		down();
+		move(0.6);
+		const dragged = splitter.value;
+		end('pointercancel');
+
+		expect(log.at(-1)?.type).toBe('rui-drag-end');
+		expect(log.at(-1)?.detail).toEqual({ pointerId: 3, reason: 'cancel', before: 40, value: dragged });
+		expect(splitter.value).toBe(dragged);
+		cleanup();
+	});
+
+	it('reports a drag that never moved', async () => {
+		const { log, down, end, cleanup } = await mountDrag();
+
+		down();
+		end('pointerup');
+
+		expect(log.map(({ type }) => type)).toEqual(['rui-drag-start', 'rui-drag-end']);
+		expect(log[1].detail).toEqual({ pointerId: 3, reason: 'release', before: 40, value: 40 });
+		cleanup();
+	});
+
+	it('reports destroy when the host disconnects mid-drag', async () => {
+		const { splitter, log, down, move, cleanup } = await mountDrag();
+
+		down();
+		move(0.6);
+		log.length = 0;
+		splitter.remove();
+
+		expect(log.map(({ type }) => type)).toEqual(['rui-drag-end']);
+		expect(log[0].detail).toMatchObject({ reason: 'destroy', before: 40 });
+		cleanup();
+	});
+
+	it('fires no drag event for a key press, and none for a press that is not on the separator', async () => {
+		const { splitter, separator, log, cleanup } = await mountDrag();
+
+		separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+		splitter.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, bubbles: true }));
+		document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3 }));
+
+		expect(log.map(({ type }) => type)).toEqual(['rui-splitter-change']);
+		cleanup();
+	});
+});
