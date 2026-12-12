@@ -357,6 +357,31 @@ describe('a label press on the ARIA target a host paints', () => {
 		expect(document.activeElement).toBe(document.body);
 	});
 
+	it('focuses nothing when an ancestor of the target is aria-disabled', async () => {
+		const field = await mountHost(
+			'<x-press-single data-rui-aria-target="[data-ref=target]" aria-disabled="true"><div data-ref="target" role="textbox" tabindex="0"></div></x-press-single>',
+		);
+
+		await userEvent.click(field.querySelector('label') as HTMLElement);
+
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it('leaves a press on a video with controls inside the label to the video', async () => {
+		const field = await mountHost(
+			'<x-press-single data-rui-aria-target="[data-ref=target]"><div data-ref="target" role="textbox" tabindex="0"></div></x-press-single>',
+		);
+		const label = field.querySelector('label') as HTMLLabelElement;
+		const video = document.createElement('video');
+		video.controls = true;
+		label.append(video);
+		const target = field.querySelector('[data-ref="target"]') as HTMLElement;
+
+		video.click();
+
+		expect(document.activeElement).not.toBe(target);
+	});
+
 	it('leaves a press on a link inside the label to the link', async () => {
 		const field = await mountHost(
 			'<x-press-single data-rui-aria-target="[data-ref=target]"><div data-ref="target" role="textbox" tabindex="0"></div></x-press-single>',

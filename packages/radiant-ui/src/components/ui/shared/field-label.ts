@@ -75,9 +75,27 @@ const pressFocusedLabels = new WeakSet<HTMLLabelElement>();
  */
 const GROUP_TARGET_SELECTOR = 'fieldset, [role="group"], [role="radiogroup"], [role="list"]';
 
-/** The interactive content a label may hold, whose own press the label does not activate (the HTML label rules). */
-const INTERACTIVE_CONTENT_SELECTOR =
-	'a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]';
+/**
+ * The interactive content a label may hold, whose own press the label does not activate: the HTML list of interactive
+ * content, plus an editable or focusable element.
+ */
+const INTERACTIVE_CONTENT_SELECTOR = [
+	'a[href]',
+	'audio[controls]',
+	'button',
+	'details',
+	'embed',
+	'iframe',
+	'img[usemap]',
+	'input:not([type="hidden"])',
+	'label',
+	'select',
+	'textarea',
+	'video[controls]',
+	'summary',
+	'[contenteditable]:not([contenteditable="false"])',
+	'[tabindex]',
+].join(', ');
 
 /**
  * Makes pressing a label focus the element its `for` names, when that element is one focusable control the browser
@@ -94,7 +112,8 @@ const INTERACTIVE_CONTENT_SELECTOR =
  * catalog host and for a host that declares its own ARIA target, and a group that later carries a roving `tabIndex`
  * on its root keeps the behaviour. The target is read at press time, so one listener per label follows a changed `for`
  * or role. As a native label does, a press on interactive content inside the label (a link, a button) is left to that
- * content, and a target marked `aria-disabled="true"` is not focused. Calling it again for the same label adds nothing.
+ * content, and a target marked `aria-disabled="true"`, itself or through an ancestor (the state applies to the
+ * descendants), is not focused. Calling it again for the same label adds nothing.
  *
  * A press whose default was prevented on the label or below it does nothing. A native label also honours a cancel
  * from an ancestor's handler, which runs after this listener; this one cannot wait for it, because the field's visit
@@ -121,7 +140,7 @@ export function focusTargetOnLabelPress(label: HTMLLabelElement): void {
 		if (
 			target instanceof HTMLElement &&
 			target.tabIndex >= 0 &&
-			target.getAttribute('aria-disabled') !== 'true' &&
+			!target.closest('[aria-disabled="true"]') &&
 			!target.matches(GROUP_TARGET_SELECTOR)
 		) {
 			target.focus();
