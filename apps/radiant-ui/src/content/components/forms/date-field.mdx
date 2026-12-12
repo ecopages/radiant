@@ -187,6 +187,7 @@ Public BEM classes on the composed light-DOM surface (documented via `@cssclass`
 
 - Pair every date field with a visible `RuiLabel` or `label` / `aria-label` on the segment group.
 - Invalid dates should surface through `RuiField` error text, not color alone.
+- In an invalid `RuiField`, each segment has `aria-invalid="true"` and the segment group has none, as in Date Input.
 - Segments expose spinbutton semantics (or textbox on iOS VoiceOver) with `inputmode="numeric"` for touch keyboards.
 - The calendar button is optional; focus the field to type, or open the popup to pick from the grid.
 - The trigger opens the popup and moves focus to the selected date or first available date; arrow keys move between days, Page Up / Page Down change months, and Escape closes the popup and returns focus to the calendar button.

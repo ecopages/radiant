@@ -679,18 +679,21 @@ export const WithDateField: Story = {
 		const canvas = within(canvasElement);
 		const field = getFieldHost(canvasElement, 'appointment');
 		const control = field ? findFieldControl(field) : null;
-		const input = control ? getAriaControlTarget(control) : null;
+		const group = control ? getAriaControlTarget(control) : null;
 
 		await step('submit without a date shows error', async () => {
 			await userEvent.click(canvas.getByRole('button', { name: 'Book' }));
 			await expectFieldError(canvasElement, 'appointment', 'Pick a date');
 		});
 
-		await step('invalid state is reflected on the input', async () => {
-			if (!input) {
-				return;
+		await step('invalid state is reflected on each segment, not the group', async () => {
+			await expect(group).toHaveAttribute('role', 'group');
+			await expect(group).not.toHaveAttribute('aria-invalid');
+			const segments = Array.from(group?.querySelectorAll('[data-date-segment]') ?? []);
+			await expect(segments).toHaveLength(3);
+			for (const segment of segments) {
+				await expect(segment).toHaveAttribute('aria-invalid', 'true');
 			}
-			await expect(input).toHaveAttribute('aria-invalid', 'true');
 		});
 	},
 };

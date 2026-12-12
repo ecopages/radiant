@@ -102,8 +102,8 @@ export type RuiFieldProps = {
  *
  * On each ARIA target the host writes `id` (when missing), `data-rui-field-managed`,
  * `aria-invalid`, `aria-required`, and `aria-describedby`.
- * A target with `role="group"` or `role="list"` that holds native controls gets no `aria-invalid`, which those roles
- * do not support: the controls (the checkboxes of a checkbox group) carry `aria-invalid="true"` while invalid instead.
+ * A target with `role="group"` or `role="list"` gets no `aria-invalid`, which those roles do not support: the native
+ * controls it holds (the checkboxes of a checkbox group) carry `aria-invalid="true"` while invalid instead.
  * `aria-required` is set when the `required` attribute is present or a `required` rule exists:
  * the attribute is presentation only and works in every mode, including with an injected store
  * that ignores `rules`. `fieldContext.required` carries the same flag for a required marker.
@@ -737,22 +737,22 @@ export class RuiField extends RadiantElement {
 	 * Paints `aria-invalid` where assistive technology reads it.
 	 *
 	 * @remarks A target whose role supports it (a native input, `combobox`, `slider`, `radiogroup`) carries
-	 * `aria-invalid="true|false"`. One whose role does not (`group`, `list`) hands it to the native controls it holds
-	 * (the checkboxes of a group), which carry `aria-invalid="true"` while invalid and none while valid, and carries
-	 * none itself. A `group` or `list` that holds no native control (the tag list, the date input root) has nothing to
-	 * hand it to and keeps `aria-invalid="true|false"` as before, which assistive technology ignores. The field
-	 * repaints on every change and when a control connects inside the target, so a checkbox added later is marked too.
+	 * `aria-invalid="true|false"`. A `group` or `list` target never carries it, as those roles do not support it: the
+	 * native controls it holds (the checkboxes of a group) carry `aria-invalid="true"` while invalid and none while
+	 * valid. The field repaints on every change and when a control connects inside the target, so a checkbox added
+	 * later is marked too. A group of rendered parts marks them itself from `fieldContext` (the date input's
+	 * segments), and the tag list's tags (`listitem`) do not support it either: the error reaches the list through
+	 * `aria-describedby`.
 	 */
 	private syncInvalid(target: HTMLElement, invalid: boolean): void {
-		const held = supportsAriaInvalid(target.getAttribute('role')) ? [] : getHeldNativeControls(target);
-		if (held.length === 0) {
+		if (supportsAriaInvalid(target.getAttribute('role'))) {
 			target.setAttribute('aria-invalid', String(invalid));
 			return;
 		}
 		target.removeAttribute('aria-invalid');
-		for (const carrier of held) {
-			if (invalid) carrier.setAttribute('aria-invalid', 'true');
-			else carrier.removeAttribute('aria-invalid');
+		for (const control of getHeldNativeControls(target)) {
+			if (invalid) control.setAttribute('aria-invalid', 'true');
+			else control.removeAttribute('aria-invalid');
 		}
 	}
 

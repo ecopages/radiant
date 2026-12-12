@@ -10,6 +10,8 @@ import {
 
 type SegmentDomPropsContext = {
 	disabled: boolean;
+	/** Whether the enclosing `rui-field` is invalid: the segments carry `aria-invalid`, as the `group` root cannot. */
+	invalid: boolean;
 	locale: string | string[] | undefined;
 	readOnly: boolean;
 	segments: DateSegmentModel[];
@@ -26,6 +28,7 @@ export function getSegmentDomProps(segment: DateSegmentModel, context: SegmentDo
 	const bounds = getSegmentBounds(type, context.segments);
 
 	return {
+		ariaInvalid: context.invalid ? ('true' as const) : undefined,
 		ariaLabel: segmentAriaName(type, context.locale),
 		ariaReadonly: context.readOnly || undefined,
 		ariaRole,

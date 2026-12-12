@@ -1047,10 +1047,9 @@ export function supportsAriaInvalid(role: string | null | undefined): boolean {
 /**
  * The native controls (`input`, `select`, `textarea`, hidden inputs excluded) an ARIA target holds.
  *
- * @remarks Where the invalid state goes when the target's own role does not support `aria-invalid`: each checkbox of
- * a `role="group"` is announced invalid while the group keeps naming and describing them. A target holding none has
- * nowhere to put it: the tag list's tags (`listitem`) and the date input's segments (`span`s) are not native
- * controls, so the field leaves `aria-invalid` on that target.
+ * @remarks Where `rui-field` puts the invalid state when the target's own role does not support `aria-invalid`: each
+ * checkbox of a `role="group"` is announced invalid while the group keeps naming and describing them. Rendered parts
+ * are not native controls: the date input marks its own segments from `fieldContext`.
  */
 export function getHeldNativeControls(target: HTMLElement): HTMLElement[] {
 	return Array.from(target.querySelectorAll<HTMLElement>('input, select, textarea')).filter(
