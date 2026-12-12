@@ -114,7 +114,7 @@ Nested hosts: none.
 | `rui-splitter-change` | `{ value: number }` | Emitted when the separator moves. |
 | `rui-drag-end` | `{ pointerId: number; reason: 'release' \| 'cancel' \| 'destroy'; before: number; value: number }` | Emitted once per pointer drag, however it ends. `before` is the value at `rui-drag-start`; `value` is what the splitter holds as the drag ends. A `cancel` keeps the dragged value, and `destroy` means the host disconnected mid-drag. |
 
-`rui-drag-start` and `rui-drag-end` are bubbling, composed `CustomEvent`s typed `RuiDragStartDetail<number>` and `RuiDragEndDetail<number>`. A drag fires `rui-drag-start`, `rui-splitter-change`..., `rui-drag-end`.
+`rui-drag-start` and `rui-drag-end` are bubbling, composed `CustomEvent`s typed `RuiDragStartDetail<number>` and `RuiDragEndDetail<number>`. A drag fires `rui-drag-start`, a `rui-splitter-change` for each move that changes the value, then `rui-drag-end`.
 
 ### View helpers
 
