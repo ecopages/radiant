@@ -75,6 +75,10 @@ const pressFocusedLabels = new WeakSet<HTMLLabelElement>();
  */
 const GROUP_TARGET_SELECTOR = 'fieldset, [role="group"], [role="radiogroup"], [role="list"]';
 
+/** The interactive content a label may hold, whose own press the label does not activate (the HTML label rules). */
+const INTERACTIVE_CONTENT_SELECTOR =
+	'a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]';
+
 /**
  * Makes pressing a label focus the element its `for` names, when that element is one focusable control the browser
  * does not focus from a label.
@@ -89,8 +93,14 @@ const GROUP_TARGET_SELECTOR = 'fieldset, [role="group"], [role="radiogroup"], [r
  * focusing a member would be a guess about which one. The role says which a target is, so there is one rule for a
  * catalog host and for a host that declares its own ARIA target, and a group that later carries a roving `tabIndex`
  * on its root keeps the behaviour. The target is read at press time, so one listener per label follows a changed `for`
- * or role. A press whose default was prevented does nothing, as a native label does. Calling it again for the same
- * label adds nothing.
+ * or role. As a native label does, a press on interactive content inside the label (a link, a button) is left to that
+ * content, and a target marked `aria-disabled="true"` is not focused. Calling it again for the same label adds nothing.
+ *
+ * A press whose default was prevented on the label or below it does nothing. A native label also honours a cancel
+ * from an ancestor's handler, which runs after this listener; this one cannot wait for it, because the field's visit
+ * (`FocusWithinController`) settles one task after the click, so the focus has to move inside the click's task, and a
+ * listener on the window, which would run last, is skipped by any ancestor that stops the click, as popovers and
+ * dialogs do.
  */
 export function focusTargetOnLabelPress(label: HTMLLabelElement): void {
 	if (pressFocusedLabels.has(label)) {
@@ -101,10 +111,19 @@ export function focusTargetOnLabelPress(label: HTMLLabelElement): void {
 		if (event.defaultPrevented || label.control || !label.htmlFor) {
 			return;
 		}
+		const pressed = event.target instanceof Element ? event.target.closest(INTERACTIVE_CONTENT_SELECTOR) : null;
+		if (pressed && pressed !== label && label.contains(pressed)) {
+			return;
+		}
 		const root = label.getRootNode();
 		const target =
 			root instanceof Document || root instanceof ShadowRoot ? root.getElementById(label.htmlFor) : null;
-		if (target instanceof HTMLElement && target.tabIndex >= 0 && !target.matches(GROUP_TARGET_SELECTOR)) {
+		if (
+			target instanceof HTMLElement &&
+			target.tabIndex >= 0 &&
+			target.getAttribute('aria-disabled') !== 'true' &&
+			!target.matches(GROUP_TARGET_SELECTOR)
+		) {
 			target.focus();
 		}
 	});

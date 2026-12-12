@@ -346,4 +346,30 @@ describe('a label press on the ARIA target a host paints', () => {
 		expect(document.activeElement).toBe(document.body);
 		expect(within(field).getByRole('group', { name: 'Code' })).toBe(group);
 	});
+
+	it('focuses nothing when the target is aria-disabled', async () => {
+		const field = await mountHost(
+			'<x-press-single data-rui-aria-target="[data-ref=target]"><div data-ref="target" role="textbox" tabindex="0" aria-disabled="true"></div></x-press-single>',
+		);
+
+		await userEvent.click(field.querySelector('label') as HTMLElement);
+
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it('leaves a press on a link inside the label to the link', async () => {
+		const field = await mountHost(
+			'<x-press-single data-rui-aria-target="[data-ref=target]"><div data-ref="target" role="textbox" tabindex="0"></div></x-press-single>',
+		);
+		const label = field.querySelector('label') as HTMLLabelElement;
+		const link = document.createElement('a');
+		link.href = '#help';
+		link.textContent = 'Help';
+		label.append(' ', link);
+		const target = field.querySelector('[data-ref="target"]') as HTMLElement;
+
+		await userEvent.click(link);
+
+		expect(document.activeElement).not.toBe(target);
+	});
 });
