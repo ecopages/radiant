@@ -13,5 +13,21 @@ export default eco.html<JsxRenderable>({
 			'@ecopages/docs-kit/client',
 		],
 	},
-	render: (props) => <DocsHtml docs={docs} {...props} />,
+	render: ({ headContent, ...props }) => (
+		<DocsHtml
+			docs={docs}
+			{...props}
+			headContent={
+				<>
+					<script
+						defer
+						src="https://analytics.andeeplus.com/script.js"
+						data-website-id="2c402f4d-5352-47ad-a330-dd816462e556"
+						data-domains="radiant.ecopages.app"
+					></script>
+					{headContent}
+				</>
+			}
+		/>
+	),
 });

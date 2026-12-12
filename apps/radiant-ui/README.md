@@ -12,6 +12,8 @@ The head boot script (`createDocsThemeBootScript` in `src/lib/docs-theme-preview
 
 The `agent-tools` recipe sets `badge: experimental`, the kit's badge, which marks it in the sidebar, above the article, in search and in `llms.txt`. `/404.md` (`src/pages/404.md.file.ts`) is the not-found page's Markdown twin.
 
+The Umami analytics tag is in the head, from `src/includes/html.tsx`.
+
 ## Local development
 
 ```bash
