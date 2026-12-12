@@ -8,6 +8,8 @@ export {
 	type RuiSidebarMatchMode,
 	type RuiSidebarToggleDetail,
 	type RuiSidebarResizeDetail,
+	type RuiDragEndDetail,
+	type RuiDragStartDetail,
 } from './sidebar.script';
 export {
 	RuiSidebarTrigger as RuiSidebarTriggerElement,

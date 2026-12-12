@@ -21,7 +21,7 @@ rui-window-splitter {
 		flex: 0 0 auto;
 	}
 	.rui-window-splitter__separator {
-		@apply shrink-0 bg-border;
+		@apply shrink-0 touch-none bg-border;
 	}
 	.rui-window-splitter--horizontal > .rui-window-splitter__separator {
 		@apply w-1 cursor-col-resize;

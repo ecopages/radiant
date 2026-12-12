@@ -169,7 +169,7 @@
 	/* -------------------------------------------------------------------------- */
 
 	.rui-sidebar__handle {
-		@apply flex shrink-0 cursor-col-resize items-center justify-center bg-border p-0 outline-hidden;
+		@apply flex shrink-0 cursor-col-resize touch-none items-center justify-center bg-border p-0 outline-hidden;
 		width: 6px;
 		transition: background-color var(--duration-fast) var(--ease-standard);
 	}

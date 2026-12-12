@@ -8,6 +8,15 @@ The provider's `layout="docs"` site header uses the `--surface` background role 
 
 `sidebar.css` is layered in `@layer components` like the other components, so themes can restyle the sidebar, including its active item (`aria-current='page'` or `.rui-sidebar__menu-button--active`). The optional `sidebar.docs.css` skin stays unlayered and keeps its own active indicator: primary-colored text and a left bar.
 
+## Resize drag events
+
+The resize handle drags through `PointerDragController`, and only while `collapsible` is `off` (`canStart` refuses any other press). A drag fires `rui-drag-start`, `rui-sidebar-resize` for each move, then `rui-drag-end`, through `emitDragStart` and `emitDragEnd` in `@/lib/drag-events`:
+
+- `rui-drag-start`, detail `{ pointerId, value }`: `onStart`, before the first move applies. `value` is the pane width in pixels, the unit `rui-sidebar-resize` reports.
+- `rui-drag-end`, detail `{ pointerId, reason, before, value }`: `onEnd`, once per drag. `reason` is the controller's `PointerDragEndReason`; `destroy` means the host disconnected mid-drag. A `cancel` keeps the dragged width: the events add no restore.
+
+A key resize fires `rui-sidebar-resize` only.
+
 ## Docs layout width
 
 `layout="docs"` caps the site header row and, from 1280px, the sidebar and inset row at `--rui-sidebar-container` (default `--container-7xl`, 80rem). Set it on the provider or an ancestor, for example `--rui-sidebar-container: 96rem`, instead of overriding Tailwind's global `--container-7xl`.

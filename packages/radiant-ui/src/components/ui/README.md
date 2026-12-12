@@ -139,6 +139,8 @@ Token-select hosts (`rui-select`, `rui-combobox`, `rui-listbox`, `rui-checkbox-g
 
 `rui-slider` is the numeric variant: attribute `50` or `25,75`, property `number[]`, JSX `number | readonly number[]`, events the same `input` and `change`, with `value` already live. Two numbers are range mode.
 
+Every value drag (knob, slider, window-splitter, sidebar resize) fires `rui-drag-start` and `rui-drag-end`, bubbling and composed: `RuiDragStartDetail<V>` and `RuiDragEndDetail<V>` and their emitters live in `@/lib/drag-events`, and the component fires them from its `PointerDragController` `onStart` and `onEnd`. `input` and `change` stay native events with no detail.
+
 Default `@prop({ type: Array })` serializes attributes as JSON. These hosts pass `transform` (`multiValuePropOptions` / `numberArrayTransform` in `src/lib/multi-value.ts`) so the attribute stays CSV. Pass `defaultValue: []` (or `[50]` on slider) on each decorator call so classes do not share one array.
 
 `@prop` host attributes default to the kebab-case form of a camelCase property (`mobileBreakpoint` is `mobile-breakpoint`). `Rui*` JSX props remain camelCase; use the kebab-case name in authored HTML. An explicit `attribute` option selects the host attribute name as configured; use a lowercase value for an attribute authored in HTML because HTML normalizes names to lowercase.
