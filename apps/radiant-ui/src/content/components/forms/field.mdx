@@ -64,6 +64,8 @@ import '@ecopages/radiant-ui/input';
 
 The field wires `aria-describedby`, `aria-invalid`, and error text on the control. Use a library control host or `[data-rui-control]` — bare native inputs without the marker are ignored.
 
+A target whose `role` is `group` or `list` never carries `aria-invalid`: those roles do not support it (WAI-ARIA 1.2), so an invalid group would never be announced. The controls inside carry it instead, and the group keeps `aria-labelledby` and `aria-describedby`, which name and describe it. The field marks the native controls such a target holds: each checkbox of a Checkbox Group has `aria-invalid="true"` while the field is invalid and none while it is valid, including a checkbox added later. Date Input, Date Field and Date Range Picker render `aria-invalid="true"` on their segments from the field's state. A Tag Group list has none at all, as a tag (`listitem`) does not support it either: the error reaches the list through `aria-describedby`. A Radio Group (`radiogroup`), a Select trigger and every other target keep `aria-invalid` on themselves.
+
 Set `name` on the control so it can submit natively and the field can register it. Checkbox and radio groups supply their name to their members. Number Field submits through its native number input. Date Field copies `name` to its nested Date Input. Date Range Picker uses `start-name` and `end-name` on its two nested Date Inputs and registers under its own `name`. Select, Combobox, standalone Listbox and standalone Tag Group submit one entry per selected value.
 
 A control with no name is not registered, so it is never validated or written to the form. Inside a `rui-form` the field warns about it once, in development.
@@ -172,7 +174,7 @@ The nested control keeps its own control tokens (`--size-control-*`, `--radius-c
 
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
-| `[data-rui-control]` or control host tag | yes | `id`, `data-rui-field-managed`, `aria-invalid`, `aria-required`, `aria-describedby` on ARIA targets | control element; see each host's inner contract |
+| `[data-rui-control]` or control host tag | yes | `id`, `data-rui-field-managed`, `aria-invalid`, `aria-required`, `aria-describedby` on ARIA targets (no `aria-invalid` on a `group` or `list` target; it goes on the native controls the target holds) | control element; see each host's inner contract |
 | `[data-rui-field-label]` | no | `htmlFor`; `id` when the control is a registered custom host | label text |
 | `[data-rui-field-description]` | no | `id` | description content |
 | `[data-rui-field-error]` | no | `id`, `textContent`, `hidden` (skipped when `data-rui-field-error-controlled`; only a missing `id` is written) | error region presence |
@@ -206,6 +208,20 @@ class XCode extends RadiantElement {
 }
 ```
 
+When the target has a `role` of `group` or `list`, pass that role as the second argument: the map then has no `aria-invalid`, which those roles do not support. Mark each control the group holds from `field.invalid` instead, as Date Input does on its segments. Do not spread `fieldAria` on them: it would repeat the target's `id` and rename each control with the field's label.
+
+```tsx
+override render() {
+  return (
+    <div role="group" {...fieldAria(this.field, 'group')}>
+      {['Hours', 'Minutes'].map((label) => (
+        <input aria-label={label} aria-invalid={this.field?.invalid ? 'true' : undefined} />
+      ))}
+    </div>
+  );
+}
+```
+
 Register the tag before the field connects and declare the target on the host element in the field's markup:
 
 ```tsx
@@ -235,7 +251,7 @@ A host that keeps authored DOM (no `render()`) decorates the same field with `@b
 field?: FieldContextValue = undefined;
 ```
 
-`@bindTo` copies on connect and when the field changes; it does not repaint a target inserted afterwards. A target the host creates after connecting must come from `render()`. Both forms bind `id` (the `controlId` the label's `htmlFor` points at, so clicking the label focuses the target) along with `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`, and set `data-rui-field-managed` on the target.
+`fieldAriaBindings(selector, role)` takes the same role and binds no `aria-invalid` for `group` or `list`. `@bindTo` writes the first element a selector matches, so mark each control such a group holds with a binding of its own (`attr: 'aria-invalid'`, `map: (field) => (field?.invalid ? 'true' : undefined)`). `@bindTo` copies on connect and when the field changes; it does not repaint a target inserted afterwards. A target the host creates after connecting must come from `render()`. Both forms bind `id` (the `controlId` the label's `htmlFor` points at, so clicking the label focuses the target) along with `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`, and set `data-rui-field-managed` on the target.
 
 `data-rui-field-managed` marks a target whose ARIA comes from the field. The control supplies its `label` as an accessible-name fallback when the field has no visible label. The field and both helpers set it; never set it yourself. It is what lets a host wrap a Radiant UI control (a `rui-select`, `rui-combobox`, `rui-number-field`, `rui-date-field` or `rui-listbox` inside your host) and keep the painted `aria-labelledby`: left unmarked, the control looks for a label beside itself, finds none, and strips it. A control whose target no field or field host paints keeps labelling itself.
 

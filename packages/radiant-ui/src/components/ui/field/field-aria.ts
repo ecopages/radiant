@@ -1,5 +1,5 @@
 import type { BindToTarget } from '@ecopages/radiant';
-import { RUI_FIELD_MANAGED_ATTR } from '@/lib/form/control-protocol';
+import { RUI_FIELD_MANAGED_ATTR, supportsAriaInvalid } from '@/lib/form/control-protocol';
 import type { FieldContextValue } from './field-context';
 
 /** The ARIA attributes a field publishes for a custom control's target. */
@@ -24,8 +24,14 @@ export type FieldAria = {
  *
  * The map also carries `data-rui-field-managed`, which marks the target as painted by the field so a Radiant UI
  * control nested in the host never relabels it (see the Field docs).
+ *
+ * Pass the target's `role` when it has one. A `group` or `list` target does not support `aria-invalid` (WAI-ARIA
+ * 1.2), so the map then has no `aria-invalid`, as `rui-field` writes none on such a target. Render
+ * `aria-invalid={field?.invalid ? 'true' : undefined}` on each control the group holds instead, as `rui-date-input`
+ * does on its segments; do not spread this map on them, which would repeat the target's `id` and rename each one.
+ * The role is an argument because neither a spread map nor a `@bindTo` map sees the element it lands on.
  */
-export function fieldAria(field: FieldContextValue | undefined): FieldAria {
+export function fieldAria(field: FieldContextValue | undefined, role?: string): FieldAria {
 	if (!field?.controlId) {
 		return {};
 	}
@@ -34,7 +40,7 @@ export function fieldAria(field: FieldContextValue | undefined): FieldAria {
 		id: field.controlId,
 		...(field.labelId ? { 'aria-labelledby': field.labelId } : {}),
 		...(field.describedBy ? { 'aria-describedby': field.describedBy } : {}),
-		'aria-invalid': field.invalid ? 'true' : 'false',
+		...(supportsAriaInvalid(role) ? { 'aria-invalid': field.invalid ? 'true' : 'false' } : {}),
 		...(field.required ? { 'aria-required': 'true' as const } : {}),
 	};
 }
@@ -45,9 +51,12 @@ export function fieldAria(field: FieldContextValue | undefined): FieldAria {
  * For a host that keeps authored DOM (no `render()`): decorate the `@state` field that holds the
  * `fieldContext` value with `@bindTo(fieldAriaBindings('input'))`. An attribute without a value is removed.
  *
- * @remarks Binds `data-rui-field-managed` too, like {@link fieldAria}.
+ * @remarks Binds `data-rui-field-managed` too, like {@link fieldAria}. `role` is the role of the elements `selector`
+ * matches, as in {@link fieldAria}: for `group` or `list` no `aria-invalid` is bound. `@bindTo` writes the first element
+ * a selector matches, so mark each control such a group holds with a binding of its own (`attr: 'aria-invalid'`,
+ * `map: (field) => (field?.invalid ? 'true' : undefined)`), or render them and mark them as {@link fieldAria} says.
  */
-export function fieldAriaBindings(selector: string): BindToTarget<FieldContextValue | undefined>[] {
+export function fieldAriaBindings(selector: string, role?: string): BindToTarget<FieldContextValue | undefined>[] {
 	const attributes = [
 		RUI_FIELD_MANAGED_ATTR,
 		'id',
@@ -56,5 +65,5 @@ export function fieldAriaBindings(selector: string): BindToTarget<FieldContextVa
 		'aria-invalid',
 		'aria-required',
 	] as const;
-	return attributes.map((attr) => ({ selector, attr, map: (field) => fieldAria(field)[attr] }));
+	return attributes.map((attr) => ({ selector, attr, map: (field) => fieldAria(field, role)[attr] }));
 }

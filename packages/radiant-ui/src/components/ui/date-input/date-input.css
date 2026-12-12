@@ -14,6 +14,13 @@ rui-date-input {
 		min-height: var(--size-control-md);
 	}
 
+	:root
+		rui-date-input:where(:not([data-date-field-input], [data-range-start], [data-range-end])):has(
+			[aria-invalid='true']
+		) {
+		@apply border-error;
+	}
+
 	.rui-date-input {
 		@apply min-w-0 flex-1;
 	}

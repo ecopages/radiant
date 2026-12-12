@@ -243,3 +243,39 @@ describe('a control host that declares its ARIA target only when it connects', (
 		expect(written(host)).toEqual([]);
 	});
 });
+
+describe('a group host that starts painting its own ARIA after the field marked its checkboxes', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('takes back the aria-invalid the field wrote on the checkboxes the host holds', async () => {
+		const tag = `x-late-group-${Math.random().toString(36).slice(2, 8)}`;
+		registerFieldControl(tag, { read: () => [], write: () => {} });
+		const field = document.createElement('rui-field');
+		field.setAttribute('name', 'pets');
+		field.setAttribute('error', 'Pick one');
+		field.innerHTML = `
+			<label data-rui-field-label>Pets</label>
+			<${tag} role="group"><input type="checkbox" /><input type="checkbox" /></${tag}>
+			<p data-rui-field-error></p>
+		`;
+		document.body.append(field);
+		const host = field.querySelector(tag) as HTMLElement;
+		await flush();
+		const checkboxes = Array.from(host.querySelectorAll('input'));
+		expect(checkboxes.map((box) => box.getAttribute('aria-invalid'))).toEqual(['true', 'true']);
+
+		@customElement(tag)
+		class LateGroupHost extends RadiantElement {
+			protected override onConnected(): void {
+				this.setAttribute('data-rui-aria-target', ':scope');
+			}
+		}
+		void LateGroupHost;
+		field.setAttribute('error', 'Still pick one');
+		await flush();
+
+		expect(checkboxes.map((box) => box.hasAttribute('aria-invalid'))).toEqual([false, false]);
+	});
+});
