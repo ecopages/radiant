@@ -10,6 +10,7 @@ import { fieldContext, type FieldContextValue } from './field-context';
 import { RuiField } from './field';
 import { RuiField as RuiFieldElement } from './field.script';
 import { RuiLabel } from '../label';
+import { focusTargetOnLabelPress } from '../shared/field-label';
 import { RuiSelect } from '../select';
 import { RuiSelect as RuiSelectElement } from '../select/select.script';
 import { RuiKnob } from '../knob';
@@ -365,6 +366,39 @@ describe('a label press on the ARIA target a host paints', () => {
 		await userEvent.click(field.querySelector('label') as HTMLElement);
 
 		expect(document.activeElement).toBe(document.body);
+	});
+
+	it('focuses a target that declares aria-disabled="false" inside an aria-disabled ancestor', async () => {
+		const field = await mountHost(
+			'<x-press-single data-rui-aria-target="[data-ref=target]" aria-disabled="true"><div data-ref="target" role="textbox" tabindex="0" aria-disabled="false"></div></x-press-single>',
+		);
+		const target = field.querySelector('[data-ref="target"]') as HTMLElement;
+
+		await userEvent.click(field.querySelector('label') as HTMLElement);
+
+		expect(document.activeElement).toBe(target);
+	});
+
+	it('focuses nothing when the field sits in the shadow root of an aria-disabled host', async () => {
+		const outer = document.createElement('div');
+		outer.setAttribute('role', 'group');
+		outer.setAttribute('aria-disabled', 'true');
+		document.body.append(outer);
+		cleanups.push(() => outer.remove());
+		const shadow = outer.attachShadow({ mode: 'open' });
+		const label = document.createElement('label');
+		label.htmlFor = 'shadow-target';
+		label.textContent = 'Code';
+		const target = document.createElement('div');
+		target.id = 'shadow-target';
+		target.setAttribute('role', 'textbox');
+		target.tabIndex = 0;
+		shadow.append(label, target);
+		focusTargetOnLabelPress(label);
+
+		label.click();
+
+		expect(shadow.activeElement).not.toBe(target);
 	});
 
 	it('leaves a press on a video with controls inside the label to the video', async () => {

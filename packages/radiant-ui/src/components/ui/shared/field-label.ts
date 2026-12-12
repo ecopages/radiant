@@ -98,6 +98,26 @@ const INTERACTIVE_CONTENT_SELECTOR = [
 ].join(', ');
 
 /**
+ * Whether `aria-disabled` makes the element disabled: the nearest explicit value on it or an ancestor decides, and the
+ * walk crosses shadow roots to their hosts.
+ *
+ * @remarks The state applies to the descendants of the element that declares it, so `closest()`, which stops at a
+ * shadow root, would miss a disabled host around a field rendered in its shadow root, and an explicit
+ * `aria-disabled="false"` on the target keeps it enabled, as the browser exposes it.
+ */
+function isAriaDisabled(element: Element): boolean {
+	let node: Element | null = element;
+	while (node) {
+		const value = node.getAttribute('aria-disabled');
+		if (value === 'true') return true;
+		if (value === 'false') return false;
+		const root = node.getRootNode();
+		node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+	}
+	return false;
+}
+
+/**
  * Makes pressing a label focus the element its `for` names, when that element is one focusable control the browser
  * does not focus from a label.
  *
@@ -112,8 +132,7 @@ const INTERACTIVE_CONTENT_SELECTOR = [
  * catalog host and for a host that declares its own ARIA target, and a group that later carries a roving `tabIndex`
  * on its root keeps the behaviour. The target is read at press time, so one listener per label follows a changed `for`
  * or role. As a native label does, a press on interactive content inside the label (a link, a button) is left to that
- * content, and a target marked `aria-disabled="true"`, itself or through an ancestor (the state applies to the
- * descendants), is not focused. Calling it again for the same label adds nothing.
+ * content, and a target that `aria-disabled` disables (see {@link isAriaDisabled}) is not focused. Calling it again for the same label adds nothing.
  *
  * A press whose default was prevented on the label or below it does nothing. A native label also honours a cancel
  * from an ancestor's handler, which runs after this listener; this one cannot wait for it, because the field's visit
@@ -140,7 +159,7 @@ export function focusTargetOnLabelPress(label: HTMLLabelElement): void {
 		if (
 			target instanceof HTMLElement &&
 			target.tabIndex >= 0 &&
-			!target.closest('[aria-disabled="true"]') &&
+			!isAriaDisabled(target) &&
 			!target.matches(GROUP_TARGET_SELECTOR)
 		) {
 			target.focus();
