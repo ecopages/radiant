@@ -10,7 +10,7 @@ The site is built on [`@ecopages/docs-kit`](https://www.npmjs.com/package/@ecopa
 
 The head boot script (`createDocsThemeBootScript` in `src/lib/docs-theme-preview.ts`) wraps the kit's `docsColorSchemeBootScript(docs)`: it applies the colour scheme, then the docs theme, its tuning and fonts, before first paint. `docs.colorScheme` (`DOCS_COLOR_SCHEME_OPTIONS`) saves the scheme under `theme` and reads `?rui-mode`, which shows a scheme for the page it opens without saving it. `src/includes/site.script.ts` writes the scheme chosen with the toggle back to `?rui-mode` and keeps the theme stylesheet last after each navigation.
 
-`/404.md` (`src/pages/404.md.file.ts`) is the not-found page's Markdown twin.
+The `agent-tools` recipe sets `badge: experimental`, the kit's badge, which marks it in the sidebar, above the article, in search and in `llms.txt`. `/404.md` (`src/pages/404.md.file.ts`) is the not-found page's Markdown twin.
 
 ## Local development
 
