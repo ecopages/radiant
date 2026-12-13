@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { toPagePath } from '@ecopages/core';
 import { MOVED_DOCS_PATHS } from '../src/lib/docs/moved-docs-paths';
 
 const publicRoot = join(import.meta.dirname, '..', 'src/public');
@@ -10,10 +11,14 @@ const publicRoot = join(import.meta.dirname, '..', 'src/public');
  *
  * @remarks
  * Each old path gets a second rule with a trailing slash, because Pages matches the request path as written and
- * old links exist in both forms.
+ * old links exist in both forms. The target is spelled with `toPagePath()`, so the redirect lands on the page
+ * without a second hop.
  */
 export function renderRedirects(movedPaths: Readonly<Record<string, string>> = MOVED_DOCS_PATHS): string {
-	const lines = Object.entries(movedPaths).flatMap(([from, to]) => [`${from} ${to} 301`, `${from}/ ${to} 301`]);
+	const lines = Object.entries(movedPaths).flatMap(([from, to]) => [
+		`${from} ${toPagePath(to)} 301`,
+		`${from}/ ${toPagePath(to)} 301`,
+	]);
 	return `${lines.join('\n')}\n`;
 }
 
