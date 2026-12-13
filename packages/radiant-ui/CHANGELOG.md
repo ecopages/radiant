@@ -1,5 +1,31 @@
 # @ecopages/radiant-ui
 
+## 0.8.9
+
+### Patch Changes
+
+- [#885](https://github.com/ecopages/radiant/pull/885) [`6d3d60b`](https://github.com/ecopages/radiant/commit/6d3d60bdefb492f581e6f7b2a9f3e390fb108233) Thanks [@andeeplus](https://github.com/andeeplus)! - An invalid `rui-checkbox-group` in a `rui-field` now marks each checkbox `aria-invalid="true"` and leaves the group root without `aria-invalid`. The root has `role="group"`, which does not support `aria-invalid` (WAI-ARIA 1.2), so an invalid group was never announced. The root keeps `aria-labelledby` and `aria-describedby`. Clearing the error removes `aria-invalid` from every checkbox, and a checkbox added later is marked too.
+
+    An invalid `rui-date-input`, `rui-date-field` or `rui-date-range-picker` now renders `aria-invalid="true"` on each segment (`spinbutton`, or `textbox` on iOS) and its `role="group"` root no longer carries `aria-invalid`, so an invalid date is announced. The date input reads the field's state from `fieldContext`, so a segment it renders again keeps the attribute. The bordered surface of each date control now shows the `error` border while a segment is invalid, as the Date Field docs already said.
+
+    The rule is one for every target: a `group` or `list` target never carries `aria-invalid`. The tag list (`list`) has none either, as its tags (`listitem`) do not support it; the error reaches it through `aria-describedby`. `rui-radio-group` (`radiogroup`), the select trigger and the other targets keep it on themselves.
+
+    `fieldAria(field, role)` and `fieldAriaBindings(selector, role)` take an optional role of the target a host paints and omit `aria-invalid` for `group` and `list`, so a host that paints its own ARIA follows the same rule. When a host starts painting its own ARIA after the field first painted it, the field also takes back the `aria-invalid` it wrote on the controls that host holds. Mark the controls such a group holds from `field.invalid`:
+
+    ```tsx
+    <div role="group" {...fieldAria(field, 'group')}>
+    	<input aria-label="Hours" aria-invalid={field?.invalid ? 'true' : undefined} />
+    </div>
+    ```
+
+- [#881](https://github.com/ecopages/radiant/pull/881) [`501c575`](https://github.com/ecopages/radiant/commit/501c575834b5d99dfe80d3267c0c4a47a3aee5d4) Thanks [@andeeplus](https://github.com/andeeplus)! - `rui-knob`, `rui-slider`, `rui-window-splitter` and the `rui-sidebar` resize handle fire `rui-drag-start` and `rui-drag-end` around a pointer drag. Both are bubbling, composed `CustomEvent`s. `rui-drag-start` carries `{ pointerId, value }` with the value before the drag, fired before the press moves anything. `rui-drag-end` carries `{ pointerId, reason, before, value }`, fires once per drag with `reason` of `release`, `cancel` or `destroy`, and on the knob and slider comes before the restoring `input` of a cancel and before the `change` of a release. A sidebar press fires nothing unless `collapsible` is `off`, and the splitter and sidebar add no cancel restore. The detail types are `RuiDragStartDetail<V>` and `RuiDragEndDetail<V>`; the sidebar and splitter value is a `number` (the sidebar in pixels), the slider's a `number[]`.
+
+    `input` and `change` are unchanged. A slider track press now sets `data-dragging` from the press, and a key pressed during a slider drag no longer ends it. The slider track, the splitter separator and the sidebar resize handle set `touch-action: none`, so a touch drag on them is not taken by page scrolling.
+
+- [#888](https://github.com/ecopages/radiant/pull/888) [`48aacbf`](https://github.com/ecopages/radiant/commit/48aacbf5100a7c3dc639cbe8212ada3ec614756b) Thanks [@andeeplus](https://github.com/andeeplus)! - The label of a `RuiField` now has a `for` only when its control is labelable (a native input, button, select, textarea, or a form-associated host). Before, `for` named the ARIA target even when that was a `div`, so the label of a checkbox group, a radio group, a tag group, a date input, a select or a listbox pointed at an element no label can label (`label.control` was `null`, which validators flag). Those controls are still named by `aria-labelledby`, and pressing the label still focuses what it focused before. A `for` the field wrote earlier is taken back when the control stops being labelable, and one the author set stays. A host that paints its own ARIA gets a `for` only when its target is in the document at the field's sync, so a target rendered afterwards has none and is named by `aria-labelledby`. `focusTargetOnLabelPress` takes an optional `getTarget` for a label with no `for`.
+
+- [#883](https://github.com/ecopages/radiant/pull/883) [`fe685f6`](https://github.com/ecopages/radiant/commit/fe685f652e71290a62416bd99a36cd5ebeb51a95) Thanks [@andeeplus](https://github.com/andeeplus)! - Pressing the label of a select now focuses its trigger. The trigger is a `div`, which a browser does not focus from a label, so the press did nothing and ended the field visit when it came from inside the field. A label bound to any focusable control that is not labelable now focuses it, in a `RuiField` or beside a control that wires its own label, including a host's own ARIA target. A label bound to a group of controls (a `fieldset`, or the `group`, `radiogroup` or `list` role) still focuses nothing, even when the group root has a `tabIndex`. A target marked `aria-disabled="true"`, itself or through an ancestor, is not focused, and a press on a link or button inside the label is left to it.
+
 ## 0.8.8
 
 ## 0.8.7
