@@ -101,28 +101,37 @@ const writtenFor = new WeakMap<HTMLLabelElement, string>();
  * Points the label's `for` at `target` when it is labelable, and otherwise takes back a `for` this function wrote
  * earlier.
  *
- * @remarks A `for` the author set is never removed, and `null` for a target that is not there yet takes back a `for` written earlier. A target that is
- * not labelable is named by `aria-labelledby` (see {@link bindVisibleLabel}) and found on a label press by
- * {@link focusTargetOnLabelPress}, so it needs no `for`.
+ * @remarks A `for` the author set is never removed, and `null` for a target that is not there yet takes back a `for`
+ * written earlier. A target that is not labelable is named by `aria-labelledby` (see {@link bindVisibleLabel}) and found
+ * on a label press by {@link focusTargetOnLabelPress}, so it needs no `for`. It reads and writes the `for` attribute,
+ * not `htmlFor`, which the server DOM shim lacks, so a server render keeps the author's `for` as the browser does.
  *
  * @param id - The id to write, for a target that has none yet. Defaults to `target.id`.
  */
 export function pointLabelAt(label: HTMLLabelElement, target: HTMLElement | null, id = target?.id ?? ''): void {
 	if (target && id && isLabelable(target)) {
-		label.htmlFor = id;
+		label.setAttribute('for', id);
 		writtenFor.set(label, id);
 		return;
 	}
-	if (writtenFor.get(label) === label.htmlFor) {
+	if (writtenFor.get(label) === label.getAttribute('for')) {
 		label.removeAttribute('for');
 	}
 	writtenFor.delete(label);
 }
 
-/** The element with `id` in the tree the label is in, or `null`. */
+/**
+ * The element with `id` in the tree the label is in, or `null`.
+ *
+ * @remarks The root is told apart by `nodeType`, not `instanceof ShadowRoot`: the field syncs its label during server
+ * rendering, where the DOM shim defines no `ShadowRoot`. A `DocumentFragment` covers a shadow root.
+ */
 export function findElementInLabelRoot(label: HTMLLabelElement, id: string): HTMLElement | null {
 	const root = label.getRootNode();
-	const found = root instanceof Document || root instanceof ShadowRoot ? root.getElementById(id) : null;
+	const found =
+		root.nodeType === Node.DOCUMENT_NODE || root.nodeType === Node.DOCUMENT_FRAGMENT_NODE
+			? (root as Document | DocumentFragment).getElementById(id)
+			: null;
 	return found instanceof HTMLElement ? found : null;
 }
 
@@ -236,7 +245,7 @@ export function bindVisibleLabel(
 	if (!label.id) {
 		label.id = options.labelId;
 	}
-	if (!label.htmlFor) {
+	if (!label.getAttribute('for')) {
 		pointLabelAt(label, control, options.controlId);
 	}
 	control.setAttribute('aria-labelledby', [label.id, ...(options.extraLabelIds ?? [])].join(' '));
