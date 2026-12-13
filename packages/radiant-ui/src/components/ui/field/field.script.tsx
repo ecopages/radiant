@@ -39,7 +39,13 @@ import type { FormStateFocusSource, FormStateStore } from '@/lib/form/form-state
 import { isProgramFocus } from '@/lib/form/program-focus';
 import { fieldContext, type FieldContextValue } from './field-context';
 import type { FieldRules, FormFieldHandle, FormFieldRegistration } from '@/lib/form/types';
-import { bindVisibleLabel, focusTargetOnLabelPress, releaseVisibleLabel } from '../shared/field-label';
+import {
+	bindVisibleLabel,
+	findElementInLabelRoot,
+	focusTargetOnLabelPress,
+	pointLabelAt,
+	releaseVisibleLabel,
+} from '../shared/field-label';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createFocusWithinController, type FocusWithinController } from '../../../controllers/focus-within-controller';
@@ -94,7 +100,8 @@ export type RuiFieldProps = {
  *   when the field connects, and one inserted later is picked up on the next sync.
  *
  * Optional:
- * - `[data-rui-field-label]` — visible label. Host sets `htmlFor`.
+ * - `[data-rui-field-label]` — visible label. Host sets `htmlFor` when the target is a labelable element (a native
+ *   control or a form-associated host), and never on a group or a `div`-based control, which `aria-labelledby` names.
  * - `[data-rui-field-description]` — helper text. Host sets `id` and wires `aria-describedby`.
  * - `[data-rui-field-error]` — error region. Host sets `id`, `textContent`, and `hidden`.
  * - `[data-rui-field-warning]` — warning region. Host sets `textContent` and `hidden`.
@@ -636,7 +643,9 @@ export class RuiField extends RadiantElement {
 
 	/**
 	 * @remarks A host that paints its own ARIA gets only the label id here; it binds `id` (the context's
-	 * `controlId`, which the label's `htmlFor` points at) and `aria-labelledby` to its target from `fieldContext`.
+	 * `controlId`) and `aria-labelledby` to its target from `fieldContext`. The label's `for` follows the target only
+	 * while the target is in the document with that `id` and is labelable, so a target that renders after this sync
+	 * is named by `aria-labelledby`, and a press on the label still focuses it.
 	 *
 	 * @returns The visible label's id, or `''` when there is none.
 	 */
@@ -653,16 +662,18 @@ export class RuiField extends RadiantElement {
 		}
 		if (paintedByHost) {
 			label.id ||= `${this.uid}-label`;
-			label.htmlFor = controlId;
-			focusTargetOnLabelPress(label);
+			const findTarget = () => findElementInLabelRoot(label, controlId);
+			pointLabelAt(label, findTarget(), controlId);
+			focusTargetOnLabelPress(label, findTarget);
 			return label.id;
 		}
 		if (!ariaTarget) {
 			return label.id;
 		}
 
-		label.htmlFor = ariaTarget.id;
+		pointLabelAt(label, ariaTarget);
 		if (isNativeTextControl(ariaTarget)) {
+			focusTargetOnLabelPress(label, () => ariaTarget);
 			return label.id;
 		}
 
@@ -671,6 +682,7 @@ export class RuiField extends RadiantElement {
 			bindVisibleLabel(label, target, { controlId: target.id, labelId });
 			this.boundLabels.set(target, label.id);
 		}
+		focusTargetOnLabelPress(label, () => ariaTarget);
 		return label.id;
 	}
 
