@@ -127,6 +127,7 @@ const HOME_FOOTER_COLUMNS: HomeFooterColumnData[] = [
 			{ label: 'Ecopages', href: 'https://ecopages.app', external: true },
 			{ label: 'Radiant', href: 'https://radiant.ecopages.app', external: true },
 			{ label: 'Radiant UI' },
+			{ label: 'Schema Engine', href: 'https://schema-engine.com', external: true },
 			{ label: 'Scripts Injector', href: 'https://scripts-injector.ecopages.app', external: true },
 			{ label: 'Logger', href: 'https://github.com/ecopages/logger', external: true },
 		],
