@@ -334,6 +334,7 @@ describe('a label press on the ARIA target a host paints', () => {
 
 		expect(document.activeElement).toBe(target);
 		expect(within(field).getByRole('textbox', { name: 'Code' })).toBe(target);
+		expect(field.querySelector('label')!.hasAttribute('for')).toBe(false);
 	});
 
 	it('focuses nothing for a group of slots, whose root is a tab stop, and names it with the label', async () => {
@@ -346,6 +347,20 @@ describe('a label press on the ARIA target a host paints', () => {
 
 		expect(document.activeElement).toBe(document.body);
 		expect(within(field).getByRole('group', { name: 'Code' })).toBe(group);
+		expect(field.querySelector('label')!.hasAttribute('for')).toBe(false);
+	});
+
+	it('names a native input target with the label and focuses it on a press', async () => {
+		const field = await mountHost(
+			'<x-press-single data-rui-aria-target="[data-ref=target]"><input data-ref="target" type="text" /></x-press-single>',
+		);
+		const input = field.querySelector('input') as HTMLInputElement;
+		const label = field.querySelector('label') as HTMLLabelElement;
+
+		await userEvent.click(label);
+
+		expect(document.activeElement).toBe(input);
+		expect(within(field).getByRole('textbox', { name: 'Code' })).toBe(input);
 	});
 
 	it('focuses nothing when the target is aria-disabled', async () => {

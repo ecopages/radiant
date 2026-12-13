@@ -99,7 +99,7 @@ describe.each(['x-aria-code', 'x-aria-render'])('a custom control host (%s) pain
 		expect(input.getAttribute('aria-invalid')).toBe('false');
 	});
 
-	it('points the label at the target and focuses it on click', async () => {
+	it('names the target with the label, points its for at an authored target, and focuses it on click', async () => {
 		const { field, host } = buildField({ tag, ready: true });
 		document.body.append(field);
 		await flush();
@@ -107,7 +107,8 @@ describe.each(['x-aria-code', 'x-aria-render'])('a custom control host (%s) pain
 		const input = host.querySelector('input')!;
 		const label = field.querySelector('label')!;
 		expect(input.id).toBeTruthy();
-		expect(label.htmlFor).toBe(input.id);
+		expect(label.control).toBe(tag === 'x-aria-code' ? input : null);
+		expect(input.getAttribute('aria-labelledby')).toBe(label.id);
 		label.click();
 		expect(document.activeElement).toBe(input);
 	});

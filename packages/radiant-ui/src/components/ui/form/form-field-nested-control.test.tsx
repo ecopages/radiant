@@ -115,12 +115,14 @@ const CASES = [
 		name: 'rui-select (render host, fieldAria)',
 		targetSelector: '[data-select-trigger]',
 		inner: 'rui-select',
+		labelable: false,
 		view: () => <NestedSelect name="country" data-rui-aria-target="[data-select-trigger]" />,
 	},
 	{
 		name: 'rui-combobox (authored DOM, fieldAriaBindings)',
 		targetSelector: '[data-combobox-input]',
 		inner: 'rui-combobox',
+		labelable: true,
 		view: () => (
 			<NestedCombobox name="country" data-rui-aria-target="[data-combobox-input]">
 				<RuiCombobox options={OPTIONS} label="Fallback" />
@@ -131,6 +133,7 @@ const CASES = [
 		name: 'rui-number-field',
 		targetSelector: '[data-number-field-input]',
 		inner: 'rui-number-field',
+		labelable: true,
 		view: () => (
 			<NestedNumberField name="country" data-rui-aria-target="[data-number-field-input]">
 				<RuiNumberField label="Fallback" />
@@ -141,6 +144,7 @@ const CASES = [
 		name: 'rui-date-field',
 		targetSelector: '[data-date-field-input]',
 		inner: 'rui-date-field',
+		labelable: true,
 		view: () => (
 			<NestedDateField name="country" data-rui-aria-target="[data-date-field-input]">
 				<RuiDateField label="Fallback" />
@@ -151,6 +155,7 @@ const CASES = [
 		name: 'rui-listbox',
 		targetSelector: '[role="listbox"]',
 		inner: 'rui-listbox',
+		labelable: false,
 		view: () => (
 			<NestedListbox name="country" data-rui-aria-target='[role="listbox"]'>
 				<RuiListbox options={OPTIONS} label="Fallback" />
@@ -190,7 +195,7 @@ async function settled(): Promise<void> {
 	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))));
 }
 
-describe.each(CASES)('a registered host wrapping $name', ({ targetSelector, inner, view }) => {
+describe.each(CASES)('a registered host wrapping $name', ({ targetSelector, inner, view, labelable }) => {
 	afterEach(() => {
 		document.body.innerHTML = '';
 	});
@@ -215,7 +220,7 @@ describe.each(CASES)('a registered host wrapping $name', ({ targetSelector, inne
 		expect(target.getAttribute('aria-labelledby')).toBe(label.id);
 		expect(target.hasAttribute('aria-label')).toBe(false);
 		expect(target.hasAttribute('data-rui-field-managed')).toBe(true);
-		expect(label.htmlFor).toBe(target.id);
+		expect(label.htmlFor).toBe(labelable ? target.id : '');
 		cleanup();
 	});
 
