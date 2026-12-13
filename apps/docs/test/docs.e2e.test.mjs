@@ -278,7 +278,7 @@ test('Docs pages link their Markdown twins and llms.txt lists them', async () =>
 
 test('Docs section index pages are served at the section URL', async () => {
 	const html = await (await fetch(`${origin}/docs/decorators`)).text();
-	assert.match(html, /<link rel="canonical" href="[^"]*\/docs\/decorators"/);
+	assert.match(html, /<link rel="canonical" href="[^"]*\/docs\/decorators\/"/);
 	assert.match(html, /id="typing-decorated-fields"/);
 	assert.equal(await statusOf(`${origin}/docs/context`), 200);
 	assert.equal(await statusOf(`${origin}/docs/decorators/index/`), 404);
