@@ -41,7 +41,7 @@ Set `name`, the bounds, `step`, `disabled` and `readOnly` on the host: it writes
 
 ## Stepper buttons
 
-Compose `RuiNumberFieldSteppers` beside the input for styled buttons, and write `value` on the composed input. A press calls `stepUp()` or `stepDown()` on the input and dispatches `input` and `change` on it, and holding the button keeps stepping after half a second, so the buttons behave like the spin buttons. A touch steps when it lifts, or once held, so a scroll that starts on a button does not step, and stepping stops at a bound. Once `rui-number-field` is defined, a field that holds stepper buttons hides the native spin buttons, so it shows one set. Leave the stepper buttons out to keep the native ones.
+Compose `RuiNumberFieldSteppers` beside the input for styled buttons, and write `value` on the composed input. A press calls `stepUp()` or `stepDown()` on the input and dispatches `input` on it for each step, and holding the button keeps stepping after half a second, so the buttons behave like the spin buttons. The press dispatches one `change` when it ends: on release, however many steps it took. A touch steps when it lifts, or once held, so a scroll that starts on a button does not step, and stepping stops at a bound. Once `rui-number-field` is defined, a field that holds stepper buttons hides the native spin buttons, so it shows one set. Leave the stepper buttons out to keep the native ones.
 
 ```tsx
 import {
@@ -54,6 +54,22 @@ import {
 } from '@ecopages/radiant-ui/number-field';
 
 <RuiNumberField name="quantity" minValue={0} maxValue={10}>
+  <RuiNumberFieldGroup>
+    <RuiNumberFieldInput value={3} />
+    <RuiNumberFieldSteppers>
+      <RuiNumberFieldDecrementButton />
+      <RuiNumberFieldIncrementButton />
+    </RuiNumberFieldSteppers>
+  </RuiNumberFieldGroup>
+</RuiNumberField>
+```
+
+### Stepper layout
+
+By default both buttons follow the input. Set `stepper-layout="sides"` (`stepperLayout="sides"` on `RuiNumberField`) for the minus, input, plus layout, with the decrement before the input and the increment after it. The same markup serves both: the buttons are ordered by CSS, so you do not reorder them. The default is `end`, which keeps every existing field as it is.
+
+```tsx
+<RuiNumberField name="quantity" stepperLayout="sides" minValue={0} maxValue={10}>
   <RuiNumberFieldGroup>
     <RuiNumberFieldInput value={3} />
     <RuiNumberFieldSteppers>
@@ -82,6 +98,8 @@ BEM classes are presentation-only.
 
 ## Range and step
 
+A number the visitor types and commits (Enter or blur) outside `min-value` and `max-value` is clamped to the nearest bound before `change` is dispatched, so `999` in a field with a maximum of `240` becomes `240` and every listener reads `240`. Typing is not clamped: `input` events carry the text so far. A write to `host.value` is not clamped. A bound that is not a number counts as no bound, and with `min-value` above `max-value` the number clamps to `max-value`. Empty input stays empty, and text the browser rejects stays its empty value with `validity.badInput`. A number off the step grid is not snapped: it is kept as typed and the browser reports `validity.stepMismatch`, as the Base UI number field does for typed values.
+
 The step base follows the HTML rules: `min` when there is one, otherwise the input's `value` attribute. A value off the grid, such as `10` with `max` 10, `min` 0 and `step` 3, is reported by the input's `validity.stepMismatch` and blocks native submission; `stepUp()` and the arrow keys stop on the grid, so `9` is the largest value there.
 
 ## Theming
@@ -109,6 +127,7 @@ Geometry shares control tokens (`--size-control-sm`, `--space-control-*`, `--rad
 | `min-value` | `number` | `-Infinity` | The input's `min`, and the step base. |
 | `max-value` | `number` | `Infinity` | The input's `max`. |
 | `step` | `number` | `1` | The input's `step`. |
+| `stepper-layout` | `'end' \| 'sides'` | `end` | Where the steppers sit: both after the input, or the decrement before it and the increment after it. |
 | `disabled` | `boolean` | `false` | Disables the input and the steppers. |
 | `read-only` | `boolean` | `false` | Sets `readonly` on the input and disables the steppers. |
 | `label` | `string` | `''` | Accessible name when there is no visible `RuiLabel`. |
@@ -131,7 +150,7 @@ Nested hosts: none.
 
 ### Events
 
-The input's own `input` and `change` bubble through the host, and `host.value` reads the input, so any listener reads the new number; the events carry no `detail`. Each stepper step dispatches both on the input after it moves the value, so holding a stepper sends a pair per step. A programmatic write to `value` dispatches nothing.
+The input's own `input` and `change` bubble through the host, and `host.value` reads the input, so any listener reads the new number; the events carry no `detail`. A typed number is committed on Enter or blur: the host clamps it to `min-value` and `max-value` first, so `change` listeners read the clamped number. Each stepper step dispatches `input` on the input after it moves the value, so a held stepper sends one per step. The press dispatches one `change` when it ends (release, cancel, or the key release for Enter and Space), if it moved the value. A programmatic write to `value` dispatches nothing.
 
 ### View helpers
 
@@ -153,7 +172,7 @@ Public BEM classes (documented via `@cssclass`):
 | `.rui-number-field` | Root field wrapper. |
 | `.rui-number-field__group` | Control-height bordered row. |
 | `.rui-number-field__input` | Borderless input. |
-| `.rui-number-field__steppers` | Trailing stepper column. |
+| `.rui-number-field__steppers` | Trailing stepper column; with `stepper-layout="sides"` it adds no box and the buttons flank the input. |
 | `.rui-number-field__stepper` | Icon button cell (`+` / `−`). |
 
 ### Theme roles

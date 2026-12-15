@@ -92,4 +92,19 @@ rui-number-field {
 	.rui-number-field__stepper:focus-visible {
 		@apply relative z-dropdown outline-none ring-2 ring-inset ring-focus-ring;
 	}
+
+	/* stepper-layout='sides': minus | input | plus. The buttons are ordered, not moved, so the markup keeps one shape. */
+	rui-number-field[stepper-layout='sides'] .rui-number-field__steppers {
+		display: contents;
+	}
+
+	rui-number-field[stepper-layout='sides'] [data-number-field-action='decrement'] {
+		@apply border-s-0 border-e border-border;
+		order: -1;
+	}
+
+	rui-number-field[stepper-layout='sides'] [data-number-field-action='increment'] {
+		@apply border-s border-border;
+		order: 1;
+	}
 }

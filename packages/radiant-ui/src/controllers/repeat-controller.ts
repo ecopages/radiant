@@ -21,6 +21,13 @@ export type RepeatControllerConfig = {
 	canStart?: (event: PointerEvent) => boolean;
 	/** Takes one step. Return `false` when nothing changed, such as at a bound, to stop repeating for this press. */
 	onStep: () => boolean | void;
+	/**
+	 * Called once when a press, a key press or an assistive-technology click ends, after its steps: when the pointer
+	 * lifts or the press is canceled (a touch that lifts over the handle has stepped by then), when Enter or Space is
+	 * released, and right after the step of a `click` that comes from no pointer press. It runs even when no step
+	 * moved anything, so an owner that reports a change once per press keeps its own record of whether one did.
+	 */
+	onEnd?: () => void;
 };
 
 /**
@@ -76,6 +83,7 @@ export class RepeatController implements Controller {
 				if (this.touch && reason === 'release' && !held && this.hold.inside) {
 					this.step();
 				}
+				config.onEnd?.();
 			},
 		});
 		this.keys = new EventListenerController({
@@ -88,6 +96,8 @@ export class RepeatController implements Controller {
 				event.preventDefault();
 				if (event.type === 'keydown') {
 					config.onStep();
+				} else {
+					config.onEnd?.();
 				}
 			},
 		});
@@ -97,6 +107,7 @@ export class RepeatController implements Controller {
 			listener: (event) => {
 				if (event.detail === 0 && this.onHandle(event)) {
 					config.onStep();
+					config.onEnd?.();
 				}
 			},
 		});
