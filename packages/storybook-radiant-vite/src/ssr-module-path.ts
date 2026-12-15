@@ -34,6 +34,24 @@ export function normalizeSsrModulePath(ssrModule: string): string {
 	return ssrModule;
 }
 
+/** Query the SSR middleware adds to a CSF story module it loads. */
+export const STORY_SSR_MODULE_QUERY = 'radiant-ssr-story';
+
+/**
+ * The id the SSR middleware loads a CSF story module by: its Vite SSR path with {@link STORY_SSR_MODULE_QUERY}.
+ *
+ * @remarks
+ * Under `@storybook/addon-vitest`, the `storybookTest()` plugin turns every module whose id matches a story glob into a
+ * test file that imports `vitest` (which loads the CommonJS `expect-type`) and the addon's test utils. The SSR runner
+ * cannot evaluate those, and a server render needs only the story's args and render, not its tests. The query keeps
+ * the id off the story globs, so the server loads the story as authored, while the browser still runs it as a test.
+ * The SSR graph holds the story module under this id only, so it is still evaluated once.
+ */
+export function toStorySsrModuleId(storyModule: string): string {
+	const path = normalizeSsrModulePath(storyModule);
+	return `${path}${path.includes('?') ? '&' : '?'}${STORY_SSR_MODULE_QUERY}`;
+}
+
 /**
  * Co-located Radiant script module candidates for a view module.
  * Order mirrors the repo: `.script.tsx` is most common, then `.script.ts`.
