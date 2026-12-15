@@ -144,6 +144,9 @@ jobs:
             - name: Install Playwright browsers
               run: pnpm exec playwright install chromium --with-deps
 
+            - name: Build docs
+              run: pnpm --filter radiant-docs build
+
             - name: Run docs unit and browser tests
               run: pnpm --filter radiant-docs test
 

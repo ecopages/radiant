@@ -1,4 +1,5 @@
 import { eco } from '@ecopages/core';
+import { docs } from '@/docs.config';
 import { RADIANT_GITHUB } from '@/lib/docs/site-meta';
 import { trustPage } from '@/components/trust-page/trust-page';
 
@@ -24,8 +25,8 @@ export default eco.page(
 				</p>
 				<p>
 					This site is the Radiant documentation. It is built with Ecopages and its docs kit, and each page is
-					also available as Markdown through <a href="/llms.txt">/llms.txt</a>. Radiant is a software project:
-					nothing on this site is for sale.
+					also available as Markdown through <a href={docs.urls.href(docs.urls.llmsTxt())}>/llms.txt</a>.
+					Radiant is a software project: nothing on this site is for sale.
 				</p>
 			</>
 		),
