@@ -11,7 +11,9 @@ import {
 	ssrIcon,
 	toolsIcon,
 } from './content/section-icons';
-import { RADIANT_GITHUB } from './lib/docs/site-meta';
+import { CONTACT_EMAIL, RADIANT_GITHUB } from './lib/docs/site-meta';
+
+const APPLE_TOUCH_ICON = '/favicon/apple-touch-icon.png';
 
 /**
  * The docs site: its identity, sections and features.
@@ -30,9 +32,17 @@ export const docs = defineDocs({
 		],
 		social: [{ label: 'GitHub repository', href: RADIANT_GITHUB, icon: 'github' }],
 		favicon: { light: '/favicon/favicon-dark.svg', dark: '/favicon/favicon-light.svg' },
-		appleTouchIcon: '/favicon/apple-touch-icon.png',
+		appleTouchIcon: APPLE_TOUCH_ICON,
 		manifest: '/favicon/site.webmanifest',
 		image: '/assets/images/default-og.png',
+		organization: {
+			name: 'Radiant',
+			url: '/',
+			logo: APPLE_TOUCH_ICON,
+			email: CONTACT_EMAIL,
+			sameAs: [RADIANT_GITHUB],
+		},
+		trust: { about: '/about', contact: '/contact', privacy: '/privacy' },
 	},
 	sections: {
 		'getting-started': { title: 'Getting Started', icon: gettingStartedIcon },
