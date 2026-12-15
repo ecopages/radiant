@@ -2,7 +2,9 @@ import { defineDocs } from '@ecopages/docs-kit/config';
 import { COMPONENTS_COLLECTION, compareDocsEntries, DOCS_SECTION_CONFIG } from './content/components';
 import { DOCS_COLOR_SCHEME_OPTIONS } from './lib/docs-theme-preview';
 import { recipeExtractRules } from './lib/docs/recipe-extract-rules';
-import { RADIANT_GITHUB } from './lib/docs/site-meta';
+import { CONTACT_EMAIL, RADIANT_GITHUB } from './lib/docs/site-meta';
+
+const APPLE_TOUCH_ICON = '/favicon/apple-touch-icon.png';
 
 /**
  * The Radiant UI docs site: its identity, sections and features.
@@ -21,9 +23,17 @@ export const docs = defineDocs({
 		],
 		social: [{ label: 'GitHub repository', href: RADIANT_GITHUB, icon: 'github' }],
 		favicon: { light: '/favicon/favicon-dark.svg', dark: '/favicon/favicon-light.svg' },
-		appleTouchIcon: '/favicon/apple-touch-icon.png',
+		appleTouchIcon: APPLE_TOUCH_ICON,
 		manifest: '/favicon/site.webmanifest',
 		image: '/assets/images/default-og.png',
+		organization: {
+			name: 'Radiant UI',
+			url: '/',
+			logo: APPLE_TOUCH_ICON,
+			email: CONTACT_EMAIL,
+			sameAs: [RADIANT_GITHUB],
+		},
+		trust: { about: '/about', contact: '/contact', privacy: '/privacy' },
 	},
 	collection: {
 		name: COMPONENTS_COLLECTION,
