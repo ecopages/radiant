@@ -20,8 +20,9 @@ export default eco.page(
 					follow you across other sites. The analytics only runs on radiant-ui.ecopages.app.
 				</p>
 				<p>
-					Your colour-scheme choice, and the docs theme you pick on the Themes page, are saved in your
-					browser's local storage and never sent to us. Search runs in your browser, so your queries are not
+					Your colour-scheme choice, the docs theme you pick on the Themes page, the authoring pattern you
+					pick on the recipe pages, and the pages you recently opened from search are saved in your browser's
+					local storage and never sent to us. Search runs in your browser, so your queries are not
 					transmitted. The site is delivered through Cloudflare, which processes request data such as your IP
 					address to serve and protect the site under its own privacy policy. We do not receive that data in a
 					form that identifies you.
