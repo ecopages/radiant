@@ -1,0 +1,8 @@
+/** What the site adds to the kit's shell: the docs width. */
+.docs-layout {
+	--rui-sidebar-container: var(--site-container);
+}
+
+.docs-site-header__inner {
+	max-width: var(--site-container);
+}

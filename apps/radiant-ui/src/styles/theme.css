@@ -6,6 +6,14 @@
 	--color-muted: var(--surface-container-low);
 }
 
+/**
+ * The width of the page container on a desktop: the site header and the docs body (sidebar, content and table of
+ * contents) are both held to it.
+ */
+:root {
+	--site-container: 90rem;
+}
+
 /** @remarks Docs brand type while Radiant Default is active; optional themes keep their own font stacks. */
 :root:not([data-rui-theme]),
 :root[data-rui-theme='rui-default'] {
