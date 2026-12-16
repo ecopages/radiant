@@ -24,9 +24,10 @@ export default eco.page(
 					organization on GitHub. Packages are published to npm under the <code>@ecopages</code> scope.
 				</p>
 				<p>
-					This site is the Radiant documentation. It is built with Ecopages and its docs kit, and each page is
-					also available as Markdown through <a href={docs.urls.href(docs.urls.llmsTxt())}>/llms.txt</a>.
-					Radiant is a software project: nothing on this site is for sale.
+					This site is the Radiant documentation. It is built with Ecopages and its docs kit, and each
+					documentation page is also available as Markdown through{' '}
+					<a href={docs.urls.href(docs.urls.llmsTxt())}>/llms.txt</a>. Radiant is a software project: nothing
+					on this site is for sale.
 				</p>
 			</>
 		),
