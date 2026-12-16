@@ -2,7 +2,7 @@ import { defineDocs } from '@ecopages/docs-kit/config';
 import { COMPONENTS_COLLECTION, compareDocsEntries, DOCS_SECTION_CONFIG } from './content/components';
 import { DOCS_COLOR_SCHEME_OPTIONS } from './lib/docs-theme-preview';
 import { recipeExtractRules } from './lib/docs/recipe-extract-rules';
-import { CONTACT_EMAIL, RADIANT_GITHUB } from './lib/docs/site-meta';
+import { RADIANT_GITHUB } from './lib/docs/site-meta';
 
 const APPLE_TOUCH_ICON = '/favicon/apple-touch-icon.png';
 
@@ -30,7 +30,6 @@ export const docs = defineDocs({
 			name: 'Radiant UI',
 			url: '/',
 			logo: APPLE_TOUCH_ICON,
-			email: CONTACT_EMAIL,
 			sameAs: [RADIANT_GITHUB],
 		},
 		trust: { about: '/about', contact: '/contact', privacy: '/privacy' },

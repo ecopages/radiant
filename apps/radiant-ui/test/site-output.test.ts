@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { CONTACT_EMAIL, RADIANT_GITHUB } from '../src/lib/docs/site-meta';
+import { RADIANT_GITHUB } from '../src/lib/docs/site-meta';
 
 const client = join(import.meta.dirname, '..', 'dist', 'client');
 
@@ -54,7 +54,6 @@ describe.skipIf(!process.env.CI && !existsSync(join(client, 'index.html')))('bui
 			name: 'Radiant UI',
 			url: 'https://radiant-ui.ecopages.app/',
 			logo: 'https://radiant-ui.ecopages.app/favicon/apple-touch-icon.png',
-			email: CONTACT_EMAIL,
 			sameAs: [RADIANT_GITHUB],
 		});
 	});

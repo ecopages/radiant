@@ -3,7 +3,7 @@ import { renderToString } from '@ecopages/jsx/server';
 import type { JsxRenderable } from '@ecopages/jsx';
 import { describe, expect, test } from 'vitest';
 import { docs } from '@/docs.config';
-import { CONTACT_EMAIL, RADIANT_GITHUB } from '@/lib/docs/site-meta';
+import { RADIANT_GITHUB, RADIANT_ISSUES } from '@/lib/docs/site-meta';
 import about from '@/pages/about';
 import contact from '@/pages/contact';
 import privacy from '@/pages/privacy';
@@ -32,7 +32,6 @@ describe('site identity', () => {
 			name: 'Radiant UI',
 			url: '/',
 			logo: '/favicon/apple-touch-icon.png',
-			email: CONTACT_EMAIL,
 			sameAs: [RADIANT_GITHUB],
 		});
 		expect(docs.site.organization).not.toHaveProperty('address');
@@ -56,9 +55,9 @@ describe.each(Object.entries(pages))('/%s', (name, page) => {
 	});
 });
 
-test('the privacy page tells the truth about analytics and the contact page gives the address', () => {
+test('the privacy page tells the truth about analytics and the contact page points to the issues', () => {
 	expect(textOf(pages.privacy)).toContain('Umami');
-	expect(textOf(pages.privacy)).toContain(CONTACT_EMAIL);
-	expect(textOf(pages.contact)).toContain(CONTACT_EMAIL);
+	expect(textOf(pages.privacy)).toContain(RADIANT_ISSUES.replace('https://', ''));
+	expect(textOf(pages.contact)).toContain(RADIANT_ISSUES.replace('https://', ''));
 	expect(textOf(pages.contact)).toContain('github.com/ecopages/radiant/issues');
 });
