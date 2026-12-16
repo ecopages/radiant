@@ -379,4 +379,33 @@ describe('RuiNumberField stepper layout', () => {
 		expect(Math.abs(minus.top - plus.top)).toBeLessThanOrEqual(0.5);
 		expect(Math.abs(minus.top - input.top)).toBeLessThanOrEqual(1.5);
 	});
+
+	it('mirrors `sides` in a right-to-left layout', async () => {
+		document.documentElement.dir = 'rtl';
+		try {
+			const { minus, input, plus } = await mountLayout('sides');
+
+			expect(plus.right).toBeLessThanOrEqual(input.left + 0.5);
+			expect(input.right).toBeLessThanOrEqual(minus.left + 0.5);
+		} finally {
+			document.documentElement.removeAttribute('dir');
+		}
+	});
+
+	it.each(['end', 'sides'] as const)('lets a theme own the stepper border with `%s`', async (layout) => {
+		const theme = document.createElement('style');
+		theme.textContent =
+			'@layer components { :root .rui-number-field__stepper { border: 3px solid rgb(1, 2, 3); } }';
+		document.head.append(theme);
+		try {
+			const { host } = await mountLayout(layout);
+
+			for (const button of host.querySelectorAll('[data-number-field-action]')) {
+				const { borderWidth, borderColor } = getComputedStyle(button);
+				expect([borderWidth, borderColor]).toEqual(['3px', 'rgb(1, 2, 3)']);
+			}
+		} finally {
+			theme.remove();
+		}
+	});
 });
