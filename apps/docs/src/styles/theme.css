@@ -10,6 +10,14 @@
 	--color-muted: var(--surface-container-low);
 }
 
+/**
+ * The width of the page container on a desktop: the site header and the docs body (sidebar, content and table of
+ * contents) are both held to it.
+ */
+:root {
+	--site-container: 90rem;
+}
+
 /** @remarks The default theme sets a system stack on `:root`, so the docs type needs a plain `:root` rule that loads after it. */
 :root {
 	--font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;

@@ -1,5 +1,8 @@
 export const RADIANT_GITHUB = 'https://github.com/ecopages/radiant';
 
+/** Where bugs, documentation errors, feature requests and questions go. */
+export const RADIANT_ISSUES = `${RADIANT_GITHUB}/issues`;
+
 export type SoftwareApplicationJsonLd = {
 	'@context': 'https://schema.org';
 	'@type': 'SoftwareApplication';

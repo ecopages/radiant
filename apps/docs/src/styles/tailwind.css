@@ -5,6 +5,8 @@
 @import '@ecopages/docs-kit/css/index.css';
 @import './fonts.css';
 @import './components/prose.css';
+@import './components/docs-shell.css';
+@import './components/trust-page.css';
 @import './components/logo.css';
 
 @source inline("sr-only");
