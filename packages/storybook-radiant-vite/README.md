@@ -338,7 +338,7 @@ The framework registers a toolbar global `radiantRenderMode`:
 ## SSR pipeline (what actually runs)
 
 1. Preview calls `POST /__radiant_ssr` with `{ ssrModule, ssrExport?, viewModule?, viewExport?, storyModule?, storyExport?, args, mode }`.
-2. Vite middleware loads `@ecopages/vite-plugin-radiant/ssr` (`renderSsrComponent`) and your script/view/story modules. It loads a story module with a `?radiant-ssr-story` query, which keeps it off the story globs, so plugins that rewrite stories (the `@storybook/addon-vitest` test transform, which imports `vitest`) leave the server copy alone.
+2. Vite middleware loads `@ecopages/vite-plugin-radiant/ssr` (`renderSsrComponent`) and your script/view/story modules. It loads a story module, and any story module that one imports, with a `?radiant-ssr-story` query, which keeps it off story globs that end in the file extension, so plugins that rewrite stories (the `@storybook/addon-vitest` test transform, which imports `vitest`) leave the server copy alone.
 3. Preview packages (`storybook/test` and siblings) are installed on Node `globalThis` so `ssrLoadModule` can evaluate story and shared helper modules with the same real bindings as the iframe. Server SSR evaluates those imports; it does not invoke Storybook `play` functions.
 4. For stories declaring `parameters.radiant.element`, the view is server-rendered with CSF args (including JSX children) and injected as `authoredContent`.
 5. `@ecopages/*` stay **external** in SSR (via `radiant()`) so ALS / runtime shims are singletons.
@@ -362,7 +362,7 @@ Also exported: `composeStories`, `composeStory`, `render`, `renderToCanvas`.
 
 Note: Storybook’s `compose*` helpers are not fully generic over custom renderers. This package adapts them with boundary casts so CSF types stay usable — treat that as a Storybook limitation, not a type-safe guarantee of every Storybook internal.
 
-SSR modes need the Vite middleware. `storybookTest()` from `@storybook/addon-vitest` applies this framework's `viteFinal`, so the middleware runs in the Vitest server and an `ssr-hydrate` story's play function runs against server markup. Portable stories run through `composeStories` outside that plugin have no middleware: keep them in `client` mode.
+SSR modes need the Vite middleware. `storybookTest()` from `@storybook/addon-vitest` applies this framework's `viteFinal`, so the middleware runs in the Vitest server and an `ssr-hydrate` story's play function runs against server markup. End the `stories` globs in the file extension (`*.stories.@(ts|tsx)`): one that ends in a wildcard (`*.stories.*`) also matches the server's copy, and its render fails. Portable stories run through `composeStories` outside that plugin have no middleware: keep them in `client` mode.
 
 ## Controllers
 

@@ -1,3 +1,4 @@
+import { matchesGlob } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { ViteDevServer } from 'vite';
 import { resolveStoryArgs } from './storybook-ssr';
@@ -8,10 +9,21 @@ describe('toStorySsrModuleId', () => {
 		expect(toStorySsrModuleId('/src/button.stories.tsx')).toBe(`/src/button.stories.tsx?${STORY_SSR_MODULE_QUERY}`);
 	});
 
+	it("is not matched by Storybook's default story glob", () => {
+		const glob = 'src/**/*.stories.@(js|jsx|mjs|ts|tsx)';
+		expect(matchesGlob('src/button.stories.tsx', glob)).toBe(true);
+		expect(matchesGlob(toStorySsrModuleId('src/button.stories.tsx'), glob)).toBe(false);
+	});
+
 	it('takes the path of a browser module URL', () => {
 		expect(toStorySsrModuleId('http://localhost:6006/src/button.stories.tsx')).toBe(
 			`/src/button.stories.tsx?${STORY_SSR_MODULE_QUERY}`,
 		);
+	});
+
+	it('marks an id once', () => {
+		const id = toStorySsrModuleId('/src/button.stories.tsx');
+		expect(toStorySsrModuleId(id)).toBe(id);
 	});
 
 	it('keeps a query the id already has', () => {
