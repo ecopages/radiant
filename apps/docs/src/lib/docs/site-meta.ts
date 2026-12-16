@@ -1,10 +1,7 @@
 export const RADIANT_GITHUB = 'https://github.com/ecopages/radiant';
 
-/** Where bugs, documentation errors and feature requests go. */
+/** Where bugs, documentation errors, feature requests and questions go. */
 export const RADIANT_ISSUES = `${RADIANT_GITHUB}/issues`;
-
-/** The maintainer's public address, on the contact and privacy pages and in the Organization JSON-LD. */
-export const CONTACT_EMAIL = 'andrea.zanenghi@gmail.com';
 
 export type SoftwareApplicationJsonLd = {
 	'@context': 'https://schema.org';

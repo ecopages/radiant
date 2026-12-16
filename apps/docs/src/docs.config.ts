@@ -11,7 +11,7 @@ import {
 	ssrIcon,
 	toolsIcon,
 } from './content/section-icons';
-import { CONTACT_EMAIL, RADIANT_GITHUB } from './lib/docs/site-meta';
+import { RADIANT_GITHUB } from './lib/docs/site-meta';
 
 const APPLE_TOUCH_ICON = '/favicon/apple-touch-icon.png';
 
@@ -39,7 +39,6 @@ export const docs = defineDocs({
 			name: 'Radiant',
 			url: '/',
 			logo: APPLE_TOUCH_ICON,
-			email: CONTACT_EMAIL,
 			sameAs: [RADIANT_GITHUB],
 		},
 		trust: { about: '/about', contact: '/contact', privacy: '/privacy' },
