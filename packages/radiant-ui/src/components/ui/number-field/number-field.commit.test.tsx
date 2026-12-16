@@ -299,6 +299,20 @@ describe('RuiNumberField stepper presses', () => {
 		expect(events.change).toBe(1);
 	});
 
+	it('sends one change for a held press that takes focus from the other stepper', async () => {
+		const { host, input } = await mount({ minValue: 0, maxValue: 100, value: 50 });
+		const [decrement, increment] = ['decrement', 'increment'].map((action) =>
+			host.querySelector<HTMLButtonElement>(`[data-number-field-action="${action}"]`)!,
+		);
+		await userEvent.click(increment!);
+		const events = count(host);
+
+		await userEvent.click(decrement!, { delay: 700 });
+
+		expect(events.input).toBeGreaterThan(1);
+		expect(events).toMatchObject({ change: 1, values: [Number(input.value)] });
+	});
+
 	it('sends input and one change for a click from no pointer press', async () => {
 		const { host } = await mount({ minValue: 0, maxValue: 100, value: 5 });
 		const events = count(host);

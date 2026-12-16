@@ -213,12 +213,6 @@ export class RuiNumberField extends RadiantElement {
 		announceControlConnect(this);
 	}
 
-	/** A stepper that loses focus mid key press never sees its `keyup`, so its steps are committed here. */
-	@onEvent({ selector: '[data-number-field-action]', type: 'focusout' })
-	onStepperFocusOut(): void {
-		this.commitSteps();
-	}
-
 	/** A `<label for>` outside the field may arrive after connect, so focus resolves the label again. */
 	@onEvent({ selector: '[data-number-field-input]', type: 'focusin' })
 	onInputFocus(): void {
@@ -236,8 +230,8 @@ export class RuiNumberField extends RadiantElement {
 	}
 
 	/**
-	 * Clamps a committed number to the bounds, in the capture phase so that no listener on the input or above it reads
-	 * the number before.
+	 * Clamps a committed number to the bounds, in the capture phase so that no listener on the input, and no
+	 * bubble listener above it, reads the number before.
 	 *
 	 * @remarks
 	 * The input's `change` is the visitor's commit: Enter or blur after typing. `valueAsNumber` is `NaN` for an empty

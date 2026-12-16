@@ -309,6 +309,35 @@ describe('RepeatController', () => {
 			expect(onEnd).toHaveBeenCalledTimes(2);
 		});
 
+		it('runs once when the button loses focus mid key press, and not for its late key release', () => {
+			const onEnd = vi.fn();
+			const { button } = mount({ onEnd });
+			const key = (type: string) =>
+				button.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+			button.focus();
+			key('keydown');
+			button.blur();
+			expect(onEnd).toHaveBeenCalledTimes(1);
+			key('keyup');
+
+			expect(onEnd).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not run when the button loses focus during a pointer press', () => {
+			timers();
+			const onEnd = vi.fn();
+			const { button } = mount({ onEnd });
+
+			button.focus();
+			pointer(button, 'pointerdown');
+			button.blur();
+			expect(onEnd).not.toHaveBeenCalled();
+			release(button);
+
+			expect(onEnd).toHaveBeenCalledTimes(1);
+		});
+
 		it('runs right after a click that comes from no pointer press', () => {
 			const order: string[] = [];
 			const { button } = mount({ onStep: () => void order.push('step'), onEnd: () => order.push('end') });
