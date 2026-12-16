@@ -15,17 +15,23 @@ export default eco.page(
 					you. It has no accounts, forms or advertising.
 				</p>
 				<p>
-					The site measures page views with a self-hosted Umami analytics instance. It records the pages you
-					visit, your referrer, browser, operating system and country. Umami does not set cookies and does not
-					follow you across other sites. The analytics only runs on radiant-ui.ecopages.app.
+					The site measures page views with a self-hosted Umami analytics instance, loaded from
+					analytics.andeeplus.com. It records the address and title of the pages you visit, your referrer,
+					browser, operating system, language, screen size and country. Umami does not set cookies and does
+					not follow you across other sites. The analytics only runs on radiant-ui.ecopages.app.
 				</p>
 				<p>
-					Your colour-scheme choice, the docs theme you pick on the Themes page, the authoring pattern you
-					pick on the recipe pages, and the pages you recently opened from search are saved in your browser's
-					local storage and never sent to us. Search runs in your browser, so your queries are not
-					transmitted. The site is delivered through Cloudflare, which processes request data such as your IP
-					address to serve and protect the site under its own privacy policy. We do not receive that data in a
-					form that identifies you.
+					Your colour-scheme choice, the docs theme, fonts and adjustments you pick on the Themes page, the
+					themes you save there with the names you give them, the authoring pattern you pick on the recipe
+					pages, the settings you change in some component examples, and the pages you recently opened from
+					search are saved in your browser's local storage and never sent to us. Search runs in your browser,
+					so your queries are not transmitted. The site is delivered through Cloudflare, which processes
+					request data such as your IP address to serve and protect the site under its own privacy policy. We
+					do not receive that data in a form that identifies you.
+				</p>
+				<p>
+					If you pick a font on the Themes page, the pages you open after that load it from cdn.jsdelivr.net,
+					a third-party service, which then receives request data such as your IP address.
 				</p>
 				<p>
 					To ask about or request removal of data, email{' '}
