@@ -6,6 +6,8 @@
 @import './fonts.css';
 @import './components/prose.css';
 @import './components/site-header.css';
+@import './components/docs-shell.css';
+@import './components/trust-page.css';
 @import './components/logo.css';
 
 @source inline("sr-only");
