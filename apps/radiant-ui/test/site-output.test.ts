@@ -22,13 +22,13 @@ function visibleText(html: string): string {
 }
 
 /**
- * Checks the files of a built site, so it runs against `dist/client` and is skipped when no build exists.
+ * Checks the files of a built site, so it reads `dist/client`.
  *
  * @remarks
- * CI builds the docs app before it runs this package's tests, so the suite runs there. Locally, run `pnpm build`
- * first.
+ * CI builds the docs app before it runs this package's tests, so a missing build fails the suite there. Locally,
+ * run `pnpm build` first: without a build the suite is skipped.
  */
-describe.skipIf(!existsSync(join(client, 'index.html')))('built site', () => {
+describe.skipIf(!process.env.CI && !existsSync(join(client, 'index.html')))('built site', () => {
 	describe.each(['about', 'contact', 'privacy'])('/%s/', (name) => {
 		const html = () => read(`${name}/index.html`);
 
@@ -67,5 +67,10 @@ describe.skipIf(!existsSync(join(client, 'index.html')))('built site', () => {
 				expect(html).toContain(`href="/${name}/"`);
 			}
 		}
+	});
+
+	test('the analytics tag leaves out the query string, which carries the theme and colour-scheme choices', () => {
+		const tag = read('index.html').match(/<script[^>]*data-website-id[^>]*>/)?.[0];
+		expect(tag).toContain('data-exclude-search="true"');
 	});
 });

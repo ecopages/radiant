@@ -24,7 +24,7 @@ export default eco.page(
 				</p>
 				<p>
 					This site is the Radiant UI documentation and component reference. It is built with Ecopages and its
-					docs kit, and each page is also available as Markdown through{' '}
+					docs kit, and each documentation page is also available as Markdown through{' '}
 					<a href={docs.urls.href(docs.urls.llmsTxt())}>/llms.txt</a>. Radiant UI is a software project:
 					nothing on this site is for sale.
 				</p>

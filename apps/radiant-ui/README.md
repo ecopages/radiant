@@ -12,7 +12,7 @@ The head boot script (`createDocsThemeBootScript` in `src/lib/docs-theme-preview
 
 The `agent-tools` recipe sets `badge: experimental`, the kit's badge, which marks it in the sidebar, above the article, in search and in `llms.txt`. `/404.md` (`src/pages/404.md.file.ts`) is the not-found page's Markdown twin.
 
-The Umami analytics tag is in the head, from `src/includes/html.tsx`.
+The Umami analytics tag is in the head, from `src/includes/html.tsx`. `data-exclude-search` keeps the query string, where the site writes the theme and colour-scheme choices, out of the URLs it reports.
 
 `--site-container` (`src/styles/theme.css`) is the docs width, 90rem: `src/styles/components/docs-shell.css` holds the header and the docs body (sidebar, content and table of contents) to it. `/about`, `/contact` and `/privacy` (`src/pages/about.tsx`, `contact.tsx` and `privacy.tsx`, built by `src/components/trust-page/trust-page.tsx` in the base layout) are the site's trust pages. `site.trust` in `src/docs.config.ts` links them in the footer and `site.organization` writes the `Organization` JSON-LD with the maintainer's email in every head. The privacy page says the site runs Umami analytics and that the colour-scheme choice, the docs theme, the recipe authoring pattern and the pages you recently opened from search stay in the browser's local storage, so change it when the tag in `src/includes/html.tsx` or the site's local-storage keys change. `test/site-output.test.ts` checks the three pages and the JSON-LD in `dist/client` after a build.
 
