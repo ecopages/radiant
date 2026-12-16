@@ -83,6 +83,12 @@ describe('RuiNumberField SSR', () => {
 		expect(input).toMatch(/\sreadonly(?=[\s=>])/);
 	});
 
+	it('renders the stepper layout on the host, so the first paint has it', () => {
+		const html = render(<RuiNumberField name="qty" stepperLayout="sides" />);
+
+		expect(html.match(/<rui-number-field[^>]*>/)?.[0]).toContain('stepper-layout="sides"');
+	});
+
 	it('leaves the input editable otherwise', () => {
 		const input = innerInput(render(<RuiNumberField name="qty" value={2} />));
 

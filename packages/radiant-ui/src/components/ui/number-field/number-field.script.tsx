@@ -6,7 +6,14 @@ import { uniqueId } from '@/lib/unique-id';
 import { syncFieldLabel } from '../shared/field-label';
 import { announceControlConnect } from '@/lib/form/control-protocol';
 
+export type RuiNumberFieldStepperLayout = 'end' | 'sides';
+
 export type RuiNumberFieldProps = {
+	/**
+	 * Where the stepper buttons sit. `end` keeps both after the input; `sides` puts the decrement before it and the
+	 * increment after it. Default: `end`.
+	 */
+	stepperLayout?: RuiNumberFieldStepperLayout;
 	minValue?: number;
 	maxValue?: number;
 	step?: number;
@@ -58,6 +65,8 @@ function numberAttribute(value: number | undefined): string | undefined {
  * @attr {number} min-value - Lower bound and step base, as the input's `min`. Default: `-Infinity` (none).
  * @attr {number} max-value - Upper bound, as the input's `max`. Default: `Infinity` (none).
  * @attr {number} step - Step, as the input's `step`. Default: `1`.
+ * @attr {('end'|'sides')} stepper-layout - Stepper placement. `end` keeps both buttons after the input; `sides` puts the
+ *   decrement before it and the increment after it, whatever the order of the markup. Default: `end`.
  * @attr {boolean} disabled - Disables input and steppers. Default: `false`.
  * @attr {boolean} read-only - Blocks editing. Default: `false`.
  * @attr {string} label - Accessible name when there is no visible `RuiLabel`. Default: `''`.
@@ -66,16 +75,25 @@ function numberAttribute(value: number | undefined): string | undefined {
  * @attr {string} decrement-aria-label - Accessible name for the decrement stepper. Default: `Decrement`.
  *
  * @fires input - The input's own `input`, which bubbles through the host. Each stepper step dispatches it on the
- *   input after it moves the value.
- * @fires change - The input's own `change`, which bubbles through the host, and each stepper step's.
+ *   input after it moves the value, so a held stepper sends one per step.
+ * @fires change - The input's own `change`, which bubbles through the host, when the visitor commits a typed number
+ *   (Enter or blur). A stepper sends one when its press ends, however many steps the press took.
  *
  * @remarks
+ * A typed number outside `min-value`..`max-value` is clamped to the nearest bound when it is committed, in a capture
+ * listener on the host, so listeners on the input and on the host or its descendants read the clamped number. Typing is not clamped, so `input` events
+ * carry what the visitor has typed so far. A number off the step grid is kept as typed, for the browser's
+ * `validity.stepMismatch`; text that is not a number stays the browser's empty value.
+ *
  * Minimum tree: `[data-number-field-input]` with optional `[data-number-field-action]` buttons. BEM classes live on
  * the view; the host never queries them.
  */
 @customElement('rui-number-field')
 export class RuiNumberField extends RadiantElement {
 	declare readonly [JSX_PROPS]?: RuiNumberFieldProps;
+
+	@prop({ type: String, attribute: 'stepper-layout', reflect: true, defaultValue: 'end' })
+	stepperLayout: RuiNumberFieldStepperLayout;
 
 	@prop({ type: Number, attribute: 'min-value', defaultValue: Number.NEGATIVE_INFINITY })
 	@bindTo({ selector: '[data-number-field-input]', attr: 'min', map: numberAttribute })
@@ -108,14 +126,21 @@ export class RuiNumberField extends RadiantElement {
 
 	private readonly uid = uniqueId('rui-number-field');
 
+	/** Whether a stepper press has moved the value and its `change` has not been sent. */
+	private uncommitted = false;
+
 	/**
 	 * @remarks
 	 * Each stepper steps on press and keeps stepping while held, as a native spin button does, and stops at a bound
 	 * because a step that does not move the value returns `false`. The host is the target and the handle is the button
-	 * an event reached, so a button rendered after connect, and every button of an action, steps.
+	 * an event reached, so a button rendered after connect, and every button of an action, steps. Each step sends
+	 * `input`; the press sends one `change` when it ends, as the Base UI number field commits on release.
 	 */
 	constructor() {
 		super();
+		this.registerCleanupCallback(() => {
+			this.uncommitted = false;
+		});
 		for (const [action, direction] of [
 			['decrement', 'stepDown'],
 			['increment', 'stepUp'],
@@ -127,6 +152,7 @@ export class RuiNumberField extends RadiantElement {
 					return button && this.contains(button) ? button : null;
 				},
 				onStep: () => this.stepInput(direction),
+				onEnd: () => this.commitSteps(),
 			});
 		}
 	}
@@ -203,7 +229,41 @@ export class RuiNumberField extends RadiantElement {
 		this.syncSteppers();
 	}
 
-	/** Steps the input once and reports whether the value moved. */
+	/**
+	 * Clamps a committed number to the bounds, in the capture phase so that no listener on the input, and no
+	 * bubble listener above it, reads the number before.
+	 *
+	 * @remarks
+	 * The input's `change` is the visitor's commit: Enter or blur after typing. `valueAsNumber` is `NaN` for an empty
+	 * input and for text the browser rejects, and neither is a number to clamp. The bounds are the host's props; one
+	 * that is unset, infinite or not a number is no bound, as `numberAttribute` leaves it off the input. With `min`
+	 * above `max` the number clamps to `max`. Only a commit clamps: a write to `value` is the author's.
+	 */
+	@onEvent({ selector: '[data-number-field-input]', type: 'change', options: { capture: true } })
+	onInputCommit(event: Event): void {
+		const input = event.target as HTMLInputElement;
+		const number = input.valueAsNumber;
+		if (Number.isNaN(number)) {
+			return;
+		}
+		const min = Number.isFinite(this.minValue) ? this.minValue : Number.NEGATIVE_INFINITY;
+		const max = Number.isFinite(this.maxValue) ? this.maxValue : Number.POSITIVE_INFINITY;
+		const clamped = Math.min(Math.max(number, min), max);
+		if (clamped !== number) {
+			input.value = String(clamped);
+		}
+	}
+
+	/** Sends the `change` of the steps a press took, once. */
+	private commitSteps(): void {
+		if (!this.uncommitted) {
+			return;
+		}
+		this.uncommitted = false;
+		this.getInput()?.dispatchEvent(new Event('change', { bubbles: true }));
+	}
+
+	/** Steps the input once, sends `input` and reports whether the value moved. */
 	private stepInput(direction: 'stepUp' | 'stepDown'): boolean {
 		const input = this.getInput();
 		if (!input || input.disabled || input.readOnly) {
@@ -214,8 +274,8 @@ export class RuiNumberField extends RadiantElement {
 		if (input.value === before) {
 			return false;
 		}
+		this.uncommitted = true;
 		input.dispatchEvent(new Event('input', { bubbles: true }));
-		input.dispatchEvent(new Event('change', { bubbles: true }));
 		return true;
 	}
 }
