@@ -210,6 +210,57 @@ export const Clearable: Story = {
 	},
 };
 
+export const ClearVisibility: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story: 'The clear button is transparent at rest. Hover the control or move focus into it to show it; on a device that cannot hover it is always shown.',
+			},
+		},
+	},
+	render: () => (
+		<div class="flex flex-col gap-2">
+			<RuiLabel>Animal</RuiLabel>
+			<RuiSelect value="cat" placeholder="Select an animal">
+				<RuiSelectControl>
+					<RuiSelectTrigger>
+						<RuiSelectValue />
+					</RuiSelectTrigger>
+					<RuiSelectClear aria-label="Clear animal selection" />
+					<RuiSelectToggle />
+				</RuiSelectControl>
+				<RuiSelectListbox>
+					<RuiListbox embedded>
+						<RuiListboxOption value="cat">Cat</RuiListboxOption>
+						<RuiListboxOption value="dog">Dog</RuiListboxOption>
+					</RuiListbox>
+				</RuiSelectListbox>
+			</RuiSelect>
+		</div>
+	),
+	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement) || !getTrigger(canvasElement)) return;
+
+		const clear = canvasElement.querySelector('[data-select-clear]') as HTMLButtonElement;
+		const trigger = getTrigger(canvasElement);
+		const opacity = () => getComputedStyle(clear).opacity;
+
+		await step('rests transparent but stays focusable', async () => {
+			await waitFor(() => expect(opacity()).toBe('0'));
+			await expect(clear).not.toHaveAttribute('hidden');
+			await expect(clear).toHaveAttribute('aria-label', 'Clear animal selection');
+		});
+
+		await step('shows while focus is inside the control and on the button itself', async () => {
+			trigger.focus();
+			await waitFor(() => expect(opacity()).toBe('1'));
+			await userEvent.tab();
+			await expect(clear).toHaveFocus();
+			await expect(opacity()).toBe('1');
+		});
+	},
+};
+
 export const Keyboard: Story = {
 	play: async ({ canvasElement, step }) => {
 		if (isStaticSsrPreview(canvasElement) || !getTrigger(canvasElement)) return;

@@ -56,7 +56,7 @@ import { RuiLabel } from '@ecopages/radiant-ui/label';
 />
 ```
 
-The `options` API does not include a clear control. Add `RuiSelectClear` in a composed layout when the field should be resettable. Children replace the default close icon.
+The `options` API does not include a clear control. Add `RuiSelectClear` in a composed layout when the field should be resettable. Children replace the default close icon. The button is shown while the pointer is over the control or focus is inside it, and always on a device that cannot hover, so a resting field stays uncluttered.
 
 ```tsx
 import {
@@ -183,7 +183,7 @@ Customization of icons is through Composition Helper **children**, not CSS varia
 - The trigger exposes `role="combobox"`, `aria-expanded`, and `aria-haspopup="listbox"`.
 - Multiple mode marks the popup listbox `aria-multiselectable="true"`.
 - Typing a character on the trigger opens the popup on the next option whose label starts with it, and characters typed quickly match a prefix. With a search field in the popup, the characters go to the field instead.
-- `RuiSelectClear` needs an accessible name (`aria-label="Clear selection"` by default). Clicking it clears the value and returns focus to the trigger.
+- `RuiSelectClear` needs an accessible name (`aria-label="Clear selection"` by default). Clicking it clears the value and returns focus to the trigger. At rest it is only transparent, never removed: it stays in the tab order and the accessibility tree, and keyboard focus on it shows it.
 - Provide a visible label. The placeholder is not a substitute. The trigger is a `div`, which a browser does not focus from a label, so pressing the label of a select in a `RuiField` or beside a `RuiLabel` focuses the trigger and does not open the popup.
 
 ## API
@@ -239,7 +239,7 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 | `RuiSelectControl` | — | Trigger row wrapper |
 | `RuiSelectTrigger` | `[data-select-trigger]` | Combobox `div`; place `RuiSelectValue` inside |
 | `RuiSelectValue` | `[data-select-value]` | Tags via `RuiTagGroup` in multiple mode |
-| `RuiSelectClear` | `[data-select-clear]` | Hidden when empty |
+| `RuiSelectClear` | `[data-select-clear]` | Hidden when empty; transparent until hover or focus within |
 | `RuiSelectToggle` | `[data-select-toggle]` | Children replace chevron |
 | `RuiSelectListbox` | `[data-select-listbox]` | Place embedded `RuiListbox` inside |
 | `RuiSelectSearch` | `[data-autocomplete-input]` | Inside `RuiAutocomplete` |

@@ -78,7 +78,7 @@ import { RuiIconX } from '@ecopages/radiant-ui/icons';
 </RuiCombobox>
 ```
 
-Children on `RuiComboboxClear` and `RuiComboboxTrigger` replace the default SVGs. For decorated options, set `label` on `RuiListboxOption` so the committed input text stays clean of icons and indicators.
+Children on `RuiComboboxClear` and `RuiComboboxTrigger` replace the default SVGs. The clear button is shown while the pointer is over the control or focus is inside it, and always on a device that cannot hover. For decorated options, set `label` on `RuiListboxOption` so the committed input text stays clean of icons and indicators.
 
 ## Custom markup
 
@@ -212,7 +212,7 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 | `RuiCombobox` | `<rui-combobox>` + `[data-ref="root"]` | Accepts `options` or children |
 | `RuiComboboxControl` | — | Input row wrapper |
 | `RuiComboboxInput` | `[data-combobox-input]` | Also `[data-autocomplete-input]` |
-| `RuiComboboxClear` | `[data-combobox-clear]` | Hidden when empty |
+| `RuiComboboxClear` | `[data-combobox-clear]` | Hidden when empty; transparent until hover or focus within |
 | `RuiComboboxTrigger` | `[data-combobox-trigger]` | Children replace chevron |
 | `RuiComboboxValue` | `[data-combobox-value]` | Before input in multiple mode |
 | `RuiComboboxListbox` | `[data-combobox-listbox]` | Place an embedded `RuiListbox` inside |
@@ -240,5 +240,5 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 
 - The input exposes `role="combobox"` with `aria-expanded` reflecting popup state.
 - Multiple mode marks the popup listbox `aria-multiselectable="true"`; each known option toggles `aria-selected`.
-- Compose `RuiComboboxClear` for an explicit clear action; it restores focus to the input.
+- Compose `RuiComboboxClear` for an explicit clear action; it restores focus to the input. At rest it is only transparent, never removed: it stays in the tab order and the accessibility tree, and keyboard focus on it shows it.
 - Associate a visible label via `RuiLabel` or `label`.
