@@ -351,3 +351,26 @@ describe('a required field whose target does not support aria-required', () => {
 		expect(host.querySelector('[role="group"][aria-required]')).toBeNull();
 	});
 });
+
+describe.each(['group', 'list'])('fieldAria on a %s target', (role) => {
+	const field: FieldContextValue = {
+		controlId: 'code',
+		descriptionId: '',
+		errorId: '',
+		labelId: '',
+		describedBy: '',
+		invalid: true,
+		required: true,
+	};
+
+	it('carries neither aria-invalid nor aria-required, spread or bound', () => {
+		const bound = fieldAriaBindings('input', role)
+			.filter(
+				(binding) => 'attr' in binding && (binding.attr === 'aria-invalid' || binding.attr === 'aria-required'),
+			)
+			.map((binding) => binding.map?.(field));
+
+		expect(Object.keys(fieldAria(field, role)).sort()).toEqual(['data-rui-field-managed', 'id']);
+		expect(bound).toEqual([undefined, undefined]);
+	});
+});

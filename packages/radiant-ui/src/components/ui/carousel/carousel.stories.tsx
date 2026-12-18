@@ -150,7 +150,7 @@ export const AutoplayWithControls: Story = {
 		await step('rotation control pauses autoplay', async () => {
 			await userEvent.click(rotation);
 			await expect(rotation).toHaveAttribute('aria-pressed', 'false');
-			await expect(rotation).toHaveAttribute('aria-label', 'Start rotation');
+			await expect(rotation).toHaveAttribute('aria-label', 'Play rotation');
 			const indexBefore = host.getAttribute('index');
 			await new Promise((resolve) => setTimeout(resolve, 400));
 			await expect(host).toHaveAttribute('index', indexBefore ?? '1');

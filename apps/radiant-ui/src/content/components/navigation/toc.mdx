@@ -58,7 +58,7 @@ Toc maps to **semantic surface roles**, never Tailwind palette steps:
 | --- | --- |
 | Label (`rui-toc__label`) | `on-background` |
 | List (`rui-toc__list`) | `border` (left rule) |
-| Link (`rui-toc__link`) | `on-background`; hover `on-background` |
+| Link (`rui-toc__link`) | `on-surface` at `--rui-text-muted-mix`; hover `on-background` |
 | Active link (`rui-toc__link--active`) | `primary` (text + left rail) |
 
 Override roles at the theme layer, not in component CSS.
@@ -104,7 +104,7 @@ Public BEM classes on the rendered link list (documented via `@cssclass`):
 | --- | --- |
 | Label | `--on-background` |
 | List rule | `--border` |
-| Link | `--on-background`; active `--primary` |
+| Link | `--on-surface`, `--rui-text-muted-mix`; hover `--on-background`; active `--primary` |
 
 ## Accessibility
 

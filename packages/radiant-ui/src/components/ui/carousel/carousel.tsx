@@ -146,7 +146,7 @@ export function RuiCarouselRotation({ children, class: className, overlay, aria,
 	return (
 		<button
 			{...props}
-			aria={withDefaultAriaLabel(aria, 'Start rotation')}
+			aria={withDefaultAriaLabel(aria, 'Play rotation')}
 			type="button"
 			data-carousel-action="rotation"
 			data-ref="rotation"
@@ -157,14 +157,7 @@ export function RuiCarouselRotation({ children, class: className, overlay, aria,
 			)}
 			aria-pressed={false}
 		>
-			{children ?? (
-				<>
-					<span data-rotation-text="start">Start</span>
-					<span data-rotation-text="pause" hidden>
-						Pause
-					</span>
-				</>
-			)}
+			{children ?? 'Play'}
 		</button>
 	);
 }

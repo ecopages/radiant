@@ -48,7 +48,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * - `[data-tag-list]` — list container. Host sets `id`, `role="list"`, `aria-label`
  *   (from `label`, fallback `Tags`), and `aria-disabled` when `disabled`.
  * - `[data-tag]` — one item, descendant of the list. Host sets `id` when missing,
- *   `role="listitem"` and roving `tabIndex`, and on a selected one `data-selected` and `aria-description="Selected"`.
+ *   `role="listitem"` and roving `tabIndex`, and on a selected one `data-selected` and an `aria-description` that starts with "Selected".
  *
  * Per tag:
  * - `[data-value]` — selection and remove identity. Falls back to trimmed text.
@@ -117,6 +117,8 @@ export class RuiTagGroup extends MultiValueFormControl {
 	reorderEvent: EventEmitter<RuiTagGroupReorderDetail>;
 
 	private readonly uid = uniqueId('rui-tag-group');
+	/** The `aria-description` each selected tag had before this host put its own in front of it. */
+	private readonly authoredDescriptions = new WeakMap<HTMLElement, string | null>();
 	/**
 	 * CE-owned chip list. `null` means the view still owns Authored Children;
 	 * an array (including empty) means `setItems` has taken over as a Derived Tree.
@@ -279,17 +281,21 @@ export class RuiTagGroup extends MultiValueFormControl {
 	}
 
 	/**
-	 * @remarks `listitem` does not support `aria-selected` (WAI-ARIA 1.2), so a selected tag says so in its description.
-	 * Only a tag this host marked loses the description, which leaves an authored one on the others.
+	 * @remarks `listitem` does not support `aria-selected` (WAI-ARIA 1.2), so a selected tag says so in its description,
+	 * before the one its author gave it, which comes back when the tag is deselected.
 	 */
 	private syncSelected(tag: HTMLElement, selected: boolean): void {
+		if (selected === tag.hasAttribute('data-selected')) return;
+		tag.toggleAttribute('data-selected', selected);
 		if (selected) {
-			tag.setAttribute('data-selected', '');
-			tag.setAttribute('aria-description', 'Selected');
-		} else if (tag.hasAttribute('data-selected')) {
-			tag.removeAttribute('data-selected');
-			tag.removeAttribute('aria-description');
+			const authored = tag.getAttribute('aria-description');
+			this.authoredDescriptions.set(tag, authored);
+			tag.setAttribute('aria-description', authored ? `Selected, ${authored}` : 'Selected');
+			return;
 		}
+		const authored = this.authoredDescriptions.get(tag);
+		if (authored) tag.setAttribute('aria-description', authored);
+		else tag.removeAttribute('aria-description');
 	}
 
 	private isTagDisabled(tag: HTMLElement): boolean {

@@ -138,7 +138,8 @@ export type RuiFieldProps = {
  * `aria-invalid`, `aria-required`, and `aria-describedby`.
  * A target with `role="group"` or `role="list"` gets neither `aria-invalid` nor `aria-required`, which those roles do
  * not support: the native controls it holds (the checkboxes of a checkbox group) carry `aria-invalid="true"` while
- * invalid, and no control is marked required on its own, so the label of a required group has to say so.
+ * invalid. The field marks no control of a group required, so the label of a required checkbox or tag group has to say
+ * so; the date input renders `aria-required` on its own segments.
  * `aria-required` is set when the `required` attribute is present or a `required` rule exists:
  * the attribute is presentation only and works in every mode, including with an injected store
  * that ignores `rules`. `fieldContext.required` carries the same flag for a required marker.

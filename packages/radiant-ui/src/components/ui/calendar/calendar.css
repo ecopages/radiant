@@ -112,7 +112,7 @@ rui-calendar {
 		@apply font-semibold underline;
 	}
 
-	.rui-calendar__day[data-outside='true']:not([aria-selected='true']) {
+	.rui-calendar__day[data-outside='true']:not([aria-selected='true']):not(:disabled) {
 		color: color-mix(in oklab, var(--on-surface) var(--rui-text-muted-mix), transparent);
 	}
 

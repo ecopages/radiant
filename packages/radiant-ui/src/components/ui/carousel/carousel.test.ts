@@ -61,24 +61,24 @@ describe('carousel indicators', () => {
 });
 
 describe('carousel rotation control', () => {
-	it('shows the word its accessible name starts with', async () => {
+	it('keeps one name and says whether rotation is on', async () => {
 		const host = await mountCarousel(1, true);
 		host.querySelector('[data-ref="root"]')!.insertAdjacentHTML(
 			'afterbegin',
-			'<button type="button" data-carousel-action="rotation"><span data-rotation-text="start">Start</span><span data-rotation-text="pause" hidden>Pause</span></button>',
+			'<button type="button" data-carousel-action="rotation">Play</button>',
 		);
 		const toggle = host.querySelector<HTMLButtonElement>('[data-carousel-action="rotation"]')!;
 
-		const seen: Array<[string | null, string]> = [];
+		const seen: Array<Array<string | null>> = [];
 		for (let press = 0; press < 2; press++) {
 			toggle.click();
 			await host.updateComplete;
-			seen.push([toggle.getAttribute('aria-label'), toggle.innerText]);
+			seen.push([toggle.getAttribute('aria-label'), toggle.getAttribute('aria-pressed')]);
 		}
 
 		expect(seen).toEqual([
-			['Start rotation', 'Start'],
-			['Pause rotation', 'Pause'],
+			['Play rotation', 'false'],
+			['Play rotation', 'true'],
 		]);
 	});
 });

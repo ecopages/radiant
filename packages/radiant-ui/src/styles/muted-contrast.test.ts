@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { applyDesignTokens, THEME_PACKS } from '../../.storybook/apply-design-tokens';
+import { applyDesignTokens, THEME_PACKS } from '@sb/apply-design-tokens';
 import './tailwind.css';
 import '../components/ui/calendar/calendar.css';
+import '../components/ui/date-field/date-field.css';
 import '../components/ui/date-input/date-input.css';
 import '../components/ui/pagination/pagination.css';
 import '../components/ui/toc/toc.css';
@@ -14,8 +15,12 @@ const MUTED_TEXT = [
 		'<div class="rui-calendar"><button class="rui-calendar__day" data-outside="true" data-probe>30</button></div>',
 	],
 	[
-		'date segment placeholder',
-		'<div class="rui-date-input"><span class="rui-date-input__segment rui-date-input__segment--placeholder" data-probe>dd</span></div>',
+		'date segment placeholder of a date input',
+		'<rui-date-input><div class="rui-date-input"><span class="rui-date-input__segment rui-date-input__segment--placeholder" data-probe>dd</span></div></rui-date-input>',
+	],
+	[
+		'date segment placeholder of a date field',
+		'<div class="rui-date-field__group"><rui-date-input data-date-field-input><div class="rui-date-input"><span class="rui-date-input__segment rui-date-input__segment--placeholder" data-probe>dd</span></div></rui-date-input></div>',
 	],
 ] as const;
 
