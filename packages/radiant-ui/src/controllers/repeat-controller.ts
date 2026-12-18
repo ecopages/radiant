@@ -116,8 +116,7 @@ export class RepeatController implements Controller {
 						if (event.repeat) {
 							return;
 						}
-						this.endKeyPress();
-						this.endPointerPress();
+						this.end();
 						this.pressedKey = event.key;
 					}
 					config.onStep();
@@ -151,6 +150,15 @@ export class RepeatController implements Controller {
 		clearInterval(this.timer);
 		this.pressedKey = undefined;
 		this.pointerPressed = false;
+	}
+
+	/**
+	 * Ends the press in progress, by key or pointer, as the next press would: `onEnd` runs and it takes no more steps.
+	 * The pointer's release is still followed, so a press that was held does not click.
+	 */
+	end(): void {
+		this.endKeyPress();
+		this.endPointerPress();
 	}
 
 	private endKeyPress(): void {

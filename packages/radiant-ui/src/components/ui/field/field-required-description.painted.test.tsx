@@ -170,6 +170,59 @@ describe('a required field whose painted target is a group', () => {
 	});
 });
 
+describe('a tag group that is required itself, inside a painted wrapper', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('describes the list whether or not the field is required too, always once', async () => {
+		const field = mount(
+			`<x-required-tags data-rui-aria-target="[data-tag-list]">
+				<rui-tag-group required><div data-tag-list><span data-tag data-value="cat">Cat</span></div></rui-tag-group>
+			</x-required-tags>`,
+		) as RuiFieldElement;
+		await flush();
+		const said = () => descriptions(field, '[data-tag-list]');
+		const group = field.querySelector('rui-tag-group')!;
+		expect(said()).toEqual(['Any pet', 'Required']);
+
+		field.required = false;
+		await flush();
+		expect(said()).toEqual(['Any pet', 'Required']);
+		field.required = true;
+		await flush();
+		expect(said()).toEqual(['Any pet', 'Required']);
+		group.toggleAttribute('required');
+		await flush();
+		expect(said()).toEqual(['Any pet', 'Required']);
+		field.required = false;
+		await flush();
+		expect(said()).toEqual(['Any pet']);
+		group.toggleAttribute('required');
+		await flush();
+		expect(said()).toEqual(['Any pet', 'Required']);
+	});
+});
+
+describe('a tag group that is required itself, in a field that is not', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('describes the list from the start', async () => {
+		const field = document.createElement('rui-field');
+		field.innerHTML = `
+			<x-required-tags data-rui-aria-target="[data-tag-list]">
+				<rui-tag-group required><div data-tag-list><span data-tag data-value="cat">Cat</span></div></rui-tag-group>
+			</x-required-tags>
+			<p data-rui-field-description>Any pet</p>`;
+		document.body.append(field);
+		await flush();
+
+		expect(descriptions(field, '[data-tag-list]')).toEqual(['Any pet', 'Required']);
+	});
+});
+
 describe('the selectors of fieldAriaBindings', () => {
 	it('mark each member of a list, and no comma inside quotes or parentheses', () => {
 		const [marker, id] = fieldAriaBindings('input:not([data-kind="a,b"]), :is(select, textarea)') as Array<{

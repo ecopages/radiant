@@ -104,7 +104,7 @@ export function mount(root: HTMLElement): () => void {
 
 ## Lifecycle
 
-`attach()` listens for presses, keys and clicks on the target. `destroy()` removes them and stops a repeat in progress. With a host, `createRepeatController(host, config)` does the same on connect and disconnect; see [bindController](/docs/controllers/bind-controller).
+`attach()` listens for presses, keys and clicks on the target. `destroy()` removes them and stops a repeat in progress. `end()` ends the press in progress as the next one would: `onEnd` runs, it takes no more steps, and a held pointer press still does not click. Use it when a press elsewhere takes over, as the number field does between its two steppers. With a host, `createRepeatController(host, config)` does the same on connect and disconnect; see [bindController](/docs/controllers/bind-controller).
 
 ## Accessibility: what the controller does and what you must provide
 

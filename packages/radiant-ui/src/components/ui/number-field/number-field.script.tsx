@@ -1,5 +1,6 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
+import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createRepeatController, type RepeatController } from '../../../controllers/repeat-controller';
 import { nonEmpty } from '@/lib/non-empty';
 import { uniqueId } from '@/lib/unique-id';
@@ -10,6 +11,8 @@ import { disabledMembers } from '@/lib/form/value-adapters';
 export type RuiNumberFieldStepperLayout = 'end' | 'sides';
 
 type StepDirection = 'stepUp' | 'stepDown';
+
+const OTHER_DIRECTION = { stepUp: 'stepDown', stepDown: 'stepUp' } as const;
 
 export type RuiNumberFieldProps = {
 	/**
@@ -158,8 +161,8 @@ export class RuiNumberField extends RadiantElement {
 
 	private readonly uid = uniqueId('rui-number-field');
 
-	/** The direction of a stepper press that has moved the value and has not sent its `change`. */
-	private uncommitted?: StepDirection;
+	/** Whether a stepper press has moved the value and its `change` has not been sent. */
+	private uncommitted = false;
 	private readonly steppers = new Map<StepDirection, RepeatController>();
 
 	/**
@@ -168,23 +171,24 @@ export class RuiNumberField extends RadiantElement {
 	 * because a step that does not move the value returns `false`. The host is the target and the handle is the button
 	 * an event reached, so a button rendered after connect, and every button of an action, steps. Each step sends
 	 * `input`; the press sends one `change` when it ends, as the Base UI number field commits on release. A press on
-	 * the other stepper ends it first.
+	 * the other stepper ends it first, as it starts: a touch steps only when it lifts, so its step is too late.
 	 */
 	constructor() {
 		super();
 		this.registerCleanupCallback(() => {
-			this.uncommitted = undefined;
+			this.uncommitted = false;
 		});
 		for (const [action, direction] of [
 			['decrement', 'stepDown'],
 			['increment', 'stepUp'],
 		] as const) {
+			const getHandle = (target: Element | null) => {
+				const button = target?.closest<HTMLElement>(`[data-number-field-action="${action}"]`);
+				return button && this.contains(button) ? button : null;
+			};
 			const stepper = createRepeatController(this, {
 				getTarget: () => this,
-				getHandle: (target) => {
-					const button = target?.closest<HTMLElement>(`[data-number-field-action="${action}"]`);
-					return button && this.contains(button) ? button : null;
-				},
+				getHandle,
 				onStep: () => {
 					this.endOtherPress(direction);
 					return this.stepInput(direction);
@@ -192,6 +196,15 @@ export class RuiNumberField extends RadiantElement {
 				onEnd: () => this.commitSteps(),
 			});
 			this.steppers.set(direction, stepper);
+			createEventListenerController(this, {
+				getTarget: (): HTMLElement => this,
+				type: 'pointerdown',
+				listener: (event) => {
+					if (event.button === 0 && getHandle(event.target as Element)) {
+						this.endOtherPress(direction);
+					}
+				},
+			});
 		}
 	}
 
@@ -297,19 +310,13 @@ export class RuiNumberField extends RadiantElement {
 		if (!this.uncommitted) {
 			return;
 		}
-		this.uncommitted = undefined;
+		this.uncommitted = false;
 		this.getInput()?.dispatchEvent(new Event('change', { bubbles: true }));
 	}
 
-	/** Sends the `change` of the other stepper's press and stops its hold, before this one steps. */
+	/** Ends the press on the other stepper, which sends its `change` and stops its hold. */
 	private endOtherPress(direction: StepDirection): void {
-		if (!this.uncommitted || this.uncommitted === direction) {
-			return;
-		}
-		const other = this.steppers.get(this.uncommitted)!;
-		this.commitSteps();
-		other.destroy();
-		other.attach();
+		this.steppers.get(OTHER_DIRECTION[direction])!.end();
 	}
 
 	/** Steps the input once, sends `input` and reports whether the value moved. */
@@ -323,7 +330,7 @@ export class RuiNumberField extends RadiantElement {
 		if (input.value === before) {
 			return false;
 		}
-		this.uncommitted = direction;
+		this.uncommitted = true;
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		return true;
 	}

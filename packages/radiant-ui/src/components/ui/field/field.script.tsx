@@ -48,6 +48,7 @@ import {
 	releaseVisibleLabel,
 } from '../shared/field-label';
 import {
+	findRequiredDescriptionId,
 	getRequiredDescriptionId,
 	holdRequiredDescription,
 	isRequiredDescriptionId,
@@ -747,7 +748,8 @@ export class RuiField extends RadiantElement {
 	 * target lists on its own ahead of `fieldIds`, since the host binds it over the target's attribute.
 	 *
 	 * @remarks A painted `group` or `list` target supports no `aria-required`, so a required field adds the id of a
-	 * `Required` text it holds, in place of one the target already lists, as a tag group inside the host writes.
+	 * `Required` text it holds, in place of one the target already lists, as a tag group inside the host writes. While
+	 * the field says nothing, it lists the one such a group holds.
 	 */
 	private listDescribedBy(paintingHost: HTMLElement | null, fieldIds: string[], required: boolean): string {
 		const [target] = paintingHost ? getDeclaredAriaTargets(paintingHost) : [];
@@ -756,15 +758,17 @@ export class RuiField extends RadiantElement {
 		const listed = target?.getAttribute('aria-describedby')?.split(' ').filter(Boolean) ?? [];
 		const heldId = getRequiredDescriptionId(this);
 		const saysRequired = required && target !== undefined && !supportsAriaFieldState(target.getAttribute('role'));
+		const groupsOwn = target && !saysRequired ? findRequiredDescriptionId(target, paintingHost!) : undefined;
 		const authored = listed.filter(
 			(id) =>
 				!FIELD_ID.test(id) &&
 				!(saysRequired && isRequiredDescriptionId(id)) &&
 				id !== heldId &&
+				id !== groupsOwn &&
 				!fieldIds.includes(id) &&
 				!this.fieldDescribedBy.includes(id),
 		);
-		const requiredId = holdRequiredDescription(this, saysRequired, this.requiredText);
+		const requiredId = holdRequiredDescription(this, saysRequired, this.requiredText) ?? groupsOwn;
 		this.fieldDescribedBy = requiredId ? [...fieldIds, requiredId] : fieldIds;
 		return awaitsTarget ? '' : [...authored, ...this.fieldDescribedBy].join(' ');
 	}

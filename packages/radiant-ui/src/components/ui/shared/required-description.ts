@@ -28,6 +28,15 @@ export function getRequiredDescriptionId(holder: Element): string | undefined {
 	return findRequiredDescription(holder)?.getAttribute('id') ?? undefined;
 }
 
+/** The id of the `Required` text an element from `target` up to `host`, such as a wrapped tag group, holds. */
+export function findRequiredDescriptionId(target: Element, host: Element): string | undefined {
+	for (let holder: Element | null = target; holder && holder !== host; holder = holder.parentElement) {
+		const id = getRequiredDescriptionId(holder);
+		if (id) return id;
+	}
+	return undefined;
+}
+
 /** Adds the hidden `Required` text `holder` holds, or removes it, and returns its id while there is one. */
 export function holdRequiredDescription(holder: Element, required: boolean, text = 'Required'): string | undefined {
 	let description = findRequiredDescription(holder);
@@ -60,7 +69,7 @@ export function holdRequiredDescription(holder: Element, required: boolean, text
  * @remarks WAI-ARIA 1.2 allows no `aria-required` on those roles. The text is a hidden element the host holds, listed in
  * `aria-describedby`, because `aria-description` is ignored while `aria-describedby` describes the element. A `Required`
  * text another element put in that list, such as a field around a wrapper of the host, says it already: the host then
- * adds none and leaves that one in place.
+ * holds its own without listing it, so that element can list it when it stops saying its own.
  */
 export function syncRequiredDescription(host: Element, target: Element): void {
 	const field = fieldStates.get(host);
@@ -68,6 +77,6 @@ export function syncRequiredDescription(host: Element, target: Element): void {
 	const listed = target.getAttribute('aria-describedby')?.split(' ') ?? [];
 	const saidElsewhere = listed.some((id) => isRequiredDescriptionId(id) && id !== own);
 	const required = field?.required || Reflect.get(host, 'required') === true;
-	const id = holdRequiredDescription(host, required && !saidElsewhere, field?.text);
-	replaceDescribedByIds(target, (other) => other === own || other === id, id ? [id] : []);
+	const id = holdRequiredDescription(host, required, field?.text);
+	replaceDescribedByIds(target, (other) => other === own || other === id, id && !saidElsewhere ? [id] : []);
 }
