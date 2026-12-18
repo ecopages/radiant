@@ -1,5 +1,22 @@
 # @ecopages/storybook-radiant-vite
 
+## 0.2.6
+
+### Patch Changes
+
+- [#898](https://github.com/ecopages/radiant/pull/898) [`d3ed188`](https://github.com/ecopages/radiant/commit/d3ed188d91d852a0a1931a40c9acd26bbd0ba91b) Thanks [@serberci](https://github.com/serberci)! - An `ssr-hydrate` or `ssr-static` story now renders on the server under `@storybook/addon-vitest`. The addon's `storybookTest()` plugin turns each story module into a test file that imports `vitest`, and the SSR middleware loaded that rewritten module, so the server render failed (`ReferenceError: exports is not defined` in `expect-type`, or `customEqualityTesters` of `undefined`) and the play function found an empty canvas. The middleware now loads a story module, and any story module it imports, as `<path>?radiant-ssr-story`, which story globs that end in the file extension do not match, so the server evaluates the story as authored while the browser still runs it as a test.
+
+- [#919](https://github.com/ecopages/radiant/pull/919) [`0a604bd`](https://github.com/ecopages/radiant/commit/0a604bddd1890ae1425a9fd6eaf6bc50cac0f6fb) Thanks [@andeeplus](https://github.com/andeeplus)! - Declare `engines.node` `>=22.12.0`, the version the README already requires, so package managers warn on an older Node.
+
+- [#912](https://github.com/ecopages/radiant/pull/912) [`94bb710`](https://github.com/ecopages/radiant/commit/94bb710b8f9a187a7047d1bd48f970810007797b) Thanks [@andeeplus](https://github.com/andeeplus)! - Start Storybook with only the required peers installed. Importing `@ecopages/vite-plugin-radiant` no longer needs `nitro`, and `@ecopages/storybook-radiant-vite` now depends on the Babel packages its decorator lowering uses. `radiant({ decorators: 'babel' })` also resolves its Babel plugins from the plugin package, so it no longer fails with `Cannot find package '@babel/plugin-syntax-typescript'` when the project cannot resolve them itself, as under pnpm without its `.bin` shim.
+
+- [#916](https://github.com/ecopages/radiant/pull/916) [`7ad985b`](https://github.com/ecopages/radiant/commit/7ad985b2a3192c4c23f4d883802ed4a66f1bdcca) Thanks [@andeeplus](https://github.com/andeeplus)! - `ssr-hydrate` and `ssr-static` stories now render under a strict `node_modules` layout, such as pnpm's, without `@ecopages/vite-plugin-radiant` as a direct dependency. The main entry of the plugin now type-checks with `skipLibCheck: false` when `nitro` is not installed, and `engines` states the Node versions its Vite peer runs on, `^20.19.0 || >=22.12.0`, in place of `>=18`.
+- Updated dependencies [[`7b34619`](https://github.com/ecopages/radiant/commit/7b3461964efd9c968b1b945e441e22bfeccffbb9), [`94bb710`](https://github.com/ecopages/radiant/commit/94bb710b8f9a187a7047d1bd48f970810007797b), [`7ad985b`](https://github.com/ecopages/radiant/commit/7ad985b2a3192c4c23f4d883802ed4a66f1bdcca), [`36c1e67`](https://github.com/ecopages/radiant/commit/36c1e67bee946cdf1c6a712d2d83419a1d9b3d3f)]:
+    - @ecopages/vite-plugin-radiant@0.2.6
+    - @ecopages/jsx@0.15.3
+    - @ecopages/radiant@0.15.3
+    - @ecopages/signals@0.15.3
+
 ## 0.2.5
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @ecopages/jsx
 
+## 0.15.3
+
+### Patch Changes
+
+- [#904](https://github.com/ecopages/radiant/pull/904) [`36c1e67`](https://github.com/ecopages/radiant/commit/36c1e67bee946cdf1c6a712d2d83419a1d9b3d3f) Thanks [@andeeplus](https://github.com/andeeplus)! - Render the `RuiTextarea` value as native textarea content so it is available before hydration. Preserve leading line breaks in server-rendered textarea content and keep pre-hydration edits when the authored value uses CRLF line endings.
+- Updated dependencies []:
+    - @ecopages/signals@0.15.3
+
 ## 0.15.2
 
 ### Patch Changes
