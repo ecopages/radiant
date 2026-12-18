@@ -288,7 +288,11 @@ export class RuiField extends RadiantElement {
 		super();
 		registerSsrPreparationCallback(
 			this,
-			() => this.fieldProvider.setContext({ required: this.isRequired(), invalid: this.resolveInvalid('', undefined) }),
+			() =>
+				this.fieldProvider.setContext({
+					required: this.isRequired(),
+					invalid: this.resolveInvalid('', undefined),
+				}),
 			'beforeAuthoredChildren',
 		);
 		registerSsrPreparationCallback(this, () => {

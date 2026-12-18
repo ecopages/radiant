@@ -70,7 +70,11 @@ describe('a description the author gave a control', () => {
 		const host = document.body.appendChild(document.createElement('div'));
 		createRoot(host).render(
 			<RuiField>
-				<input data-rui-control name="email" aria-describedby="authored-hint rui-field-0123456789abcdef0123456789abcdef-desc" />
+				<input
+					data-rui-control
+					name="email"
+					aria-describedby="authored-hint rui-field-0123456789abcdef0123456789abcdef-desc"
+				/>
 				<p id="authored-hint">We never share it.</p>
 				<RuiFieldDescription>Work address.</RuiFieldDescription>
 			</RuiField>,
