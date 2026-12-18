@@ -7,13 +7,13 @@ This is **not** a React framework. Stories use `@ecopages/jsx` (`jsxImportSource
 ## Install
 
 ```bash
-npm install -D @ecopages/storybook-radiant-vite @ecopages/vite-plugin-radiant storybook@^10 vite@^8 \
+npm install -D @ecopages/storybook-radiant-vite storybook@^10 vite@^8 \
   @ecopages/radiant @ecopages/jsx @ecopages/signals
 ```
 
 Peer ranges: `storybook ^10.5.2`, `vite ^8` (an optional peer of this package, but required by `@ecopages/vite-plugin-radiant`), and `@ecopages/jsx`, `@ecopages/radiant` and `@ecopages/signals` `>=0.15.2`.
 
-Every render mode needs Node.js 22.12+. The framework lowers TC39 decorators with Babel and depends on the Babel packages for it, and it does not use `nitro`. `ssr-hydrate` and `ssr-static` load `@ecopages/vite-plugin-radiant/ssr` from your project, so under a strict `node_modules` layout such as pnpm's, `@ecopages/vite-plugin-radiant` must be a direct dependency; `client` mode does not need it to be.
+Every render mode needs Node.js 22.12+. The framework lowers TC39 decorators with Babel and depends on the Babel packages for it, and it does not use `nitro`.
 
 ## Configure Storybook
 

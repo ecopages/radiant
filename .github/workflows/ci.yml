@@ -91,6 +91,12 @@ jobs:
             - name: Canary script tests
               run: pnpm run test:canary
 
+            - name: Vite plugin tests
+              run: pnpm --filter @ecopages/vite-plugin-radiant test:all
+
+            - name: Storybook framework tests
+              run: pnpm --filter @ecopages/storybook-radiant-vite test:all
+
     radiant-server:
         name: Radiant server tests
         runs-on: ubuntu-latest

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+/** @ts-ignore `nitro` is an optional peer: without it `NitroConfig` is `any`. Declaration emit drops a `//` comment. */
 import type { NitroConfig } from 'nitro/types';
 import type { ExternalOption } from 'rollup';
 import { RADIANT_SSR_EXTERNAL } from './ssr-externals';
