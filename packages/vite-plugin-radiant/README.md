@@ -35,6 +35,8 @@ plugins: [...radiant({ elements: true })];
 
 ### Nitro full-stack
 
+`nitro` is an optional peer dependency that only this mode needs. The main entry and `/nitro-config` import nothing from it at run time, so an app without a Nitro server does not install it.
+
 ```bash
 npm install -D nitro
 ```
@@ -107,11 +109,13 @@ plugins: [...radiant({ elements: true })];
 
 To keep TC39 / stage-3 decorators on Vite 8 before Oxc lands them, opt into Babel (temporary workaround for [oxc#9170](https://github.com/oxc-project/oxc/issues/9170); remove once Oxc ships ECMA decorator lowering).
 
-Those packages are **optional peer dependencies** of this plugin — they are not installed with `@ecopages/vite-plugin-radiant`. Add them only when you set `decorators: 'babel'`:
+`decorators: 'babel'` needs the four packages below and Node.js 22.12+. They are **optional peer dependencies** of this plugin, not installed with `@ecopages/vite-plugin-radiant`, so add them only when you set that option. [`@ecopages/storybook-radiant-vite`](https://www.npmjs.com/package/@ecopages/storybook-radiant-vite) sets it and depends on them itself.
 
 ```bash
-npm install -D @rolldown/plugin-babel @babel/core @babel/plugin-proposal-decorators @babel/plugin-syntax-typescript
+npm install -D @rolldown/plugin-babel@^0.2 @babel/core@^7 @babel/plugin-proposal-decorators@^7 @babel/plugin-syntax-typescript@^7
 ```
+
+`createRadiantDecoratorBabelPlugin({ version: 'legacy' })` also needs `@babel/plugin-transform-class-properties@^7`.
 
 ```ts
 plugins: [radiant({ decorators: 'babel', elements: true })];
