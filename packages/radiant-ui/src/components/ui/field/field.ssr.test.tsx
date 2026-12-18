@@ -179,3 +179,18 @@ describe('RuiField with a host that paints its own ARIA', () => {
 		expect(html).toMatch(/<label[^>]*\sfor="code-input"[^>]*>Code<\/label>/);
 	});
 });
+
+describe('RuiField with a pattern rule', () => {
+	it('carries the source and flags of the pattern in the server markup', () => {
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(
+				<RuiField rules={{ pattern: { value: /^[a-z]+$/i, message: 'Letters only' } }}>
+					<RuiInput name="code" />
+				</RuiField>,
+				{ mode: 'hydrate' },
+			),
+		);
+
+		expect(html).toContain('"pattern":{"value":{"source":"^[a-z]+$","flags":"i"},"message":"Letters only"}');
+	});
+});
