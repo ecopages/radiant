@@ -267,17 +267,21 @@ function jobBlock(workflow: string, job: string): string {
 	return match[0];
 }
 
-test('release.yml publishes canaries only from a push to main, behind CI, with provenance and without touching latest', () => {
+test('release.yml publishes canaries only from a manual dispatch on main, behind CI, with provenance and without touching latest', () => {
 	const workflow = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
 	const scripts = (
 		JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
 	).scripts;
 
 	assert.doesNotMatch(workflow, /^\s+pull_request/mu, 'a pull request must never reach a publish job');
-	assert.equal(scripts['canary:version'], 'changeset version --snapshot canary');
+	assert.equal(
+		scripts['canary:version'],
+		'changeset version --snapshot canary && pnpm install --lockfile-only --no-frozen-lockfile',
+		'the snapshot rewrites workspace:>= ranges, so the lockfile must follow or the next pnpm run fails',
+	);
 
 	const gate = jobBlock(workflow, 'canary-gate');
-	assert.match(gate, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+	assert.match(gate, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
 	assert.match(gate, /cancel-in-progress: true/);
 	assert.match(gate, /--branch main/);
 	assert.match(gate, /--exit-status/);
@@ -287,7 +291,7 @@ test('release.yml publishes canaries only from a push to main, behind CI, with p
 
 	const canary = jobBlock(workflow, 'canary');
 	assert.match(canary, /needs: canary-gate/);
-	assert.match(canary, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && /);
+	assert.match(canary, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && /);
 	assert.match(canary, /needs\.canary-gate\.outputs\.pending == 'true'/);
 	assert.match(canary, /cancel-in-progress: false/);
 	assert.match(canary, /timeout-minutes: \d+/);
