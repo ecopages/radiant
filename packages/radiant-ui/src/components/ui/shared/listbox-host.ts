@@ -14,7 +14,7 @@ export type ListboxHostConfig = {
 	 */
 	getPopup?: () => HTMLElement | null;
 	/** The chips the owner paints for a multiple selection, when its view stamps a `[data-tag-group]`. */
-	chips?: ChipList;
+	chips?: Pick<ChipList, 'getContainer' | 'sync'>;
 };
 
 /**

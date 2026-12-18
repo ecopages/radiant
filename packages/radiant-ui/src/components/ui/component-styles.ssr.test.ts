@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { readViewSource } from '../../../scripts/component-style-files';
 
 const componentDirectory = dirname(fileURLToPath(import.meta.url));
 const stylesDirectory = join(componentDirectory, '..', '..', 'styles');
@@ -23,6 +24,14 @@ function componentNameFromImport(importPath: string): string {
 }
 
 describe('component stylesheet dependencies', () => {
+	it('keeps the dependencies of the markup a view imports from a sibling module', () => {
+		const manifest = JSON.parse(
+			readFileSync(join(stylesDirectory, 'style-dependencies.json'), 'utf8'),
+		) as StyleDependencyManifest;
+
+		expect(manifest.components['tag-group']?.direct).toContain('primitives');
+	});
+
 	it('declares default-composition dependencies without inlining their styles', () => {
 		const manifest = JSON.parse(
 			readFileSync(join(stylesDirectory, 'style-dependencies.json'), 'utf8'),
@@ -33,15 +42,16 @@ describe('component stylesheet dependencies', () => {
 		const componentNames = new Set(componentFolders.map((folder) => folder.name));
 
 		for (const folder of componentFolders) {
-			const viewPath = join(componentDirectory, folder.name, `${folder.name}.tsx`);
+			const viewSource = readViewSource(join(componentDirectory, folder.name));
 			const stylesheetPath = join(componentDirectory, folder.name, `${folder.name}.css`);
-			let viewSource: string;
 			let stylesheetSource: string;
 
 			try {
-				viewSource = readFileSync(viewPath, 'utf8');
 				stylesheetSource = readFileSync(stylesheetPath, 'utf8');
 			} catch {
+				continue;
+			}
+			if (!viewSource) {
 				continue;
 			}
 

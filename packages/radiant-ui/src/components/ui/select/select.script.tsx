@@ -10,9 +10,8 @@ import {
 } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
-import { ChipList } from '../shared/chip-list';
+import type { ChipItem, ChipList } from '../shared/chip-list';
 import { ListboxHost } from '../shared/listbox-host';
-import { bindController } from '../../../controllers/controller';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
@@ -105,7 +104,8 @@ registerCatalogControl('rui-select', stringArrayValueAdapter);
  * - `[role="listbox"]` — options at `[role="option"]`, without a `rui-listbox` host; the host drives
  *   `aria-selected` and `aria-multiselectable` on it.
  * - `[data-tag-group]` inside `[data-select-value]` — multi-select chips the host paints and removes, and
- *   announces with a bubbling `rui-remove` event.
+ *   announces with a bubbling `rui-remove` event. The code that paints them loads the first time the host finds
+ *   this element, so the chips are painted shortly after the host connects, not as it connects.
  *
  * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-select-listbox]`.
  *
@@ -140,6 +140,7 @@ export class RuiSelect extends MultiValueFormControl {
 		super();
 		stopInnerValueEvents(this, { except: '[data-autocomplete-input]' });
 		registerSsrPreparationCallback(this, () => this.linkDescriptions());
+		this.registerCleanupCallback(() => this.chips?.destroy());
 	}
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
@@ -157,14 +158,9 @@ export class RuiSelect extends MultiValueFormControl {
 
 	private open = false;
 	private readonly uid = uniqueId('rui-select');
-	private readonly chips = bindController(
-		this,
-		new ChipList({
-			getContainer: () => this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]'),
-			isDisabled: () => this.effectiveDisabled,
-			getFocusFallback: () => this.getTrigger(),
-		}),
-	);
+	/** Paints the chips of a multiple selection once their module has loaded. */
+	private chips: ChipList | null = null;
+	private chipsLoad: Promise<void> | null = null;
 	private readonly collection = new ListboxHost({
 		getRoot: () => this,
 		getSelectionMode: () => this.selectionMode,
@@ -173,7 +169,10 @@ export class RuiSelect extends MultiValueFormControl {
 			this.value = value;
 		},
 		getPopup: () => this.getListboxPopup(),
-		chips: this.chips,
+		chips: {
+			getContainer: () => this.getChipContainer(),
+			sync: (items) => this.paintChips(items),
+		},
 	});
 	private readonly listboxPopover = createListboxPopoverController(this, {
 		getAnchor: () => this.rootTarget,
@@ -309,6 +308,37 @@ export class RuiSelect extends MultiValueFormControl {
 		queueMicrotask(() => {
 			this.getSearchInput()?.focus();
 		});
+	}
+
+	private getChipContainer(): HTMLElement | null {
+		return this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]');
+	}
+
+	/**
+	 * Paints the chips, loading their module the first time there is a chip group.
+	 *
+	 * @remarks A single select has no `[data-tag-group]`, so it neither loads nor runs that module. Until the module
+	 * arrives the authored chips stay as they are; the select then paints the value it holds by then.
+	 */
+	private paintChips(items: ChipItem[]): void {
+		if (this.chips) {
+			this.chips.sync(items);
+		} else if (this.getChipContainer()) {
+			this.chipsLoad ??= this.loadChips();
+		}
+	}
+
+	/** @remarks A select removed while loading is painted when it connects again. */
+	private async loadChips(): Promise<void> {
+		const { ChipList } = await import('../shared/chip-list');
+		this.chips = new ChipList({
+			getContainer: () => this.getChipContainer(),
+			isDisabled: () => this.effectiveDisabled,
+			getFocusFallback: () => this.getTrigger(),
+		});
+		if (this.isConnected) {
+			this.syncTagGroup();
+		}
 	}
 
 	private hasTagGroup(): boolean {
@@ -632,9 +662,16 @@ export class RuiSelect extends MultiValueFormControl {
 		}
 	}
 
+	/**
+	 * @remarks A click on a chip's remove button reaches here until the code that paints the chips has loaded and
+	 * handles it, and must not toggle the popup.
+	 */
 	@onEvent({ selector: '[data-select-trigger], [data-select-toggle]', type: 'click' })
 	onTriggerClick(event: Event): void {
 		event.preventDefault();
+		if (event.target instanceof Element && event.target.closest('[data-tag-remove]')) {
+			return;
+		}
 		const trigger = this.getTrigger();
 		if (!trigger || this.effectiveDisabled) {
 			return;

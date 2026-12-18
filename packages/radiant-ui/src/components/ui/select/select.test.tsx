@@ -44,6 +44,15 @@ async function settled(): Promise<void> {
 	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))));
 }
 
+const chipsOf = (host: ParentNode) =>
+	Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
+
+/** The code that paints the chips loads on demand, so a test waits for them before it uses them. */
+async function paintedChips(host: ParentNode, count: number): Promise<HTMLElement[]> {
+	await vi.waitFor(() => expect(chipsOf(host)).toHaveLength(count));
+	return chipsOf(host);
+}
+
 describe('RuiSelect', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';
@@ -337,6 +346,7 @@ describe('RuiSelect', () => {
 		async function mountChips() {
 			const mounted = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
 			await settled();
+			await paintedChips(mounted.host, 2);
 			const select = mounted.host.querySelector('rui-select') as RuiSelectElement;
 			const removed: string[] = [];
 			select.addEventListener('rui-remove', (event) => removed.push((event as CustomEvent).detail.value));
@@ -345,25 +355,23 @@ describe('RuiSelect', () => {
 
 		it('paints the chips without a tag group host and removes one with its button', async () => {
 			const { host, select, removed, cleanup } = await mountChips();
-			const chips = host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]');
+			const chips = chipsOf(host);
 			expect(host.querySelector('rui-tag-group')).toBeNull();
-			expect(Array.from(chips, (chip) => chip.dataset.value)).toEqual(['cat', 'dog']);
+			expect(chips.map((chip) => chip.dataset.value)).toEqual(['cat', 'dog']);
 
 			chips[0].querySelector<HTMLElement>('[data-tag-remove]')!.click();
 			await settled();
 
 			expect(select.value).toEqual(['dog']);
 			expect(removed).toEqual(['cat']);
-			expect(host.querySelectorAll('[data-tag-group] [data-rui-managed-list] [data-tag]')).toHaveLength(1);
+			expect(chipsOf(host)).toHaveLength(1);
 			expect((host.querySelector('[data-select-listbox]') as HTMLElement).hidden).toBe(true);
 			cleanup();
 		});
 
 		it('moves between the chips with the arrow keys and removes the focused one with Backspace', async () => {
 			const { host, select, cleanup } = await mountChips();
-			const [first, second] = Array.from(
-				host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'),
-			);
+			const [first, second] = chipsOf(host);
 			first.focus();
 
 			await browserUserEvent.keyboard('{ArrowRight}');
@@ -378,9 +386,6 @@ describe('RuiSelect', () => {
 
 	describe('chip ids and focus', () => {
 		const ANIMALS = [...OPTIONS, { value: 'fox', label: 'Fox' }];
-		const chipsOf = (host: ParentNode) =>
-			Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
-
 		it('gives the chips of two selects different ids', async () => {
 			const { host, cleanup } = mount(
 				<>
@@ -390,8 +395,7 @@ describe('RuiSelect', () => {
 			);
 			await settled();
 
-			const ids = chipsOf(host).map((chip) => chip.id);
-			expect(ids).toHaveLength(4);
+			const ids = (await paintedChips(host, 4)).map((chip) => chip.id);
 			expect(new Set(ids).size).toBe(4);
 			cleanup();
 		});
@@ -403,7 +407,7 @@ describe('RuiSelect', () => {
 			await settled();
 			const trigger = host.querySelector('[data-select-trigger]') as HTMLElement;
 
-			chipsOf(host)[1].focus();
+			(await paintedChips(host, 3))[1].focus();
 			await browserUserEvent.keyboard('{Backspace}');
 			await settled();
 			expect(document.activeElement).toBe(chipsOf(host)[1]);
@@ -422,6 +426,48 @@ describe('RuiSelect', () => {
 		});
 	});
 
+	describe('chips whose code is still loading', () => {
+		it('paints the value the select holds once it arrives', async () => {
+			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat" options={OPTIONS} />);
+			const select = host.querySelector('rui-select') as RuiSelectElement;
+
+			select.value = ['dog'];
+			await settled();
+
+			expect((await paintedChips(host, 1))[0].dataset.value).toBe('dog');
+			cleanup();
+		});
+
+		it('keeps the popup closed when a chip is pressed before it can remove', async () => {
+			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
+
+			expect(chipsOf(host)).toHaveLength(0);
+			host.querySelector<HTMLElement>('[data-tag-group] [data-tag-remove]')!.click();
+
+			expect(host.querySelector('[data-select-trigger]')!.getAttribute('aria-expanded')).not.toBe('true');
+			await paintedChips(host, 2);
+			cleanup();
+		});
+
+		it('leaves a removed select alone and paints it when it connects again', async () => {
+			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
+			const select = host.querySelector('rui-select') as RuiSelectElement;
+
+			select.remove();
+			await import('../shared/chip-list');
+			await settled();
+			expect(select.querySelector('[data-rui-managed-list]')).toBeNull();
+
+			host.append(select);
+			(await paintedChips(host, 2))[0].focus();
+			await browserUserEvent.keyboard('{Delete}');
+			await settled();
+
+			expect(select.value).toEqual(['dog']);
+			cleanup();
+		});
+	});
+
 	describe('chip focus after several chips are removed at once', () => {
 		it('moves focus to the nearest surviving chip before the removed ones', async () => {
 			const options = [...OPTIONS, { value: 'fox', label: 'Fox' }, { value: 'owl', label: 'Owl' }];
@@ -430,16 +476,15 @@ describe('RuiSelect', () => {
 			);
 			await settled();
 			const select = host.querySelector('rui-select') as RuiSelectElement;
-			const chips = () =>
-				Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
-			chips()[3].focus();
-			expect(document.activeElement).toBe(chips()[3]);
+			const last = (await paintedChips(host, 4))[3];
+			last.focus();
+			expect(document.activeElement).toBe(last);
 
 			select.value = ['cat'];
 			await settled();
 
-			expect(chips().map((chip) => chip.dataset.value)).toEqual(['cat']);
-			expect(document.activeElement).toBe(chips()[0]);
+			expect(chipsOf(host).map((chip) => chip.dataset.value)).toEqual(['cat']);
+			expect(document.activeElement).toBe(chipsOf(host)[0]);
 			cleanup();
 		});
 	});
@@ -629,7 +674,7 @@ describe('RuiSelect option descriptions', () => {
 		);
 		await settled();
 
-		const chips = Array.from(host.querySelectorAll<HTMLElement>('[data-rui-managed-list] [data-tag]'));
+		const chips = await paintedChips(host, 1);
 		expect(chips.map((chip) => chip.textContent?.trim())).toEqual(['Free']);
 		cleanup();
 	});

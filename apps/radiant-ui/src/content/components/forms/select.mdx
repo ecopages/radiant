@@ -117,7 +117,7 @@ import '@ecopages/radiant-ui/select';
 </rui-select>
 ```
 
-BEM classes are presentation-only. Do not nest a `rui-listbox` or `rui-tag-group` host: each would be a form-associated control of its own. For multi-select chips, stamp a `[data-tag-group]` inside `[data-select-value]` (the `RuiTagGroup embedded` view); the select paints and removes the chips itself.
+BEM classes are presentation-only. Do not nest a `rui-listbox` or `rui-tag-group` host: each would be a form-associated control of its own. For multi-select chips, stamp a `[data-tag-group]` inside `[data-select-value]` (the `RuiTagGroup embedded` view); the select paints and removes the chips itself. The code that paints them loads the first time a select has that wrapper, so the chips appear shortly after the element connects.
 
 ## Option descriptions
 

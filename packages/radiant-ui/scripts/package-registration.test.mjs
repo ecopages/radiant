@@ -205,27 +205,10 @@ test('semantic.css declares the :root/.dark/.light alias block from its @theme i
 });
 
 test('a consumer bundle keeps the registrations in shared chunks', async () => {
-	const packageRoot = fileURLToPath(new URL('..', import.meta.url));
-	const result = await build({
-		stdin: { contents: `import '@ecopages/radiant-ui/checkbox-group';`, resolveDir: packageRoot },
-		bundle: true,
-		write: false,
-		format: 'esm',
-		treeShaking: true,
-		external: [
-			'@ecopages/jsx',
-			'@ecopages/jsx/*',
-			'@ecopages/radiant',
-			'@ecopages/radiant/*',
-			'@ecopages/signals',
-			'@ecopages/signals/*',
-			'*.css',
-		],
-	});
-	const output = result.outputFiles[0].text;
-
-	assert.ok(output.includes('"rui-checkbox-group"'), 'rui-checkbox-group registration was tree-shaken away');
-	assert.ok(output.includes('"rui-checkbox"'), 'rui-checkbox registration was tree-shaken away');
+	assert.deepEqual(await definedTags('checkbox-group', ['rui-checkbox-group', 'rui-checkbox']), [
+		'rui-checkbox-group',
+		'rui-checkbox',
+	]);
 });
 
 test('every dist/chunks file matches a sideEffects glob', () => {
@@ -299,6 +282,60 @@ async function bundleConsumer(source) {
 		external: externalPackages,
 	});
 	return result.outputFiles[0].text;
+}
+
+/** Runs a consumer bundle in Node with the SSR DOM and returns what it printed, parsed as JSON. */
+function runBundle(output) {
+	const result = spawnSync(
+		process.execPath,
+		['--import', '@ecopages/radiant/server/install-ssr-runtime', '--input-type=module'],
+		{ cwd: new URL('..', import.meta.url), encoding: 'utf8', input: output },
+	);
+	assert.equal(result.status, 0, result.stderr || result.stdout);
+	return JSON.parse(result.stdout);
+}
+
+/** The `tags` defined by a consumer bundle that imports `entry` and nothing else. */
+async function definedTags(entry, tags) {
+	const output = await bundleConsumer(`
+		import '@ecopages/radiant-ui/${entry}';
+		console.log(JSON.stringify(${JSON.stringify(tags)}.filter((tag) => customElements.get(tag))));
+	`);
+	return runBundle(output);
+}
+
+/**
+ * The source files behind a consumer bundle of `entry`, read from the sourcemaps of the built files it takes:
+ * `initial` are loaded with the app, `all` adds the ones a dynamic import loads later.
+ */
+async function bundledSources(entry) {
+	const packageRoot = fileURLToPath(new URL('..', import.meta.url));
+	const { metafile } = await build({
+		absWorkingDir: packageRoot,
+		stdin: { contents: `import '@ecopages/radiant-ui/${entry}';`, resolveDir: packageRoot },
+		bundle: true,
+		write: false,
+		metafile: true,
+		splitting: true,
+		outdir: 'out',
+		format: 'esm',
+		external: externalPackages,
+	});
+	const { outputs } = metafile;
+	const initial = new Set([Object.keys(outputs).find((file) => outputs[file].entryPoint === '<stdin>')]);
+	for (const file of initial) {
+		for (const imported of outputs[file].imports) {
+			if (imported.kind === 'import-statement' && outputs[imported.path]) initial.add(imported.path);
+		}
+	}
+	const sourcesOf = (files) =>
+		[...files]
+			.flatMap((file) => Object.entries(outputs[file].inputs))
+			.filter(([input, { bytesInOutput }]) => bytesInOutput > 0 && existsSync(join(packageRoot, `${input}.map`)))
+			.flatMap(([input]) => JSON.parse(readFileSync(join(packageRoot, `${input}.map`), 'utf8')).sources)
+			.map((source) => path.posix.basename(source));
+
+	return { initial: sourcesOf(initial), all: sourcesOf(Object.keys(outputs)) };
 }
 
 for (const { entry, used, markers } of [
@@ -424,13 +461,7 @@ async function heldAdapters(entries) {
 		});
 		console.log(JSON.stringify(${JSON.stringify(catalogControls)}.filter((entry) => readControlValue(probe(entry)) !== '')));
 	`);
-	const result = spawnSync(
-		process.execPath,
-		['--import', '@ecopages/radiant/server/install-ssr-runtime', '--input-type=module'],
-		{ cwd: new URL('..', import.meta.url), encoding: 'utf8', input: output },
-	);
-	assert.equal(result.status, 0, result.stderr || result.stdout);
-	return JSON.parse(result.stdout);
+	return runBundle(output);
 }
 
 test('a consumer bundle keeps the field adapter of every control it imports', async () => {
@@ -442,5 +473,36 @@ test('a consumer bundle keeps the field adapter of every control it imports', as
 });
 
 test('a consumer bundle holds no field adapter of the controls it does not import', async () => {
-	assert.deepEqual(await heldAdapters(['field', 'input', 'select']), ['listbox', 'select', 'tag-group']);
+	assert.deepEqual(await heldAdapters(['field', 'input', 'select']), ['listbox', 'select']);
+});
+
+test('a single select defines no tag group', async () => {
+	assert.deepEqual(await definedTags('select', ['rui-select', 'rui-listbox', 'rui-tag-group']), [
+		'rui-select',
+		'rui-listbox',
+	]);
+});
+
+test('a single select loads neither the tag group, the reorder code nor the chip list', async () => {
+	const multipleOrTagGroupOnly = [
+		'tag-group.script.tsx',
+		'sortable-controller.ts',
+		'sortable-order.ts',
+		'sortable-messages.ts',
+		'announcer-controller.ts',
+		'chip-list.ts',
+	];
+	const select = await bundledSources('select');
+	const tagGroup = await bundledSources('tag-group');
+
+	assert.deepEqual(
+		multipleOrTagGroupOnly.filter((source) => tagGroup.initial.includes(source)),
+		multipleOrTagGroupOnly,
+		'the tag group is expected to load all of them',
+	);
+	assert.deepEqual(
+		multipleOrTagGroupOnly.filter((source) => select.initial.includes(source)),
+		[],
+	);
+	assert.ok(select.all.includes('chip-list.ts'), 'a multiple select has to be able to load the chip list');
 });
