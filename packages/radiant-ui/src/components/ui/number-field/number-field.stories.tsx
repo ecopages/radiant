@@ -131,12 +131,12 @@ export const CustomSteppers: Story = {
 		label: 'Guests',
 	},
 	render: ({ value, ...args }) => (
-		<RuiNumberField {...args}>
+		<RuiNumberField {...args} decrementAriaLabel="Remove guest" incrementAriaLabel="Add guest">
 			<RuiNumberFieldGroup>
 				<RuiNumberFieldInput value={value} />
 				<RuiNumberFieldSteppers>
-					<RuiNumberFieldDecrementButton aria-label="Remove guest">Remove</RuiNumberFieldDecrementButton>
-					<RuiNumberFieldIncrementButton aria-label="Add guest">Add</RuiNumberFieldIncrementButton>
+					<RuiNumberFieldDecrementButton>Remove</RuiNumberFieldDecrementButton>
+					<RuiNumberFieldIncrementButton>Add</RuiNumberFieldIncrementButton>
 				</RuiNumberFieldSteppers>
 			</RuiNumberFieldGroup>
 		</RuiNumberField>

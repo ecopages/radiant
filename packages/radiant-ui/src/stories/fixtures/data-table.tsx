@@ -89,11 +89,7 @@ function DataTableToolbarActions({ filters, hasActiveFilters, appliedFilters }: 
 				Clear filters
 			</RuiButton>
 			<RuiPopoverTrigger
-				trigger={
-					<RuiButton variant="outline" aria-label="Filters">
-						Filters{appliedFilters ? ` (${appliedFilters})` : ''}
-					</RuiButton>
-				}
+				trigger={<RuiButton variant="outline">Filters{appliedFilters ? ` (${appliedFilters})` : ''}</RuiButton>}
 			>
 				<RuiPopover placement="bottom-end" portal={false}>
 					<RuiPopoverContent class="data-table__filters">

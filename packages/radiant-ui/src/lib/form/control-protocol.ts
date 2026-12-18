@@ -1027,21 +1027,21 @@ function getSelectedRadio(control: HTMLElement): HTMLInputElement | undefined {
 }
 
 /**
- * The roles of an ARIA target that name a set of controls and do not support `aria-invalid` (WAI-ARIA 1.2), so
- * the attribute on them is ignored and an invalid control is never announced.
+ * The roles of an ARIA target that name a set of controls and support neither `aria-invalid` nor `aria-required`
+ * (WAI-ARIA 1.2), so assistive technology ignores a state written on them.
  */
-const ARIA_INVALID_UNSUPPORTED_ROLES: ReadonlySet<string> = new Set(['group', 'list']);
+const ARIA_FIELD_STATE_UNSUPPORTED_ROLES: ReadonlySet<string> = new Set(['group', 'list']);
 
 /**
- * Whether an element with this `role` can carry `aria-invalid` for assistive technology.
+ * Whether an element with this `role` can carry `aria-invalid` and `aria-required` for assistive technology.
  *
- * @remarks Decided by the explicit `role` alone: `group` and `list` do not support it; an element with no role, or
+ * @remarks Decided by the explicit `role` alone: `group` and `list` do not support them; an element with no role, or
  * any other role (`radiogroup`, `combobox`, `slider`, a native input), does. `radiogroup` is a group of controls
- * that supports it, so a radio group keeps `aria-invalid` on its root. Both `rui-field` and `fieldAria` apply this
+ * that supports both, so a radio group keeps them on its root. Both `rui-field` and `fieldAria` apply this
  * one rule, so a host that paints its own ARIA and the field agree.
  */
-export function supportsAriaInvalid(role: string | null | undefined): boolean {
-	return role == null || !ARIA_INVALID_UNSUPPORTED_ROLES.has(role.trim().toLowerCase());
+export function supportsAriaFieldState(role: string | null | undefined): boolean {
+	return role == null || !ARIA_FIELD_STATE_UNSUPPORTED_ROLES.has(role.trim().toLowerCase());
 }
 
 /**

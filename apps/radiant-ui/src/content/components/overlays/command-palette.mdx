@@ -137,6 +137,7 @@ rui-command-palette {
 - Options have stable ids and `aria-selected` on the active one. A group is `role="group"` named by its visible heading. An option is named by its label then its description in plain text, so highlighting never changes what a screen reader says.
 - A polite live region announces `Searching...`, the result count and `No results for "query"`. An error is announced as an alert.
 - The dialog traps focus, locks page scroll, and returns focus to the element that had it, or to the trigger.
+- The trigger's name is `label` followed by the shortcut hint it shows, so what a sighted user reads is part of the name.
 - Pointer: hover moves the active option, a click chooses it. Pressing an option does not take focus from the input.
 - Motion follows the dialog's, and stops under `prefers-reduced-motion`.
 

@@ -97,6 +97,7 @@ The popover surface maps to **semantic surface roles**, never Tailwind palette s
 ## Accessibility
 
 - Triggers expose `aria-expanded` when the popover is open.
+- The `role="dialog"` surface is named after its trigger. Give the surface `aria-label` or `aria-labelledby` to name it yourself.
 - Content is focusable and dismissible with Escape.
 - Do not trap focus; users should reach surrounding content without closing first.
 
@@ -128,8 +129,8 @@ The popover surface maps to **semantic surface roles**, never Tailwind palette s
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
 | `[data-ref="host"]` | yes | — | anchor + surface wrapper |
-| `[data-ref="surface"]` | yes | `id`, portal position | floating panel content |
-| `[data-popover-trigger]` | yes* | `aria-controls`, `aria-expanded` on anchor | pressable anchor wrapper |
+| `[data-ref="surface"]` | yes | `id`, portal position, `aria-labelledby` when a `role="dialog"` surface has no name | floating panel content |
+| `[data-popover-trigger]` | yes* | `aria-controls`, `aria-expanded` on anchor, and an `id` when it has none | pressable anchor wrapper |
 
 \* Or use the `anchor` attribute with a CSS selector instead of `[data-popover-trigger]`.
 

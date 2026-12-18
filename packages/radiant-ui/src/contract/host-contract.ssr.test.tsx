@@ -107,7 +107,7 @@ describe('host defaulting', () => {
 		expect(prev).not.toContain('Previous slide');
 		expect(next).toContain('aria-label="Go forward"');
 		expect(next).not.toContain('Next slide');
-		expect(rotation).not.toContain('Start rotation');
+		expect(rotation).not.toContain('Play rotation');
 	});
 });
 

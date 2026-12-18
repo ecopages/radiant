@@ -60,7 +60,7 @@ Date Input surfaces map to **semantic surface roles**, never Tailwind palette st
 | Standalone control surface | `--border`, `--background`, and the control radius |
 | Segments | `--text-control-input`, `--space-control-*` |
 | Segment text | `on-background` |
-| Placeholder | `on-surface` + `opacity-muted` |
+| Placeholder | `on-surface` at `--rui-text-muted-mix` |
 | Focused segment | `--focus-ring` fill, `--on-focus-ring` text |
 | Literal separators | `on-background` |
 
@@ -125,4 +125,4 @@ Public BEM classes on the generated tree:
 - Each unit is a spinbutton (textbox on iOS). Provide a visible `RuiLabel` or `label` on the host.
 - Arrow keys increment the focused unit or move between units. Digit keys replace the focused unit.
 - Disabled inputs leave the tab order.
-- In an invalid `RuiField`, each unit has `aria-invalid="true"` and the segment group has none: the `group` role does not support `aria-invalid`. The group keeps the field's label and description (`aria-labelledby`, `aria-describedby`). The input renders the attribute from the field's state, so it stays on units it renders again and goes when the error clears.
+- In an invalid `RuiField`, each unit has `aria-invalid="true"` and the segment group has none: the `group` role does not support `aria-invalid`. The group keeps the field's label and description (`aria-labelledby`, `aria-describedby`). The input renders the attribute from the field's state, so it stays on units it renders again and goes when the error clears. A required field puts `aria-required="true"` on the units the same way.

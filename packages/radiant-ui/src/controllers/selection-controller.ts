@@ -31,7 +31,7 @@ export type SelectionControllerConfig = {
 	getTarget?: () => HTMLElement | null;
 	/** Return `false` to ignore input, such as while the component is disabled or a parent owns its selection. */
 	getEnabled?: () => boolean;
-	/** Called with the new values when an input changed them. The component stores them and writes `aria-selected`. */
+	/** Called with the new values when an input changed them. The component stores them and writes the selected state. */
 	onChange: (values: string[], detail: SelectionChangeDetail) => void;
 };
 
@@ -62,7 +62,7 @@ function sameValues(a: readonly string[], b: readonly string[]): boolean {
  * an item under `getTarget()` selects every selectable item. Extending and select all happen only in multiple
  * mode.
  *
- * The controller writes no attribute: the component keeps `value`, writes `aria-selected` and owns Space, Enter
+ * The controller writes no attribute: the component keeps `value`, writes the selected state and owns Space, Enter
  * and its click handling, and calls `click()`, `move()`, `activate()`, `toggle()` or `choose()` from them. With a
  * `RovingController`, call `move(item, event)` from its `onMove`: roving has already moved focus (mirrored in a
  * right-to-left layout), and a typed character with Shift, which typeahead also reports, does not extend.

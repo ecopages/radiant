@@ -566,7 +566,7 @@
 		box-shadow: var(--macos-classic-bevel);
 	}
 
-	:root .rui-tag[aria-selected='true'] {
+	:root .rui-tag[data-selected] {
 		border-color: var(--macos-classic-dark);
 		background-color: var(--macos-classic-selection);
 		color: var(--macos-classic-selection-text);

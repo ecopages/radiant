@@ -22,12 +22,7 @@ export function RuiButtonGroup({
 	...props
 }: RuiButtonGroupProps) {
 	return (
-		<div
-			{...props}
-			role="group"
-			aria-orientation={orientation}
-			class={cx('rui-button-group', `rui-button-group--${orientation}`, className)}
-		>
+		<div {...props} role="group" class={cx('rui-button-group', `rui-button-group--${orientation}`, className)}>
 			{children}
 		</div>
 	);

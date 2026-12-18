@@ -30,6 +30,14 @@
 }
 
 /**
+ * @remarks Its text colour is soft, so muted text keeps more of it to reach 4.5:1. A plain `:root` loaded after the
+ * default wins over it with or without the theme attribute.
+ */
+:root {
+	--rui-text-muted-mix: 76%;
+}
+
+/**
  * @remarks Tooltips are workbench hovers: the widget fill, foreground text, and a hairline border. Unlayered to match
  * the catalog's own tooltip defaults.
  */

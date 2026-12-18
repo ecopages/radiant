@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { runSsrPreparationCallbacks } from '@ecopages/radiant';
 import { RUI_FIELD_MANAGED_ATTR } from '@/lib/form/control-protocol';
 import { RuiField as RuiFieldElement } from './field.script';
+import { RuiForm as RuiFormElement } from '../form/form.script';
+import { findFieldError } from '@/lib/form/control-protocol';
+import type { FieldRules } from '@/lib/form/types';
 void RuiFieldElement;
+void RuiFormElement;
 
 async function flushRender(): Promise<void> {
 	await new Promise<void>((resolve) => {
@@ -12,7 +16,69 @@ async function flushRender(): Promise<void> {
 	});
 }
 
+/**
+ * Puts the hydration script the server emits for `rules` into a `rui-field` no `rules` prop ever reaches, then submits
+ * `value` through its form and returns how the submission ended and the error the field shows.
+ */
+async function submitAfterSsr(rules: FieldRules, value: string): Promise<[outcome: string, error: string]> {
+	const serverField = document.createElement('rui-field') as RuiFieldElement;
+	serverField.rules = rules;
+	runSsrPreparationCallbacks(serverField);
+
+	document.body.innerHTML =
+		'<rui-form><form data-ref="form" novalidate><rui-field>' +
+		serverField.fieldProvider.renderHydrationScriptTag() +
+		'<input name="code" data-rui-control />' +
+		'<p data-rui-field-error role="alert" hidden></p>' +
+		'</rui-field></form></rui-form>';
+	await flushRender();
+
+	const form = document.querySelector('rui-form') as RuiFormElement;
+	const settled = new Promise<string>((resolve) => {
+		form.addEventListener('rui-submit', (event) => resolve(event.type), { once: true });
+		form.addEventListener('rui-invalid', (event) => resolve(event.type), { once: true });
+	});
+	const input = form.querySelector('input') as HTMLInputElement;
+	input.value = value;
+	input.dispatchEvent(new Event('input', { bubbles: true }));
+	(form.querySelector('form') as HTMLFormElement).requestSubmit();
+	const outcome = await settled;
+	await flushRender();
+
+	const message = findFieldError(form.querySelector('rui-field') as RuiFieldElement)?.textContent ?? '';
+	document.body.innerHTML = '';
+	return [outcome, message];
+}
+
 describe('RuiField rules hydration via fieldContext', () => {
+	it.each<[string, FieldRules, string, string, string]>([
+		[
+			'rejects what a bare pattern does not match',
+			{ pattern: /^[a-z]+$/ },
+			'abc1',
+			'rui-invalid',
+			'Invalid format',
+		],
+		['accepts what a bare pattern matches', { pattern: /^[a-z]+$/ }, 'abc', 'rui-submit', ''],
+		[
+			'shows the message given with a pattern',
+			{ pattern: { value: /^[a-z]+$/, message: 'Letters only' } },
+			'abc1',
+			'rui-invalid',
+			'Letters only',
+		],
+		['keeps the flags of a bare pattern', { pattern: /^[a-z]+$/i }, 'ABC', 'rui-submit', ''],
+		[
+			'keeps the flags of a pattern given with a message',
+			{ pattern: { value: /^[a-z]+$/i, message: 'Letters only' } },
+			'ABC',
+			'rui-submit',
+			'',
+		],
+	])('%s', async (_case, rules, value, outcome, error) => {
+		await expect(submitAfterSsr(rules, value)).resolves.toEqual([outcome, error]);
+	});
+
 	it('publishes rules onto fieldProvider during SSR prep, stripping the validate function (simulates ensureReady; connectedCallback never runs during SSR)', () => {
 		const field = document.createElement('rui-field') as RuiFieldElement;
 		field.rules = { required: 'Email is required', validate: () => true };

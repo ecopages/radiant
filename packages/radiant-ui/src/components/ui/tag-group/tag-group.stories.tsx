@@ -30,7 +30,7 @@ export const Default: Story = {
 
 		await step('clicking a tag selects it', async () => {
 			await userEvent.click(tags[0]);
-			await expect(tags[0]).toHaveAttribute('aria-selected', 'true');
+			await expect(tags[0]).toHaveAttribute('aria-description', 'Selected');
 			await expect(canvasElement.querySelector('rui-tag-group')).toHaveAttribute('value', 'news');
 		});
 
@@ -55,8 +55,8 @@ export const MultipleSelection: Story = {
 		const tags = Array.from(canvasElement.querySelectorAll('[data-tag]')) as HTMLElement[];
 
 		await step('multiple tags can be selected', async () => {
-			await expect(tags[0]).toHaveAttribute('aria-selected', 'true');
-			await expect(tags[1]).toHaveAttribute('aria-selected', 'true');
+			await expect(tags[0]).toHaveAttribute('aria-description', 'Selected');
+			await expect(tags[1]).toHaveAttribute('aria-description', 'Selected');
 			await userEvent.click(tags[2]);
 			await expect(canvasElement.querySelector('rui-tag-group')).toHaveAttribute('value', 'news,travel,gaming');
 		});

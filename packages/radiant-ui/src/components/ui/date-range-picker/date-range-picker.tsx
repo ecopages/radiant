@@ -96,7 +96,12 @@ export function RuiDateRangePickerToggle({
 export type RuiDateRangePickerPopoverProps = JsxElementProps<HTMLDivElement>;
 
 /** Popup shell. Stamps `[data-range-popover]` and `data-ref="popover"`. */
-export function RuiDateRangePickerPopover({ children, class: className, ...props }: RuiDateRangePickerPopoverProps) {
+export function RuiDateRangePickerPopover({
+	children,
+	class: className,
+	aria,
+	...props
+}: RuiDateRangePickerPopoverProps) {
 	return (
 		<div
 			{...props}
@@ -105,6 +110,7 @@ export function RuiDateRangePickerPopover({ children, class: className, ...props
 			class={cx('rui-date-range-picker__popover rui-popover rui-floating', className)}
 			hidden
 			role="dialog"
+			aria={withDefaultAriaLabel(aria, 'Choose date range')}
 		>
 			{children}
 		</div>

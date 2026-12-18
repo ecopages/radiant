@@ -102,7 +102,10 @@ const preview: Preview = {
 			},
 		},
 		a11y: {
-			test: 'todo',
+			test: 'error',
+			options: {
+				rules: { 'label-content-name-mismatch': { enabled: true } },
+			},
 		},
 		radiant: {
 			renderMode: 'client',

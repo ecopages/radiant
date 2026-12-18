@@ -17,7 +17,7 @@ rui-tag-group {
 		@apply inline-flex max-w-full items-center gap-1 rounded-control border border-border bg-surface px-2 py-0.5 text-xs text-on-background;
 	}
 
-	.rui-tag[aria-selected='true'] {
+	.rui-tag[data-selected] {
 		@apply border-primary bg-primary text-on-primary rui-sheen;
 	}
 

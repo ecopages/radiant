@@ -12,11 +12,15 @@ type SegmentDomPropsContext = {
 	disabled: boolean;
 	/** Whether the enclosing `rui-field` is invalid: the segments carry `aria-invalid`, as the `group` root cannot. */
 	invalid: boolean;
+	/** Whether the enclosing `rui-field` is required: the segments carry `aria-required`, as the `group` root cannot. */
+	required: boolean;
 	locale: string | string[] | undefined;
 	readOnly: boolean;
 	segments: DateSegmentModel[];
 	useTextboxRole: boolean;
 };
+
+const ariaTrue = (on: boolean) => (on ? ('true' as const) : undefined);
 
 /** DOM attributes for one editable `rui-date-input` segment span. */
 export function getSegmentDomProps(segment: DateSegmentModel, context: SegmentDomPropsContext) {
@@ -28,9 +32,10 @@ export function getSegmentDomProps(segment: DateSegmentModel, context: SegmentDo
 	const bounds = getSegmentBounds(type, context.segments);
 
 	return {
-		ariaInvalid: context.invalid ? ('true' as const) : undefined,
+		ariaInvalid: ariaTrue(context.invalid),
 		ariaLabel: segmentAriaName(type, context.locale),
 		ariaReadonly: context.readOnly || undefined,
+		ariaRequired: ariaTrue(context.required),
 		ariaRole,
 		ariaValuemax: spinbutton ? bounds.max : undefined,
 		ariaValuemin: spinbutton ? bounds.min : undefined,
