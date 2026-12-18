@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { RuiField, RuiFieldDescription, RuiFieldError } from '../field';
+import { RuiForm } from '../form';
+import { RuiForm as RuiFormElement } from '../form/form.script';
 import { RuiRadioGroup, type RuiRadioOption } from './radio-group';
 import { RuiRadioGroup as RuiRadioGroupElement } from './radio-group.script';
 import { RuiField as RuiFieldElement } from '../field/field.script';
 void RuiRadioGroupElement;
 void RuiFieldElement;
+void RuiFormElement;
 
 afterEach(() => {
 	document.body.innerHTML = '';
@@ -127,5 +131,81 @@ describe('RuiRadioGroup option descriptions', () => {
 		await expect
 			.element(host.querySelector('[role="radiogroup"]') as HTMLElement)
 			.toHaveAccessibleDescription('Billed monthly Pick a plan');
+	});
+});
+
+describe('focusing the field of a radio group, as after a failed submit', () => {
+	const radios = (
+		<>
+			<label>
+				<input type="radio" value="free" />
+				Free
+			</label>
+			<label>
+				<input type="radio" value="pro" />
+				Pro
+			</label>
+		</>
+	);
+
+	it.each<[string, JsxRenderable]>([
+		[
+			'options',
+			<RuiRadioGroup
+				name="plan"
+				label="Plan"
+				options={[
+					{ value: 'free', label: 'Free' },
+					{ value: 'pro', label: 'Pro' },
+				]}
+			/>,
+		],
+		[
+			'hand-written markup',
+			<rui-radio-group name="plan">
+				<div data-radio-group-root role="radiogroup" aria-label="Plan">
+					{radios}
+				</div>
+			</rui-radio-group>,
+		],
+	])('focuses the checked radio of %s', async (_name, group) => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			<RuiForm>
+				<RuiField>{group}</RuiField>
+			</RuiForm>,
+		);
+		await customElements.whenDefined('rui-form');
+		await settled();
+
+		await userEvent.click(radiosOf(host)[1]!.closest('label')!);
+		(document.activeElement as HTMLElement).blur();
+		(host.querySelector('rui-form') as RuiFormElement).focusField(['plan']);
+
+		expect((document.activeElement as HTMLInputElement).value).toBe('pro');
+	});
+
+	it('focuses the first enabled radio when the checked one is disabled', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			<RuiForm defaultValues={{ plan: 'pro' }}>
+				<RuiField>
+					<RuiRadioGroup
+						name="plan"
+						label="Plan"
+						options={[
+							{ value: 'free', label: 'Free' },
+							{ value: 'pro', label: 'Pro', disabled: true },
+						]}
+					/>
+				</RuiField>
+			</RuiForm>,
+		);
+		await customElements.whenDefined('rui-form');
+		await settled();
+
+		(host.querySelector('rui-form') as RuiFormElement).focusField(['plan']);
+
+		expect((document.activeElement as HTMLInputElement).value).toBe('free');
 	});
 });

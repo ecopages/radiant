@@ -122,7 +122,8 @@ Public BEM classes on the composed light-DOM surface (documented via `@cssclass`
 | `.rui-calendar__nav` | Prev / next month button. |
 | `.rui-calendar__nav-spacer` | Placeholder where a nav button is absent. |
 | `.rui-calendar__month` | Month title. |
-| `.rui-calendar__weekdays` | Weekday header row. |
+| `.rui-calendar__weekdays` | Weekday header row of the first month. |
+| `.rui-calendar__weekdays-assistive` | Visually hidden weekday header row of each further month. |
 | `.rui-calendar__weekday` | Weekday label. |
 | `.rui-calendar__grid` | Week rows of a month (`role="rowgroup"`). |
 | `.rui-calendar__week` | Grid row. |
@@ -146,5 +147,6 @@ Public BEM classes on the composed light-DOM surface (documented via `@cssclass`
 ## Accessibility
 
 - Day cells expose grid semantics with arrow-key navigation between dates.
+- Every month grid has its weekday column headers. With `visibleMonths` above 1 only the first month shows them.
 - Selected and today states are communicated with `aria-selected` and visible styling.
 - Provide a visible label or `aria-label` when the calendar is not described by surrounding text.
