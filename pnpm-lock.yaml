@@ -521,10 +521,10 @@ importers:
         specifier: ^7.28.0
         version: 7.29.7(@babel/core@7.29.7(supports-color@7.2.0))
       '@ecopages/radiant':
-        specifier: workspace:>=0.15.2
+        specifier: workspace:>=0.15.3
         version: link:../radiant/dist
       '@ecopages/signals':
-        specifier: workspace:>=0.15.2
+        specifier: workspace:>=0.15.3
         version: link:../signals/dist
       '@ecopages/vite-plugin-radiant':
         specifier: workspace:*

@@ -1,5 +1,29 @@
 # @ecopages/radiant-themes
 
+## 0.8.10
+
+### Patch Changes
+
+- [#913](https://github.com/ecopages/radiant/pull/913) [`42d90fe`](https://github.com/ecopages/radiant/commit/42d90fe4caa60a27474788d3fbb0e92942e88a7a) Thanks [@andeeplus](https://github.com/andeeplus)! - Fix the accessibility violations axe finds in component markup, and raise the contrast of muted text to 4.5:1 in every theme.
+
+    Markup and names that change:
+
+    - A selected `RuiTag`, and each chip of a multiple `RuiSelect` or `RuiCombobox`, carries `data-selected` in place of `aria-selected`. Restyle custom CSS or update queries that used `[aria-selected]` on a tag. A selected tag of `rui-tag-group` also has `aria-description="Selected"`.
+    - `rui-field` and `fieldAria` write no `aria-required` on a `group` or `list` target. Date segments carry it instead. A checkbox group or tag group has no control that can, so say in its label that it is required.
+    - `RuiButtonGroup` has no `aria-orientation`.
+    - `RuiCalendar` puts `role="grid"` around the weekday headers and the week rows (`[data-calendar-grid]` is now its `rowgroup`), and sets `aria-multiselectable` on that grid.
+    - `RuiTree` list items have `role="none"`. Add it to the `li` elements of your own tree markup.
+    - The date popups are named "Choose date" and "Choose date range", and a `RuiPopover` dialog is named after its trigger, unless you give it an `aria-label` or `aria-labelledby`, also after it connected. Server-rendered date segments of a required or invalid `RuiField` already carry `aria-required` or `aria-invalid`.
+    - A selected day of a neighbouring month in `RuiCalendar` is no longer faded.
+    - The carousel rotation button is named `Play rotation` whether or not it rotates, in place of `Start rotation` and `Pause rotation`; `aria-pressed` carries the state.
+    - The command palette trigger's name includes the shortcut hint it shows.
+
+    Muted text mixes `--on-surface` by `--rui-text-muted-mix` in place of `--opacity-muted`, which still styles disabled states.
+
+- [#901](https://github.com/ecopages/radiant/pull/901) [`7b34619`](https://github.com/ecopages/radiant/commit/7b3461964efd9c968b1b945e441e22bfeccffbb9) Thanks [@andeeplus](https://github.com/andeeplus)! - Ship the MIT `LICENSE` file in the package, as the other published packages do.
+- Updated dependencies [[`3b87e8e`](https://github.com/ecopages/radiant/commit/3b87e8ec472f0b9b09d3a6ba53e501708337fecb), [`e83e92d`](https://github.com/ecopages/radiant/commit/e83e92dac957e251cec757b45768bb335d8c11db), [`42d90fe`](https://github.com/ecopages/radiant/commit/42d90fe4caa60a27474788d3fbb0e92942e88a7a), [`54a0f3e`](https://github.com/ecopages/radiant/commit/54a0f3e6c175d20194f8e73e944e0d3ea9e52968), [`33ccbca`](https://github.com/ecopages/radiant/commit/33ccbca8e9b20355a46c418fea50765da1b114a1), [`eca5591`](https://github.com/ecopages/radiant/commit/eca55913687b59b821b9014843401c384dcf3329), [`953f449`](https://github.com/ecopages/radiant/commit/953f449b5235c209303e195575fa18623e15cea2), [`95add62`](https://github.com/ecopages/radiant/commit/95add623ff8fa0b7c7f635d9129a3b23e67cf6d6), [`7b34619`](https://github.com/ecopages/radiant/commit/7b3461964efd9c968b1b945e441e22bfeccffbb9), [`ee532bd`](https://github.com/ecopages/radiant/commit/ee532bd464b04370374d756c36a3150b099b9ddd), [`36c1e67`](https://github.com/ecopages/radiant/commit/36c1e67bee946cdf1c6a712d2d83419a1d9b3d3f)]:
+    - @ecopages/radiant-ui@0.8.10
+
 ## 0.8.9
 
 ### Patch Changes

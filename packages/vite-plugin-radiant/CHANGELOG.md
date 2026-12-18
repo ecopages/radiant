@@ -1,5 +1,19 @@
 # @ecopages/vite-plugin-radiant
 
+## 0.2.6
+
+### Patch Changes
+
+- [#901](https://github.com/ecopages/radiant/pull/901) [`7b34619`](https://github.com/ecopages/radiant/commit/7b3461964efd9c968b1b945e441e22bfeccffbb9) Thanks [@andeeplus](https://github.com/andeeplus)! - Ship the MIT `LICENSE` file in the package, as the other published packages do.
+
+- [#912](https://github.com/ecopages/radiant/pull/912) [`94bb710`](https://github.com/ecopages/radiant/commit/94bb710b8f9a187a7047d1bd48f970810007797b) Thanks [@andeeplus](https://github.com/andeeplus)! - Start Storybook with only the required peers installed. Importing `@ecopages/vite-plugin-radiant` no longer needs `nitro`, and `@ecopages/storybook-radiant-vite` now depends on the Babel packages its decorator lowering uses. `radiant({ decorators: 'babel' })` also resolves its Babel plugins from the plugin package, so it no longer fails with `Cannot find package '@babel/plugin-syntax-typescript'` when the project cannot resolve them itself, as under pnpm without its `.bin` shim.
+
+- [#916](https://github.com/ecopages/radiant/pull/916) [`7ad985b`](https://github.com/ecopages/radiant/commit/7ad985b2a3192c4c23f4d883802ed4a66f1bdcca) Thanks [@andeeplus](https://github.com/andeeplus)! - `ssr-hydrate` and `ssr-static` stories now render under a strict `node_modules` layout, such as pnpm's, without `@ecopages/vite-plugin-radiant` as a direct dependency. The main entry of the plugin now type-checks with `skipLibCheck: false` when `nitro` is not installed, and `engines` states the Node versions its Vite peer runs on, `^20.19.0 || >=22.12.0`, in place of `>=18`.
+- Updated dependencies [[`36c1e67`](https://github.com/ecopages/radiant/commit/36c1e67bee946cdf1c6a712d2d83419a1d9b3d3f)]:
+    - @ecopages/jsx@0.15.3
+    - @ecopages/radiant@0.15.3
+    - @ecopages/signals@0.15.3
+
 ## 0.2.5
 
 ### Patch Changes

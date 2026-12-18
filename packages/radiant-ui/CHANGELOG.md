@@ -1,5 +1,69 @@
 # @ecopages/radiant-ui
 
+## 0.8.10
+
+### Patch Changes
+
+- [#921](https://github.com/ecopages/radiant/pull/921) [`3b87e8e`](https://github.com/ecopages/radiant/commit/3b87e8ec472f0b9b09d3a6ba53e501708337fecb) Thanks [@andeeplus](https://github.com/andeeplus)! - Close four accessibility gaps:
+
+    - A further `rui-toaster` on the page names its region `Notifications 2`, `Notifications 3` and so on, so each landmark has its own name. A single toaster is still `Notifications`.
+    - A required `rui-checkbox-group` in a `RuiField`, and a `rui-tag-group` that is `required` or in a required `RuiField`, says so in the description of its group or list with a hidden `Required` text, after the descriptions already there.
+    - Every month of a multi-month `RuiCalendar` has weekday column headers. Those after the first are visually hidden by the new `rui-calendar__weekdays-assistive` class of `calendar.css`.
+    - A selected tag keeps the `Selected` start of its `aria-description` when a render rewrites or removes the authored one. One with an `aria-describedby`, which overrides `aria-description`, is also described by a hidden `Selected` text, before your ids.
+
+    Moving focus to a radio group field, as `focusField` does after a failed submit, lands on the checked radio instead of the first enabled one.
+
+- [#906](https://github.com/ecopages/radiant/pull/906) [`e83e92d`](https://github.com/ecopages/radiant/commit/e83e92dac957e251cec757b45768bb335d8c11db) Thanks [@andeeplus](https://github.com/andeeplus)! - Show the clear button of `RuiSelect` and `RuiCombobox` only while the pointer is over the control or focus is inside it, and always on a device that cannot hover. At rest it is transparent but stays in the tab order and the accessibility tree.
+
+- [#913](https://github.com/ecopages/radiant/pull/913) [`42d90fe`](https://github.com/ecopages/radiant/commit/42d90fe4caa60a27474788d3fbb0e92942e88a7a) Thanks [@andeeplus](https://github.com/andeeplus)! - Fix the accessibility violations axe finds in component markup, and raise the contrast of muted text to 4.5:1 in every theme.
+
+    Markup and names that change:
+
+    - A selected `RuiTag`, and each chip of a multiple `RuiSelect` or `RuiCombobox`, carries `data-selected` in place of `aria-selected`. Restyle custom CSS or update queries that used `[aria-selected]` on a tag. A selected tag of `rui-tag-group` also has `aria-description="Selected"`.
+    - `rui-field` and `fieldAria` write no `aria-required` on a `group` or `list` target. Date segments carry it instead. A checkbox group or tag group has no control that can, so say in its label that it is required.
+    - `RuiButtonGroup` has no `aria-orientation`.
+    - `RuiCalendar` puts `role="grid"` around the weekday headers and the week rows (`[data-calendar-grid]` is now its `rowgroup`), and sets `aria-multiselectable` on that grid.
+    - `RuiTree` list items have `role="none"`. Add it to the `li` elements of your own tree markup.
+    - The date popups are named "Choose date" and "Choose date range", and a `RuiPopover` dialog is named after its trigger, unless you give it an `aria-label` or `aria-labelledby`, also after it connected. Server-rendered date segments of a required or invalid `RuiField` already carry `aria-required` or `aria-invalid`.
+    - A selected day of a neighbouring month in `RuiCalendar` is no longer faded.
+    - The carousel rotation button is named `Play rotation` whether or not it rotates, in place of `Start rotation` and `Pause rotation`; `aria-pressed` carries the state.
+    - The command palette trigger's name includes the shortcut hint it shows.
+
+    Muted text mixes `--on-surface` by `--rui-text-muted-mix` in place of `--opacity-muted`, which still styles disabled states.
+
+- [#922](https://github.com/ecopages/radiant/pull/922) [`54a0f3e`](https://github.com/ecopages/radiant/commit/54a0f3e6c175d20194f8e73e944e0d3ea9e52968) Thanks [@andeeplus](https://github.com/andeeplus)! - Bundle the `RuiField` value adapter of a control with that control. An app no longer ships the adapters of the controls it does not import.
+
+    For server-rendered markup of a control whose entry is never imported in the browser, the field still reads and writes a `rui-checkbox`, `rui-checkbox-group`, `rui-switch`, `rui-radio-group` or `rui-number-field` through its native inputs, and now keeps what the visitor chose in them before the scripts loaded. A `rui-select`, `rui-combobox`, `rui-listbox`, `rui-tag-group`, `rui-slider`, `rui-knob` or date control now needs its entry: without it the form submits the markup's `value` attribute as a string (empty without one), no longer as a list or a number, and the field writes nothing into it. A disabled date field or date range picker is then not seen as disabled, so its value is still submitted.
+
+- [#913](https://github.com/ecopages/radiant/pull/913) [`33ccbca`](https://github.com/ecopages/radiant/commit/33ccbca8e9b20355a46c418fea50765da1b114a1) Thanks [@andeeplus](https://github.com/andeeplus)! - Keep the `pattern` rule of `RuiField` through server rendering. A `RegExp` reached the client as `{}`, so the hydrated field did not validate it. It now keeps its source, flags and message. Server-rendered rules also reach a field whose element was defined before the browser finished parsing its markup, which used to drop all of them.
+
+- [#924](https://github.com/ecopages/radiant/pull/924) [`eca5591`](https://github.com/ecopages/radiant/commit/eca55913687b59b821b9014843401c384dcf3329) Thanks [@andeeplus](https://github.com/andeeplus)! - Fix these defects:
+
+    - After `setItems()`, a `RuiField` moves the tag group's label, description, error and `Required` text to the visible list, not the hidden authored one.
+    - `RuiField` keeps the ids you list in a control's `aria-describedby`, and adds and removes only its own after them, keeping one that only starts with `rui-field-`.
+    - A `rui-toaster` with a `container` no longer leaves a toast subscription behind when it disconnects.
+    - A radio added after `rui-radio-group` connects takes the group's `name`, `checked` and `disabled` at once.
+    - Each month grid of `RuiCalendar` is named by its month and year.
+    - `fieldContext` gives consumers a hydrated `rules.pattern` as a `RegExp`, as its type says, not as `{ source, flags }`.
+
+- [#895](https://github.com/ecopages/radiant/pull/895) [`953f449`](https://github.com/ecopages/radiant/commit/953f449b5235c209303e195575fa18623e15cea2) Thanks [@andeeplus](https://github.com/andeeplus)! - `rui-number-field` now matches the Base UI number field in three ways. A typed number outside `min-value`..`max-value` is clamped to the nearest bound when it is committed (Enter or blur), before `change` reaches a listener on the field or a bubble listener above it; a number off the step grid is still kept as typed, and empty or non-numeric input is unchanged. A new `stepper-layout="sides"` attribute (`stepperLayout` on `RuiNumberField`) puts the decrement before the input and the increment after it; the default `end` keeps the current layout. A stepper press now dispatches `input` on each step but `change` once when the press ends, where it used to dispatch `change` on every step of a held press, so a listener that counted per-step `change` events should read `input` instead. `RepeatController` gains an optional `onEnd` callback that runs when a press, key press or click ends; a key press also ends when the button loses focus, or when the other of Enter and Space, or a pointer press, starts before its release, so overlapping Enter and Space presses send one `change` each.
+
+- [#918](https://github.com/ecopages/radiant/pull/918) [`95add62`](https://github.com/ecopages/radiant/commit/95add623ff8fa0b7c7f635d9129a3b23e67cf6d6) Thanks [@andeeplus](https://github.com/andeeplus)! - Accept a `description` on the options of `RuiRadioGroup`, `RuiCheckboxGroup` and `RuiListbox`, and so of `RuiSelect` and `RuiCombobox`. It renders under the label and describes the radio, checkbox or option without joining its name. The select trigger, chips and combobox input show the label only, and typing matches the label.
+
+    A `RuiField` around a hand-written `rui-radio-group` now puts its label, description and error links and its invalid and required state on the `[data-radio-group-root]`, as it does for `RuiRadioGroup`, not on a radio. As there, a press on the field label now focuses nothing.
+
+- [#901](https://github.com/ecopages/radiant/pull/901) [`7b34619`](https://github.com/ecopages/radiant/commit/7b3461964efd9c968b1b945e441e22bfeccffbb9) Thanks [@andeeplus](https://github.com/andeeplus)! - Ship the MIT `LICENSE` file in the package, as the other published packages do.
+
+- [#924](https://github.com/ecopages/radiant/pull/924) [`ee532bd`](https://github.com/ecopages/radiant/commit/ee532bd464b04370374d756c36a3150b099b9ddd) Thanks [@andeeplus](https://github.com/andeeplus)! - A single select or combobox no longer loads the tag group element, its reorder code or the chip list, which makes `@ecopages/radiant-ui/select` and `@ecopages/radiant-ui/combobox` about 27 KiB smaller each, minified.
+
+    A multiple select or combobox loads the code that paints its chips on demand, so the chips are painted shortly after the element connects instead of as it connects. Importing `@ecopages/radiant-ui/select` or `@ecopages/radiant-ui/combobox` no longer defines `rui-tag-group`: import `@ecopages/radiant-ui/tag-group` to use that element.
+
+- [#904](https://github.com/ecopages/radiant/pull/904) [`36c1e67`](https://github.com/ecopages/radiant/commit/36c1e67bee946cdf1c6a712d2d83419a1d9b3d3f) Thanks [@andeeplus](https://github.com/andeeplus)! - Render the `RuiTextarea` value as native textarea content so it is available before hydration. Preserve leading line breaks in server-rendered textarea content and keep pre-hydration edits when the authored value uses CRLF line endings.
+- Updated dependencies [[`36c1e67`](https://github.com/ecopages/radiant/commit/36c1e67bee946cdf1c6a712d2d83419a1d9b3d3f)]:
+    - @ecopages/jsx@0.15.3
+    - @ecopages/radiant@0.15.3
+    - @ecopages/signals@0.15.3
+
 ## 0.8.9
 
 ### Patch Changes
