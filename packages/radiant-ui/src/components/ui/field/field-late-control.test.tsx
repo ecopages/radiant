@@ -46,6 +46,10 @@ describe('a field around a control whose entry loads after it', () => {
 		await settled();
 		input('input[value="news"]').click();
 
+		expect(input('rui-switch input').checked).toBe(false);
+		expect(input('input[value="pro"]').checked).toBe(true);
+		expect(customElements.get('rui-switch')).toBeUndefined();
+
 		await import('../switch/switch.script');
 		await import('../radio-group/radio-group.script');
 		await import('../checkbox/checkbox.script');

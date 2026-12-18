@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { readControlValue } from '@/lib/form/control-protocol';
 import { RuiForm } from '../form/form.script';
 import { RuiField } from './field.script';
 void RuiForm;
@@ -119,6 +120,25 @@ describe('a field around a control whose entry is never imported', () => {
 		await settled();
 		await submit();
 
+		expect(submissions).toEqual([{}]);
+	});
+
+	it('keeps the disabled options in the value of a checkbox group that is disabled as a whole', async () => {
+		const { host, submit, submissions } = build(
+			{ topics: ['news'] },
+			`<rui-field>
+				<rui-checkbox-group name="topics" disabled>
+					<div data-checkbox-group-root role="group" data-rui-control>
+						<rui-checkbox value="news"><input type="checkbox" data-rui-control value="news" disabled></rui-checkbox>
+					</div>
+				</rui-checkbox-group>
+			</rui-field>`,
+		);
+		document.body.append(host);
+		await settled();
+
+		expect(readControlValue(host.querySelector<HTMLElement>('rui-checkbox-group')!)).toEqual(['news']);
+		await submit();
 		expect(submissions).toEqual([{}]);
 	});
 
