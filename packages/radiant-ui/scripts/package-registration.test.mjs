@@ -205,27 +205,10 @@ test('semantic.css declares the :root/.dark/.light alias block from its @theme i
 });
 
 test('a consumer bundle keeps the registrations in shared chunks', async () => {
-	const packageRoot = fileURLToPath(new URL('..', import.meta.url));
-	const result = await build({
-		stdin: { contents: `import '@ecopages/radiant-ui/checkbox-group';`, resolveDir: packageRoot },
-		bundle: true,
-		write: false,
-		format: 'esm',
-		treeShaking: true,
-		external: [
-			'@ecopages/jsx',
-			'@ecopages/jsx/*',
-			'@ecopages/radiant',
-			'@ecopages/radiant/*',
-			'@ecopages/signals',
-			'@ecopages/signals/*',
-			'*.css',
-		],
-	});
-	const output = result.outputFiles[0].text;
-
-	assert.ok(output.includes('"rui-checkbox-group"'), 'rui-checkbox-group registration was tree-shaken away');
-	assert.ok(output.includes('"rui-checkbox"'), 'rui-checkbox registration was tree-shaken away');
+	assert.deepEqual(await definedTags('checkbox-group', ['rui-checkbox-group', 'rui-checkbox']), [
+		'rui-checkbox-group',
+		'rui-checkbox',
+	]);
 });
 
 test('every dist/chunks file matches a sideEffects glob', () => {
@@ -299,6 +282,60 @@ async function bundleConsumer(source) {
 		external: externalPackages,
 	});
 	return result.outputFiles[0].text;
+}
+
+/** Runs a consumer bundle in Node with the SSR DOM and returns what it printed, parsed as JSON. */
+function runBundle(output) {
+	const result = spawnSync(
+		process.execPath,
+		['--import', '@ecopages/radiant/server/install-ssr-runtime', '--input-type=module'],
+		{ cwd: new URL('..', import.meta.url), encoding: 'utf8', input: output },
+	);
+	assert.equal(result.status, 0, result.stderr || result.stdout);
+	return JSON.parse(result.stdout);
+}
+
+/** The `tags` defined by a consumer bundle that imports `entry` and nothing else. */
+async function definedTags(entry, tags) {
+	const output = await bundleConsumer(`
+		import '@ecopages/radiant-ui/${entry}';
+		console.log(JSON.stringify(${JSON.stringify(tags)}.filter((tag) => customElements.get(tag))));
+	`);
+	return runBundle(output);
+}
+
+/**
+ * The source files behind a consumer bundle of `entry`, read from the sourcemaps of the built files it takes:
+ * `initial` are loaded with the app, `all` adds the ones a dynamic import loads later.
+ */
+async function bundledSources(entry) {
+	const packageRoot = fileURLToPath(new URL('..', import.meta.url));
+	const { metafile } = await build({
+		absWorkingDir: packageRoot,
+		stdin: { contents: `import '@ecopages/radiant-ui/${entry}';`, resolveDir: packageRoot },
+		bundle: true,
+		write: false,
+		metafile: true,
+		splitting: true,
+		outdir: 'out',
+		format: 'esm',
+		external: externalPackages,
+	});
+	const { outputs } = metafile;
+	const initial = new Set([Object.keys(outputs).find((file) => outputs[file].entryPoint === '<stdin>')]);
+	for (const file of initial) {
+		for (const imported of outputs[file].imports) {
+			if (imported.kind === 'import-statement' && outputs[imported.path]) initial.add(imported.path);
+		}
+	}
+	const sourcesOf = (files) =>
+		[...files]
+			.flatMap((file) => Object.entries(outputs[file].inputs))
+			.filter(([input, { bytesInOutput }]) => bytesInOutput > 0 && existsSync(join(packageRoot, `${input}.map`)))
+			.flatMap(([input]) => JSON.parse(readFileSync(join(packageRoot, `${input}.map`), 'utf8')).sources)
+			.map((source) => path.posix.basename(source));
+
+	return { initial: sourcesOf(initial), all: sourcesOf(Object.keys(outputs)) };
 }
 
 for (const { entry, used, markers } of [
@@ -386,3 +423,90 @@ assert.deepEqual(withDefaultAriaLabel(undefined, 'Name'), { label: 'Name' });
 
 	assert.equal(result.status, 0, result.stderr || result.stdout);
 });
+
+const catalogControls = [
+	'checkbox',
+	'checkbox-group',
+	'combobox',
+	'date-field',
+	'date-input',
+	'date-range-picker',
+	'knob',
+	'listbox',
+	'number-field',
+	'radio-group',
+	'select',
+	'slider',
+	'switch',
+	'tag-group',
+];
+
+/**
+ * Bundles `entries` as a consumer would, runs the bundle and returns the catalog controls it holds a field adapter for.
+ *
+ * @remarks A catalog control without its adapter reads as its `value` attribute, which the probe leaves out, or, for a
+ * control with native inputs, as those inputs, of which the probe shows none, so it reads empty or unchecked. A checkbox group's own
+ * adapter reads its `rui-checkbox` members, so the probe has one. A knob and a slider only
+ * take a numeric `value`.
+ */
+async function heldAdapters(entries) {
+	const output = await bundleConsumer(`
+		${entries.map((entry) => `import '@ecopages/radiant-ui/${entry}';`).join('\n')}
+		import { readControlValue } from '@ecopages/radiant-ui/form';
+		const probe = (entry) => ({
+			localName: 'rui-' + entry,
+			value: entry === 'knob' || entry === 'slider' ? 3 : 'probe',
+			getAttribute: () => null,
+			hasAttribute: () => false,
+			querySelector: () => ({ checked: true, valueAsNumber: 3 }),
+			querySelectorAll: (selector) => (selector === 'rui-checkbox' ? [probe(entry)] : []),
+		});
+		console.log(JSON.stringify(${JSON.stringify(catalogControls)}.filter((entry) => !['', 'false'].includes(String(readControlValue(probe(entry)))))));
+	`);
+	return runBundle(output);
+}
+
+test('a consumer bundle keeps the field adapter of every control it imports', async () => {
+	for (const entry of catalogControls) {
+		const held = await heldAdapters([entry]);
+
+		assert.ok(held.includes(entry), `the rui-${entry} adapter was tree-shaken away`);
+	}
+});
+
+test('a consumer bundle holds no field adapter of the controls it does not import', async () => {
+	assert.deepEqual(await heldAdapters(['field', 'input', 'select', 'combobox']), ['combobox', 'listbox', 'select']);
+});
+
+for (const control of ['select', 'combobox']) {
+	test(`a single ${control} defines no tag group`, async () => {
+		assert.deepEqual(await definedTags(control, [`rui-${control}`, 'rui-listbox', 'rui-tag-group']), [
+			`rui-${control}`,
+			'rui-listbox',
+		]);
+	});
+
+	test(`a single ${control} loads neither the tag group, the reorder code nor the chip list`, async () => {
+		const multipleOrTagGroupOnly = [
+			'tag-group.script.tsx',
+			'sortable-controller.ts',
+			'sortable-order.ts',
+			'sortable-messages.ts',
+			'announcer-controller.ts',
+			'chip-list.ts',
+		];
+		const single = await bundledSources(control);
+		const tagGroup = await bundledSources('tag-group');
+
+		assert.deepEqual(
+			multipleOrTagGroupOnly.filter((source) => tagGroup.initial.includes(source)),
+			multipleOrTagGroupOnly,
+			'the tag group is expected to load all of them',
+		);
+		assert.deepEqual(
+			multipleOrTagGroupOnly.filter((source) => single.initial.includes(source)),
+			[],
+		);
+		assert.ok(single.all.includes('chip-list.ts'), `a multiple ${control} has to be able to load the chip list`);
+	});
+}

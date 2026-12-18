@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
-import { RuiCombobox } from './combobox';
+import { RuiCombobox, type RuiComboboxOptionData } from './combobox';
 import { RuiCombobox as RuiComboboxElement } from './combobox.script';
 void RuiComboboxElement;
 
@@ -30,6 +30,19 @@ async function settled(): Promise<void> {
 	await Promise.resolve();
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))));
+}
+
+const chipsOf = (host: ParentNode) =>
+	Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
+
+/**
+ * The code that paints the chips loads on demand, so a test waits for them before it uses them.
+ *
+ * @remarks The first test of a run fetches that module, which can outlast the default wait under the full suite.
+ */
+async function paintedChips(host: ParentNode, count: number): Promise<HTMLElement[]> {
+	await vi.waitFor(() => expect(chipsOf(host)).toHaveLength(count), { timeout: 4000 });
+	return chipsOf(host);
 }
 
 describe('RuiCombobox', () => {
@@ -218,12 +231,31 @@ describe('RuiCombobox', () => {
 			const combobox = mounted.host.querySelector('rui-combobox') as RuiComboboxElement;
 			const removed: string[] = [];
 			combobox.addEventListener('rui-remove', (event) => removed.push((event as CustomEvent).detail.value));
-			const chips = () =>
-				Array.from(
-					mounted.host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'),
-				);
+			await paintedChips(mounted.host, 2);
+			const chips = () => chipsOf(mounted.host);
 			return { ...mounted, combobox, removed, chips };
 		}
+
+		it.each(['click', 'Enter', ' '])(
+			'keeps the popup closed on %j from a chip that cannot remove yet',
+			async (press) => {
+				const { host, cleanup } = mount(
+					<RuiCombobox selectionMode="multiple" value="de,it" options={OPTIONS} />,
+				);
+
+				expect(chipsOf(host)).toHaveLength(0);
+				const remove = host.querySelector<HTMLElement>('[data-tag-group] [data-tag-remove]')!;
+				if (press === 'click') {
+					remove.click();
+				} else {
+					remove.dispatchEvent(new KeyboardEvent('keydown', { key: press, bubbles: true, cancelable: true }));
+				}
+
+				expect(host.querySelector('[data-combobox-input]')!.getAttribute('aria-expanded')).not.toBe('true');
+				await paintedChips(host, 2);
+				cleanup();
+			},
+		);
 
 		it('paints the chips without a tag group or listbox host, so only the combobox is in the form', async () => {
 			const { host, chips, cleanup } = await mountChips();
@@ -262,11 +294,7 @@ describe('RuiCombobox', () => {
 			);
 			await settled();
 
-			const ids = Array.from(
-				host.querySelectorAll<HTMLElement>('[data-rui-managed-list] [data-tag]'),
-				(chip) => chip.id,
-			);
-			expect(ids).toHaveLength(4);
+			const ids = (await paintedChips(host, 4)).map((chip) => chip.id);
 			expect(new Set(ids).size).toBe(4);
 			cleanup();
 		});
@@ -610,5 +638,70 @@ describe('RuiCombobox', () => {
 			expect(input.value).toBe('chair');
 			expect(popup.hidden).toBe(false);
 		});
+	});
+});
+
+describe('RuiCombobox option descriptions', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it.each([
+		['text', 'Free', 'Pro'],
+		['composed', <strong>Free</strong>, <strong>Pro</strong>],
+	])(
+		'filters %s labels without matching descriptions and puts only the label in the input',
+		async (_kind, freeLabel, proLabel) => {
+			const { host, cleanup } = mount(
+				<RuiCombobox
+					label="Plan"
+					options={[
+						{ value: 'free', label: freeLabel, description: 'One project' },
+						{ value: 'pro', label: proLabel, description: 'Ten projects, free support' },
+					]}
+				/>,
+			);
+			await settled();
+
+			const input = host.querySelector('[data-combobox-input]') as HTMLInputElement;
+			const [free, pro] = Array.from(host.querySelectorAll<HTMLElement>('[role="option"]'));
+			await userEvent.type(input, 'free');
+			await settled();
+
+			expect([free.hidden, pro.hidden]).toEqual([false, true]);
+			await expect.element(free).toHaveAccessibleName('Free');
+			await expect.element(free).toHaveAccessibleDescription('One project');
+
+			free.click();
+			await settled();
+
+			expect(input.value).toBe('Free');
+			cleanup();
+		},
+	);
+
+	it('links the descriptions that a later render brings to an open popup', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		const view = (options: RuiComboboxOptionData[]) => <RuiCombobox label="Plan" options={options} />;
+		root.render(view([{ value: 'free', label: 'Free' }]));
+		await settled();
+		(host.querySelector('[data-combobox-trigger]') as HTMLElement).click();
+		await settled();
+
+		root.render(view([{ value: 'free', label: 'Free', description: 'One project' }]));
+		await settled();
+		const options = () => Array.from(host.querySelectorAll<HTMLElement>('[role="option"]'));
+		await expect.element(options()[0]).toHaveAccessibleDescription('One project');
+
+		root.render(
+			view([
+				{ value: 'free', label: 'Free', description: 'One project' },
+				{ value: 'pro', label: 'Pro', description: 'Ten projects' },
+			]),
+		);
+		await settled();
+		await expect.element(options()[1]).toHaveAccessibleDescription('Ten projects');
+		root.unmount();
 	});
 });

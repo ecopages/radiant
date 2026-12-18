@@ -20,7 +20,8 @@ import {
 	valueFromSliderKey,
 	valuesAlignOnStep,
 } from '@/lib/numeric-range';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { readHostValue, writeHostValue } from '@/lib/form/value-adapters';
 import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
 import { emitChange, emitInput } from '@/lib/form/value-events';
 import { forwardHostLabels } from '../shared/field-label';
@@ -224,6 +225,11 @@ export function sliderTrackCssVars(values: number[], range: NumericRange): Recor
 		'--rui-slider-max': endPercent,
 	};
 }
+
+registerCatalogControl('rui-slider', {
+	read: (host) => readHostValue(host, numberArrayTransform),
+	write: writeHostValue,
+});
 
 /**
  * `<rui-slider>` — select a value from a continuous or discrete range.

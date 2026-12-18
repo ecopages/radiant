@@ -19,7 +19,7 @@
 		"size:report": "pnpm -r --filter \"@ecopages/jsx\" --filter \"@ecopages/signals\" --filter \"@ecopages/radiant\" run size:report",
 		"canary:check": "node --import tsx scripts/check-canary-plan.ts",
 		"test:canary": "node --import tsx --test scripts/check-canary-plan.test.ts",
-		"canary:version": "changeset version --snapshot canary",
+		"canary:version": "changeset version --snapshot canary && pnpm install --lockfile-only --no-frozen-lockfile",
 		"changeset": "changeset",
 		"version-packages": "changeset version && pnpm install --lockfile-only",
 		"commit": "better-commits",

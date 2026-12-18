@@ -2,7 +2,7 @@
 
 Vite 8 plugin for [Radiant](https://github.com/ecopages/radiant): JSX (`@ecopages/jsx`), SSR externals, element discovery, and client/SSR boot helpers.
 
-**Requirements:** Node.js 18+, Vite 8+. Do not use alongside `@vitejs/plugin-react` or `@vitejs/plugin-react-swc` — use this plugin as your framework Vite integration instead.
+**Requirements:** Node.js 20.19+ or 22.12+, Vite 8+. Do not use alongside `@vitejs/plugin-react` or `@vitejs/plugin-react-swc` — use this plugin as your framework Vite integration instead.
 
 ## Install
 
@@ -34,6 +34,8 @@ plugins: [...radiant({ elements: true })];
 `startRadiantApp(...)` loads the server-discovered element assets, or scans the existing document when no document state is present, before it creates the app JSX. This lets page-level server-rendered hosts be defined before hydration and avoids a late-definition rebuild. The `bootstrap` callback now runs after the element modules load and the hosts upgrade, so code that must run before a host connects belongs in a module loaded earlier. Client-only output is still rescanned after the app mounts so elements created by the app are discovered.
 
 ### Nitro full-stack
+
+`nitro` is an optional peer dependency that only this mode needs. The main entry and `/nitro-config` import nothing from it at run time, so an app without a Nitro server does not install it.
 
 ```bash
 npm install -D nitro
@@ -107,11 +109,13 @@ plugins: [...radiant({ elements: true })];
 
 To keep TC39 / stage-3 decorators on Vite 8 before Oxc lands them, opt into Babel (temporary workaround for [oxc#9170](https://github.com/oxc-project/oxc/issues/9170); remove once Oxc ships ECMA decorator lowering).
 
-Those packages are **optional peer dependencies** of this plugin — they are not installed with `@ecopages/vite-plugin-radiant`. Add them only when you set `decorators: 'babel'`:
+`decorators: 'babel'` needs the four packages below and Node.js 22.12+. They are **optional peer dependencies** of this plugin, not installed with `@ecopages/vite-plugin-radiant`, so add them only when you set that option. [`@ecopages/storybook-radiant-vite`](https://www.npmjs.com/package/@ecopages/storybook-radiant-vite) sets it and depends on them itself.
 
 ```bash
-npm install -D @rolldown/plugin-babel @babel/core @babel/plugin-proposal-decorators @babel/plugin-syntax-typescript
+npm install -D @rolldown/plugin-babel@^0.2 @babel/core@^7 @babel/plugin-proposal-decorators@^7 @babel/plugin-syntax-typescript@^7
 ```
+
+`createRadiantDecoratorBabelPlugin({ version: 'legacy' })` also needs `@babel/plugin-transform-class-properties@^7`.
 
 ```ts
 plugins: [radiant({ decorators: 'babel', elements: true })];

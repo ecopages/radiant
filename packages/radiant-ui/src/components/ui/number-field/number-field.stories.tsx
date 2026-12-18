@@ -87,6 +87,41 @@ export const Composed: Story = {
 	},
 };
 
+export const SidesSteppers: Story = {
+	args: { value: 120, minValue: 20, maxValue: 240, step: 1, label: 'Tempo', stepperLayout: 'sides' },
+	render: ({ value, ...args }) => (
+		<RuiNumberField {...args}>
+			<RuiNumberFieldGroup>
+				<RuiNumberFieldInput value={value} />
+				<RuiNumberFieldSteppers>
+					<RuiNumberFieldDecrementButton />
+					<RuiNumberFieldIncrementButton />
+				</RuiNumberFieldSteppers>
+			</RuiNumberFieldGroup>
+		</RuiNumberField>
+	),
+	play: async ({ canvasElement, step }) => {
+		const host = canvasElement.querySelector('rui-number-field') as RuiNumberFieldElement;
+		const input = getInput(canvasElement);
+
+		await step('the decrement sits before the input and the increment after it', async () => {
+			const minus = getDecreaseButton(canvasElement).getBoundingClientRect();
+			const field = input.getBoundingClientRect();
+			const plus = getIncreaseButton(canvasElement).getBoundingClientRect();
+			await expect(minus.right).toBeLessThanOrEqual(field.left + 0.5);
+			await expect(field.right).toBeLessThanOrEqual(plus.left + 0.5);
+		});
+
+		await step('a typed number past a bound is clamped when it is committed', async () => {
+			await userEvent.clear(input);
+			await userEvent.type(input, '999');
+			await userEvent.tab();
+			await expect(host.value).toBe(240);
+			await expect(input).toHaveValue(240);
+		});
+	},
+};
+
 export const CustomSteppers: Story = {
 	args: {
 		value: 5,
@@ -96,12 +131,12 @@ export const CustomSteppers: Story = {
 		label: 'Guests',
 	},
 	render: ({ value, ...args }) => (
-		<RuiNumberField {...args}>
+		<RuiNumberField {...args} decrementAriaLabel="Remove guest" incrementAriaLabel="Add guest">
 			<RuiNumberFieldGroup>
 				<RuiNumberFieldInput value={value} />
 				<RuiNumberFieldSteppers>
-					<RuiNumberFieldDecrementButton aria-label="Remove guest">Remove</RuiNumberFieldDecrementButton>
-					<RuiNumberFieldIncrementButton aria-label="Add guest">Add</RuiNumberFieldIncrementButton>
+					<RuiNumberFieldDecrementButton>Remove</RuiNumberFieldDecrementButton>
+					<RuiNumberFieldIncrementButton>Add</RuiNumberFieldIncrementButton>
 				</RuiNumberFieldSteppers>
 			</RuiNumberFieldGroup>
 		</RuiNumberField>

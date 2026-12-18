@@ -1,13 +1,13 @@
 .theme-lab {
 	display: grid;
 	gap: 2rem;
-	padding-block-end: 2rem;
+	padding: 2rem 1rem;
 }
 
 @media (min-width: 1024px) {
 	.theme-lab {
 		grid-template-columns: 18rem minmax(0, 1fr);
-		padding-inline: 1rem;
+		padding-inline: 2rem;
 	}
 
 	.theme-lab__aside {

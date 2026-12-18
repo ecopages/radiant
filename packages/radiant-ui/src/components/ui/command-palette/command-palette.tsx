@@ -33,7 +33,7 @@ export function CommandPaletteTrigger({ label, shortcutHint }: CommandPaletteTri
 			class="rui-command-palette__trigger"
 			data-ref="trigger"
 			aria-haspopup="dialog"
-			aria-label={label}
+			aria-label={shortcutHint ? `${label} ${shortcutHint}` : label}
 			aria-keyshortcuts={shortcutHint ? 'Control+K Meta+K' : undefined}
 		>
 			<RuiIconSearch />

@@ -60,6 +60,29 @@ describe('carousel indicators', () => {
 	});
 });
 
+describe('carousel rotation control', () => {
+	it('keeps one name and says whether rotation is on', async () => {
+		const host = await mountCarousel(1, true);
+		host.querySelector('[data-ref="root"]')!.insertAdjacentHTML(
+			'afterbegin',
+			'<button type="button" data-carousel-action="rotation">Play</button>',
+		);
+		const toggle = host.querySelector<HTMLButtonElement>('[data-carousel-action="rotation"]')!;
+
+		const seen: Array<Array<string | null>> = [];
+		for (let press = 0; press < 2; press++) {
+			toggle.click();
+			await host.updateComplete;
+			seen.push([toggle.getAttribute('aria-label'), toggle.getAttribute('aria-pressed')]);
+		}
+
+		expect(seen).toEqual([
+			['Play rotation', 'false'],
+			['Play rotation', 'true'],
+		]);
+	});
+});
+
 describe('carousel live region', () => {
 	it.each(['focus', 'hover', 'navigation'] as const)(
 		'restores announcements when %s stops rotation',

@@ -15,8 +15,7 @@ export type FieldContextValue = {
 	/**
 	 * The field's own rules, carried across a real SSR round-trip — `prop:rules` doesn't
 	 * survive that boundary, so `RuiField` republishes them on its own context, hydrated
-	 * client-side from the `<script>` this provider emits. Never carries `validate`; see
-	 * `fieldProvider`'s `serialize` option.
+	 * client-side from the `<script>` this provider emits. A hydrated copy carries no `validate`.
 	 */
 	rules?: FieldRules;
 };

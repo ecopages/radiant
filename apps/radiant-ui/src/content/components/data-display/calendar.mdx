@@ -68,7 +68,8 @@ Calendar surfaces map to **semantic surface and selection roles**, never Tailwin
 | Nav + today buttons | `rounded-control`, `surface` hover, `on-surface`, `primary` text |
 | Selected day | `primary`, `on-primary` (hover: `primary-container`, `on-primary-container`) |
 | Range preview / middle days | `primary` at reduced opacity |
-| Outside-month / disabled days | `on-surface` + `opacity-muted` |
+| Outside-month days | `on-surface` at `--rui-text-muted-mix` |
+| Disabled days | `opacity-muted` |
 | Focus ring | `focus-ring` |
 
 Geometry shares control tokens (`--size-control-*`, `--radius-control`, `--space-control-*`) with `RuiInput` and `RuiButton` so adjacent form rows align. Set semantic values such as `--primary` in your app's theme stylesheet. To choose a shared radius scale, import a public preset such as `@ecopages/radiant-ui/tokens/radius/default`; override `--radius-control` in your app's stylesheet for a custom shape.
@@ -95,7 +96,7 @@ Geometry shares control tokens (`--size-control-*`, `--radius-control`, `--space
 | Target | Host writes | Notes |
 | --- | --- | --- |
 | `[data-calendar-prev-month]` / `[data-calendar-next-month]` | `disabled` | paging controls |
-| `[data-calendar-grid]` | `role="grid"` | month grid |
+| `[data-calendar-grid]` | `role="rowgroup"` | week rows, inside the `role="grid"` |
 | `[data-calendar-day]` | `data-iso`, `tabIndex`, `aria-selected`, `disabled` | day buttons |
 | `[data-calendar-today]` | `disabled` | jump to today |
 
@@ -121,9 +122,10 @@ Public BEM classes on the composed light-DOM surface (documented via `@cssclass`
 | `.rui-calendar__nav` | Prev / next month button. |
 | `.rui-calendar__nav-spacer` | Placeholder where a nav button is absent. |
 | `.rui-calendar__month` | Month title. |
-| `.rui-calendar__weekdays` | Weekday header row. |
+| `.rui-calendar__weekdays` | Weekday header row of the first month. |
+| `.rui-calendar__weekdays-assistive` | Visually hidden weekday header row of each further month. |
 | `.rui-calendar__weekday` | Weekday label. |
-| `.rui-calendar__grid` | Month grid (`role="grid"`). |
+| `.rui-calendar__grid` | Week rows of a month (`role="rowgroup"`). |
 | `.rui-calendar__week` | Grid row. |
 | `.rui-calendar__day` | Day cell button (`role="gridcell"`). |
 | `.rui-calendar__footer` | Footer row with the today button. |
@@ -138,11 +140,13 @@ Public BEM classes on the composed light-DOM surface (documented via `@cssclass`
 | Nav + today buttons | `--radius-control`, `--surface`, `--on-surface`, `--primary` |
 | Selected day | `--primary`, `--on-primary`, `--primary-container`, `--on-primary-container` |
 | Range preview / middle days | `--primary` |
-| Outside / disabled | `--on-surface`, `--opacity-muted` |
+| Outside days | `--on-surface`, `--rui-text-muted-mix` |
+| Disabled | `--opacity-muted` |
 | Focus ring | `--focus-ring` |
 
 ## Accessibility
 
 - Day cells expose grid semantics with arrow-key navigation between dates.
+- Every month grid has its weekday column headers. With `visibleMonths` above 1 only the first month shows them.
 - Selected and today states are communicated with `aria-selected` and visible styling.
 - Provide a visible label or `aria-label` when the calendar is not described by surrounding text.

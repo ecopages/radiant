@@ -1,20 +1,31 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
-import { bindTo, customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
+import {
+	bindTo,
+	customElement,
+	onEvent,
+	onUpdated,
+	prop,
+	ref,
+	registerSsrPreparationCallback,
+} from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
-import { ChipList } from '../shared/chip-list';
+import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
-import { bindController } from '../../../controllers/controller';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
+import { bindController } from '../../../controllers/controller';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
+import { linkListboxOptionDescriptions } from '../shared/option-description';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import {
 	portalContainerPropOptions,
 	resolvePortalContainer,
 	type RuiPortalContainer,
 } from '../shared/portal-container';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { stopInnerValueEvents } from '@/lib/form/value-events';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
 
@@ -49,6 +60,8 @@ export type RuiSelectProps = {
 	/** CSS selector of the element a portaled popup goes to, resolved when the popup opens. */
 	portalContainer?: string;
 };
+
+registerCatalogControl('rui-select', stringArrayValueAdapter);
 
 /**
  * `<rui-select>` — a select-only combobox with a button trigger and listbox popup.
@@ -92,7 +105,8 @@ export type RuiSelectProps = {
  * - `[role="listbox"]` — options at `[role="option"]`, without a `rui-listbox` host; the host drives
  *   `aria-selected` and `aria-multiselectable` on it.
  * - `[data-tag-group]` inside `[data-select-value]` — multi-select chips the host paints and removes, and
- *   announces with a bubbling `rui-remove` event.
+ *   announces with a bubbling `rui-remove` event. The code that paints them loads the first time the host finds
+ *   this element, so the chips are painted shortly after the host connects, not as it connects.
  *
  * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-select-listbox]`.
  *
@@ -126,6 +140,7 @@ export class RuiSelect extends MultiValueFormControl {
 	constructor() {
 		super();
 		stopInnerValueEvents(this, { except: '[data-autocomplete-input]' });
+		registerSsrPreparationCallback(this, () => this.linkDescriptions());
 	}
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
@@ -145,10 +160,12 @@ export class RuiSelect extends MultiValueFormControl {
 	private readonly uid = uniqueId('rui-select');
 	private readonly chips = bindController(
 		this,
-		new ChipList({
+		new DeferredChipList({
+			host: this,
 			getContainer: () => this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]'),
 			isDisabled: () => this.effectiveDisabled,
 			getFocusFallback: () => this.getTrigger(),
+			onLoad: () => this.syncTagGroup(),
 		}),
 	);
 	private readonly collection = new ListboxHost({
@@ -203,6 +220,17 @@ export class RuiSelect extends MultiValueFormControl {
 			},
 		}),
 	];
+
+	/** Links the descriptions of options that arrive while the popup is open. */
+	private readonly descriptionObserver = createMutationController(this, {
+		getTarget: () => this.popupTarget,
+		options: { childList: true, subtree: true, attributeFilter: ['id'] },
+		onMutate: () => this.linkDescriptions(),
+	});
+
+	private linkDescriptions(): void {
+		linkListboxOptionDescriptions(this.collection.getOptions());
+	}
 
 	private attachPopupListeners(): void {
 		for (const listener of this.popupListeners) {
@@ -348,7 +376,11 @@ export class RuiSelect extends MultiValueFormControl {
 		if (!trigger.contains(target)) {
 			return false;
 		}
-		return !(target instanceof Element && target.closest('[data-tag-remove]'));
+		return !this.isChipRemove(target);
+	}
+
+	private isChipRemove(target: EventTarget | null): boolean {
+		return target instanceof Element && target.closest('[data-tag-remove]') !== null;
 	}
 
 	private getToggle(): HTMLButtonElement | null {
@@ -365,6 +397,7 @@ export class RuiSelect extends MultiValueFormControl {
 
 	private ensureOptionIds(): void {
 		this.listboxPopover.ensureOptionIds();
+		this.linkDescriptions();
 	}
 
 	private getAccessibleName(): string {
@@ -481,6 +514,7 @@ export class RuiSelect extends MultiValueFormControl {
 		popup.toggleAttribute('hidden', !next);
 		if (next) {
 			this.attachPopupListeners();
+			this.descriptionObserver.attach();
 		}
 
 		if (!next) {
@@ -605,9 +639,16 @@ export class RuiSelect extends MultiValueFormControl {
 		}
 	}
 
+	/**
+	 * @remarks A click on a chip's remove button reaches here until the code that paints the chips has loaded and
+	 * handles it, and must not toggle the popup.
+	 */
 	@onEvent({ selector: '[data-select-trigger], [data-select-toggle]', type: 'click' })
 	onTriggerClick(event: Event): void {
 		event.preventDefault();
+		if (this.isChipRemove(event.target)) {
+			return;
+		}
 		const trigger = this.getTrigger();
 		if (!trigger || this.effectiveDisabled) {
 			return;
@@ -627,8 +668,12 @@ export class RuiSelect extends MultiValueFormControl {
 		trigger.focus();
 	}
 
+	/** @remarks Enter and Space on a chip's remove button belong to the button, as its click does. */
 	@onEvent({ selector: '[data-select-trigger]', type: 'keydown', options: { capture: true } })
 	onTriggerKeydown(event: KeyboardEvent): void {
+		if ((event.key === 'Enter' || event.key === ' ') && this.isChipRemove(event.target)) {
+			return;
+		}
 		this.handleTriggerKeydown(event);
 	}
 

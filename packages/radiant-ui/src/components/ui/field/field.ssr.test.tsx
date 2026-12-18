@@ -16,6 +16,8 @@ import { RuiRadioGroup } from '../radio-group';
 import { RuiInput } from '../input';
 import { RuiSwitch } from '../switch';
 import { RuiCheckbox } from '../checkbox';
+import { RuiCheckboxGroup } from '../checkbox-group';
+import { RuiTagGroup } from '../tag-group';
 import { RuiSlider } from '../slider';
 import { RuiKnob } from '../knob';
 import { RuiNumberField } from '../number-field';
@@ -177,5 +179,59 @@ describe('RuiField with a host that paints its own ARIA', () => {
 		);
 
 		expect(html).toMatch(/<label[^>]*\sfor="code-input"[^>]*>Code<\/label>/);
+	});
+});
+
+describe('RuiField with a pattern rule', () => {
+	it('carries the source and flags of the pattern in the server markup', () => {
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(
+				<RuiField rules={{ pattern: { value: /^[a-z]+$/i, message: 'Letters only' } }}>
+					<RuiInput name="code" />
+				</RuiField>,
+				{ mode: 'hydrate' },
+			),
+		);
+
+		expect(html).toContain(
+			'"hydrationPattern":{"value":{"source":"^[a-z]+$","flags":"i"},"message":"Letters only"}',
+		);
+	});
+});
+
+describe('a required group in server markup', () => {
+	it.each([
+		['checkbox group', <RuiCheckboxGroup name="topics" options={[{ value: 'news', label: 'News' }]} />],
+		['tag group', <RuiTagGroup name="topics" tags={[{ value: 'news', label: 'News' }]} />],
+	])('says in the description of a %s that it is required', (_name, group) => {
+		const html = render(<RuiField required>{group}</RuiField>);
+		const id = html.match(
+			/<span[^>]*\sid="(rui-required-[^"]+)"[^>]*data-rui-required-description[^>]*>Required<\/span>/,
+		)?.[1];
+
+		expect(id).toBeDefined();
+		expect(html).toContain(`aria-describedby="${id}"`);
+	});
+});
+
+describe('a date input in a RuiField in server markup', () => {
+	const segmentsOf = (html: string) => html.match(/<span[^>]*\sdata-date-segment[^>]*>/g) ?? [];
+
+	it.each([
+		['the required attribute', { required: true }, 'aria-required'],
+		['a required rule', { rules: { required: true } }, 'aria-required'],
+		['the invalid attribute', { invalid: true }, 'aria-invalid'],
+		['an error', { error: 'Pick a date.' }, 'aria-invalid'],
+	])('marks each segment for %s', (_name, props, attribute) => {
+		const segments = segmentsOf(
+			render(
+				<RuiField {...props}>
+					<RuiDateInput name="due" />
+				</RuiField>,
+			),
+		);
+
+		expect(segments).toHaveLength(3);
+		expect(segments.filter((segment) => segment.includes(`${attribute}="true"`))).toHaveLength(3);
 	});
 });

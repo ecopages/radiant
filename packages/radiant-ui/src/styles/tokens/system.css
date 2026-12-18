@@ -22,6 +22,8 @@
 
 	--opacity-disabled: 0.5;
 	--opacity-muted: 0.6;
+	/** How much of `--on-surface` muted text keeps. A theme raises it where 4.5:1 on `--background` needs more. */
+	--rui-text-muted-mix: 66%;
 
 	--z-dropdown: 10;
 	--z-popover: 20;

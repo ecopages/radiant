@@ -53,6 +53,113 @@ describe('rui-popover dismissal', () => {
 	});
 });
 
+describe('rui-popover dialog name', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('names the dialog after its trigger', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		createRoot(container).render(
+			<RuiPopover trigger={<button type="button">Filters</button>}>
+				<p>Body</p>
+			</RuiPopover>,
+		);
+		const popover = container.querySelector('rui-popover') as HTMLElementTagNameMap['rui-popover'];
+		await popover.updateComplete;
+
+		const trigger = container.querySelector('button')!;
+		expect(trigger.id).not.toBe('');
+		expect(document.querySelector('[role="dialog"]')!.getAttribute('aria-labelledby')).toBe(trigger.id);
+	});
+
+	it.each([false, true])(
+		'gives way to an aria-label set on the dialog after it connected, open: %s',
+		async (open) => {
+			const container = document.createElement('div');
+			document.body.append(container);
+			createRoot(container).render(
+				<RuiPopover trigger={<button type="button">Filters</button>}>
+					<p>Body</p>
+				</RuiPopover>,
+			);
+			const popover = container.querySelector('rui-popover') as HTMLElementTagNameMap['rui-popover'];
+			await popover.updateComplete;
+			const surface = document.querySelector<HTMLElement>('[role="dialog"]')!;
+			popover.setOpen(open);
+			await popover.updateComplete;
+
+			surface.setAttribute('aria-label', 'Own name');
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(surface.hasAttribute('aria-labelledby')).toBe(false);
+
+			popover.setOpen(!open);
+			await popover.updateComplete;
+			expect(surface.hasAttribute('aria-labelledby')).toBe(false);
+
+			surface.removeAttribute('aria-label');
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(surface.getAttribute('aria-labelledby')).toBe(container.querySelector('button')!.id);
+		},
+	);
+
+	it('takes its name back when the external anchor stops matching', async () => {
+		document.body.innerHTML = `
+			<button type="button" id="elsewhere">Filters</button>
+			<rui-popover portal="false" anchor="#elsewhere">
+				<div data-ref="host">
+					<div data-ref="surface" role="dialog"></div>
+				</div>
+			</rui-popover>`;
+		const popover = document.querySelector('rui-popover') as HTMLElementTagNameMap['rui-popover'];
+		await popover.updateComplete;
+		const surface = document.querySelector('[data-ref="surface"]')!;
+		expect(surface.getAttribute('aria-labelledby')).toBe('elsewhere');
+
+		document.querySelector('button')!.id = 'renamed';
+		surface.setAttribute('aria-label', 'Own name');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(surface.hasAttribute('aria-labelledby')).toBe(false);
+	});
+
+	it('takes back a name that came with server markup, once the dialog gets an aria-label', async () => {
+		document.body.innerHTML = `
+			<rui-popover portal="false">
+				<div data-ref="host">
+					<span data-popover-trigger><button type="button" id="served">Filters</button></span>
+					<div data-ref="surface" role="dialog" aria-labelledby="served" data-rui-popover-labelled-by="served"></div>
+				</div>
+			</rui-popover>`;
+		const popover = document.querySelector('rui-popover') as HTMLElementTagNameMap['rui-popover'];
+		await popover.updateComplete;
+		const surface = document.querySelector('[data-ref="surface"]')!;
+
+		surface.setAttribute('aria-label', 'Own name');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(surface.hasAttribute('aria-labelledby')).toBe(false);
+	});
+
+	it.each(['aria-label', 'aria-labelledby'])('leaves a dialog that has its own %s', async (attribute) => {
+		document.body.innerHTML = `
+			<rui-popover portal="false">
+				<div data-ref="host">
+					<span data-popover-trigger><button type="button">Filters</button></span>
+					<div data-ref="surface" role="dialog" ${attribute}="own-name"></div>
+				</div>
+			</rui-popover>`;
+		const popover = document.querySelector('rui-popover') as HTMLElementTagNameMap['rui-popover'];
+		await popover.updateComplete;
+
+		const surface = document.querySelector('[data-ref="surface"]')!;
+		expect(document.querySelector('button')!.getAttribute('aria-controls')).toBe(surface.id);
+		expect(surface.getAttribute(attribute)).toBe('own-name');
+		expect(surface.getAttributeNames().filter((name) => name.startsWith('aria-label'))).toEqual([attribute]);
+	});
+});
+
 describe('rui-popover external anchor', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';

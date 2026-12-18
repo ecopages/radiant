@@ -64,7 +64,10 @@ const EXPLORE_ARTICLES: HomeFeedArticleData[] = [
 ];
 
 const PATH_STEPS = [
-	'Read the overview, then install `@ecopages/radiant-ui`. Radiant, JSX, and Signals come along as peers.',
+	<>
+		Read the overview, then install <code>@ecopages/radiant-ui</code>. Radiant, JSX, and Signals come along as
+		peers.
+	</>,
 	'Load Radiant Default or choose a complete visual system from Radiant Themes.',
 	'Import a focused module and compose the public JSX helpers in light DOM.',
 	'Use the playgrounds to inspect props, states, and accessibility notes.',

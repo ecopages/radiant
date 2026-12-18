@@ -58,6 +58,11 @@ export type RuiToasterProps = {
 	container?: string;
 };
 
+const REGION_NAME = 'Notifications';
+
+/** The toasters in the document, so each takes a region name none of the others holds. */
+const connectedToasters = new Set<RuiToaster>();
+
 function isInsideToaster(node: EventTarget | null, root: Element): boolean {
 	return node instanceof Node && root.contains(node);
 }
@@ -103,6 +108,9 @@ function isInsideToaster(node: EventTarget | null, root: Element): boolean {
  * matched root — used by docs canvas demos so toasts render inside the preview.
  * Document-level events: `rui-toast-show`, `rui-toast-dismiss`.
  *
+ * The stack sits in a region landmark named `Notifications`. A further toaster on the page takes the lowest free number
+ * (`Notifications 2`), in the order they connect, so each landmark has its own name.
+ *
  * Non-error toasts are announced through the polite region of an `AnnouncerController`, which
  * clears it and writes after a short gap: repeated messages announce again, a toast updated in place
  * (same `id`, as `toast.promise` does) announces its new text, and toasts created during the gap are
@@ -134,6 +142,7 @@ export class RuiToaster extends RadiantElement {
 	@ref('list') listTarget: HTMLOListElement | null;
 
 	@state toasts: ToastRecord[] = [];
+	@state regionName = REGION_NAME;
 
 	/**
 	 * @remarks
@@ -179,11 +188,15 @@ export class RuiToaster extends RadiantElement {
 		});
 	}
 
+	/**
+	 * @remarks `syncContainer()` can move the host, which disconnects and reconnects it before this call returns, so the
+	 * nested call has subscribed already.
+	 */
 	override connectedCallback(): void {
 		super.connectedCallback();
 		this.syncHostPosition();
 		this.syncContainer();
-		this.unsubscribe = toastState.subscribe((toasts) => {
+		this.unsubscribe ??= toastState.subscribe((toasts) => {
 			this.toasts = toasts;
 			this.announceNewToasts(toasts);
 			if (toasts.length === 0) {
@@ -199,11 +212,24 @@ export class RuiToaster extends RadiantElement {
 		this.pointerReleaseListener.destroy();
 		if (this.layoutFrame != null) cancelAnimationFrame(this.layoutFrame);
 		this.resetLayoutState();
+		connectedToasters.delete(this);
 		super.disconnectedCallback();
 	}
 
 	protected override onConnected(): void {
+		this.claimRegionName();
 		this.announcer.prepare();
+	}
+
+	private claimRegionName(): void {
+		connectedToasters.delete(this);
+		const taken = new Set(Array.from(connectedToasters, (toaster) => toaster.regionName));
+		let name = REGION_NAME;
+		for (let count = 2; taken.has(name); count += 1) {
+			name = `${REGION_NAME} ${count}`;
+		}
+		this.regionName = name;
+		connectedToasters.add(this);
 	}
 
 	@onUpdated(['position', 'duration', 'visibleToasts', 'closeButton', 'expand', 'gap', 'offset', 'container'])
@@ -565,7 +591,7 @@ export class RuiToaster extends RadiantElement {
 		const filtered = this.filteredToasts();
 
 		return (
-			<section class="rui-toaster-region" aria-label="Notifications" tabIndex={-1}>
+			<section class="rui-toaster-region" aria-label={this.regionName} tabIndex={-1}>
 				<ol
 					class="rui-toaster"
 					data-ref="list"

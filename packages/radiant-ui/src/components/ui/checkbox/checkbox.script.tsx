@@ -3,7 +3,8 @@ import { RadiantElement, bindTo, customElement, prop, registerSsrPreparationCall
 import { resolveSsrContextValue } from '@ecopages/radiant/context';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { nonEmpty } from '@/lib/non-empty';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { booleanValueAdapter, disabledMembers } from '@/lib/form/value-adapters';
 import { adoptPreUpgradeCheck } from '../shared/adopt-pre-upgrade-check';
 import { checkboxGroupContext, groupCheckboxState } from './checkbox-group-context';
 
@@ -36,6 +37,12 @@ export type RuiCheckboxProps = {
  * `<input>` with it so form submission works before hydration.
  */
 export const CHECKBOX_DEFAULT_VALUE = 'on';
+
+registerCatalogControl('rui-checkbox', {
+	...booleanValueAdapter,
+	events: 'members',
+	disabled: disabledMembers('input[type="checkbox"]'),
+});
 
 /**
  * `<rui-checkbox>` — a dual-state or tri-state checkbox.

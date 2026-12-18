@@ -11,10 +11,23 @@ import {
 import { provideContext } from '@ecopages/radiant/context';
 import type { ContextProvider } from '@ecopages/radiant/context';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
+import { linkOptionDescription } from '../shared/option-description';
 import { nonEmpty } from '@/lib/non-empty';
 import { RuiCheckbox } from '../checkbox/checkbox.script';
-import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
-import { announceControlConnect, RUI_CONTROL_CONNECT_EVENT } from '@/lib/form/control-protocol';
+import { multiValuePropOptions, multiValueTransform, type ViewMultiValue } from '@/lib/multi-value';
+import {
+	announceControlConnect,
+	RUI_CONTROL_CONNECT_EVENT,
+	registerCatalogControl,
+	isDisabledElement,
+} from '@/lib/form/control-protocol';
+import {
+	booleanValueAdapter,
+	disabledMembers,
+	stringArrayValueAdapter,
+	writeHostValue,
+} from '@/lib/form/value-adapters';
 import { checkboxGroupContext, groupCheckboxState } from '../checkbox/checkbox-group-context';
 
 export type RuiCheckboxGroupOrientation = 'horizontal' | 'vertical';
@@ -31,6 +44,40 @@ export type RuiCheckboxGroupProps = {
 	/** Layout axis for checkbox items. Default: `vertical`. */
 	orientation?: RuiCheckboxGroupOrientation;
 };
+
+/**
+ * The value is the selection the group submits: without the options whose checkbox is disabled, which a native form
+ * leaves out of its form data.
+ *
+ * @remarks A group that is disabled as a whole keeps its full value, so the form and a supplied store decide what to
+ * do with a disabled control. A value several checkboxes share stays while one of them is enabled, as that one submits
+ * it. Reads and writes the member checkboxes' inputs, which are what the form submits. A native form reset returns
+ * only those inputs to their defaults, so the group's and the members' own state can still hold the value the form
+ * writes back: reading that state would hide the reset from the form, and writing it would change nothing.
+ */
+registerCatalogControl('rui-checkbox-group', {
+	...stringArrayValueAdapter,
+	read: (host) => {
+		const groupDisabled = Reflect.get(host, 'disabled') === true;
+		const selected: unknown[] = [];
+		for (const checkbox of host.querySelectorAll('rui-checkbox')) {
+			const input = checkbox.querySelector<HTMLInputElement>('input[type="checkbox"]');
+			if (input?.checked && (groupDisabled || !isDisabledElement(input))) {
+				selected.push(Reflect.get(checkbox, 'value'));
+			}
+		}
+		return selected;
+	},
+	write: (host, value) => {
+		writeHostValue(host, value);
+		const selected = new Set(multiValueTransform.fromProperty?.(value));
+		for (const checkbox of host.querySelectorAll<HTMLElement>('rui-checkbox')) {
+			booleanValueAdapter.write(checkbox, selected.has(Reflect.get(checkbox, 'value')));
+		}
+	},
+	events: 'members',
+	disabled: disabledMembers('input[type="checkbox"]'),
+});
 
 /**
  * `<rui-checkbox-group>` — checkbox group behavior host.
@@ -50,6 +97,8 @@ export type RuiCheckboxGroupProps = {
  * Per checkbox (`rui-checkbox`):
  * - `value` — selection identity.
  * - `data-disabled` — per-item disabled flag preserved when the group is enabled.
+ * - `[data-option-description]` — optional second line inside the checkbox's `<label>`, with `aria-hidden="true"` so it
+ *   stays out of the name. Host sets its `id` (if missing) and lists it in the input's `aria-describedby`.
  *
  * The group owns `name`, `checked` and `disabled` on its `rui-checkbox` children.
  * In server markup and after connect, group `value` wins over per-item `checked`.
@@ -129,6 +178,12 @@ export class RuiCheckboxGroup extends RadiantElement {
 			() => this.groupProvider.setContext({ name: this.name, selected: this.value, disabled: this.disabled }),
 			'beforeAuthoredChildren',
 		);
+		registerSsrPreparationCallback(this, () => this.linkDescriptions());
+		createMutationController(this, {
+			getTarget: () => this,
+			options: { childList: true, subtree: true, attributeFilter: ['id'] },
+			onMutate: () => this.linkDescriptions(),
+		});
 		createEventListenerController(this, {
 			getTarget: () => this,
 			type: ['input', 'change'],
@@ -145,7 +200,14 @@ export class RuiCheckboxGroup extends RadiantElement {
 
 	protected override onConnected(): void {
 		this.syncCheckboxes();
+		this.linkDescriptions();
 		announceControlConnect(this);
+	}
+
+	private linkDescriptions(): void {
+		for (const input of this.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+			linkOptionDescription(input, input.closest('label'));
+		}
 	}
 
 	@onUpdated(['name', 'value', 'disabled'])

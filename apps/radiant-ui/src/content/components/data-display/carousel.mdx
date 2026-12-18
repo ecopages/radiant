@@ -233,5 +233,6 @@ Public BEM classes (documented via `@cssclass` on the element and view helpers):
 
 - Provide a descriptive `label` so screen readers identify the carousel region.
 - Prev/next controls must be keyboard reachable and expose their purpose in the accessible name.
+- The rotation control is a toggle named `Play rotation`; `aria-pressed` says whether rotation is on. Keep that name's first word, "Play", in any visible text you give it.
 - Slides outside the visible window are `aria-hidden`. `data-active` marks the first visible slide.
 - Respect `prefers-reduced-motion` and avoid autoplay when users request reduced motion.

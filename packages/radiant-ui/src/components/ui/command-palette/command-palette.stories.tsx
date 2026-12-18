@@ -72,7 +72,7 @@ export const Default: Story = {
 		const canvas = within(canvasElement);
 
 		await step('opens from the trigger and focuses the input', async () => {
-			await userEvent.click(canvas.getByRole('button', { name: 'Search the docs' }));
+			await userEvent.click(canvas.getByRole('button', { name: /^Search the docs/ }));
 			await waitFor(() => expect(getInput()).toBe(document.activeElement));
 		});
 
@@ -87,7 +87,7 @@ export const Default: Story = {
 		await step('closes on Escape and returns focus to the trigger', async () => {
 			await userEvent.keyboard('{Escape}');
 			await waitFor(() =>
-				expect(canvas.getByRole('button', { name: 'Search the docs' })).toBe(document.activeElement),
+				expect(canvas.getByRole('button', { name: /^Search the docs/ })).toBe(document.activeElement),
 			);
 		});
 	},

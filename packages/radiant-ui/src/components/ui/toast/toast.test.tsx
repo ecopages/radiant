@@ -4,6 +4,7 @@ import { RuiToaster, toast, TOAST_COLLAPSED_PEEK, TOAST_EXIT_MS, TOAST_GAP, TOAS
 import { collapsedStackHeight } from './stack-layout';
 import { RuiToast } from './toast.script';
 import { resetToastDeadlines } from './toast.script';
+import { toastState, type ToastSubscriber } from './toast-state';
 import { RuiToaster as RuiToasterScript } from './toaster.script';
 import { fakeTimers } from '../../../controllers/event.fixture';
 void RuiToast;
@@ -65,6 +66,46 @@ function toastElements(host: ParentNode): HTMLElement[] {
 async function expectAnnouncement(host: ParentNode, text: string): Promise<void> {
 	await untilMutated(host, () => host.querySelector('.rui-toaster-announcer')?.textContent === text);
 }
+
+describe('rui-toaster region names', () => {
+	afterEach(() => {
+		for (const cleanup of cleanups.splice(0)) cleanup();
+	});
+
+	const nameOf = (toaster: Element) => toaster.querySelector('section')?.getAttribute('aria-label');
+
+	it('gives each toaster on the page its own name, and a freed name to the next one', async () => {
+		const first = mount(<RuiToaster />).host;
+		const second = mount(<RuiToaster />).host;
+		const third = mount(<RuiToaster position="top-start" />).host;
+		await settled();
+
+		expect([first, second, third].map((host) => nameOf(host.querySelector('rui-toaster')!))).toEqual([
+			'Notifications',
+			'Notifications 2',
+			'Notifications 3',
+		]);
+
+		second.querySelector('rui-toaster')!.remove();
+		const fourth = mount(<RuiToaster />).host;
+		await settled();
+
+		expect(nameOf(fourth.querySelector('rui-toaster')!)).toBe('Notifications 2');
+		expect(nameOf(third.querySelector('rui-toaster')!)).toBe('Notifications 3');
+	});
+
+	it('keeps its name when it moves in the document', async () => {
+		const first = mount(<RuiToaster />).host;
+		const second = mount(<RuiToaster />).host;
+		await settled();
+		const toaster = first.querySelector('rui-toaster')!;
+
+		second.append(toaster);
+		await settled();
+
+		expect(nameOf(toaster)).toBe('Notifications');
+	});
+});
 
 describe('rui-toaster', () => {
 	afterEach(() => {
@@ -352,6 +393,30 @@ describe('rui-toaster', () => {
 		expect(getComputedStyle(toaster!).position).toBe('absolute');
 
 		root.unmount();
+		stage.remove();
+	});
+
+	it('a toaster in a container subscribes once', async () => {
+		const stage = document.body.appendChild(document.createElement('div'));
+		stage.className = 'toast-stage';
+		const subscribe = toastState.subscribe;
+		const subscriptions = new Set<ToastSubscriber>();
+		vi.spyOn(toastState, 'subscribe').mockImplementation((subscriber) => {
+			subscriptions.add(subscriber);
+			const unsubscribe = subscribe(subscriber);
+			return () => {
+				subscriptions.delete(subscriber);
+				unsubscribe();
+			};
+		});
+		await customElements.whenDefined('rui-toaster');
+
+		document.body.insertAdjacentHTML('beforeend', '<rui-toaster container=".toast-stage"></rui-toaster>');
+		await settled();
+		expect(subscriptions.size).toBe(1);
+		stage.querySelector('rui-toaster')!.remove();
+
+		expect(subscriptions.size).toBe(0);
 		stage.remove();
 	});
 

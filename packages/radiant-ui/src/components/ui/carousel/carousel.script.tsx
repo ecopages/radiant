@@ -92,7 +92,7 @@ export type RuiCarouselProps = {
  * - `[data-carousel-action="prev"]` / `[data-carousel-action="next"]` — navigation buttons.
  *   Host toggles `disabled` at the ends when `wrap` is false.
  * - `[data-carousel-action="rotation"]` — play/pause when `autoplay` or `show-rotation-control`.
- *   Host sets `aria-pressed` and `aria-label`.
+ *   Host sets `aria-pressed` and the name `Play rotation`: a toggle keeps one name, which holds the visible "Play".
  * - `[data-ref="indicators"]` — indicator container when `show-indicators`. Host sets `role="tablist"`
  *   for one slide per view, or `role="group"` for multiple slides, and its `aria-label`.
  *   Creates one `[data-carousel-indicator]` per valid window start. Single-slide indicators
@@ -431,7 +431,7 @@ export class RuiCarousel extends RadiantElement {
 		for (const toggle of this.querySelectorAll<HTMLButtonElement>('[data-carousel-action="rotation"]')) {
 			const playing = this.autoplay && !this.paused;
 			toggle.setAttribute('aria-pressed', String(playing));
-			toggle.setAttribute('aria-label', playing ? 'Pause rotation' : 'Start rotation');
+			toggle.setAttribute('aria-label', 'Play rotation');
 		}
 	}
 

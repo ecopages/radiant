@@ -132,6 +132,7 @@ Place the stack at any corner or edge center.
 - Pass `announcement` when the title does not read well on its own; it replaces the title and description in the live region.
 - Screen-reader behavior has not been verified yet with NVDA and Firefox, JAWS and Chrome, or VoiceOver and Safari.
 - Do not rely on toasts alone for critical errors; pair with inline field errors when appropriate.
+- The stack sits in a region landmark named `Notifications`. A further toaster on the page is `Notifications 2`, then `Notifications 3`, in the order they connect.
 - The stack region is focusable (`tabindex="-1"`) so keyboard users can inspect messages; close controls are labeled buttons.
 
 ## Why a custom element?

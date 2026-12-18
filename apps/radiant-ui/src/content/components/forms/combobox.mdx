@@ -78,7 +78,7 @@ import { RuiIconX } from '@ecopages/radiant-ui/icons';
 </RuiCombobox>
 ```
 
-Children on `RuiComboboxClear` and `RuiComboboxTrigger` replace the default SVGs. For decorated options, set `label` on `RuiListboxOption` so the committed input text stays clean of icons and indicators.
+Children on `RuiComboboxClear` and `RuiComboboxTrigger` replace the default SVGs. The clear button is shown while the pointer is over the control or focus is inside it, and always on a device that cannot hover or whose primary input is touch. For decorated options, set `label` on `RuiListboxOption` so the committed input text stays clean of icons and indicators.
 
 ## Custom markup
 
@@ -100,6 +100,20 @@ import '@ecopages/radiant-ui/combobox';
     </div>
   </div>
 </rui-combobox>
+```
+
+## Option descriptions
+
+An option can carry a `description`, a second line in the popup that describes it to assistive technology without joining its name. The input and chips show the label only, and typing matches the label, not the description. See [Listbox](/docs/forms/listbox) for custom markup.
+
+```tsx
+<RuiCombobox
+  label="Plan"
+  options={[
+    { value: 'free', label: 'Free', description: 'One project, community support.' },
+    { value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+  ]}
+/>
 ```
 
 ## Multiple selection
@@ -189,12 +203,13 @@ Icon swaps are Composition Helper children, not CSS variables.
 | `[data-ref="root"]` | yes | — | shell for popover anchoring |
 | `[data-combobox-input]` | yes | `role`, `aria-expanded`, `aria-controls`, `id`, `disabled` | the input |
 | `[data-combobox-listbox]` | yes | `hidden` | popup shell |
-| `[role="option"]` | yes (in listbox) | `aria-selected` | `data-value`, label text |
+| `[role="option"]` | yes (in listbox) | `aria-selected`, `aria-describedby` (described options) | `data-value`, label text |
+| `[data-option-description]` | no | `id` when missing | text inside an option, with `aria-hidden="true"` |
 | `[data-combobox-trigger]` | no | `aria-expanded`, `tabIndex="-1"` | toggle button |
 | `[data-combobox-clear]` | no | `hidden`, `disabled` | clear button |
 | `[data-combobox-value]` | no | — | chip region before input |
 
-Nested hosts: optional `rui-autocomplete`. The listbox and the chips in `[data-combobox-value]` (a `[data-tag-group]`, painted and removed by the combobox) are plain markup, so neither joins the form.
+Nested hosts: optional `rui-autocomplete`. The listbox and the chips in `[data-combobox-value]` (a `[data-tag-group]`, painted and removed by the combobox) are plain markup, so neither joins the form. The code that paints the chips loads the first time a combobox has that wrapper, so they appear shortly after the element connects.
 
 ### Events
 
@@ -212,7 +227,7 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 | `RuiCombobox` | `<rui-combobox>` + `[data-ref="root"]` | Accepts `options` or children |
 | `RuiComboboxControl` | — | Input row wrapper |
 | `RuiComboboxInput` | `[data-combobox-input]` | Also `[data-autocomplete-input]` |
-| `RuiComboboxClear` | `[data-combobox-clear]` | Hidden when empty |
+| `RuiComboboxClear` | `[data-combobox-clear]` | Hidden when empty; transparent until hover or focus within |
 | `RuiComboboxTrigger` | `[data-combobox-trigger]` | Children replace chevron |
 | `RuiComboboxValue` | `[data-combobox-value]` | Before input in multiple mode |
 | `RuiComboboxListbox` | `[data-combobox-listbox]` | Place an embedded `RuiListbox` inside |
@@ -240,5 +255,5 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 
 - The input exposes `role="combobox"` with `aria-expanded` reflecting popup state.
 - Multiple mode marks the popup listbox `aria-multiselectable="true"`; each known option toggles `aria-selected`.
-- Compose `RuiComboboxClear` for an explicit clear action; it restores focus to the input.
+- Compose `RuiComboboxClear` for an explicit clear action; it restores focus to the input. At rest it is only transparent, never removed: it stays in the tab order and the accessibility tree, and keyboard focus on it shows it.
 - Associate a visible label via `RuiLabel` or `label`.

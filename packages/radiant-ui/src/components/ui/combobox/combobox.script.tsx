@@ -1,24 +1,26 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import type { FormValue } from '@ecopages/radiant/form-associated-element';
-import { customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
+import { customElement, onEvent, onUpdated, prop, ref, registerSsrPreparationCallback } from '@ecopages/radiant';
 import { textContains } from '@/lib/text-filter';
 import { uniqueId } from '@/lib/unique-id';
 import type { RuiAutocomplete } from '../autocomplete/autocomplete.script';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
-import { ChipList } from '../shared/chip-list';
+import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
 import { bindController } from '../../../controllers/controller';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
+import { linkListboxOptionDescriptions } from '../shared/option-description';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import {
 	portalContainerPropOptions,
 	resolvePortalContainer,
 	type RuiPortalContainer,
 } from '../shared/portal-container';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { stopInnerValueEvents } from '@/lib/form/value-events';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
 
@@ -51,6 +53,8 @@ export type RuiComboboxProps = {
 	/** CSS selector of the element a portaled popup goes to, resolved when the popup opens. */
 	portalContainer?: string;
 };
+
+registerCatalogControl('rui-combobox', stringArrayValueAdapter);
 
 /**
  * `<rui-combobox>` — a combobox with a filterable listbox popup.
@@ -90,7 +94,8 @@ export type RuiComboboxProps = {
  * - `[role="listbox"]` — options at `[role="option"]`, without a `rui-listbox` host; the host drives
  *   `aria-selected` and `aria-multiselectable` on it.
  * - `[data-tag-group]` inside `[data-combobox-value]` — multi-select chips the host paints and removes, and
- *   announces with a bubbling `rui-remove` event.
+ *   announces with a bubbling `rui-remove` event. The code that paints them loads the first time the host finds
+ *   this element, so the chips are painted shortly after the host connects, not as it connects.
  *
  * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-combobox-listbox]`.
  *
@@ -128,6 +133,7 @@ export class RuiCombobox extends MultiValueFormControl {
 	constructor() {
 		super();
 		stopInnerValueEvents(this, { except: '[data-combobox-input]' });
+		registerSsrPreparationCallback(this, () => this.linkDescriptions());
 	}
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
@@ -153,10 +159,12 @@ export class RuiCombobox extends MultiValueFormControl {
 	private readonly uid = uniqueId('rui-combobox');
 	private readonly chips = bindController(
 		this,
-		new ChipList({
+		new DeferredChipList({
+			host: this,
 			getContainer: () => this.querySelector<HTMLElement>('[data-combobox-value] [data-tag-group]'),
 			isDisabled: () => this.effectiveDisabled,
 			getFocusFallback: () => this.getInput(),
+			onLoad: () => this.collection.syncChips(),
 		}),
 	);
 	private readonly collection = new ListboxHost({
@@ -209,13 +217,15 @@ export class RuiCombobox extends MultiValueFormControl {
 	 */
 	private readonly optionsObserver = createMutationController(this, {
 		getTarget: () => this.popupTarget,
-		options: { childList: true, subtree: true },
+		options: { childList: true, subtree: true, attributeFilter: ['id'] },
 		onMutate: (records) => {
 			if (records.some((record) => Array.from(record.addedNodes).some(containsOption))) {
 				this.ensureOptionIds();
 				this.collection.syncOptionSelection();
 				this.openForTypedText(this.awaitingOptions);
+				return;
 			}
+			this.linkDescriptions();
 		},
 	});
 
@@ -253,6 +263,11 @@ export class RuiCombobox extends MultiValueFormControl {
 
 	private ensureOptionIds(): void {
 		this.listboxPopover.ensureOptionIds();
+		this.linkDescriptions();
+	}
+
+	private linkDescriptions(): void {
+		linkListboxOptionDescriptions(this.collection.getOptions());
 	}
 
 	private getAccessibleName(): string {

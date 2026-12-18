@@ -4,6 +4,7 @@ import { RuiField, RuiFieldDescription, RuiFieldError } from '../field';
 import { RuiLabel } from '../label';
 import { RuiRadio, RuiRadioGroup, RuiRadioGroupControl } from './radio-group';
 import { RuiRadioGroup as RuiRadioGroupElement } from './radio-group.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const defaultOptions = [
 	{ value: 'email', label: 'Email' },
@@ -32,6 +33,8 @@ const getRadios = (canvasElement: HTMLElement) =>
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const host = canvasElement.querySelector('rui-radio-group') as HTMLElement;
 		const radios = getRadios(canvasElement);
 
@@ -59,6 +62,8 @@ export const Default: Story = {
 export const FallbackName: Story = {
 	args: { name: '', label: 'Notification channel' },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const radios = getRadios(canvasElement);
 
 		await step('radios share a fallback name when the group name is empty', async () => {
@@ -78,6 +83,8 @@ export const WithValue: Story = {
 export const Disabled: Story = {
 	args: { disabled: true, value: 'email' },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const radios = getRadios(canvasElement);
 
 		await step('every radio in a disabled group is disabled', async () => {
@@ -99,6 +106,8 @@ export const Composed: Story = {
 		</RuiRadioGroup>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const host = canvasElement.querySelector('rui-radio-group') as HTMLElement;
 		const radios = getRadios(canvasElement);
 
@@ -124,4 +133,26 @@ export const AsField: Story = {
 			<RuiFieldError />
 		</RuiField>
 	),
+};
+
+export const Described: Story = {
+	args: {
+		name: 'plan',
+		label: 'Plan',
+		value: 'free',
+		options: [
+			{ value: 'free', label: 'Free', description: 'One project, community support.' },
+			{ value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+		],
+	},
+	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
+		const [free] = getRadios(canvasElement);
+
+		await step('a radio is named by its label and described by its description', async () => {
+			await expect(free).toHaveAccessibleName('Free');
+			await expect(free).toHaveAccessibleDescription('One project, community support.');
+		});
+	},
 };

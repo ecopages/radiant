@@ -1,5 +1,6 @@
 import '@ecopages/radiant/server/install-ssr-runtime';
-import type { ViteDevServer } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { normalizePath, type ViteDevServer } from 'vite';
 import type { JsxRenderable } from '@ecopages/jsx';
 import { renderToString } from '@ecopages/jsx/server';
 import type { RenderedComponent } from '@ecopages/radiant/server/render-component';
@@ -21,8 +22,14 @@ type RenderSsrComponent = (
 	},
 ) => Promise<RenderedComponent>;
 
+/**
+ * @remarks
+ * The plugin is resolved from this package, not from the project root: under a strict `node_modules` layout the project
+ * sees only its direct dependencies, and the plugin is a dependency of this framework.
+ */
 async function loadRenderSsrComponent(server: ViteDevServer): Promise<RenderSsrComponent> {
-	const mod = (await server.ssrLoadModule('@ecopages/vite-plugin-radiant/ssr')) as {
+	const ssrEntry = fileURLToPath(import.meta.resolve('@ecopages/vite-plugin-radiant/ssr'));
+	const mod = (await server.ssrLoadModule(normalizePath(ssrEntry))) as {
 		renderSsrComponent: RenderSsrComponent;
 	};
 	return mod.renderSsrComponent;

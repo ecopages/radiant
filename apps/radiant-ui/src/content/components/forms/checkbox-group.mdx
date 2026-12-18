@@ -48,6 +48,23 @@ import { RuiLabel } from '@ecopages/radiant-ui/label';
 </RuiField>
 ```
 
+## Option descriptions
+
+Give an option a `description` for a second line of explanation. The view renders it under the label. The checkbox is named by the label alone and described by the description.
+
+```tsx
+<RuiCheckboxGroup
+  name="topics"
+  label="Topics"
+  options={[
+    { value: 'news', label: 'News', description: 'One email a week.' },
+    { value: 'travel', label: 'Travel', description: 'Deals, about once a month.' },
+  ]}
+/>
+```
+
+In custom markup, place a `[data-option-description]` element with `aria-hidden="true"` inside the checkbox's `<label>`. `aria-hidden` keeps it out of the name, and the group points the checkbox's `aria-describedby` at it.
+
 ## Custom markup
 
 `<rui-checkbox-group>` coordinates any light-DOM tree that matches its query contract. The `Rui*` helpers stamp these targets; they are not required.
@@ -99,6 +116,7 @@ Checkbox group layout uses the group surface only; checkbox chrome comes from `R
 | --- | --- | --- | --- |
 | `[data-checkbox-group-root]` | yes | `aria-label`, `aria-disabled`, `data-orientation` | the group node |
 | `rui-checkbox` | yes (per option) | `name`, `checked`, `disabled` | `value`, `data-disabled` |
+| `[data-option-description]` | no | `id` when missing, and the input's `aria-describedby` | text inside the checkbox's `<label>`, with `aria-hidden="true"` |
 
 Do not set `checked` or `disabled` on checkboxes. Nested hosts: `rui-checkbox`.
 
@@ -115,7 +133,7 @@ Do not set `checked` or `disabled` on checkboxes. Nested hosts: `rui-checkbox`.
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `options` | `RuiCheckboxOption[]` | `{ value, label, disabled? }` entries rendered by the view. |
+| `options` | `RuiCheckboxOption[]` | `{ value, label, description?, disabled? }` entries rendered by the view. |
 | `value` | `string \| string[]` | Selected tokens. A string is parsed as CSV; the host stores `string[]`. |
 
 ### View helpers
@@ -131,6 +149,7 @@ Do not set `checked` or `disabled` on checkboxes. Nested hosts: `rui-checkbox`.
 | Class | Description |
 | --- | --- |
 | `.rui-checkbox-group` | Group surface (`role="group"`). |
+| `.rui-checkbox__description` | Second line of an option with a `description`. |
 
 ## Accessibility
 
@@ -138,3 +157,4 @@ Do not set `checked` or `disabled` on checkboxes. Nested hosts: `rui-checkbox`.
 - Each option is a native checkbox with Space-to-toggle.
 - In an invalid `RuiField`, each checkbox has `aria-invalid="true"` and the group root has none: the `group` role does not support `aria-invalid`, so the group could not announce it. The group keeps its name and the field's description (`aria-labelledby`, `aria-describedby`). Clearing the error removes `aria-invalid` from every checkbox, and a checkbox added later is marked too.
 - For required multi-select fields, validate through `RuiField` rules rather than per-checkbox `required`.
+- The `group` role does not support `aria-required`, so in a required `RuiField` the group's description ends with a hidden "Required", after the field's description and error.

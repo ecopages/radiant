@@ -393,7 +393,7 @@
 		color: var(--material-on-surface-variant);
 	}
 
-	:root .rui-tag[aria-selected='true'] {
+	:root .rui-tag[data-selected] {
 		border-color: transparent;
 		background-color: var(--secondary-container);
 		background-image: none;

@@ -52,7 +52,7 @@ export function RuiDateFieldToggle({ children, class: className, aria, ...props 
 export type RuiDateFieldPopoverProps = JsxElementProps<HTMLDivElement>;
 
 /** Popup shell. Stamps `[data-date-field-popover]` and `data-ref="popover"`. */
-export function RuiDateFieldPopover({ children, class: className, ...props }: RuiDateFieldPopoverProps) {
+export function RuiDateFieldPopover({ children, class: className, aria, ...props }: RuiDateFieldPopoverProps) {
 	return (
 		<div
 			{...props}
@@ -61,6 +61,7 @@ export function RuiDateFieldPopover({ children, class: className, ...props }: Ru
 			class={cx('rui-date-field__popover rui-popover rui-floating', className)}
 			hidden
 			role="dialog"
+			aria={withDefaultAriaLabel(aria, 'Choose date')}
 		>
 			{children}
 		</div>

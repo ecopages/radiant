@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import type { Plugin } from 'vite';
 
 export type RadiantDecoratorBabelVersion = '2023-11' | 'legacy';
@@ -12,6 +13,13 @@ export type RadiantDecoratorBabelOptions = {
 	 */
 	version?: RadiantDecoratorBabelVersion;
 };
+
+/**
+ * @remarks
+ * Babel resolves a plugin name from the project directory, which under a strict `node_modules` layout cannot see this
+ * package's peers, such as the ones `@ecopages/storybook-radiant-vite` installs. Passing the path resolves them from here.
+ */
+const resolveBabelPlugin = createRequire(import.meta.url).resolve;
 
 type ClassPropertyPath = {
 	node: { definite?: boolean; declare?: boolean; value?: unknown };
@@ -74,13 +82,13 @@ function stripTypeOnlyFieldMarkersWithInitializer() {
 export function createRadiantDecoratorBabelPreset(options: RadiantDecoratorBabelOptions = {}) {
 	const version = options.version ?? '2023-11';
 	const plugins: Array<string | [string, Record<string, unknown>] | (() => object)> = [
-		['@babel/plugin-syntax-typescript', { isTSX: true }],
+		[resolveBabelPlugin('@babel/plugin-syntax-typescript'), { isTSX: true }],
 		eraseDeclareFieldsWithoutInitializer,
-		['@babel/plugin-proposal-decorators', { version }],
+		[resolveBabelPlugin('@babel/plugin-proposal-decorators'), { version }],
 	];
 
 	if (version === 'legacy') {
-		plugins.push(['@babel/plugin-transform-class-properties', { loose: true }]);
+		plugins.push([resolveBabelPlugin('@babel/plugin-transform-class-properties'), { loose: true }]);
 	}
 
 	plugins.push(stripTypeOnlyFieldMarkersWithInitializer);

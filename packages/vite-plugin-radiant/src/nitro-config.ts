@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { defineNitroConfig } from 'nitro/config';
+/** @ts-ignore `nitro` is an optional peer: without it `NitroConfig` is `any`. Declaration emit drops a `//` comment. */
 import type { NitroConfig } from 'nitro/types';
 import type { ExternalOption } from 'rollup';
 import { RADIANT_SSR_EXTERNAL } from './ssr-externals';
@@ -45,7 +45,11 @@ export function mergeRadiantNitroConfig(config: NitroConfig = {}): NitroConfig {
 
 /**
  * `defineNitroConfig` with Radiant SSR externals and runtime shim pre-wired.
+ *
+ * @remarks
+ * Nitro's `defineNitroConfig` returns its argument unchanged, so it is not called: the main entry re-exports this
+ * helper, and a run-time import of `nitro`, an optional peer, would make `nitro` required to load the plugin.
  */
 export function defineRadiantNitroConfig(config: NitroConfig = {}): NitroConfig {
-	return defineNitroConfig(mergeRadiantNitroConfig(config));
+	return mergeRadiantNitroConfig(config);
 }

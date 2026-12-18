@@ -2,6 +2,7 @@ import { createRoot } from '@ecopages/jsx';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { RuiCalendar } from './index';
+import './calendar.css';
 
 const START = '2030-05-05';
 const END = '2030-05-09';
@@ -110,5 +111,53 @@ describe('RuiCalendar in a right-to-left layout', () => {
 		await userEvent.keyboard('{ArrowRight}');
 		await rendered(container);
 		expect(document.activeElement).toBe(dayButton(container, '2030-05-14'));
+	});
+});
+
+describe('RuiCalendar grid', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('holds the weekday headers and the days, and says when several can be selected', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		createRoot(container).render(<RuiCalendar selectionMode="multiple" />);
+		await rendered(container);
+
+		const grid = container.querySelector('[role="grid"]')!;
+		expect(grid.querySelectorAll('[role="columnheader"]')).toHaveLength(7);
+		expect(grid.querySelectorAll('[role="gridcell"]').length).toBeGreaterThanOrEqual(28);
+		expect(grid.getAttribute('aria-multiselectable')).toBe('true');
+	});
+
+	it('each month grid is named', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		createRoot(container).render(<RuiCalendar visibleMonths={2} value="2030-05-05" locale="en-US" />);
+		await rendered(container);
+
+		const [may, june] = container.querySelectorAll<HTMLElement>('[role="grid"]');
+		await expect.element(may!).toHaveAccessibleName('May 2030');
+		await expect.element(june!).toHaveAccessibleName('June 2030');
+	});
+
+	it('gives every month its weekday headers and shows only those of the first', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		createRoot(container).render(<RuiCalendar visibleMonths={2} />);
+		await rendered(container);
+
+		const headersByGrid = Array.from(container.querySelectorAll('[role="grid"]'), (grid) =>
+			Array.from(grid.querySelectorAll<HTMLElement>('[role="columnheader"]')),
+		);
+		expect(headersByGrid.map((headers) => headers.length)).toEqual([7, 7]);
+		const [first, second] = headersByGrid as [HTMLElement[], HTMLElement[]];
+		expect(second.map((header) => header.textContent)).toEqual(first.map((header) => header.textContent));
+
+		const [shown, unseen] = [first, second].map((headers) => headers[0]!.parentElement!.getBoundingClientRect());
+		expect(shown!.width).toBeGreaterThan(100);
+		expect(unseen!.width).toBeLessThanOrEqual(1);
+		expect(unseen!.height).toBeLessThanOrEqual(1);
 	});
 });

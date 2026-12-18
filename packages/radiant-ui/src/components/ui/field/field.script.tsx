@@ -17,7 +17,7 @@ import {
 	findFieldErrorElements,
 	findFieldWarningElements,
 	getHeldNativeControls,
-	supportsAriaInvalid,
+	supportsAriaFieldState,
 	findFieldLabel,
 	focusFieldControl,
 	getAriaControlTargets,
@@ -46,21 +46,73 @@ import {
 	pointLabelAt,
 	releaseVisibleLabel,
 } from '../shared/field-label';
+import { setRequiredByField, syncRequiredDescription } from '../shared/required-description';
+import { replaceDescribedByIds } from '../shared/described-by';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createFocusWithinController, type FocusWithinController } from '../../../controllers/focus-within-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
 import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
 
+/** The group hosts whose ARIA target can carry no `aria-required`, and holds no control that renders one. */
+const DESCRIBED_AS_REQUIRED: ReadonlySet<string> = new Set(['rui-checkbox-group', 'rui-tag-group']);
+
+const ID_PREFIX = 'rui-field';
+
 /**
- * The JSON-safe subset of `FieldRules` for SSR hydration — a `validate` function can't
- * survive serialization and is dropped, same as any function crossing that boundary.
+ * The description, error and controlled error ids a field writes: its {@link uniqueId}, then the part. A server render
+ * wrote ids the field in the browser never published, so their shape is what tells them from authored ones.
  */
-function stripValidate(rules: FieldRules | undefined): Omit<FieldRules, 'validate'> | undefined {
+const FIELD_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}-(?:desc|error|controlled-error-\\d+)$`);
+
+/** A `pattern` as the hydration script carries it: JSON turns a `RegExp` into `{}`. */
+type PatternData = Pick<RegExp, 'source' | 'flags'>;
+
+/**
+ * The JSON-safe form of `FieldRules` in the hydration script, with the `pattern` beside the rules: the provider merges
+ * the script into {@link fieldContext} as it is, so no read of `rules` finds a pattern as data.
+ */
+type HydrationRules = {
+	rules?: Omit<FieldRules, 'validate' | 'pattern'>;
+	hydrationPattern?: PatternData | { value: PatternData; message: string };
+};
+
+/** The hydration script of this field's own {@link fieldContext}. */
+const HYDRATION_SCRIPT = ':scope > script[data-hydration-key="fieldProvider"]';
+
+/**
+ * Swaps the `RegExp` of a `pattern` rule, bare or with a message, or swaps it back.
+ *
+ * @remarks The message of `{ value, message }` is kept, and a bare pattern stays bare.
+ */
+function mapPattern<From extends object, To>(
+	pattern: From | { value: From; message: string },
+	convert: (from: From) => To,
+): To | { value: To; message: string } {
+	return 'value' in pattern ? { value: convert(pattern.value), message: pattern.message } : convert(pattern);
+}
+
+/** A `validate` function can't survive serialization and is dropped, same as any function crossing that boundary. */
+function toHydrationRules(rules: FieldRules | undefined): HydrationRules {
 	if (!rules) {
-		return undefined;
+		return {};
 	}
-	const { validate: _validate, ...serializable } = rules;
-	return serializable;
+	const { validate: _validate, pattern, ...serializable } = rules;
+	return {
+		rules: serializable,
+		hydrationPattern: pattern && mapPattern(pattern, ({ source, flags }: RegExp) => ({ source, flags })),
+	};
+}
+
+function fromHydrationRules({ rules, hydrationPattern }: HydrationRules): FieldRules | undefined {
+	return (
+		rules && {
+			...rules,
+			pattern:
+				hydrationPattern &&
+				mapPattern(hydrationPattern, ({ source, flags }: PatternData) => new RegExp(source, flags)),
+		}
+	);
 }
 
 export type RuiFieldProps = {
@@ -108,9 +160,13 @@ export type RuiFieldProps = {
  * - `[data-ref="field"]` — column wrapping children; used to locate error regions.
  *
  * On each ARIA target the host writes `id` (when missing), `data-rui-field-managed`,
- * `aria-invalid`, `aria-required`, and `aria-describedby`.
- * A target with `role="group"` or `role="list"` gets no `aria-invalid`, which those roles do not support: the native
- * controls it holds (the checkboxes of a checkbox group) carry `aria-invalid="true"` while invalid instead.
+ * `aria-invalid`, `aria-required`, and `aria-describedby`. In `aria-describedby` it adds and removes its own ids only,
+ * after the ids already there, which it keeps.
+ * A target with `role="group"` or `role="list"` gets neither `aria-invalid` nor `aria-required`, which those roles do
+ * not support: the native controls it holds (the checkboxes of a checkbox group) carry `aria-invalid="true"` while
+ * invalid. A required checkbox or tag group says so in its description instead: the field adds a hidden `Required` text
+ * to the group host and lists it after the other ids in the target's `aria-describedby`. It marks no control of a group
+ * required; the date input renders `aria-required` on its own segments.
  * `aria-required` is set when the `required` attribute is present or a `required` rule exists:
  * the attribute is presentation only and works in every mode, including with an injected store
  * that ignores `rules`. `fieldContext.required` carries the same flag for a required marker.
@@ -171,14 +227,29 @@ export class RuiField extends RadiantElement {
 			required: false,
 		},
 		hydrate: Object,
-		serialize: (value) => ({ ...value, rules: stripValidate(value.rules) }),
+		serialize: ({ rules, ...value }) => ({ ...value, ...toHydrationRules(rules) }),
 	})
 	fieldProvider: ContextProvider<typeof fieldContext>;
 
 	@consumeContext(formContext)
 	private formContextProvider?: ContextProvider<typeof formContext>;
 
-	private readonly uid = uniqueId('rui-field');
+	private readonly uid = uniqueId(ID_PREFIX);
+	private serverRulesAdopted = false;
+	/**
+	 * Waits for the hydration script of server markup the parser is still adding, which it does when the element was
+	 * defined before its markup: the script follows the control.
+	 */
+	private readonly serverScriptObserver = createMutationController(this, {
+		getTarget: () => (this.isServerRendered && !this.serverRulesAdopted ? this : null),
+		options: { childList: true, subtree: true, characterData: true },
+		onMutate: () => {
+			if (this.adoptServerRules()) {
+				this.serverScriptObserver.destroy();
+				this.connectToForm();
+			}
+		},
+	});
 	/** The id of the visible label this field bound to each target with `aria-labelledby`. */
 	private readonly boundLabels = new WeakMap<HTMLElement, string>();
 	/** The `id` this field assigned to each target, as opposed to an authored one. */
@@ -236,9 +307,21 @@ export class RuiField extends RadiantElement {
 	 * a nested host's, so {@link isFieldValueEvent} decides: the event counts only when its target is
 	 * the control host, or a member native input of a wrapper or group. Both event types write the
 	 * form; the form drops a write whose value equals the store's.
+	 *
+	 * Server rendering publishes `required` and `invalid` from the host's own props before the control serializes, as
+	 * a control that renders them, such as the date input's segments, serializes before the field syncs.
 	 */
 	constructor() {
 		super();
+		registerSsrPreparationCallback(
+			this,
+			() =>
+				this.fieldProvider.setContext({
+					required: this.isRequired(),
+					invalid: this.resolveInvalid('', undefined),
+				}),
+			'beforeAuthoredChildren',
+		);
 		registerSsrPreparationCallback(this, () => {
 			this.fieldProvider.setContext({ rules: this.readFieldRules() });
 			this.syncField();
@@ -259,8 +342,43 @@ export class RuiField extends RadiantElement {
 		});
 	}
 
+	/**
+	 * @remarks The server's rules are published here rather than in `onConnected()`, which runs a microtask later: a
+	 * control that upgrades together with the field reads {@link fieldContext} before then.
+	 */
+	override connectedCallback(): void {
+		this.adoptServerRules();
+		super.connectedCallback();
+	}
+
 	protected override onConnected(): void {
 		this.connectToForm();
+	}
+
+	/**
+	 * Publishes the rules of the server's hydration script on {@link fieldContext}, once, with the `pattern` as a
+	 * `RegExp`.
+	 *
+	 * @remarks Read from the script, not from the provider, which stops hydrating at its first `setContext`: a script
+	 * that arrives after the field first synced would be lost.
+	 *
+	 * @returns Whether this call read the script.
+	 */
+	private adoptServerRules(): boolean {
+		if (this.serverRulesAdopted) {
+			return false;
+		}
+		const script = this.querySelector(HYDRATION_SCRIPT);
+		const payload = this.parseJsonAttr(script?.textContent) as HydrationRules | undefined;
+		if (!payload) {
+			return false;
+		}
+		this.serverRulesAdopted = true;
+		const rules = fromHydrationRules(payload);
+		if (rules) {
+			this.fieldProvider.setContext({ rules });
+		}
+		return true;
 	}
 
 	override disconnectedCallback(): void {
@@ -332,8 +450,7 @@ export class RuiField extends RadiantElement {
 
 	/**
 	 * Prefers the live `rules` prop — it's the only channel that can carry a `validate`
-	 * function. Falls back to `fieldProvider`'s own context, which only ever holds the
-	 * JSON-safe subset (see its `serialize` option) — this is what recovers rules after a
+	 * function. Falls back to `fieldProvider`'s own context, which recovers rules after a
 	 * real SSR hydrate, since `prop:rules` itself doesn't survive that boundary.
 	 */
 	private readFieldRules(): FieldRules | undefined {
@@ -601,6 +718,10 @@ export class RuiField extends RadiantElement {
 		} else {
 			this.syncAriaTargets(ariaTargets, controlId, describedBy, invalid, required);
 		}
+		if (controlHost && ariaTarget && DESCRIBED_AS_REQUIRED.has(controlHost.localName)) {
+			setRequiredByField(controlHost, required);
+			syncRequiredDescription(controlHost, ariaTarget);
+		}
 		const labelId = this.syncLabel(ariaTargets, ariaTarget, paintedByHost, controlId);
 
 		this.syncErrorPresentation(errorMessage);
@@ -716,9 +837,10 @@ export class RuiField extends RadiantElement {
 			return;
 		}
 		host.removeAttribute(RUI_FIELD_MANAGED_ATTR);
-		for (const name of ['aria-invalid', 'aria-required', 'aria-describedby', 'aria-labelledby']) {
+		for (const name of ['aria-invalid', 'aria-required', 'aria-labelledby']) {
 			host.removeAttribute(name);
 		}
+		this.describe(host, []);
 		for (const control of getHeldNativeControls(host)) {
 			control.removeAttribute('aria-invalid');
 		}
@@ -743,11 +865,20 @@ export class RuiField extends RadiantElement {
 			}
 			target.setAttribute(RUI_FIELD_MANAGED_ATTR, '');
 			this.syncInvalid(target, invalid);
-			target.toggleAttribute('aria-required', required);
-			if (required) target.setAttribute('aria-required', 'true');
-			if (describedBy.length) target.setAttribute('aria-describedby', describedBy.join(' '));
-			else target.removeAttribute('aria-describedby');
+			this.syncRequired(target, required);
+			this.describe(target, describedBy);
 		}
+	}
+
+	/**
+	 * Puts the field's ids in the target's `aria-describedby` in place of the ones it listed before.
+	 *
+	 * @remarks The ids of the last publish include that of a controlled error region, which may be authored.
+	 * {@link FIELD_ID} covers the ids a server render wrote.
+	 */
+	private describe(target: HTMLElement, ids: string[]): void {
+		const published = this.fieldProvider.getContext().describedBy.split(' ');
+		replaceDescribedByIds(target, (id) => FIELD_ID.test(id) || published.includes(id), ids);
 	}
 
 	/**
@@ -762,7 +893,7 @@ export class RuiField extends RadiantElement {
 	 * `aria-describedby`.
 	 */
 	private syncInvalid(target: HTMLElement, invalid: boolean): void {
-		if (supportsAriaInvalid(target.getAttribute('role'))) {
+		if (supportsAriaFieldState(target.getAttribute('role'))) {
 			target.setAttribute('aria-invalid', String(invalid));
 			return;
 		}
@@ -770,6 +901,14 @@ export class RuiField extends RadiantElement {
 		for (const control of getHeldNativeControls(target)) {
 			if (invalid) control.setAttribute('aria-invalid', 'true');
 			else control.removeAttribute('aria-invalid');
+		}
+	}
+
+	private syncRequired(target: HTMLElement, required: boolean): void {
+		if (required && supportsAriaFieldState(target.getAttribute('role'))) {
+			target.setAttribute('aria-required', 'true');
+		} else {
+			target.removeAttribute('aria-required');
 		}
 	}
 

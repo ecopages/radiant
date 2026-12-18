@@ -1,12 +1,15 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
-import { bindTo, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
+import { bindTo, customElement, onEvent, onUpdated, prop, registerSsrPreparationCallback } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
+import { createMutationController } from '../../../controllers/mutation-controller';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { createSelectionController } from '../../../controllers/selection-controller';
 import { syncFieldLabel } from '../shared/field-label';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
+import { linkListboxOptionDescriptions } from '../shared/option-description';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
 
 export type RuiListboxSelectionMode = 'single' | 'multiple';
@@ -26,6 +29,8 @@ export type RuiListboxProps = {
 	bordered?: boolean;
 };
 
+registerCatalogControl('rui-listbox', stringArrayValueAdapter);
+
 /**
  * `<rui-listbox>` — listbox selection behavior host.
  *
@@ -42,6 +47,8 @@ export type RuiListboxProps = {
  * - `[role="option"]` — selectable item. Host sets `aria-selected`, roving `tabIndex`.
  * - `data-value` — selection identity; fallback trimmed label text.
  * - `data-label` — accessible name when children include decorative nodes.
+ * - `[data-option-description]` — optional second line, with `aria-hidden="true"` so it stays out of the name.
+ *   Host sets its `id` (if missing) and lists it in the option's `aria-describedby`.
  *
  * Optional:
  * - `aria-disabled="true"` on an option — opt out of selection.
@@ -129,6 +136,16 @@ export class RuiListbox extends MultiValueFormControl {
 		},
 	});
 
+	constructor() {
+		super();
+		registerSsrPreparationCallback(this, () => this.linkDescriptions());
+		createMutationController(this, {
+			getTarget: () => this,
+			options: { childList: true, subtree: true, attributeFilter: ['id'] },
+			onMutate: () => this.linkDescriptions(),
+		});
+	}
+
 	protected override validationAnchor(): HTMLElement {
 		const options = this.getOptions();
 		return (
@@ -141,7 +158,12 @@ export class RuiListbox extends MultiValueFormControl {
 	protected override onConnected(): void {
 		this.syncLabel();
 		this.sync();
+		this.linkDescriptions();
 		announceControlConnect(this);
+	}
+
+	private linkDescriptions(): void {
+		linkListboxOptionDescriptions(this.getOptions());
 	}
 
 	@onUpdated(['value', 'label', 'effectiveDisabled', 'selectionMode'])

@@ -61,7 +61,13 @@ export function RuiListboxOptionIndicator({ children, class: className, ...props
 	);
 }
 
-export type RuiListboxOptionData = { value: string; label: JsxRenderable; disabled?: boolean };
+export type RuiListboxOptionData = {
+	value: string;
+	label: JsxRenderable;
+	/** A second line of explanation, read as the option's description and kept out of its name. */
+	description?: string;
+	disabled?: boolean;
+};
 
 function listboxIsBordered(embedded?: boolean, bordered?: boolean): boolean {
 	if (bordered != null) {
@@ -100,6 +106,9 @@ function ListboxShell({ bordered, children, disabled, embedded, label, selection
  * Listbox with an `options` convenience API or composed children. Stamps
  * `<rui-listbox>` and a `[role="listbox"]` shell via `ListboxShell`.
  *
+ * @cssclass rui-listbox__option-text - Label and description of an option that has a `description`.
+ * @cssclass rui-listbox__option-description - Second line of that option.
+ *
  * @remarks With `embedded`, the listbox sits inside a select or combobox popup and the view stamps only the
  * `[role="listbox"]` shell, without the `<rui-listbox>` host: the parent owns selection, keyboard and form state,
  * and a host would be a form-associated control of its own. `name`, `required` and the other host props do not apply.
@@ -135,7 +144,20 @@ export function RuiListbox({
 						disabled={option.disabled}
 						aria-selected={selected.has(option.value) ? 'true' : undefined}
 					>
-						{option.label}
+						{option.description ? (
+							<span class="rui-listbox__option-text">
+								{option.label}
+								<span
+									class="rui-listbox__option-description"
+									data-option-description
+									aria-hidden="true"
+								>
+									{option.description}
+								</span>
+							</span>
+						) : (
+							option.label
+						)}
 						{selectionMode === 'multiple' ? <RuiListboxOptionIndicator /> : null}
 					</RuiListboxOption>
 				))

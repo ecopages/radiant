@@ -29,6 +29,14 @@
 	--sheen-image: none;
 }
 
+/**
+ * @remarks Its text colour is soft, so muted text keeps more of it to reach 4.5:1. A plain `:root` loaded after the
+ * default wins over it with or without the theme attribute.
+ */
+:root {
+	--rui-text-muted-mix: 76%;
+}
+
 :root rui-tooltip {
 	--rui-tooltip-surface: var(--color-zed-elevated);
 	--rui-tooltip-color: var(--color-zed-text);

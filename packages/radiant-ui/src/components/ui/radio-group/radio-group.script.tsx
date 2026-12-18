@@ -9,8 +9,11 @@ import {
 	registerSsrPreparationCallback,
 } from '@ecopages/radiant';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
+import { linkOptionDescription } from '../shared/option-description';
 import { nonEmpty } from '@/lib/non-empty';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { disabledMembers, stringValueAdapter } from '@/lib/form/value-adapters';
 
 export type RuiRadioGroupProps = {
 	/** Currently selected value. Reflects to markup. */
@@ -22,6 +25,19 @@ export type RuiRadioGroupProps = {
 	/** Disable every radio in the group. Default: `false`. */
 	disabled?: boolean;
 };
+
+function addsRadio({ addedNodes }: MutationRecord): boolean {
+	const radio = 'input[type="radio"]';
+	return Array.from(addedNodes).some(
+		(node) => node instanceof Element && (node.matches(radio) || node.querySelector(radio) !== null),
+	);
+}
+
+registerCatalogControl('rui-radio-group', {
+	...stringValueAdapter,
+	events: 'members',
+	disabled: disabledMembers('input[type="radio"]'),
+});
 
 /**
  * `<rui-radio-group>` — radio group behavior host.
@@ -43,8 +59,10 @@ export type RuiRadioGroupProps = {
  * Per radio:
  * - `value` — selection identity.
  * - `data-disabled` — per-item disabled flag preserved when the group is enabled.
+ * - `[data-option-description]` — optional second line inside the radio's `<label>`, with `aria-hidden="true"` so it
+ *   stays out of the name. Host sets its `id` (if missing) and lists it in the radio's `aria-describedby`.
  *
- * Do not set `name`, `checked`, or `disabled` on radios — the host owns those.
+ * Do not set `name`, `checked`, or `disabled` on radios — the host owns those, on radios added later too.
  *
  * Nested hosts: none.
  *
@@ -103,7 +121,20 @@ export class RuiRadioGroup extends RadiantElement {
 
 	constructor() {
 		super();
-		registerSsrPreparationCallback(this, () => this.reflectCheckedForServer());
+		registerSsrPreparationCallback(this, () => {
+			this.reflectCheckedForServer();
+			this.linkDescriptions();
+		});
+		createMutationController(this, {
+			getTarget: () => this,
+			options: { childList: true, subtree: true, attributeFilter: ['id'] },
+			onMutate: (records) => {
+				if (records.some(addsRadio)) {
+					this.syncRadios();
+				}
+				this.linkDescriptions();
+			},
+		});
 		createEventListenerController(this, {
 			getTarget: () => this,
 			type: ['input', 'change'],
@@ -124,7 +155,14 @@ export class RuiRadioGroup extends RadiantElement {
 
 	protected override onConnected(): void {
 		this.syncRadios();
+		this.linkDescriptions();
 		announceControlConnect(this);
+	}
+
+	private linkDescriptions(): void {
+		for (const radio of this.radioTargets) {
+			linkOptionDescription(radio, radio.closest('label'));
+		}
 	}
 
 	/**

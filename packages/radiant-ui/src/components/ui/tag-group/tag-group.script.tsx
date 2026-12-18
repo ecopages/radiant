@@ -6,10 +6,27 @@ import { createRovingController } from '../../../controllers/roving-controller';
 import { createSelectionController } from '../../../controllers/selection-controller';
 import { createSortableController, type SortableChange } from '../../../controllers/sortable-controller';
 import { createAnnouncerController } from '../../../controllers/announcer-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { createManagedTag } from '../shared/chip-list';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
+import { syncRequiredDescription } from '../shared/required-description';
+import { syncSelectedDescription } from './selected-description';
+
+/**
+ * The `aria-description` the author of a selected tag gave it, and the one a tag group wrote over it. Shared by every
+ * group, so a tag moved to another one keeps its authored text.
+ */
+const selectedDescriptions = new WeakMap<HTMLElement, SelectedDescription>();
+
+type SelectedDescription = { authored: string | null; written: string | null };
+
+/** The record of a tag that server markup already marked selected: its authored text is what follows `Selected`. */
+function readServerDescription(written: string | null): SelectedDescription {
+	return { authored: written?.replace(/^Selected(?:, |$)/, '') || null, written };
+}
 
 export type RuiTagGroupSelectionMode = 'single' | 'multiple';
 export type RuiTagGroupItem = { value: string; label: string };
@@ -33,6 +50,8 @@ export type RuiTagGroupRemoveDetail = { value: string };
 /** `from` and `to` are indexes among the tags that take part in keyboard movement (not `hidden`, not `aria-disabled`). */
 export type RuiTagGroupReorderDetail = { value: string; from: number; to: number };
 
+registerCatalogControl('rui-tag-group', stringArrayValueAdapter);
+
 /**
  * `<rui-tag-group>` — a focusable list of tags with optional selection and removal.
  *
@@ -46,9 +65,12 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  *
  * Required:
  * - `[data-tag-list]` — list container. Host sets `id`, `role="list"`, `aria-label`
- *   (from `label`, fallback `Tags`), and `aria-disabled` when `disabled`.
+ *   (from `label`, fallback `Tags`), `aria-disabled` when `disabled`, and, while the group or its field is required,
+ *   lists a hidden `Required` text it appends to itself in `aria-describedby`, keeping the ids already there.
  * - `[data-tag]` — one item, descendant of the list. Host sets `id` when missing,
- *   `role="listitem"`, `aria-selected`, and roving `tabIndex`.
+ *   `role="listitem"` and roving `tabIndex`, and on a selected one `data-selected` and an `aria-description` that starts with "Selected".
+ *   A selected tag with an `aria-describedby`, which overrides `aria-description`, also lists a hidden `Selected` text
+ *   there, first; the host appends that text to itself.
  *
  * Per tag:
  * - `[data-value]` — selection and remove identity. Falls back to trimmed text.
@@ -62,7 +84,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * Author `hidden` or `aria-disabled="true"` on a tag to exclude it from keyboard
  * movement; `aria-disabled` also blocks selection and removal (the remove control is
  * disabled, and Delete / Backspace do nothing). Do not set `role`,
- * `aria-selected`, or `tabIndex` on tags — the host owns those.
+ * `data-selected`, or `tabIndex` on tags — the host owns those.
  *
  * Nested hosts: none.
  *
@@ -166,6 +188,16 @@ export class RuiTagGroup extends MultiValueFormControl {
 		getContainer: () => (this.reorderable ? this : null),
 	});
 
+	/** @remarks A view that renders a tag's description again drops the `Selected` this host put in front of it. */
+	constructor() {
+		super();
+		createMutationController(this, {
+			getTarget: () => this,
+			options: { subtree: true, attributeFilter: ['aria-description', 'aria-describedby'] },
+			onMutate: () => this.syncTags(),
+		});
+	}
+
 	private reorderTag({ item, from, to }: SortableChange): void {
 		const value = this.getTagValue(item);
 		const others = this.getVisibleTags().filter((tag) => tag !== item);
@@ -252,6 +284,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		} else {
 			list.removeAttribute('aria-disabled');
 		}
+		syncRequiredDescription(this, list);
 	}
 
 	private syncTags(): void {
@@ -262,8 +295,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		tags.forEach((tag) => {
 			tag.setAttribute('role', 'listitem');
 			const value = this.getTagValue(tag);
-			const isSelected = selected.has(value);
-			tag.setAttribute('aria-selected', String(isSelected));
+			this.syncSelected(tag, selected.has(value));
 			if (this.effectiveDisabled || !visible.has(tag)) {
 				tag.tabIndex = -1;
 			}
@@ -277,6 +309,33 @@ export class RuiTagGroup extends MultiValueFormControl {
 			}
 		});
 		if (!this.effectiveDisabled) this.roving.sync();
+	}
+
+	/**
+	 * @remarks `listitem` does not support `aria-selected` (WAI-ARIA 1.2), so a selected tag says so in its description,
+	 * before the one its author gave it, which comes back when the tag is deselected. A description other than the one
+	 * written here is the author's. `aria-describedby` overrides `aria-description`, so it says so there too
+	 * ({@link syncSelectedDescription}).
+	 */
+	private syncSelected(tag: HTMLElement, selected: boolean): void {
+		const current = tag.getAttribute('aria-description');
+		const previous =
+			selectedDescriptions.get(tag) ??
+			(tag.hasAttribute('data-selected') ? readServerDescription(current) : undefined);
+		tag.toggleAttribute('data-selected', selected);
+		syncSelectedDescription(this, tag, selected);
+		const authored = previous && current === previous.written ? previous.authored : current;
+
+		if (selected) {
+			const written = authored ? `Selected, ${authored}` : 'Selected';
+			selectedDescriptions.set(tag, { authored, written });
+			if (current !== written) tag.setAttribute('aria-description', written);
+			return;
+		}
+		if (!previous) return;
+		selectedDescriptions.delete(tag);
+		if (authored) tag.setAttribute('aria-description', authored);
+		else tag.removeAttribute('aria-description');
 	}
 
 	private isTagDisabled(tag: HTMLElement): boolean {
@@ -313,7 +372,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		announceControlConnect(this);
 	}
 
-	@onUpdated(['value', 'label', 'effectiveDisabled', 'selectionMode', 'derivedItems', 'reorderable'])
+	@onUpdated(['value', 'label', 'required', 'effectiveDisabled', 'selectionMode', 'derivedItems', 'reorderable'])
 	onPropsUpdated(): void {
 		this.announcer.prepare();
 		this.syncManagedList();
@@ -341,6 +400,10 @@ export class RuiTagGroup extends MultiValueFormControl {
 		this.value = items.map((item) => item.value);
 	}
 
+	/**
+	 * @remarks A new managed list announces itself as a part that connected, so a surrounding `rui-field` moves the
+	 * label, description and error onto it.
+	 */
 	private syncManagedList(): void {
 		const root = this.querySelector<HTMLElement>('[data-ref="root"]');
 		if (!root || this.derivedItems == null) {
@@ -351,6 +414,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		authored?.toggleAttribute('hidden', true);
 
 		let managed = root.querySelector<HTMLElement>('[data-rui-managed-list]');
+		const added = !managed;
 		if (this.derivedItems.length === 0) {
 			managed?.remove();
 			return;
@@ -369,6 +433,9 @@ export class RuiTagGroup extends MultiValueFormControl {
 		this.ensureTagIds();
 		this.syncList();
 		this.syncTags();
+		if (added) {
+			announceControlConnect(managed);
+		}
 		if (this.focusAfterRender !== null) {
 			const moved = this.getTags().find((tag) => this.getTagValue(tag) === this.focusAfterRender)!;
 			this.focusAfterRender = null;

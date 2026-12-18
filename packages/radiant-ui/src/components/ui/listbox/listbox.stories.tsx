@@ -4,11 +4,17 @@ import { RuiField, RuiFieldDescription, RuiFieldError } from '../field';
 import { RuiLabel } from '../label';
 import { RuiListbox, RuiListboxOption, RuiListboxOptionIndicator } from './listbox';
 import { RuiListbox as RuiListboxElement } from './listbox.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Listbox',
 	component: RuiListbox,
-	parameters: { radiant: { element: RuiListboxElement, cssImports: ['./listbox.css', '../label/label.css'] } },
+	parameters: {
+		radiant: {
+			element: RuiListboxElement,
+			cssImports: ['../../../styles/primitives.css', './listbox.css', '../label/label.css'],
+		},
+	},
 	args: {
 		label: 'Favorite fruit',
 		value: 'apple',
@@ -25,6 +31,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const options = Array.from(canvasElement.querySelectorAll('[role="option"]')) as HTMLElement[];
 		await step('selects an option on click', async () => {
 			await userEvent.click(options[2]);
@@ -40,6 +48,8 @@ export const Multiple: Story = {
 		value: ['apple'],
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const options = Array.from(canvasElement.querySelectorAll('[role="option"]')) as HTMLElement[];
 		const listbox = canvasElement.querySelector('rui-listbox');
 		await step('exposes multi-select semantics and toggles options', async () => {
@@ -73,6 +83,8 @@ export const CustomIndicator: Story = {
 		</RuiListbox>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const options = Array.from(canvasElement.querySelectorAll('[role="option"]')) as HTMLElement[];
 
 		await step('renders custom indicator content for the selected option', async () => {
@@ -102,4 +114,26 @@ export const AsField: Story = {
 			<RuiFieldError />
 		</RuiField>
 	),
+};
+
+export const Described: Story = {
+	args: {
+		label: 'Plan',
+		selectionMode: 'multiple',
+		value: 'free',
+		options: [
+			{ value: 'free', label: 'Free', description: 'One project, community support.' },
+			{ value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+		],
+	},
+	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
+		const option = canvasElement.querySelector('[role="option"]') as HTMLElement;
+
+		await step('an option is named by its label and described by its description', async () => {
+			await expect(option).toHaveAccessibleName('Free');
+			await expect(option).toHaveAccessibleDescription('One project, community support.');
+		});
+	},
 };

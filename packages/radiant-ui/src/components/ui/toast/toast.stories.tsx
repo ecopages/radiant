@@ -4,6 +4,7 @@ import { ToastDemoTriggers, withToastPositions, withToastStage } from '@sb/with-
 import { ToastTrigger } from '@sb/toast-trigger';
 import { RuiToaster, TOAST_POSITIONS, toast } from './index';
 import { RuiToaster as RuiToasterElement } from './toaster.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Toast',
@@ -30,6 +31,8 @@ export const Default: Story = {
 	decorators: [withToastStage],
 	render: () => <ToastDemoTriggers />,
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		// The trigger set is the story's own render, not something the stage injects.
 		const canvas = within(canvasElement);
 		expect(canvas.getByRole('button', { name: 'Show default toast' })).toBeInTheDocument();

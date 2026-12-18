@@ -3,8 +3,11 @@ import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { RuiTag, RuiTagGroup, RuiTagList } from './tag-group';
 import { RuiTagGroup as RuiTagGroupElement } from './tag-group.script';
+import { RuiField, RuiFieldDescription, RuiFieldElement } from '../field';
+import { RuiLabel } from '../label';
 import { DEFAULT_ANNOUNCER_GAP_MS } from '../../../controllers/announcer-controller';
 void RuiTagGroupElement;
+void RuiFieldElement;
 
 function mount(element: JsxRenderable): { host: HTMLElement; cleanup: () => void } {
 	const host = document.createElement('div');
@@ -60,6 +63,203 @@ describe('RuiTagGroup', () => {
 		expect(managed).toBeTruthy();
 		expect(managed.querySelector('[data-tag]')?.getAttribute('data-value')).toBe('ny');
 		expect(managed.querySelectorAll('[data-tag]')).toHaveLength(1);
+		cleanup();
+	});
+
+	it('describes a selected tag and keeps the description its author gave it', async () => {
+		const { host, cleanup } = mount(
+			<RuiTagGroup value="ca">
+				<RuiTagList>
+					<RuiTag value="ca">California</RuiTag>
+					<RuiTag value="ny">New York</RuiTag>
+					<RuiTag value="tx" aria={{ description: 'Lone Star State' }}>
+						Texas
+					</RuiTag>
+				</RuiTagList>
+			</RuiTagGroup>,
+		);
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const described = () =>
+			Array.from(host.querySelectorAll('[data-tag]'), (tag) => tag.getAttribute('aria-description'));
+		expect(described()).toEqual(['Selected', null, 'Lone Star State']);
+
+		group.value = ['tx'];
+		await group.updateComplete;
+		expect(described()).toEqual([null, null, 'Selected, Lone Star State']);
+
+		group.value = [];
+		await group.updateComplete;
+		expect(described()).toEqual([null, null, 'Lone Star State']);
+		expect(host.querySelector('[data-selected]')).toBeNull();
+		cleanup();
+	});
+
+	it('reads Selected once on tags that server markup already marked selected, and recovers their authored text', async () => {
+		document.body.innerHTML =
+			'<rui-tag-group value="digest,alerts"><div data-tag-list>' +
+			'<span data-tag data-value="digest" data-selected aria-description="Selected, Daily digest">Digest</span>' +
+			'<span data-tag data-value="alerts" data-selected aria-description="Selected">Alerts</span>' +
+			'</div></rui-tag-group>';
+		await settled();
+		const group = document.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const described = () =>
+			Array.from(document.querySelectorAll('[data-tag]'), (tag) => tag.getAttribute('aria-description'));
+		expect(described()).toEqual(['Selected, Daily digest', 'Selected']);
+
+		group.value = [];
+		await group.updateComplete;
+
+		expect(described()).toEqual(['Daily digest', null]);
+	});
+
+	it('keeps the Selected prefix when a render rewrites or removes the authored description', async () => {
+		const view = (description?: string) => (
+			<RuiTagGroup value="tx">
+				<RuiTagList>
+					<RuiTag value="tx" aria={{ description }}>
+						Texas
+					</RuiTag>
+				</RuiTagList>
+			</RuiTagGroup>
+		);
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		root.render(view('Lone Star State'));
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const tag = host.querySelector('[data-tag]')!;
+
+		for (const [authored, described] of [
+			['Second largest state', 'Selected, Second largest state'],
+			[undefined, 'Selected'],
+			['Lone Star State', 'Selected, Lone Star State'],
+		] as const) {
+			root.render(view(authored));
+			await settled();
+			expect(host.querySelector('[data-tag]')).toBe(tag);
+			expect(tag.getAttribute('aria-description')).toBe(described);
+		}
+
+		group.value = [];
+		await group.updateComplete;
+		expect(tag.getAttribute('aria-description')).toBe('Lone Star State');
+		root.unmount();
+	});
+
+	it('says Selected before the authored aria-describedby of a selected tag', async () => {
+		const { host, cleanup } = mount(
+			<RuiTagGroup value="tx">
+				<RuiTagList>
+					<RuiTag value="ca">California</RuiTag>
+					<RuiTag value="tx" aria={{ describedby: 'hint' }}>
+						Texas
+					</RuiTag>
+				</RuiTagList>
+				<p id="hint">Lone Star State</p>
+			</RuiTagGroup>,
+		);
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const [ca, tx] = Array.from(host.querySelectorAll<HTMLElement>('[data-tag]'));
+		await expect.element(tx!).toHaveAccessibleDescription('Selected Lone Star State');
+
+		group.value = ['ca'];
+		await group.updateComplete;
+		await expect.element(tx!).toHaveAccessibleDescription('Lone Star State');
+		expect(tx!.getAttribute('aria-describedby')).toBe('hint');
+		expect(ca!.hasAttribute('aria-describedby')).toBe(false);
+
+		group.value = ['tx'];
+		await group.updateComplete;
+		tx!.setAttribute('aria-describedby', 'hint');
+		await settled();
+		await expect.element(tx!).toHaveAccessibleDescription('Selected Lone Star State');
+
+		tx!.removeAttribute('aria-describedby');
+		await settled();
+		expect(tx!.hasAttribute('aria-describedby')).toBe(false);
+		await expect.element(tx!).toHaveAccessibleDescription('Selected');
+		cleanup();
+	});
+
+	it('keeps authored ids that only start like the id of its Selected text', async () => {
+		const { host, cleanup } = mount(
+			<RuiTagGroup value="tx">
+				<RuiTagList>
+					<RuiTag value="tx" aria={{ describedby: 'rui-tag-selected-help' }}>
+						Texas
+					</RuiTag>
+				</RuiTagList>
+				<p id="rui-tag-selected-help">Lone Star State</p>
+			</RuiTagGroup>,
+		);
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const tag = host.querySelector<HTMLElement>('[data-tag]')!;
+		await expect.element(tag).toHaveAccessibleDescription('Selected Lone Star State');
+
+		group.value = [];
+		await group.updateComplete;
+
+		expect(tag.getAttribute('aria-describedby')).toBe('rui-tag-selected-help');
+		cleanup();
+	});
+
+	it('describes its list as required while it is required, beside the descriptions already there', async () => {
+		const { host, cleanup } = mount(
+			<RuiTagGroup required label="States">
+				<RuiTagList aria={{ describedby: 'hint' }}>
+					<RuiTag value="ca">California</RuiTag>
+				</RuiTagList>
+				<p id="hint">Pick where you live.</p>
+			</RuiTagGroup>,
+		);
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const list = host.querySelector('[data-tag-list]') as HTMLElement;
+		await expect.element(list).toHaveAccessibleDescription('Pick where you live. Required');
+
+		group.required = false;
+		await group.updateComplete;
+		await expect.element(list).toHaveAccessibleDescription('Pick where you live.');
+		expect(group.textContent).not.toContain('Required');
+
+		group.required = true;
+		await group.updateComplete;
+		await expect.element(list).toHaveAccessibleDescription('Pick where you live. Required');
+
+		group.setItems([{ value: 'ny', label: 'New York' }]);
+		await settled();
+		await expect
+			.element(host.querySelector('[data-rui-managed-list]') as HTMLElement)
+			.toHaveAccessibleDescription('Required');
+		cleanup();
+	});
+
+	it('a field labels the tag list the user sees', async () => {
+		const { host, cleanup } = mount(
+			<RuiField required>
+				<RuiLabel>Regions</RuiLabel>
+				<RuiTagGroup name="regions" tags={[{ value: 'ca', label: 'California' }]} />
+				<RuiFieldDescription>Pick where you live.</RuiFieldDescription>
+			</RuiField>,
+		);
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const managed = () => host.querySelector('[data-rui-managed-list]') as HTMLElement;
+
+		group.setItems([{ value: 'ny', label: 'New York' }]);
+		await settled();
+		await expect.element(managed()).toHaveAccessibleName('Regions');
+		await expect.element(managed()).toHaveAccessibleDescription('Pick where you live. Required');
+
+		group.setItems([]);
+		await settled();
+		group.setItems([{ value: 'tx', label: 'Texas' }]);
+		await settled();
+		await expect.element(managed()).toHaveAccessibleName('Regions');
+		await expect.element(managed()).toHaveAccessibleDescription('Pick where you live. Required');
 		cleanup();
 	});
 
@@ -597,7 +797,7 @@ describe('RuiTagGroup range selection', () => {
 		await userEvent.keyboard('{/Shift}');
 
 		expect(group.value).toEqual(['ca', 'ny', 'tx']);
-		expect(tag(host, 'or').getAttribute('aria-selected')).toBe('false');
+		expect(tag(host, 'or').hasAttribute('data-selected')).toBe(false);
 		cleanup();
 	});
 

@@ -20,7 +20,8 @@ import {
 import { resolveLocale } from '@/lib/intl/locale';
 import { uniqueId } from '@/lib/unique-id';
 import { getSegmentDomProps } from './date-input-segment-dom';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { stringValueAdapter } from '@/lib/form/value-adapters';
 import { emitValueEvents, stopInnerValueEvents } from '@/lib/form/value-events';
 import { forwardHostLabels } from '../shared/field-label';
 import { fieldContext } from '../field/field-context';
@@ -45,6 +46,8 @@ function isIosDevice(): boolean {
 	}
 	return /iPad|iPhone|iPod/.test(navigator.userAgent);
 }
+
+registerCatalogControl('rui-date-input', stringValueAdapter);
 
 /**
  * `<rui-date-input>` — locale-ordered date segments for keyboard and touch entry.
@@ -116,6 +119,11 @@ export class RuiDateInput extends FormAssociatedElement {
 	@contextSelector({ context: fieldContext, select: (field) => field.invalid })
 	@state
 	fieldInvalid = false;
+
+	/** Whether the enclosing `rui-field` is required: rendered as `aria-required` on each segment, as `fieldInvalid` is. */
+	@contextSelector({ context: fieldContext, select: (field) => field.required })
+	@state
+	fieldRequired = false;
 
 	private readonly uid = uniqueId('rui-date-input');
 	/** Digits typed into `focusedPart` that have not completed the unit yet. */
@@ -459,6 +467,7 @@ export class RuiDateInput extends FormAssociatedElement {
 		const dom = getSegmentDomProps(segment, {
 			disabled: this.effectiveDisabled,
 			invalid: this.fieldInvalid,
+			required: this.fieldRequired,
 			locale: this.resolvedLocale,
 			readOnly: this.readOnly,
 			segments: this.displaySegments,
@@ -476,6 +485,7 @@ export class RuiDateInput extends FormAssociatedElement {
 				role={dom.ariaRole}
 				aria-label={dom.ariaLabel}
 				aria-invalid={dom.ariaInvalid}
+				aria-required={dom.ariaRequired}
 				aria-valuemin={dom.ariaValuemin}
 				aria-valuemax={dom.ariaValuemax}
 				aria-valuenow={dom.ariaValuenow}
