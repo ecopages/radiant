@@ -5,7 +5,7 @@ import { textContains } from '@/lib/text-filter';
 import { uniqueId } from '@/lib/unique-id';
 import type { RuiAutocomplete } from '../autocomplete/autocomplete.script';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
-import { ChipList } from '../shared/chip-list';
+import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
 import { bindController } from '../../../controllers/controller';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
@@ -94,7 +94,8 @@ registerCatalogControl('rui-combobox', stringArrayValueAdapter);
  * - `[role="listbox"]` — options at `[role="option"]`, without a `rui-listbox` host; the host drives
  *   `aria-selected` and `aria-multiselectable` on it.
  * - `[data-tag-group]` inside `[data-combobox-value]` — multi-select chips the host paints and removes, and
- *   announces with a bubbling `rui-remove` event.
+ *   announces with a bubbling `rui-remove` event. The code that paints them loads the first time the host finds
+ *   this element, so the chips are painted shortly after the host connects, not as it connects.
  *
  * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-combobox-listbox]`.
  *
@@ -158,10 +159,12 @@ export class RuiCombobox extends MultiValueFormControl {
 	private readonly uid = uniqueId('rui-combobox');
 	private readonly chips = bindController(
 		this,
-		new ChipList({
+		new DeferredChipList({
+			host: this,
 			getContainer: () => this.querySelector<HTMLElement>('[data-combobox-value] [data-tag-group]'),
 			isDisabled: () => this.effectiveDisabled,
 			getFocusFallback: () => this.getInput(),
+			onLoad: () => this.collection.syncChips(),
 		}),
 	);
 	private readonly collection = new ListboxHost({

@@ -10,10 +10,10 @@ import {
 } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
-import { ChipList } from '../shared/chip-list';
+import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
-import { bindController } from '../../../controllers/controller';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
+import { bindController } from '../../../controllers/controller';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
@@ -105,7 +105,8 @@ registerCatalogControl('rui-select', stringArrayValueAdapter);
  * - `[role="listbox"]` — options at `[role="option"]`, without a `rui-listbox` host; the host drives
  *   `aria-selected` and `aria-multiselectable` on it.
  * - `[data-tag-group]` inside `[data-select-value]` — multi-select chips the host paints and removes, and
- *   announces with a bubbling `rui-remove` event.
+ *   announces with a bubbling `rui-remove` event. The code that paints them loads the first time the host finds
+ *   this element, so the chips are painted shortly after the host connects, not as it connects.
  *
  * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-select-listbox]`.
  *
@@ -159,10 +160,12 @@ export class RuiSelect extends MultiValueFormControl {
 	private readonly uid = uniqueId('rui-select');
 	private readonly chips = bindController(
 		this,
-		new ChipList({
+		new DeferredChipList({
+			host: this,
 			getContainer: () => this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]'),
 			isDisabled: () => this.effectiveDisabled,
 			getFocusFallback: () => this.getTrigger(),
+			onLoad: () => this.syncTagGroup(),
 		}),
 	);
 	private readonly collection = new ListboxHost({
@@ -373,7 +376,11 @@ export class RuiSelect extends MultiValueFormControl {
 		if (!trigger.contains(target)) {
 			return false;
 		}
-		return !(target instanceof Element && target.closest('[data-tag-remove]'));
+		return !this.isChipRemove(target);
+	}
+
+	private isChipRemove(target: EventTarget | null): boolean {
+		return target instanceof Element && target.closest('[data-tag-remove]') !== null;
 	}
 
 	private getToggle(): HTMLButtonElement | null {
@@ -632,9 +639,16 @@ export class RuiSelect extends MultiValueFormControl {
 		}
 	}
 
+	/**
+	 * @remarks A click on a chip's remove button reaches here until the code that paints the chips has loaded and
+	 * handles it, and must not toggle the popup.
+	 */
 	@onEvent({ selector: '[data-select-trigger], [data-select-toggle]', type: 'click' })
 	onTriggerClick(event: Event): void {
 		event.preventDefault();
+		if (this.isChipRemove(event.target)) {
+			return;
+		}
 		const trigger = this.getTrigger();
 		if (!trigger || this.effectiveDisabled) {
 			return;
@@ -654,8 +668,12 @@ export class RuiSelect extends MultiValueFormControl {
 		trigger.focus();
 	}
 
+	/** @remarks Enter and Space on a chip's remove button belong to the button, as its click does. */
 	@onEvent({ selector: '[data-select-trigger]', type: 'keydown', options: { capture: true } })
 	onTriggerKeydown(event: KeyboardEvent): void {
+		if ((event.key === 'Enter' || event.key === ' ') && this.isChipRemove(event.target)) {
+			return;
+		}
 		this.handleTriggerKeydown(event);
 	}
 
