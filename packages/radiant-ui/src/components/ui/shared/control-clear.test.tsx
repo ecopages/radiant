@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cdp, page, userEvent } from 'vitest/browser';
-import type {} from '@vitest/browser-playwright';
+import { page, userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import '../../../styles/radiant-ui.css';
 import './control-toggle.css';
@@ -42,9 +41,35 @@ async function movePointerAway(): Promise<void> {
 afterEach(async () => {
 	cleanups.splice(0).forEach((cleanup) => cleanup());
 	await movePointerAway();
-	await cdp().send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
-	await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
 });
+
+const TOUCH_CONDITION = '(hover: none), (any-pointer: coarse)';
+
+function mediaRules(rules: CSSRuleList): CSSMediaRule[] {
+	return Array.from(rules).flatMap((rule) => [
+		...(rule instanceof CSSMediaRule ? [rule] : []),
+		...(rule instanceof CSSGroupingRule ? mediaRules(rule.cssRules) : []),
+	]);
+}
+
+/**
+ * Applies the clear button's touch media rule whatever the device reports, until cleanup.
+ *
+ * @remarks Device emulation cannot do this: turning CDP touch emulation off again drops the hover support Playwright
+ * fakes for headless Chromium, so on a machine without a mouse every later test reads `hover: none`.
+ */
+function applyTouchRules(): void {
+	const rules = Array.from(document.styleSheets)
+		.flatMap((sheet) => mediaRules(sheet.cssRules))
+		.filter((rule) => rule.conditionText === TOUCH_CONDITION && rule.cssText.includes('.rui-control-clear'));
+	expect(rules.length).toBeGreaterThan(0);
+	for (const rule of rules) {
+		rule.media.mediaText = 'all';
+		cleanups.push(() => {
+			rule.media.mediaText = TOUCH_CONDITION;
+		});
+	}
+}
 
 function mount(element: JsxRenderable): HTMLElement {
 	const host = document.createElement('div');
@@ -174,12 +199,10 @@ describe.each(controls)('%s clear button visibility', (_name, mountControl) => {
 		expect(await opacityOf(clear)).toBe('1');
 	});
 
-	it('is always shown when the device cannot hover', async () => {
+	it('is always shown when the device cannot hover or has a coarse pointer', async () => {
 		const { clear } = await mountControl();
 		expect(await opacityOf(clear)).toBe('0');
-		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-		await cdp().send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
-		expect(matchMedia('(hover: none)').matches).toBe(true);
+		applyTouchRules();
 		expect(await opacityOf(clear)).toBe('1');
 	});
 
