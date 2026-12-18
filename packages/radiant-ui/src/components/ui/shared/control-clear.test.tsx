@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import '../../../styles/radiant-ui.css';
 import './control-toggle.css';
@@ -69,6 +69,38 @@ function applyTouchRules(): void {
 			rule.media.mediaText = TOUCH_CONDITION;
 		});
 	}
+}
+
+interface FrameTree {
+	frame: { id: string };
+	childFrames?: FrameTree[];
+}
+
+interface AXNode {
+	ignored: boolean;
+	role?: { value: string };
+	name?: { value: string };
+}
+
+function frameIds({ frame, childFrames = [] }: FrameTree): string[] {
+	return [frame.id, ...childFrames.flatMap(frameIds)];
+}
+
+/**
+ * Counts the buttons of that name in Chromium's own accessibility tree.
+ *
+ * @remarks Role queries compute roles from the DOM, not from the browser. The test runs in an iframe of the page
+ * `cdp()` talks to, so every frame's tree is read.
+ */
+async function chromiumButtonCount(name: string): Promise<number> {
+	const session = cdp();
+	const { frameTree } = (await session.send('Page.getFrameTree')) as { frameTree: FrameTree };
+	const trees = (await Promise.all(
+		frameIds(frameTree).map((frameId) => session.send('Accessibility.getFullAXTree', { frameId })),
+	)) as Array<{ nodes: AXNode[] }>;
+	return trees
+		.flatMap((tree) => tree.nodes)
+		.filter((node) => !node.ignored && node.role?.value === 'button' && node.name?.value === name).length;
 }
 
 function mount(element: JsxRenderable): HTMLElement {
@@ -164,9 +196,7 @@ describe.each(controls)('%s clear button visibility', (_name, mountControl) => {
 		expect(getComputedStyle(clear).display).not.toBe('none');
 		expect(getComputedStyle(clear).visibility).toBe('visible');
 		expect(clear.tabIndex).toBe(0);
-		expect(clear.getAttribute('aria-label')).toBe('Clear selection');
-		expect(clear.closest('[aria-hidden="true"]')).toBeNull();
-		await expect.element(page.getByRole('button', { name: 'Clear selection' })).toBeInTheDocument();
+		expect(await chromiumButtonCount('Clear selection')).toBe(1);
 	});
 
 	it('shows while the pointer is over the control, not only over the button', async () => {
