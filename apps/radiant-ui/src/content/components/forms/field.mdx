@@ -18,10 +18,11 @@ export const config = {
 	},
 };
 
-
 # Field
 
-<p class="docs-lede">Fields wrap a single form control with label, description, and error messaging in a consistent layout.</p>
+<p class="docs-lede">
+	Fields wrap a single form control with label, description, and error messaging in a consistent layout.
+</p>
 
 ## Try it
 
@@ -37,11 +38,11 @@ import { RuiLabel } from '@ecopages/radiant-ui/label';
 import { RuiInput } from '@ecopages/radiant-ui/input';
 
 <RuiField invalid={!!errors.email} error={errors.email?.message}>
-  <RuiLabel>Email</RuiLabel>
-  <RuiInput name="email" type="email" placeholder="you@example.com" />
-  <RuiFieldDescription>We will never share your email.</RuiFieldDescription>
-  <RuiFieldError />
-</RuiField>
+	<RuiLabel>Email</RuiLabel>
+	<RuiInput name="email" type="email" placeholder="you@example.com" />
+	<RuiFieldDescription>We will never share your email.</RuiFieldDescription>
+	<RuiFieldError />
+</RuiField>;
 ```
 
 ## Custom markup
@@ -53,13 +54,17 @@ import '@ecopages/radiant-ui/field';
 import '@ecopages/radiant-ui/input';
 
 <rui-field>
-  <div class="rui-field" data-ref="field">
-    <label class="rui-label" data-rui-field-label>Email</label>
-    <input name="email" type="email" data-rui-control class="rui-input" />
-    <p data-rui-field-description class="rui-field__description">We will never share your email.</p>
-    <p data-rui-field-error class="rui-field__error" role="alert" hidden></p>
-  </div>
-</rui-field>
+	<div class="rui-field" data-ref="field">
+		<label class="rui-label" data-rui-field-label>
+			Email
+		</label>
+		<input name="email" type="email" data-rui-control class="rui-input" />
+		<p data-rui-field-description class="rui-field__description">
+			We will never share your email.
+		</p>
+		<p data-rui-field-error class="rui-field__error" role="alert" hidden></p>
+	</div>
+</rui-field>;
 ```
 
 The field wires `aria-describedby`, `aria-invalid`, and error text on the control. Ids you list in the control's `aria-describedby` stay there: the field adds and removes its own after them. Use a library control host or `[data-rui-control]` — bare native inputs without the marker are ignored.
@@ -74,7 +79,7 @@ A control with no name is not registered, so it is never validated or written to
 
 A control that is renamed after the field connected moves to its new name at once: the field watches the control's `name` attribute, and nothing else, and the form moves the registration with its value, validity and rules to the new path before anything else reads it. A host whose `name` is a property must reflect it to the attribute; every Radiant control host does. A control that lost its `name` is released, and registered again when it gets one. For a control host that changes its name without touching the attribute, the form still resolves the name at submission, in `focusField`, and on the next event from the control or focus leaving it. A field reports one focus to its store when focus comes into its control from outside it, and one blur when focus leaves it: moving between the parts of the same control, or into the portaled popup of a `rui-select`, `rui-combobox` or `rui-date-range-picker` it owns and back, keeps the same visit. The blur of the field focus left is reported before the focus of the next, and a blur is reported only while the store's `getFocusedPath()` still names the field, so a visit a reset or a row removal ended gets none. A field removed from the document mid-visit tells the form it was left, and a window or tab losing focus is not a leave. Focus the form moves itself (`focusField`) is reported with the source `program`, and a field that already holds focus when it registers opens its visit then.
 
-Text a visitor typed into server-rendered markup before the scripts loaded wins over the store. When the field registers its control, it compares the control's native state with what its markup declared: `value` with `defaultValue` for a text input or textarea, `checked` with `defaultChecked` for a checkbox or radio, and the options' `selected` with `defaultSelected` for a select. A control that differs was edited, so the form publishes its value to the store as a user change (the field turns dirty and validates as `mode` says) instead of writing the store's value into it. A control the visitor did not edit is seeded from the store as before, and so is one that appears after hydration with its server default. The rule is the same for the form's own store and an injected one. A host that is not form-associated is read through the native inputs, selects and textareas it owns (those inside it that no host between them keeps for itself) and marks with `data-rui-control`, whatever events it reports its value with, plus every native input of a host whose adapter declares `events: 'members'` (Checkbox, Switch, Radio Group, Checkbox Group, Number Field). A custom host registered with `registerFieldControl` that wraps a native input marks that input (a `RuiInput` already does), and text typed into it before the host upgraded wins over the store the same way. A form-associated host (`FormAssociatedElement`: Select, Combobox, Listbox, Tag Group, Slider, Knob, Date Input) holds its value in the element, so its inner inputs, such as the search input of a Select or the query input of a Combobox, are parts of its interface and are never read, even when marked: what a visitor types there is not a value. A custom host that has not been defined yet, because its script has not loaded, is not read either: the form seeds it, and reads it when it upgrades and announces itself. A form-associated host with no native input to read (Select, Combobox, Listbox, Tag Group, Slider, Date Input and Knob) follows the same rule through the browser: a value the browser restored or autofilled into it (the host matches `:state(restored)` until its form resets) wins over the store, and a host the browser did not restore is seeded. In a browser without `:state()`, such a host is always seeded. A control the form has already written, by seeding it, resetting it or connecting another store, is never read as edited, wherever it moves afterwards, and a browser that restores a native control's value on back navigation leaves it differing from its markup, so the restored value is the one published. Radio Group and Checkbox Group take a choice the visitor made before they upgraded into their own `value` first, and so does a Checkbox that joins a group later, so the form publishes that value.
+Text a visitor typed into server-rendered markup before the scripts loaded wins over the store. When the field registers its control, it compares the control's native state with what its markup declared: `value` with `defaultValue` for a text input or textarea, `checked` with `defaultChecked` for a checkbox or radio, and the options' `selected` with `defaultSelected` for a select. A control that differs was edited, so the form publishes its value to the store as a user change (the field turns dirty and validates as `mode` says) instead of writing the store's value into it. A control the visitor did not edit is seeded from the store as before, and so is one that appears after hydration with its server default. The rule is the same for the form's own store and an injected one. A host that is not form-associated is read through the native inputs, selects and textareas it owns (those inside it that no host between them keeps for itself) and marks with `data-rui-control`, whatever events it reports its value with, plus every native input of a host whose adapter declares `events: 'members'` (Checkbox, Switch, Radio Group, Checkbox Group, Number Field). A custom host registered with `registerFieldControl` that wraps a native input marks that input (a `RuiInput` already does), and text typed into it before the host upgraded wins over the store the same way. A form-associated host (`FormAssociatedElement`: Select, Combobox, Listbox, Tag Group, Slider, Knob, Date Input) holds its value in the element, so its inner inputs, such as the search input of a Select or the query input of a Combobox, are parts of its interface and are never read, even when marked: what a visitor types there is not a value. A custom host that has not been defined yet, because its script has not loaded, is not read either: the form seeds it, and reads it when it upgrades and announces itself. Checkbox, Checkbox Group, Switch, Radio Group and Number Field are the exception, because their native inputs work before the script runs. A form-associated host with no native input to read (Select, Combobox, Listbox, Tag Group, Slider, Date Input and Knob) follows the same rule through the browser: a value the browser restored or autofilled into it (the host matches `:state(restored)` until its form resets) wins over the store, and a host the browser did not restore is seeded. In a browser without `:state()`, such a host is always seeded. A control the form has already written, by seeding it, resetting it or connecting another store, is never read as edited, wherever it moves afterwards, and a browser that restores a native control's value on back navigation leaves it differing from its markup, so the restored value is the one published. Radio Group and Checkbox Group take a choice the visitor made before they upgraded into their own `value` first, and so does a Checkbox that joins a group later, so the form publishes that value.
 
 Script cannot tell a typed value from one it assigned, so a value set as a property that changes the native state the field compares counts as an edit, on a native input, textarea, checkbox, radio or select and on a host that owns native inputs (Checkbox, Switch, Radio Group, Checkbox Group, Number Field, a custom host that wraps a marked input): a script that restores a draft, or a framework that writes `value` as a property. Set initial values through markup attributes or the store instead. A host that owns no native input to read (Date Input, Slider, Knob, Select, Combobox, Listbox, Tag Group) is seeded unless the browser restored it, whatever a script assigned to its properties.
 
@@ -84,7 +89,7 @@ Disable a control with its `disabled` prop. Use a native `<fieldset disabled>` a
 
 Import the entry of each control the field holds, such as `@ecopages/radiant-ui/switch`, in the code that runs in the browser, also for server-rendered markup. The control brings the code the field uses to read and write it. The entries can load in any order: a field that upgraded first seeds the control when the control upgrades.
 
-Without its entry, a Checkbox, Checkbox Group, Switch, Radio Group or Number Field still works with the field: its native inputs hold the value, and the field reads and writes them. A Select, Combobox, Listbox, Tag Group, Slider, Knob, Date Input, Date Field or Date Range Picker does not: the field submits its markup's `value` attribute as written (a string such as `ca,tx` or `50`, empty without one) and writes nothing into it.
+Without its entry, a Checkbox, Checkbox Group, Switch, Radio Group or Number Field still works with the field: its native inputs hold the value, and the field reads and writes them. A Select, Combobox, Listbox, Tag Group, Slider, Knob, Date Input, Date Field or Date Range Picker does not: the field submits its markup's `value` attribute as written (a string such as `ca,tx` or `50`, empty without one) and writes nothing into it. A disabled Date Field or Date Range Picker is not seen as disabled either, so its value is still submitted.
 
 <p>`RuiField` only wires library controls: presentational ones marked with `data-rui-control` (`RuiInput`, `RuiTextarea`, select triggers) and host elements such as `rui-select`, `rui-switch`, and `rui-date-input`. The listbox inside a select or combobox popup is plain markup, not a separate field control. Bare `<input>` / `<textarea>` without the marker are ignored.</p>
 
@@ -146,12 +151,12 @@ The field has no `disabled` prop: the control carries it, or a native `<fieldset
 
 Field surfaces map to **semantic surface roles**, never Tailwind palette steps:
 
-| Part | CSS roles |
-| --- | --- |
-| Root (`.rui-field`) | `space-inline` gap |
+| Part                                    | CSS roles                    |
+| --------------------------------------- | ---------------------------- |
+| Root (`.rui-field`)                     | `space-inline` gap           |
 | Description (`.rui-field__description`) | `on-surface`, `text-body-sm` |
-| Error (`.rui-field__error`) | `error`, `text-body-sm` |
-| Warning (`.rui-field__warning`) | `warning`, `text-body-sm` |
+| Error (`.rui-field__error`)             | `error`, `text-body-sm`      |
+| Warning (`.rui-field__warning`)         | `warning`, `text-body-sm`    |
 
 The nested control keeps its own control tokens (`--size-control-*`, `--radius-control`) so fields stack consistently. Override at the theme layer, not in component CSS.
 
@@ -161,31 +166,31 @@ The nested control keeps its own control tokens (`--size-control-*`, `--radius-c
 
 ### Attributes
 
-| Attribute | Type | Default | Description |
-| --- | --- | --- | --- |
-| `error` | `string` | `''` | Standalone error message when not using a form provider. |
-| `invalid` | `boolean` | `false` | Standalone invalid flag when not using a form provider. |
-| `required` | `boolean` | `false` | Presentation only: sets `aria-required` on the control and `fieldContext.required` for a required marker, in every mode. It validates nothing. A `required` rule still validates with the built-in store and also implies it. |
-| `data-default-value` | `string` | | JSON-serialized default value for SSR hydration. |
+| Attribute            | Type      | Default | Description                                                                                                                                                                                                                   |
+| -------------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `error`              | `string`  | `''`    | Standalone error message when not using a form provider.                                                                                                                                                                      |
+| `invalid`            | `boolean` | `false` | Standalone invalid flag when not using a form provider.                                                                                                                                                                       |
+| `required`           | `boolean` | `false` | Presentation only: sets `aria-required` on the control and `fieldContext.required` for a required marker, in every mode. It validates nothing. A `required` rule still validates with the built-in store and also implies it. |
+| `data-default-value` | `string`  |         | JSON-serialized default value for SSR hydration.                                                                                                                                                                              |
 
 ### Props
 
-| Prop | Type | Description |
-| --- | --- | --- |
-| `rules` | `FieldRules` | Validation rules (required, min/max, pattern, validate…). |
-| `defaultValue` | `unknown` | Default value when uncontrolled. |
-| `defaultValueData` | `string` | JSON default value; falls back to `data-default-value`. |
+| Prop               | Type         | Description                                               |
+| ------------------ | ------------ | --------------------------------------------------------- |
+| `rules`            | `FieldRules` | Validation rules (required, min/max, pattern, validate…). |
+| `defaultValue`     | `unknown`    | Default value when uncontrolled.                          |
+| `defaultValueData` | `string`     | JSON default value; falls back to `data-default-value`.   |
 
 ### Light-DOM contract
 
-| Target | Required | Host writes | Author owns |
-| --- | --- | --- | --- |
-| `[data-rui-control]` or control host tag | yes | `id`, `data-rui-field-managed`, `aria-invalid`, `aria-required`, `aria-describedby` on ARIA targets (a `group` or `list` target gets no `aria-required` and no `aria-invalid`; `aria-invalid` goes on the native controls the target holds) | control element; see each host's inner contract |
-| `[data-rui-field-label]` | no | `htmlFor` when the control is labelable (see below); `id` when the control is a registered custom host | label text |
-| `[data-rui-field-description]` | no | `id` | description content |
-| `[data-rui-field-error]` | no | `id`, `textContent`, `hidden` (skipped when `data-rui-field-error-controlled`; only a missing `id` is written) | error region presence |
-| `[data-rui-field-warning]` | no | `textContent`, `hidden` | warning region presence |
-| `[data-ref="field"]` | no | — | presentation column |
+| Target                                   | Required | Host writes                                                                                                                                                                                                                                 | Author owns                                     |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `[data-rui-control]` or control host tag | yes      | `id`, `data-rui-field-managed`, `aria-invalid`, `aria-required`, `aria-describedby` on ARIA targets (a `group` or `list` target gets no `aria-required` and no `aria-invalid`; `aria-invalid` goes on the native controls the target holds) | control element; see each host's inner contract |
+| `[data-rui-field-label]`                 | no       | `htmlFor` when the control is labelable (see below); `id` when the control is a registered custom host                                                                                                                                      | label text                                      |
+| `[data-rui-field-description]`           | no       | `id`                                                                                                                                                                                                                                        | description content                             |
+| `[data-rui-field-error]`                 | no       | `id`, `textContent`, `hidden` (skipped when `data-rui-field-error-controlled`; only a missing `id` is written)                                                                                                                              | error region presence                           |
+| `[data-rui-field-warning]`               | no       | `textContent`, `hidden`                                                                                                                                                                                                                     | warning region presence                         |
+| `[data-ref="field"]`                     | no       | —                                                                                                                                                                                                                                           | presentation column                             |
 
 Nested hosts: registered control hosts inside the field (`rui-switch`, `rui-slider`, …).
 
@@ -204,13 +209,13 @@ import { fieldAria, fieldContext, type FieldContextValue } from '@ecopages/radia
 
 @customElement('x-code')
 class XCode extends RadiantElement {
-  @contextSelector({ context: fieldContext })
-  @state
-  field?: FieldContextValue = undefined;
+	@contextSelector({ context: fieldContext })
+	@state
+	field?: FieldContextValue = undefined;
 
-  override render() {
-    return <input {...fieldAria(this.field)} />;
-  }
+	override render() {
+		return <input {...fieldAria(this.field)} />;
+	}
 }
 ```
 
@@ -234,11 +239,11 @@ Register the tag before the field connects and declare the target on the host el
 import { registerFieldControl } from '@ecopages/radiant-ui/form';
 
 registerFieldControl('x-code', {
-  read: (host) => host.querySelector('input')?.value ?? '',
-  write: (host, value) => {
-    const input = host.querySelector('input');
-    if (input) input.value = String(value ?? '');
-  },
+	read: (host) => host.querySelector('input')?.value ?? '',
+	write: (host, value) => {
+		const input = host.querySelector('input');
+		if (input) input.value = String(value ?? '');
+	},
 });
 
 // <RuiField>
@@ -267,32 +272,32 @@ A form-associated host that reports invalid through `setValidity` also makes its
 
 ### View helpers
 
-| Component | Target stamped | Notes |
-| --- | --- | --- |
-| `RuiField` | `[data-ref="field"]` | Passes `rules` / `defaultValue` via `prop:` bindings. |
-| `RuiFieldDescription` | `[data-rui-field-description]` | Wired into `aria-describedby`. |
-| `RuiFieldError` | `[data-rui-field-error]` | Text populated by the field; `role="alert"`. `error` makes it controlled (`data-rui-field-error-controlled`). |
-| `RuiFieldWarning` | `[data-rui-field-warning]` | Text populated by the field from a warning an injected form store reports; `role="status"`, hidden until set. A warning never marks the control invalid or blocks submit. |
+| Component             | Target stamped                 | Notes                                                                                                                                                                     |
+| --------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RuiField`            | `[data-ref="field"]`           | Passes `rules` / `defaultValue` via `prop:` bindings.                                                                                                                     |
+| `RuiFieldDescription` | `[data-rui-field-description]` | Wired into `aria-describedby`.                                                                                                                                            |
+| `RuiFieldError`       | `[data-rui-field-error]`       | Text populated by the field; `role="alert"`. `error` makes it controlled (`data-rui-field-error-controlled`).                                                             |
+| `RuiFieldWarning`     | `[data-rui-field-warning]`     | Text populated by the field from a warning an injected form store reports; `role="status"`, hidden until set. A warning never marks the control invalid or blocks submit. |
 
 ### CSS classes
 
 Public BEM classes (documented via `@cssclass`):
 
-| Class | Description |
-| --- | --- |
-| `.rui-field` | Root column (authored by the element). |
-| `.rui-field__description` | Helper text below the control. |
-| `.rui-field__error` | Error text; hidden until a message is set. |
-| `.rui-field__warning` | Warning text; hidden until a warning is set. |
+| Class                     | Description                                  |
+| ------------------------- | -------------------------------------------- |
+| `.rui-field`              | Root column (authored by the element).       |
+| `.rui-field__description` | Helper text below the control.               |
+| `.rui-field__error`       | Error text; hidden until a message is set.   |
+| `.rui-field__warning`     | Warning text; hidden until a warning is set. |
 
 ### Theme roles
 
-| Part | CSS variables consumed |
-| --- | --- |
-| Root | `--space-inline` |
+| Part        | CSS variables consumed           |
+| ----------- | -------------------------------- |
+| Root        | `--space-inline`                 |
 | Description | `--on-surface`, `--text-body-sm` |
-| Error | `--error`, `--text-body-sm` |
-| Warning | `--warning`, `--text-body-sm` |
+| Error       | `--error`, `--text-body-sm`      |
+| Warning     | `--warning`, `--text-body-sm`    |
 
 ## Accessibility
 

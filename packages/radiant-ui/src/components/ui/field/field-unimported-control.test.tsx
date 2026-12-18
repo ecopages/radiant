@@ -122,6 +122,45 @@ describe('a field around a control whose entry is never imported', () => {
 		expect(submissions).toEqual([{}]);
 	});
 
+	it('reads and writes only the number input of a number field', async () => {
+		const { host, input, submit, submissions } = build(
+			{ guests: 7 },
+			`<rui-field>
+				<rui-number-field name="guests">
+					<input type="hidden" name="unit" value="EUR">
+					<input type="number" data-number-field-input data-rui-control name="guests">
+				</rui-number-field>
+			</rui-field>`,
+		);
+		document.body.append(host);
+		await settled();
+		await submit();
+
+		expect(input('input[name="unit"]').value).toBe('EUR');
+		expect(submissions).toEqual([{ guests: 7 }]);
+	});
+
+	it('checks an option whose value holds a comma, and trims a string of values', async () => {
+		const group = (name: string) => `<rui-field>
+			<rui-checkbox-group name="${name}">
+				<div data-checkbox-group-root role="group" data-rui-control>
+					<rui-checkbox value="Paris, FR"><input type="checkbox" data-rui-control value="Paris, FR"></rui-checkbox>
+					<rui-checkbox value="news"><input type="checkbox" data-rui-control value="news"></rui-checkbox>
+					<rui-checkbox value="tips"><input type="checkbox" data-rui-control value="tips"></rui-checkbox>
+				</div>
+			</rui-checkbox-group>
+		</rui-field>`;
+		const { host, submit, submissions } = build(
+			{ cities: ['Paris, FR'], topics: 'news, tips' },
+			group('cities') + group('topics'),
+		);
+		document.body.append(host);
+		await settled();
+		await submit();
+
+		expect(submissions).toEqual([{ cities: ['Paris, FR'], topics: ['news', 'tips'] }]);
+	});
+
 	it('rejects a number the native input rejects', async () => {
 		const { host, submit, submissions, rejections } = build({ guests: 0 });
 		document.body.append(host);

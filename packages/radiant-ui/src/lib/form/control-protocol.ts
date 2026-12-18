@@ -146,14 +146,14 @@ const CONTROL_TAGS = new Set<string>(CATALOG_CONTROL_TAGS);
 
 /**
  * The catalog controls whose value sits in native inputs of their markup, which work whether or not the control's
- * module ever runs.
+ * module ever runs, each with the selector of those inputs.
  */
-const NATIVE_INPUT_CONTROLS: ReadonlySet<string> = new Set([
-	'rui-checkbox',
-	'rui-checkbox-group',
-	'rui-number-field',
-	'rui-radio-group',
-	'rui-switch',
+const NATIVE_INPUT_CONTROLS: ReadonlyMap<string, string> = new Map([
+	['rui-checkbox', 'input[type="checkbox"]'],
+	['rui-checkbox-group', 'input[type="checkbox"]'],
+	['rui-number-field', '[data-number-field-input]'],
+	['rui-radio-group', 'input[type="radio"]'],
+	['rui-switch', 'input[type="checkbox"]'],
 ]);
 
 /**
@@ -161,47 +161,56 @@ const NATIVE_INPUT_CONTROLS: ReadonlySet<string> = new Set([
  *
  * @remarks Kept small, as every app that imports a field ships it.
  */
-const nativeInputAdapter: FieldControlAdapter = {
-	events: 'members',
-	read: (host) => {
-		const inputs = Array.from(host.querySelectorAll('input'));
-		if (host.localName === 'rui-number-field') {
-			const number = inputs[0]?.valueAsNumber ?? Number.NaN;
-			return Number.isNaN(number) ? '' : number;
-		}
-		const checked = inputs.filter(isChecked);
-		if (host.localName === 'rui-checkbox-group') {
-			return checked.filter((input) => !isDisabledElement(input)).map((input) => input.value);
-		}
-		return host.localName === 'rui-radio-group' ? (checked[0]?.value ?? '') : checked.length > 0;
-	},
-	write: (host, value) => {
-		const text = String(value ?? '');
-		for (const input of host.querySelectorAll('input')) {
+function nativeInputAdapter(selector: string): FieldControlAdapter {
+	const inputs = (host: HTMLElement) => Array.from(host.querySelectorAll<HTMLInputElement>(selector));
+	return {
+		events: 'members',
+		read: (host) => {
+			const members = inputs(host);
 			if (host.localName === 'rui-number-field') {
-				input.value = text;
-			} else if (host.localName === 'rui-checkbox-group') {
-				input.checked = text.split(',').includes(input.value);
-			} else {
-				input.checked = input.type === 'radio' ? input.value === text : Boolean(value);
+				const number = members[0]?.valueAsNumber ?? Number.NaN;
+				return Number.isNaN(number) ? '' : number;
 			}
-		}
-	},
-	disabled: (host) => {
-		const inputs = Array.from(host.querySelectorAll('input'));
-		return inputs.length > 0 && inputs.every(isDisabledElement);
-	},
-	validity: (host) => {
-		const input = host.localName === 'rui-number-field' ? host.querySelector('input') : null;
-		return input ? readValidity(input) : undefined;
-	},
-};
+			const checked = members.filter(isChecked);
+			if (host.localName === 'rui-checkbox-group') {
+				const keepsDisabled = host.hasAttribute('disabled');
+				return checked
+					.filter((input) => keepsDisabled || !isDisabledElement(input))
+					.map((input) => input.value);
+			}
+			return host.localName === 'rui-radio-group' ? (checked[0]?.value ?? '') : checked.length > 0;
+		},
+		write: (host, value) => {
+			const text = String(value ?? '');
+			const selected = (Array.isArray(value) ? value.map(String) : text.split(',')).map((item) => item.trim());
+			for (const input of inputs(host)) {
+				if (host.localName === 'rui-number-field') {
+					input.value = text;
+				} else if (host.localName === 'rui-checkbox-group') {
+					input.checked = selected.includes(input.value);
+				} else {
+					input.checked = input.type === 'radio' ? input.value === text : Boolean(value);
+				}
+			}
+		},
+		disabled: (host) => {
+			const members = inputs(host);
+			return members.length > 0 && members.every(isDisabledElement);
+		},
+		validity: (host) => {
+			const input = host.localName === 'rui-number-field' ? inputs(host)[0] : undefined;
+			return input ? readValidity(input) : undefined;
+		},
+	};
+}
 
 const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>();
 
 /** The adapter registered for a tag, else {@link nativeInputAdapter} for a catalog control that can be read without one. */
 function findControlAdapter(tag: string): FieldControlAdapter | undefined {
-	return CONTROL_VALUE_ADAPTERS.get(tag) ?? (NATIVE_INPUT_CONTROLS.has(tag) ? nativeInputAdapter : undefined);
+	const registered = CONTROL_VALUE_ADAPTERS.get(tag);
+	const selector = NATIVE_INPUT_CONTROLS.get(tag);
+	return registered ?? (selector === undefined ? undefined : nativeInputAdapter(selector));
 }
 
 /** Whether no field nested inside `field` sits around `element`, which `field` then owns. */

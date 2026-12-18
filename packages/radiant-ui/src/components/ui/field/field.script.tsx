@@ -382,8 +382,8 @@ export class RuiField extends RadiantElement {
 	 * function. Falls back to `fieldProvider`'s own context, which recovers rules after a
 	 * real SSR hydrate, since `prop:rules` itself doesn't survive that boundary.
 	 *
-	 * @remarks On the client the context holds rules only when a hydration script put them
-	 * there, so they are in the form `serialize` wrote.
+	 * @remarks On the client the context holds rules only when a hydration script put them there: as `serialize`
+	 * wrote them until the field connects, and with a `RegExp` pattern after. `fromHydrationRules` takes both.
 	 */
 	private readFieldRules(): FieldRules | undefined {
 		const rules = this.rules;

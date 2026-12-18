@@ -52,8 +52,12 @@ async function waitUntilStopped(timeoutMs: number): Promise<boolean> {
 	return !(await isStorybookListening());
 }
 
-/** Waits until the story's play function has run, so its errors are collected before the page closes. */
-async function waitForStoryToSettle(page: Page): Promise<void> {
+/**
+ * Waits until the story's play function has run, so its errors are collected before the page closes.
+ *
+ * @returns `false` when the story did not finish in time.
+ */
+async function waitForStoryToSettle(page: Page): Promise<boolean> {
 	try {
 		await page.waitForFunction(
 			() => {
@@ -64,8 +68,10 @@ async function waitForStoryToSettle(page: Page): Promise<void> {
 			undefined,
 			{ timeout: 15_000 },
 		);
+		return true;
 	} catch (error) {
 		if (!(error instanceof errors.TimeoutError)) throw error;
+		return false;
 	}
 }
 
@@ -178,7 +184,9 @@ try {
 					if (!(error instanceof errors.TimeoutError)) throw error;
 				}
 			}
-			await waitForStoryToSettle(page);
+			if (!(await waitForStoryToSettle(page))) {
+				consoleErrors.push('the story did not finish rendering and playing');
+			}
 			const errorBanner = page.locator('.radiant-ssr-error');
 			const banner =
 				(await errorBanner.count()) > 0 ? ((await errorBanner.textContent()) ?? 'ssr error banner') : null;
