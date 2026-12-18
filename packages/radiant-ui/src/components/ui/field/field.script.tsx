@@ -298,7 +298,16 @@ export class RuiField extends RadiantElement {
 	}
 
 	protected override onConnected(): void {
+		this.reviveHydratedRules();
 		this.connectToForm();
+	}
+
+	/** Turns the hydrated `pattern` back into a `RegExp` on {@link fieldContext}, where consumers read it. */
+	private reviveHydratedRules(): void {
+		const hydrated = this.fieldProvider.getContext()?.rules as HydrationRules | undefined;
+		if (hydrated) {
+			this.fieldProvider.setContext({ rules: fromHydrationRules(hydrated) });
+		}
 	}
 
 	override disconnectedCallback(): void {
