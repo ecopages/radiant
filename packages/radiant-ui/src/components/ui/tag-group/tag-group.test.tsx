@@ -3,8 +3,11 @@ import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { RuiTag, RuiTagGroup, RuiTagList } from './tag-group';
 import { RuiTagGroup as RuiTagGroupElement } from './tag-group.script';
+import { RuiField, RuiFieldDescription, RuiFieldElement } from '../field';
+import { RuiLabel } from '../label';
 import { DEFAULT_ANNOUNCER_GAP_MS } from '../../../controllers/announcer-controller';
 void RuiTagGroupElement;
+void RuiFieldElement;
 
 function mount(element: JsxRenderable): { host: HTMLElement; cleanup: () => void } {
 	const host = document.createElement('div');
@@ -172,6 +175,32 @@ describe('RuiTagGroup', () => {
 		await expect
 			.element(host.querySelector('[data-rui-managed-list]') as HTMLElement)
 			.toHaveAccessibleDescription('Required');
+		cleanup();
+	});
+
+	it('a field labels the tag list the user sees', async () => {
+		const { host, cleanup } = mount(
+			<RuiField required>
+				<RuiLabel>Regions</RuiLabel>
+				<RuiTagGroup name="regions" tags={[{ value: 'ca', label: 'California' }]} />
+				<RuiFieldDescription>Pick where you live.</RuiFieldDescription>
+			</RuiField>,
+		);
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const managed = () => host.querySelector('[data-rui-managed-list]') as HTMLElement;
+
+		group.setItems([{ value: 'ny', label: 'New York' }]);
+		await settled();
+		await expect.element(managed()).toHaveAccessibleName('Regions');
+		await expect.element(managed()).toHaveAccessibleDescription('Pick where you live. Required');
+
+		group.setItems([]);
+		await settled();
+		group.setItems([{ value: 'tx', label: 'Texas' }]);
+		await settled();
+		await expect.element(managed()).toHaveAccessibleName('Regions');
+		await expect.element(managed()).toHaveAccessibleDescription('Pick where you live. Required');
 		cleanup();
 	});
 

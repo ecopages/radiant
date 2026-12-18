@@ -22,7 +22,10 @@ export const RUI_FIELD_WARNING_ATTR = 'data-rui-field-warning';
  */
 export const RUI_CONTROL_CONNECT_EVENT = 'rui-control-connect';
 
-/** Dispatch {@link RUI_CONTROL_CONNECT_EVENT} from a control host that just connected. */
+/**
+ * Dispatch {@link RUI_CONTROL_CONNECT_EVENT} from a control host that just connected, or from a part a host added inside
+ * itself, which only makes the field repaint.
+ */
 export function announceControlConnect(host: HTMLElement): void {
 	host.dispatchEvent(new CustomEvent(RUI_CONTROL_CONNECT_EVENT, { bubbles: true, composed: true }));
 }
@@ -44,7 +47,7 @@ function hostControlSelector(): string {
 const ARIA_TARGET_SELECTORS: Readonly<Record<string, string>> = {
 	'rui-combobox': '[data-combobox-input]',
 	'rui-select': '[data-select-trigger]',
-	'rui-tag-group': '[data-tag-list]',
+	'rui-tag-group': '[data-rui-managed-list], [data-tag-list]',
 	'rui-number-field': '[data-number-field-input], input',
 	'rui-knob': '[data-knob-control]',
 	'rui-checkbox': 'input',

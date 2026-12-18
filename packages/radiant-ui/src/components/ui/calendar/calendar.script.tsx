@@ -92,8 +92,8 @@ function setFlag(element: Element, name: string, on: boolean): void {
  * - `[data-ref="root"]` — application root. Host sets `role="application"` and `aria-label`.
  * - `[data-calendar-prev-month]` / `[data-calendar-next-month]` — paging controls.
  * - `[data-calendar-grid]` — the week rows of a month (`role="rowgroup"`), inside the `role="grid"` that also holds
- *   the month's weekday column headers, shown only for the first month and visually hidden for the others. The grid has
- *   `aria-multiselectable` when `selection-mode="multiple"`.
+ *   the month's weekday column headers, shown only for the first month and visually hidden for the others. The grid is
+ *   named by its month and year, and has `aria-multiselectable` when `selection-mode="multiple"`.
  * - `[data-calendar-day]` — day buttons. Host sets `data-iso`, roving `tabIndex`,
  *   `aria-selected`, `aria-current`, `disabled`, and range `data-range-*` attrs.
  * - `[data-calendar-today]` — jump to today.
@@ -596,6 +596,7 @@ export class RuiCalendar extends RadiantElement {
 							</div>
 							<div
 								role="grid"
+								aria-label={panel.label}
 								aria-multiselectable={this.selectionMode === 'multiple' ? 'true' : undefined}
 							>
 								<div

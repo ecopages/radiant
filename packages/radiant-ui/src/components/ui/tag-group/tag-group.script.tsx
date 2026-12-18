@@ -395,6 +395,10 @@ export class RuiTagGroup extends MultiValueFormControl {
 		this.value = items.map((item) => item.value);
 	}
 
+	/**
+	 * @remarks A new managed list announces itself as a part that connected, so a surrounding `rui-field` moves the
+	 * label, description and error onto it.
+	 */
 	private syncManagedList(): void {
 		const root = this.querySelector<HTMLElement>('[data-ref="root"]');
 		if (!root || this.derivedItems == null) {
@@ -405,6 +409,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		authored?.toggleAttribute('hidden', true);
 
 		let managed = root.querySelector<HTMLElement>('[data-rui-managed-list]');
+		const added = !managed;
 		if (this.derivedItems.length === 0) {
 			managed?.remove();
 			return;
@@ -423,6 +428,9 @@ export class RuiTagGroup extends MultiValueFormControl {
 		this.ensureTagIds();
 		this.syncList();
 		this.syncTags();
+		if (added) {
+			announceControlConnect(managed);
+		}
 		if (this.focusAfterRender !== null) {
 			const moved = this.getTags().find((tag) => this.getTagValue(tag) === this.focusAfterRender)!;
 			this.focusAfterRender = null;
