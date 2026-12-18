@@ -1,4 +1,5 @@
 import { uniqueId } from '@/lib/unique-id';
+import { setDescribedById } from './described-by';
 
 /** Marks the element that holds an option's description. */
 export const OPTION_DESCRIPTION_SELECTOR = '[data-option-description]';
@@ -21,18 +22,7 @@ export function linkOptionDescription(control: Element, option: Element | null):
 		description.setAttribute('id', uniqueId(ID_PREFIX));
 	}
 
-	const current = control.getAttribute('aria-describedby')?.split(' ').filter(Boolean) ?? [];
-	const next = current.filter((id) => !id.startsWith(`${ID_PREFIX}-`));
-	const id = description?.getAttribute('id');
-	if (id && !next.includes(id)) {
-		next.push(id);
-	}
-
-	if (next.length === 0) {
-		control.removeAttribute('aria-describedby');
-		return;
-	}
-	control.setAttribute('aria-describedby', next.join(' '));
+	setDescribedById(control, ID_PREFIX, description?.getAttribute('id'));
 }
 
 /** Links the description of each `[role="option"]`, which is both the control and the holder of its description. */

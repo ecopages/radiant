@@ -46,10 +46,14 @@ import {
 	pointLabelAt,
 	releaseVisibleLabel,
 } from '../shared/field-label';
+import { setRequiredByField, syncRequiredDescription } from '../shared/required-description';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createFocusWithinController, type FocusWithinController } from '../../../controllers/focus-within-controller';
 import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
+
+/** The group hosts whose ARIA target can carry no `aria-required`, and holds no control that renders one. */
+const DESCRIBED_AS_REQUIRED: ReadonlySet<string> = new Set(['rui-checkbox-group', 'rui-tag-group']);
 
 /** A `pattern` as the hydration script carries it: JSON turns a `RegExp` into `{}`. */
 type PatternData = Pick<RegExp, 'source' | 'flags'>;
@@ -138,8 +142,9 @@ export type RuiFieldProps = {
  * `aria-invalid`, `aria-required`, and `aria-describedby`.
  * A target with `role="group"` or `role="list"` gets neither `aria-invalid` nor `aria-required`, which those roles do
  * not support: the native controls it holds (the checkboxes of a checkbox group) carry `aria-invalid="true"` while
- * invalid. The field marks no control of a group required, so the label of a required checkbox or tag group has to say
- * so; the date input renders `aria-required` on its own segments.
+ * invalid. A required checkbox or tag group says so in its description instead: the field adds a hidden `Required` text
+ * to the group host and lists it after the other ids in the target's `aria-describedby`. It marks no control of a group
+ * required; the date input renders `aria-required` on its own segments.
  * `aria-required` is set when the `required` attribute is present or a `required` rule exists:
  * the attribute is presentation only and works in every mode, including with an injected store
  * that ignores `rules`. `fieldContext.required` carries the same flag for a required marker.
@@ -632,6 +637,10 @@ export class RuiField extends RadiantElement {
 			this.releaseHost(controlHost);
 		} else {
 			this.syncAriaTargets(ariaTargets, controlId, describedBy, invalid, required);
+		}
+		if (controlHost && ariaTarget && DESCRIBED_AS_REQUIRED.has(controlHost.localName)) {
+			setRequiredByField(controlHost, required);
+			syncRequiredDescription(controlHost, ariaTarget);
 		}
 		const labelId = this.syncLabel(ariaTargets, ariaTarget, paintedByHost, controlId);
 

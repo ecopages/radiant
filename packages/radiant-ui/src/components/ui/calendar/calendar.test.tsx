@@ -2,6 +2,7 @@ import { createRoot } from '@ecopages/jsx';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { RuiCalendar } from './index';
+import './calendar.css';
 
 const START = '2030-05-05';
 const END = '2030-05-09';
@@ -128,5 +129,24 @@ describe('RuiCalendar grid', () => {
 		expect(grid.querySelectorAll('[role="columnheader"]')).toHaveLength(7);
 		expect(grid.querySelectorAll('[role="gridcell"]').length).toBeGreaterThanOrEqual(28);
 		expect(grid.getAttribute('aria-multiselectable')).toBe('true');
+	});
+
+	it('gives every month its weekday headers and shows only those of the first', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		createRoot(container).render(<RuiCalendar visibleMonths={2} />);
+		await rendered(container);
+
+		const headersByGrid = Array.from(container.querySelectorAll('[role="grid"]'), (grid) =>
+			Array.from(grid.querySelectorAll<HTMLElement>('[role="columnheader"]')),
+		);
+		expect(headersByGrid.map((headers) => headers.length)).toEqual([7, 7]);
+		const [first, second] = headersByGrid as [HTMLElement[], HTMLElement[]];
+		expect(second.map((header) => header.textContent)).toEqual(first.map((header) => header.textContent));
+
+		const [shown, unseen] = [first, second].map((headers) => headers[0]!.parentElement!.getBoundingClientRect());
+		expect(shown!.width).toBeGreaterThan(100);
+		expect(unseen!.width).toBeLessThanOrEqual(1);
+		expect(unseen!.height).toBeLessThanOrEqual(1);
 	});
 });
