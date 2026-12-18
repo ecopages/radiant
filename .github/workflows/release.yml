@@ -7,6 +7,8 @@ on:
             # Prerelease line only. Uncomment and set the branch when you `changeset pre enter`
             # (alpha / beta / rc). It runs the publish job, like main.
             # - release/v1.0.0
+    # On main this also publishes a canary, which no push does: see the canary-gate and canary jobs below.
+    #   gh workflow run release.yml --ref main
     workflow_dispatch:
 
 jobs:
@@ -75,12 +77,13 @@ jobs:
                   done
                   gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/approve"
 
-    # Skips when the commit has no changeset, then waits for the CI run of the pushed commit and fails unless it
-    # passes. A newer push cancels it, since only the newest commit needs a canary. It holds no publish rights, so
-    # cancelling it publishes nothing. After a CI rerun, rerun the failed jobs of this run to evaluate it again.
+    # Runs only when the workflow is dispatched by hand on main. Skips when the commit has no changeset, then waits for
+    # the CI run of that commit's push and fails unless it passes. A newer dispatch cancels it, since only the newest
+    # commit needs a canary. It holds no publish rights, so cancelling it publishes nothing. After a CI rerun, rerun
+    # the failed jobs of this run to evaluate it again.
     canary-gate:
         name: Canary gate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         concurrency:
             group: canary-gate
             cancel-in-progress: true
@@ -134,7 +137,7 @@ jobs:
     canary:
         name: Canary
         needs: canary-gate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.canary-gate.outputs.pending == 'true'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.canary-gate.outputs.pending == 'true'
         concurrency:
             group: canary-publish
             cancel-in-progress: false
