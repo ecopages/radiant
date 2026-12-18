@@ -84,6 +84,8 @@ Disable a control with its `disabled` prop. Use a native `<fieldset disabled>` a
 
 Import the entry of each control the field holds, such as `@ecopages/radiant-ui/switch`, in the code that runs in the browser, also for server-rendered markup. The control brings the code the field uses to read and write it. The entries can load in any order: a field that upgraded first seeds the control when the control upgrades.
 
+Without its entry, a Checkbox, Checkbox Group, Switch, Radio Group or Number Field still works with the field: its native inputs hold the value, and the field reads and writes them. A Select, Combobox, Listbox, Tag Group, Slider, Knob, Date Input, Date Field or Date Range Picker does not: the field submits its markup's `value` attribute as written (a string such as `ca,tx` or `50`, empty without one) and writes nothing into it.
+
 <p>`RuiField` only wires library controls: presentational ones marked with `data-rui-control` (`RuiInput`, `RuiTextarea`, select triggers) and host elements such as `rui-select`, `rui-switch`, and `rui-date-input`. The listbox inside a select or combobox popup is plain markup, not a separate field control. Bare `<input>` / `<textarea>` without the marker are ignored.</p>
 
 ## Surface errors inline

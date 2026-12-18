@@ -78,11 +78,16 @@ function isNativeSelect(node: Element): node is HTMLSelectElement {
 }
 
 /**
- * Whether `host` is a custom element whose class is not defined yet, so it has not upgraded and cannot be told
- * apart from a form-associated one.
+ * Whether nothing but its attributes says what `host` holds: a custom element whose class is not defined yet, so it
+ * cannot be told apart from a form-associated one, and which is no {@link NATIVE_INPUT_CONTROLS} host.
  */
-function isUndefinedHost(host: HTMLElement): boolean {
-	return host.localName.includes('-') && typeof customElements !== 'undefined' && !customElements.get(host.localName);
+function isUnreadHost(host: HTMLElement): boolean {
+	return (
+		host.localName.includes('-') &&
+		!NATIVE_INPUT_CONTROLS.has(host.localName) &&
+		typeof customElements !== 'undefined' &&
+		!customElements.get(host.localName)
+	);
 }
 
 /** True when the constructor opted into the form-associated custom element lifecycle. */
@@ -116,7 +121,8 @@ export type FieldControlAdapter = {
  *
  * @remarks A field has to find a control before the control's module has run, as when `rui-field` upgrades
  * server-rendered markup first, so the tags are listed here while each adapter stays in its control's module. Until
- * that module runs, the host is found and reads its `value` attribute; the field seeds it when it upgrades.
+ * that module runs, a {@link NATIVE_INPUT_CONTROLS} host is read and written through its native inputs, and every other
+ * host is found and reads its `value` attribute; the field seeds it when it upgrades.
  */
 const CATALOG_CONTROL_TAGS = [
 	'rui-checkbox',
@@ -138,7 +144,65 @@ const CATALOG_CONTROL_TAGS = [
 /** Every tag a field treats as a control host. */
 const CONTROL_TAGS = new Set<string>(CATALOG_CONTROL_TAGS);
 
+/**
+ * The catalog controls whose value sits in native inputs of their markup, which work whether or not the control's
+ * module ever runs.
+ */
+const NATIVE_INPUT_CONTROLS: ReadonlySet<string> = new Set([
+	'rui-checkbox',
+	'rui-checkbox-group',
+	'rui-number-field',
+	'rui-radio-group',
+	'rui-switch',
+]);
+
+/**
+ * Stands in for the adapter of a {@link NATIVE_INPUT_CONTROLS} host while its module has not run.
+ *
+ * @remarks Kept small, as every app that imports a field ships it.
+ */
+const nativeInputAdapter: FieldControlAdapter = {
+	events: 'members',
+	read: (host) => {
+		const inputs = Array.from(host.querySelectorAll('input'));
+		if (host.localName === 'rui-number-field') {
+			const number = inputs[0]?.valueAsNumber ?? Number.NaN;
+			return Number.isNaN(number) ? '' : number;
+		}
+		const checked = inputs.filter(isChecked);
+		if (host.localName === 'rui-checkbox-group') {
+			return checked.filter((input) => !isDisabledElement(input)).map((input) => input.value);
+		}
+		return host.localName === 'rui-radio-group' ? (checked[0]?.value ?? '') : checked.length > 0;
+	},
+	write: (host, value) => {
+		const text = String(value ?? '');
+		for (const input of host.querySelectorAll('input')) {
+			if (host.localName === 'rui-number-field') {
+				input.value = text;
+			} else if (host.localName === 'rui-checkbox-group') {
+				input.checked = text.split(',').includes(input.value);
+			} else {
+				input.checked = input.type === 'radio' ? input.value === text : Boolean(value);
+			}
+		}
+	},
+	disabled: (host) => {
+		const inputs = Array.from(host.querySelectorAll('input'));
+		return inputs.length > 0 && inputs.every(isDisabledElement);
+	},
+	validity: (host) => {
+		const input = host.localName === 'rui-number-field' ? host.querySelector('input') : null;
+		return input ? readValidity(input) : undefined;
+	},
+};
+
 const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>();
+
+/** The adapter registered for a tag, else {@link nativeInputAdapter} for a catalog control that can be read without one. */
+function findControlAdapter(tag: string): FieldControlAdapter | undefined {
+	return CONTROL_VALUE_ADAPTERS.get(tag) ?? (NATIVE_INPUT_CONTROLS.has(tag) ? nativeInputAdapter : undefined);
+}
 
 /** Whether no field nested inside `field` sits around `element`, which `field` then owns. */
 function isOwnedBy(field: HTMLElement, element: Element): boolean {
@@ -318,7 +382,7 @@ export function isFieldValueEvent(root: HTMLElement, event: Event): boolean {
 	if (!control || !(target instanceof Element)) {
 		return false;
 	}
-	if (CONTROL_VALUE_ADAPTERS.get(control.localName)?.events !== 'members') {
+	if (findControlAdapter(control.localName)?.events !== 'members') {
 		return target === control;
 	}
 	return isOwnedNativeControl(control, target);
@@ -343,7 +407,7 @@ function isOwnedNativeControl(control: HTMLElement, node: Element): boolean {
 	const selector = hostControlSelector();
 	let host = node.closest(selector);
 	while (host !== null && host !== control) {
-		if (CONTROL_VALUE_ADAPTERS.get(host.localName)?.events !== 'members') {
+		if (findControlAdapter(host.localName)?.events !== 'members') {
 			return false;
 		}
 		host = host.parentElement?.closest(selector) ?? null;
@@ -359,7 +423,8 @@ function isOwnedNativeControl(control: HTMLElement, node: Element): boolean {
  * A form-associated host (`FormAssociatedElement`) holds its value in the element and restores it through its form
  * internals, so its inner inputs are parts of its interface, such as a search or query input, and never read: its
  * only edit signal is `:state(restored)`. A host that is not defined yet has not upgraded and cannot be told apart
- * from one, so nothing is read until it upgrades and announces itself. Any other host carries its value in the native inputs it owns that the
+ * from one, so nothing is read until it upgrades and announces itself, unless it is a {@link NATIVE_INPUT_CONTROLS}
+ * host, whose inputs hold its value already. Any other host carries its value in the native inputs it owns that the
  * protocol marks as controls (`data-rui-control`), plus every owned input of a host that declares `events: 'members'`.
  */
 function nativeMembers(control: HTMLElement): HTMLElement[] {
@@ -367,10 +432,10 @@ function nativeMembers(control: HTMLElement): HTMLElement[] {
 	if (host === control && isNativeFormMember(control)) {
 		return [control];
 	}
-	if (isUndefinedHost(host) || isFormAssociatedHost(host)) {
+	if (isUnreadHost(host) || isFormAssociatedHost(host)) {
 		return [];
 	}
-	const members = CONTROL_VALUE_ADAPTERS.get(host.localName)?.events === 'members';
+	const members = findControlAdapter(host.localName)?.events === 'members';
 	return Array.from(host.querySelectorAll<HTMLElement>('input, select, textarea')).filter(
 		(node) => (members || node.hasAttribute(RUI_CONTROL_ATTR)) && isOwnedNativeControl(host, node),
 	);
@@ -446,7 +511,8 @@ const writtenControls = new WeakMap<HTMLElement, boolean>();
  * - A form-associated host (`FormAssociatedElement`: Slider, Date Input, Knob, Select, Combobox, Listbox, Tag Group):
  *   none of its inputs, such as a Select search or a Combobox query. It reads as edited only when the browser restored
  *   it (`:state(restored)`), as a native control keeps what the browser restored.
- * - A custom element that is not defined yet: nothing, until it upgrades.
+ * - A custom element that is not defined yet: nothing, until it upgrades, except a catalog Checkbox, Checkbox Group,
+ *   Switch, Radio Group or Number Field, whose native inputs are read.
  *
  * A control the form already wrote through {@link writeControlValue} reads as edited only when the browser restored it
  * after that write, and a native input the form wrote is not read, wherever it moves.
@@ -464,7 +530,7 @@ export function readControlEdited(control: HTMLElement): boolean {
 export function readControlValue(control: HTMLElement): unknown {
 	if (isNativeInput(control)) {
 		const host = resolveControlHost(control);
-		const adapter = host === control ? undefined : CONTROL_VALUE_ADAPTERS.get(host.localName);
+		const adapter = host === control ? undefined : findControlAdapter(host.localName);
 		if (adapter) {
 			return adapter.read(host);
 		}
@@ -486,7 +552,7 @@ export function readControlValue(control: HTMLElement): unknown {
 	}
 
 	const host = resolveControlHost(control);
-	return CONTROL_VALUE_ADAPTERS.get(host.localName)?.read(host) ?? host.getAttribute('value') ?? '';
+	return findControlAdapter(host.localName)?.read(host) ?? host.getAttribute('value') ?? '';
 }
 
 /** @remarks The SSR DOM has no `:disabled` pseudo-class and its elements are disconnected. */
@@ -497,7 +563,7 @@ export function isDisabledElement(host: HTMLElement): boolean {
 /** Reads disability using the same host the field registers for its value. */
 export function readControlDisabled(control: HTMLElement): boolean {
 	const host = resolveControlHost(control);
-	return isDisabledElement(host) || (CONTROL_VALUE_ADAPTERS.get(host.localName)?.disabled?.(host) ?? false);
+	return isDisabledElement(host) || (findControlAdapter(host.localName)?.disabled?.(host) ?? false);
 }
 
 /**
@@ -508,7 +574,7 @@ export function readControlDisabled(control: HTMLElement): boolean {
  */
 export function readControlValidity(control: HTMLElement): NativeValidity | null {
 	const host = resolveControlHost(control);
-	const adapter = CONTROL_VALUE_ADAPTERS.get(host.localName);
+	const adapter = findControlAdapter(host.localName);
 	const validity = adapter?.validity ? adapter.validity(host) : readValidity(host);
 	if (!validity || validity.valid) {
 		return null;
@@ -646,11 +712,11 @@ export function writeControlValue(control: HTMLElement, value: unknown): void {
 }
 
 /**
- * @remarks The members come from the host, which outlives an input an adapter replaces. A host that is not defined yet
- * has had only its attributes written, so it is not recorded: it is read once it upgrades.
+ * @remarks The members come from the host, which outlives an input an adapter replaces. An unread host (see
+ * {@link isUnreadHost}) has had only its attributes written, so it is not recorded: it is read once it upgrades.
  */
 function recordWritten(host: HTMLElement, control: HTMLElement, restored: boolean): void {
-	if (isUndefinedHost(host)) {
+	if (isUnreadHost(host)) {
 		return;
 	}
 	for (const node of [host, control, ...nativeMembers(host)]) {
@@ -661,7 +727,7 @@ function recordWritten(host: HTMLElement, control: HTMLElement, restored: boolea
 function assignControlValue(control: HTMLElement, value: unknown): void {
 	const host = resolveControlHost(control);
 	if (isNativeInput(control)) {
-		const adapter = host === control ? undefined : CONTROL_VALUE_ADAPTERS.get(host.localName);
+		const adapter = host === control ? undefined : findControlAdapter(host.localName);
 		if (adapter) {
 			adapter.write(host, value);
 			return;
@@ -692,7 +758,7 @@ function assignControlValue(control: HTMLElement, value: unknown): void {
 		return;
 	}
 
-	CONTROL_VALUE_ADAPTERS.get(host.localName)?.write(host, value);
+	findControlAdapter(host.localName)?.write(host, value);
 }
 
 function resolveControlHost(control: HTMLElement): HTMLElement {
