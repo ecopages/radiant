@@ -38,15 +38,20 @@
 	 *
 	 * @remarks Only the opacity changes: the button stays in the tab order and the accessibility tree, so a screen
 	 * reader still finds it and keyboard focus on it reveals it. It shows while the pointer is over the control row or
-	 * focus is inside it, and always on a device that cannot hover. Every control that renders `.rui-control-clear`
-	 * is listed here, so a new one joins this one rule. A disabled button is muted once shown, like the toggle.
+	 * focus is inside it, and always on a device that cannot hover or whose primary input is touch (a hybrid laptop
+	 * reports its trackpad as primary, so `(hover: none)` alone would leave a tappable button invisible). Only a
+	 * clear button inside a listed row rests transparent, so a custom layout that uses `.rui-control-clear` outside
+	 * these rows keeps it visible, as the toggle is. A disabled button is muted once shown, like the toggle.
 	 * The fade follows `--duration-fast`, which `prefers-reduced-motion` sets to zero. In forced-colors mode the
 	 * unlayered `:disabled { opacity: 1 }` of `accessibility.css` outranks the layered rest opacity, so a disabled
 	 * button shows at rest there.
 	 */
 	.rui-control-clear {
-		opacity: 0;
 		transition-property: background-color, color, box-shadow, transform, opacity;
+	}
+
+	:is(.rui-select__control, .rui-combobox__control) .rui-control-clear {
+		opacity: 0;
 	}
 
 	.rui-control-clear:disabled {
@@ -61,12 +66,12 @@
 		@apply opacity-muted;
 	}
 
-	@media (hover: none) {
-		.rui-control-clear {
+	@media (hover: none), (any-pointer: coarse) {
+		:is(.rui-select__control, .rui-combobox__control) .rui-control-clear {
 			opacity: 1;
 		}
 
-		.rui-control-clear:disabled {
+		:is(.rui-select__control, .rui-combobox__control) .rui-control-clear:disabled {
 			@apply opacity-muted;
 		}
 	}

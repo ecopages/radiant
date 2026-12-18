@@ -244,9 +244,10 @@ export const ClearVisibility: Story = {
 		const clear = canvasElement.querySelector('[data-select-clear]') as HTMLButtonElement;
 		const trigger = getTrigger(canvasElement);
 		const opacity = () => getComputedStyle(clear).opacity;
+		const resting = matchMedia('(hover: none), (any-pointer: coarse)').matches ? '1' : '0';
 
 		await step('rests transparent but stays focusable', async () => {
-			await waitFor(() => expect(opacity()).toBe('0'));
+			await waitFor(() => expect(opacity()).toBe(resting));
 			await expect(clear).not.toHaveAttribute('hidden');
 			await expect(clear).toHaveAttribute('aria-label', 'Clear animal selection');
 		});

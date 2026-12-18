@@ -365,9 +365,10 @@ export const ClearVisibility: Story = {
 		const clear = canvasElement.querySelector('[data-combobox-clear]') as HTMLButtonElement;
 		const input = getInput(canvasElement);
 		const opacity = () => getComputedStyle(clear).opacity;
+		const resting = matchMedia('(hover: none), (any-pointer: coarse)').matches ? '1' : '0';
 
 		await step('rests transparent but stays focusable', async () => {
-			await waitFor(() => expect(opacity()).toBe('0'));
+			await waitFor(() => expect(opacity()).toBe(resting));
 			await expect(clear).not.toHaveAttribute('hidden');
 			await expect(clear).toHaveAttribute('aria-label', 'Clear fruit selection');
 		});

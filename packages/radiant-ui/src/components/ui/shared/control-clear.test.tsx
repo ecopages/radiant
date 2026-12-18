@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cdp, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import type {} from '@vitest/browser-playwright';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import '../../../styles/radiant-ui.css';
@@ -26,9 +26,22 @@ import { RuiListbox, RuiListboxOption } from '../listbox';
 
 const cleanups: Array<() => void> = [];
 
+/**
+ * Moves the pointer off every control.
+ *
+ * @remarks `userEvent.unhover` moves it to the centre of `body`, which can lie over the control under test.
+ */
+async function movePointerAway(): Promise<void> {
+	const spot = document.createElement('div');
+	spot.style.cssText = 'position:fixed;right:0;bottom:0;width:8px;height:8px';
+	document.body.appendChild(spot);
+	await userEvent.hover(spot);
+	spot.remove();
+}
+
 afterEach(async () => {
 	cleanups.splice(0).forEach((cleanup) => cleanup());
-	await userEvent.unhover(document.body);
+	await movePointerAway();
 	await cdp().send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
 	await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
 });
@@ -127,13 +140,16 @@ describe.each(controls)('%s clear button visibility', (_name, mountControl) => {
 		expect(getComputedStyle(clear).visibility).toBe('visible');
 		expect(clear.tabIndex).toBe(0);
 		expect(clear.getAttribute('aria-label')).toBe('Clear selection');
+		expect(clear.closest('[aria-hidden="true"]')).toBeNull();
+		await expect.element(page.getByRole('button', { name: 'Clear selection' })).toBeInTheDocument();
 	});
 
 	it('shows while the pointer is over the control, not only over the button', async () => {
 		const { control, clear } = await mountControl();
 		await userEvent.hover(control);
 		expect(await opacityOf(clear)).toBe('1');
-		await userEvent.unhover(control);
+		await movePointerAway();
+		expect(control.matches(':hover')).toBe(false);
 		expect(await opacityOf(clear)).toBe('0');
 	});
 
@@ -177,5 +193,14 @@ describe.each(controls)('%s clear button visibility', (_name, mountControl) => {
 		expect(muted).toBe(getComputedStyle(toggle).opacity);
 		expect(Number(muted)).toBeGreaterThan(0);
 		expect(Number(muted)).toBeLessThan(1);
+	});
+});
+
+describe('a clear button outside a select or combobox row', () => {
+	it('stays visible, as nothing reveals it there', async () => {
+		const host = mount(<RuiSelectClear />);
+		await settled();
+		const clear = host.querySelector('[data-select-clear]') as HTMLButtonElement;
+		expect(await opacityOf(clear)).toBe('1');
 	});
 });
