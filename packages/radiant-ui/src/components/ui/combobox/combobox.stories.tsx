@@ -329,6 +329,60 @@ export const Clearable: Story = {
 	},
 };
 
+export const ClearVisibility: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story: 'The clear button is transparent at rest. Hover the control or move focus into it to show it; on a device that cannot hover it is always shown.',
+			},
+		},
+	},
+	render: () => (
+		<div class="flex flex-col gap-2">
+			<RuiLabel>Fruit</RuiLabel>
+			<RuiCombobox value="apple" placeholder="Search fruit">
+				<RuiComboboxControl>
+					<RuiComboboxInput placeholder="Search fruit" />
+					<RuiComboboxClear aria-label="Clear fruit selection" />
+					<RuiComboboxTrigger aria-label="Show fruit suggestions" />
+				</RuiComboboxControl>
+				<RuiComboboxListbox>
+					<RuiListbox embedded>
+						<RuiListboxOption value="apple" label="Apple">
+							Apple
+						</RuiListboxOption>
+						<RuiListboxOption value="banana" label="Banana">
+							Banana
+						</RuiListboxOption>
+					</RuiListbox>
+				</RuiComboboxListbox>
+			</RuiCombobox>
+		</div>
+	),
+	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement) || !getInput(canvasElement)) return;
+
+		const clear = canvasElement.querySelector('[data-combobox-clear]') as HTMLButtonElement;
+		const input = getInput(canvasElement);
+		const opacity = () => getComputedStyle(clear).opacity;
+		const resting = matchMedia('(hover: none), (any-pointer: coarse)').matches ? '1' : '0';
+
+		await step('rests transparent but stays focusable', async () => {
+			await waitFor(() => expect(opacity()).toBe(resting));
+			await expect(clear).not.toHaveAttribute('hidden');
+			await expect(clear).toHaveAttribute('aria-label', 'Clear fruit selection');
+		});
+
+		await step('shows while focus is inside the control and on the button itself', async () => {
+			input.focus();
+			await waitFor(() => expect(opacity()).toBe('1'));
+			await userEvent.tab();
+			await expect(clear).toHaveFocus();
+			await expect(opacity()).toBe('1');
+		});
+	},
+};
+
 export const AsField: Story = {
 	render: () => (
 		<RuiField rules={{ required: 'Choose a country' }}>
