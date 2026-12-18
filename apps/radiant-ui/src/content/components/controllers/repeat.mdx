@@ -91,6 +91,7 @@ export function mount(root: HTMLElement): () => void {
 | `tolerance` | Pixels the pointer may move before the repeat starts without canceling the press. Default `10`.                                                              |
 | `canStart`  | `(event) => boolean`: refuses a press. The primary button and the handle are already required.                                                              |
 | `onStep`    | Takes one step. Return `false` when nothing changed, such as at a bound, to stop repeating for this press.                                                    |
+| `onEnd`     | Called once when a press ends (release or cancel), when Enter or Space is released or the button loses focus before that, and right after the step of a click from no pointer press. An owner that reports one change per press sends it here. |
 
 ## Behavior
 

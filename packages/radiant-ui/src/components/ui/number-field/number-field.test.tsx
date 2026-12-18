@@ -242,10 +242,12 @@ describe('RuiNumberField steppers', () => {
 		expect(events).toEqual([]);
 	});
 
-	it('repeat while held: increment held for the delay plus three intervals adds four steps', async () => {
+	it('repeat while held: increment held for the delay plus three intervals adds four steps, one input each and one change', async () => {
 		const { host, input } = await mountHtml(markup('0'));
 		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const inputs: number[] = [];
 		const changes: number[] = [];
+		host.addEventListener('input', () => inputs.push(host.value!));
 		host.addEventListener('change', () => changes.push(host.value!));
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
 		const press = (type: string) => increment.dispatchEvent(pointerAt(increment, type));
@@ -257,7 +259,8 @@ describe('RuiNumberField steppers', () => {
 		vi.advanceTimersByTime(1000);
 
 		expect(input.value).toBe('4');
-		expect(changes).toEqual([1, 2, 3, 4]);
+		expect(inputs).toEqual([1, 2, 3, 4]);
+		expect(changes).toEqual([4]);
 	});
 
 	it('stop repeating at the bound', async () => {

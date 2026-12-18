@@ -251,4 +251,100 @@ describe('RepeatController', () => {
 		handle.click();
 		expect(onStep).toHaveBeenCalledTimes(2);
 	});
+
+	describe('onEnd', () => {
+		it('runs once when a held press is released, after its steps', () => {
+			timers();
+			const order: string[] = [];
+			const { button } = mount({ onStep: () => void order.push('step'), onEnd: () => order.push('end') });
+
+			pointer(button, 'pointerdown');
+			vi.advanceTimersByTime(500 + 2 * 100);
+			expect(order).toEqual(['step', 'step', 'step']);
+			release(button);
+			vi.advanceTimersByTime(2000);
+
+			expect(order).toEqual(['step', 'step', 'step', 'end']);
+		});
+
+		it('runs once when the press is canceled', () => {
+			timers();
+			const onEnd = vi.fn();
+			const { button } = mount({ onEnd });
+
+			pointer(button, 'pointerdown');
+			vi.advanceTimersByTime(700);
+			pointer(button, 'pointercancel');
+			pointer(button, 'pointerup');
+
+			expect(onEnd).toHaveBeenCalledTimes(1);
+		});
+
+		it('runs after the step of a touch that lifts over the button', () => {
+			timers();
+			const order: string[] = [];
+			const { button } = mount({ onStep: () => void order.push('step'), onEnd: () => order.push('end') });
+
+			pointer(button, 'pointerdown', { pointerType: 'touch' });
+			expect(order).toEqual([]);
+			release(button, 'touch');
+
+			expect(order).toEqual(['step', 'end']);
+		});
+
+		it('runs when Enter or Space is released, not on each key repeat', () => {
+			const onEnd = vi.fn();
+			const { button, onStep } = mount({ onEnd });
+			const key = (type: string, key: string) =>
+				button.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+
+			key('keydown', 'Enter');
+			key('keydown', 'Enter');
+			expect(onStep).toHaveBeenCalledTimes(2);
+			expect(onEnd).not.toHaveBeenCalled();
+			key('keyup', 'Enter');
+			key('keydown', ' ');
+			key('keyup', ' ');
+
+			expect(onEnd).toHaveBeenCalledTimes(2);
+		});
+
+		it('runs once when the button loses focus mid key press, and not for its late key release', () => {
+			const onEnd = vi.fn();
+			const { button } = mount({ onEnd });
+			const key = (type: string) =>
+				button.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+			button.focus();
+			key('keydown');
+			button.blur();
+			expect(onEnd).toHaveBeenCalledTimes(1);
+			key('keyup');
+
+			expect(onEnd).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not run when the button loses focus during a pointer press', () => {
+			timers();
+			const onEnd = vi.fn();
+			const { button } = mount({ onEnd });
+
+			button.focus();
+			pointer(button, 'pointerdown');
+			button.blur();
+			expect(onEnd).not.toHaveBeenCalled();
+			release(button);
+
+			expect(onEnd).toHaveBeenCalledTimes(1);
+		});
+
+		it('runs right after a click that comes from no pointer press', () => {
+			const order: string[] = [];
+			const { button } = mount({ onStep: () => void order.push('step'), onEnd: () => order.push('end') });
+
+			button.click();
+
+			expect(order).toEqual(['step', 'end']);
+		});
+	});
 });
