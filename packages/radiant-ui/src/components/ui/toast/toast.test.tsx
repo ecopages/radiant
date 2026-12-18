@@ -4,6 +4,7 @@ import { RuiToaster, toast, TOAST_COLLAPSED_PEEK, TOAST_EXIT_MS, TOAST_GAP, TOAS
 import { collapsedStackHeight } from './stack-layout';
 import { RuiToast } from './toast.script';
 import { resetToastDeadlines } from './toast.script';
+import { toastState, type ToastSubscriber } from './toast-state';
 import { RuiToaster as RuiToasterScript } from './toaster.script';
 import { fakeTimers } from '../../../controllers/event.fixture';
 void RuiToast;
@@ -392,6 +393,30 @@ describe('rui-toaster', () => {
 		expect(getComputedStyle(toaster!).position).toBe('absolute');
 
 		root.unmount();
+		stage.remove();
+	});
+
+	it('a toaster in a container subscribes once', async () => {
+		const stage = document.body.appendChild(document.createElement('div'));
+		stage.className = 'toast-stage';
+		const subscribe = toastState.subscribe;
+		const subscriptions = new Set<ToastSubscriber>();
+		vi.spyOn(toastState, 'subscribe').mockImplementation((subscriber) => {
+			subscriptions.add(subscriber);
+			const unsubscribe = subscribe(subscriber);
+			return () => {
+				subscriptions.delete(subscriber);
+				unsubscribe();
+			};
+		});
+		await customElements.whenDefined('rui-toaster');
+
+		document.body.insertAdjacentHTML('beforeend', '<rui-toaster container=".toast-stage"></rui-toaster>');
+		await settled();
+		expect(subscriptions.size).toBe(1);
+		stage.querySelector('rui-toaster')!.remove();
+
+		expect(subscriptions.size).toBe(0);
 		stage.remove();
 	});
 

@@ -1,4 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+/**
+ * Loaded while the file is collected, so the import order test does not transform the whole element graph inside its
+ * timeout, on a Vite server that every test file shares.
+ *
+ * @remarks The element needs the installer's `HTMLElement`, so that is imported first. The tests reset the module
+ * registry and clear the DOM globals, so each still evaluates the modules it imports.
+ */
+import '../../src/server/install-ssr-runtime';
+import '../../src/core/radiant-element';
 
 const GLOBAL_KEYS = [
 	'CSS',

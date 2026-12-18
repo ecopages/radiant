@@ -3,6 +3,7 @@ import { expect, userEvent } from 'storybook/test';
 import { RuiField, RuiFieldDescription, RuiFieldError } from '../field';
 import { RuiCheckbox } from './checkbox';
 import { RuiCheckbox as RuiCheckboxElement } from './checkbox.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Checkbox',
@@ -24,6 +25,8 @@ const getInput = (canvasElement: HTMLElement) =>
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const host = canvasElement.querySelector('rui-checkbox') as HTMLElement;
 		const input = getInput(canvasElement);
 
@@ -61,6 +64,8 @@ export const Checked: Story = {
 export const Indeterminate: Story = {
 	args: { indeterminate: true, children: 'Select all' },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const input = getInput(canvasElement);
 
 		await step('mixed state exposes aria-checked=mixed and indeterminate IDL', async () => {
@@ -79,6 +84,8 @@ export const Indeterminate: Story = {
 export const Disabled: Story = {
 	args: { disabled: true },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const input = getInput(canvasElement);
 
 		await step('a disabled checkbox cannot be activated', async () => {

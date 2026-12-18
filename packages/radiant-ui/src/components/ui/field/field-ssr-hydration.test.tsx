@@ -93,6 +93,23 @@ describe('RuiField rules hydration via fieldContext', () => {
 		expect(scriptMarkup).not.toContain('validate');
 	});
 
+	it('publishes a hydrated pattern to consumers as a RegExp', async () => {
+		const serverField = document.createElement('rui-field') as RuiFieldElement;
+		serverField.rules = { pattern: { value: /^[a-z]+$/i, message: 'Letters only' } };
+		runSsrPreparationCallbacks(serverField);
+
+		document.body.innerHTML = `<rui-field>${serverField.fieldProvider.renderHydrationScriptTag()}<input name="code" data-rui-control /></rui-field>`;
+		await flushRender();
+
+		const field = document.querySelector('rui-field') as RuiFieldElement;
+		expect(field.fieldProvider.getContext()?.rules?.pattern).toEqual({
+			value: /^[a-z]+$/i,
+			message: 'Letters only',
+		});
+
+		document.body.innerHTML = '';
+	});
+
 	it('recovers rules from an SSR-authored hydration script, without any rules prop ever set client-side', async () => {
 		document.body.innerHTML =
 			'<rui-field>' +

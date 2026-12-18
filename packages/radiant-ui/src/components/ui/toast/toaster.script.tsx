@@ -188,11 +188,15 @@ export class RuiToaster extends RadiantElement {
 		});
 	}
 
+	/**
+	 * @remarks `syncContainer()` can move the host, which disconnects and reconnects it before this call returns, so the
+	 * nested call has subscribed already.
+	 */
 	override connectedCallback(): void {
 		super.connectedCallback();
 		this.syncHostPosition();
 		this.syncContainer();
-		this.unsubscribe = toastState.subscribe((toasts) => {
+		this.unsubscribe ??= toastState.subscribe((toasts) => {
 			this.toasts = toasts;
 			this.announceNewToasts(toasts);
 			if (toasts.length === 0) {

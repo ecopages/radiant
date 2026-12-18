@@ -47,6 +47,7 @@ import {
 	releaseVisibleLabel,
 } from '../shared/field-label';
 import { setRequiredByField, syncRequiredDescription } from '../shared/required-description';
+import { replaceDescribedByIds } from '../shared/described-by';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createFocusWithinController, type FocusWithinController } from '../../../controllers/focus-within-controller';
@@ -54,6 +55,8 @@ import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
 
 /** The group hosts whose ARIA target can carry no `aria-required`, and holds no control that renders one. */
 const DESCRIBED_AS_REQUIRED: ReadonlySet<string> = new Set(['rui-checkbox-group', 'rui-tag-group']);
+
+const ID_PREFIX = 'rui-field';
 
 /** A `pattern` as the hydration script carries it: JSON turns a `RegExp` into `{}`. */
 type PatternData = Pick<RegExp, 'source' | 'flags'>;
@@ -139,7 +142,8 @@ export type RuiFieldProps = {
  * - `[data-ref="field"]` — column wrapping children; used to locate error regions.
  *
  * On each ARIA target the host writes `id` (when missing), `data-rui-field-managed`,
- * `aria-invalid`, `aria-required`, and `aria-describedby`.
+ * `aria-invalid`, `aria-required`, and `aria-describedby`. In `aria-describedby` it adds and removes its own ids only,
+ * after the ids already there, which it keeps.
  * A target with `role="group"` or `role="list"` gets neither `aria-invalid` nor `aria-required`, which those roles do
  * not support: the native controls it holds (the checkboxes of a checkbox group) carry `aria-invalid="true"` while
  * invalid. A required checkbox or tag group says so in its description instead: the field adds a hidden `Required` text
@@ -212,7 +216,7 @@ export class RuiField extends RadiantElement {
 	@consumeContext(formContext)
 	private formContextProvider?: ContextProvider<typeof formContext>;
 
-	private readonly uid = uniqueId('rui-field');
+	private readonly uid = uniqueId(ID_PREFIX);
 	/** The id of the visible label this field bound to each target with `aria-labelledby`. */
 	private readonly boundLabels = new WeakMap<HTMLElement, string>();
 	/** The `id` this field assigned to each target, as opposed to an authored one. */
@@ -294,7 +298,16 @@ export class RuiField extends RadiantElement {
 	}
 
 	protected override onConnected(): void {
+		this.reviveHydratedRules();
 		this.connectToForm();
+	}
+
+	/** Turns the hydrated `pattern` back into a `RegExp` on {@link fieldContext}, where consumers read it. */
+	private reviveHydratedRules(): void {
+		const hydrated = this.fieldProvider.getContext()?.rules as HydrationRules | undefined;
+		if (hydrated) {
+			this.fieldProvider.setContext({ rules: fromHydrationRules(hydrated) });
+		}
 	}
 
 	override disconnectedCallback(): void {
@@ -369,8 +382,8 @@ export class RuiField extends RadiantElement {
 	 * function. Falls back to `fieldProvider`'s own context, which recovers rules after a
 	 * real SSR hydrate, since `prop:rules` itself doesn't survive that boundary.
 	 *
-	 * @remarks On the client the context holds rules only when a hydration script put them
-	 * there, so they are in the form `serialize` wrote.
+	 * @remarks On the client the context holds rules only when a hydration script put them there: as `serialize`
+	 * wrote them until the field connects, and with a `RegExp` pattern after. `fromHydrationRules` takes both.
 	 */
 	private readFieldRules(): FieldRules | undefined {
 		const rules = this.rules;
@@ -757,9 +770,10 @@ export class RuiField extends RadiantElement {
 			return;
 		}
 		host.removeAttribute(RUI_FIELD_MANAGED_ATTR);
-		for (const name of ['aria-invalid', 'aria-required', 'aria-describedby', 'aria-labelledby']) {
+		for (const name of ['aria-invalid', 'aria-required', 'aria-labelledby']) {
 			host.removeAttribute(name);
 		}
+		this.describe(host, []);
 		for (const control of getHeldNativeControls(host)) {
 			control.removeAttribute('aria-invalid');
 		}
@@ -785,9 +799,19 @@ export class RuiField extends RadiantElement {
 			target.setAttribute(RUI_FIELD_MANAGED_ATTR, '');
 			this.syncInvalid(target, invalid);
 			this.syncRequired(target, required);
-			if (describedBy.length) target.setAttribute('aria-describedby', describedBy.join(' '));
-			else target.removeAttribute('aria-describedby');
+			this.describe(target, describedBy);
 		}
+	}
+
+	/**
+	 * Puts the field's ids in the target's `aria-describedby` in place of the ones it listed before.
+	 *
+	 * @remarks The ids of the last publish include that of a controlled error region, which may be authored. The prefix
+	 * covers the ids a server render wrote, which a field instance in the browser never published.
+	 */
+	private describe(target: HTMLElement, ids: string[]): void {
+		const published = this.fieldProvider.getContext().describedBy.split(' ');
+		replaceDescribedByIds(target, (id) => id.startsWith(`${ID_PREFIX}-`) || published.includes(id), ids);
 	}
 
 	/**

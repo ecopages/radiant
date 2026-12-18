@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { chromium, errors } from 'playwright';
+import { chromium, errors, type Page } from 'playwright';
 import {
 	evaluateStoryResult,
 	expectsMount,
@@ -50,6 +50,29 @@ async function waitUntilStopped(timeoutMs: number): Promise<boolean> {
 		await new Promise((resolve) => setTimeout(resolve, 150));
 	}
 	return !(await isStorybookListening());
+}
+
+/**
+ * Waits until the story's play function has run, so its errors are collected before the page closes.
+ *
+ * @returns `false` when the story did not finish in time.
+ */
+async function waitForStoryToSettle(page: Page): Promise<boolean> {
+	try {
+		await page.waitForFunction(
+			() => {
+				const preview = (window as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
+					.__STORYBOOK_PREVIEW__;
+				return ['finished', 'errored', 'aborted'].includes(preview?.currentRender?.phase ?? '');
+			},
+			undefined,
+			{ timeout: 15_000 },
+		);
+		return true;
+	} catch (error) {
+		if (!(error instanceof errors.TimeoutError)) throw error;
+		return false;
+	}
 }
 
 async function killListenersOnPort(port: number): Promise<void> {
@@ -138,7 +161,11 @@ try {
 		for (const id of storyIds) {
 			const page = await browser.newPage();
 			const pageErrors: string[] = [];
+			const consoleErrors: string[] = [];
 			page.on('pageerror', (error) => pageErrors.push(error.message));
+			page.on('console', (message) => {
+				if (message.type() === 'error') consoleErrors.push(message.text().split('\n')[0]);
+			});
 			await page.goto(`${origin}/iframe.html?id=${id}&globals=radiantRenderMode:${mode}`, {
 				waitUntil: 'networkidle',
 			});
@@ -157,6 +184,9 @@ try {
 					if (!(error instanceof errors.TimeoutError)) throw error;
 				}
 			}
+			if (!(await waitForStoryToSettle(page))) {
+				consoleErrors.push('the story did not finish rendering and playing');
+			}
 			const errorBanner = page.locator('.radiant-ssr-error');
 			const banner =
 				(await errorBanner.count()) > 0 ? ((await errorBanner.textContent()) ?? 'ssr error banner') : null;
@@ -165,6 +195,7 @@ try {
 				banner,
 				mount,
 				pageErrors,
+				consoleErrors,
 				storyId: id,
 				smoke,
 			});

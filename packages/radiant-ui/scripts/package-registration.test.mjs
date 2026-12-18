@@ -444,8 +444,10 @@ const catalogControls = [
 /**
  * Bundles `entries` as a consumer would, runs the bundle and returns the catalog controls it holds a field adapter for.
  *
- * @remarks A catalog control without its adapter reads as its `value` attribute, which the probe leaves out, so it reads
- * `''`. A knob only takes a numeric `value`.
+ * @remarks A catalog control without its adapter reads as its `value` attribute, which the probe leaves out, or, for a
+ * control with native inputs, as those inputs, of which the probe shows none, so it reads empty or unchecked. A checkbox group's own
+ * adapter reads its `rui-checkbox` members, so the probe has one. A knob and a slider only
+ * take a numeric `value`.
  */
 async function heldAdapters(entries) {
 	const output = await bundleConsumer(`
@@ -453,13 +455,13 @@ async function heldAdapters(entries) {
 		import { readControlValue } from '@ecopages/radiant-ui/form';
 		const probe = (entry) => ({
 			localName: 'rui-' + entry,
-			value: entry === 'knob' ? 3 : 'probe',
+			value: entry === 'knob' || entry === 'slider' ? 3 : 'probe',
 			getAttribute: () => null,
 			hasAttribute: () => false,
 			querySelector: () => ({ checked: true, valueAsNumber: 3 }),
-			querySelectorAll: () => [],
+			querySelectorAll: (selector) => (selector === 'rui-checkbox' ? [probe(entry)] : []),
 		});
-		console.log(JSON.stringify(${JSON.stringify(catalogControls)}.filter((entry) => readControlValue(probe(entry)) !== '')));
+		console.log(JSON.stringify(${JSON.stringify(catalogControls)}.filter((entry) => !['', 'false'].includes(String(readControlValue(probe(entry)))))));
 	`);
 	return runBundle(output);
 }
