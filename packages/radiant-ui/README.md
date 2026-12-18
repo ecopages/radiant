@@ -43,14 +43,14 @@ Useful scripts:
 pnpm run test            # every Vitest project: storybook, unit, autoplay-policy, media, built-package, ssr
 #                          (`autoplay-policy` runs *.policy.test files with the autoplay policy on; `media` runs *.media.test files with a fake capture device)
 pnpm run test:storybook  # Story interaction/render tests (CI)
-pnpm run test:ssr:smoke  # SSR smoke (6 stories × client/ssr-static/ssr-hydrate; runs on PRs)
+pnpm run test:ssr:smoke  # SSR smoke (8 stories × client/ssr-static/ssr-hydrate; runs on PRs)
 pnpm run test:ssr        # Full Components/* SSR matrix (run on demand)
 pnpm run typecheck
 pnpm run lint
 pnpm run build:lib       # generate exports + build JS/types + compile CSS
 ```
 
-`test:storybook` runs stories through the Vitest addon (no Storybook dev server). `test:ssr:smoke` and `test:ssr` spawn Storybook, visit stories in Playwright, and fail on `.radiant-ssr-error` banners or disallowed page errors. For stories expected to mount, the harness waits briefly for content or an SSR error banner before checking the result. Empty mounts fail only for stories listed in `scripts/storybook-ssr-harness.ts` (`expectsMount` / `allowEmptyMount`).
+`test:storybook` runs stories through the Vitest addon (no Storybook dev server). `test:ssr:smoke` and `test:ssr` spawn Storybook, visit stories in Playwright, and fail on `.radiant-ssr-error` banners or disallowed page errors. For stories expected to mount, the harness waits briefly for content or an SSR error banner before checking the result. Empty mounts fail only for stories listed in `scripts/storybook-ssr-harness.ts` (`expectsMount` / `allowEmptyMount`). The smoke run also fails on any console error, which includes a throwing `play` function. A static preview renders in an iframe, so a `play` function that queries the canvas returns early with `isStaticSsrPreview` (`src/lib/storybook-ssr.ts`).
 
 Published CSS under `dist/` is **already compiled** (Tailwind `@apply` resolved). Theme and token values remain CSS custom properties so apps can swap themes at runtime. The package does not minify CSS. Published declaration imports are rewritten to package-relative paths during `build:lib`, and `test:package` rejects unresolved source aliases.
 

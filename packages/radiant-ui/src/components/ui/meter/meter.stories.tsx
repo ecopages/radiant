@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, waitFor } from 'storybook/test';
 import { RuiMeter, RuiMeter as RuiMeterElement } from './index';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Meter',
@@ -14,6 +15,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		await step('renders a native meter with the current value', async () => {
 			const meter = canvasElement.querySelector('meter') as HTMLMeterElement;
 			await expect(meter).toBeInTheDocument();

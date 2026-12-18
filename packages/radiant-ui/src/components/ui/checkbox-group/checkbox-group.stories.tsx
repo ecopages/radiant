@@ -5,6 +5,7 @@ import { RuiField, RuiFieldDescription, RuiFieldError } from '../field';
 import { RuiLabel } from '../label';
 import { RuiCheckboxGroup, RuiCheckboxGroupControl } from './checkbox-group';
 import { RuiCheckboxGroup as RuiCheckboxGroupElement } from './checkbox-group.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const defaultOptions = [
 	{ value: 'product', label: 'Product updates' },
@@ -39,6 +40,8 @@ const getCheckboxes = (canvasElement: HTMLElement) =>
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const host = canvasElement.querySelector('rui-checkbox-group') as HTMLElement;
 		const checkboxes = getCheckboxes(canvasElement);
 
@@ -81,6 +84,8 @@ export const Horizontal: Story = {
 export const Disabled: Story = {
 	args: { disabled: true, value: 'product' },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const checkboxes = getCheckboxes(canvasElement);
 
 		await step('every checkbox in a disabled group is disabled', async () => {
@@ -104,6 +109,8 @@ export const Composed: Story = {
 		</RuiCheckboxGroup>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const host = canvasElement.querySelector('rui-checkbox-group') as HTMLElement;
 		const checkboxes = getCheckboxes(canvasElement);
 
@@ -146,6 +153,8 @@ export const Described: Story = {
 		],
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+
 		const [product] = getCheckboxes(canvasElement);
 
 		await step('a checkbox is named by its label and described by its description', async () => {
