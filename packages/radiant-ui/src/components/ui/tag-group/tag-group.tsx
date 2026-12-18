@@ -31,7 +31,7 @@ export type RuiTagProps = JsxElementProps<HTMLSpanElement> & {
  * A single tag. Stamps `[data-tag]`, `data-value`, `data-label`, and `aria-label`
  * (from `label`).
  *
- * @cssclass rui-tag - Tag chip; selected state via `[aria-selected='true']`.
+ * @cssclass rui-tag - Tag chip; selected state via `[data-selected]`.
  *
  * @remarks `listitem` has an author-only accessible name, so the chip needs
  * `aria-label` for assistive tech and `getByRole('listitem', { name })`.

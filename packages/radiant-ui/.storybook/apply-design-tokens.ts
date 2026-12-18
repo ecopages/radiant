@@ -11,7 +11,7 @@ import macOsClassicThemeCss from '@ecopages/radiant-themes/compiled/macos-classi
 import macOsThemeCss from '@ecopages/radiant-themes/compiled/macos.css?inline';
 import zedThemeCss from '@ecopages/radiant-themes/compiled/zed.css?inline';
 
-const THEME_PACKS = [
+export const THEME_PACKS = [
 	'rui-default',
 	'github',
 	'cloudflare',

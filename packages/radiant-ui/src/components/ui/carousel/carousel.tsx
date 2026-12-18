@@ -157,7 +157,14 @@ export function RuiCarouselRotation({ children, class: className, overlay, aria,
 			)}
 			aria-pressed={false}
 		>
-			{children ?? 'Play'}
+			{children ?? (
+				<>
+					<span data-rotation-text="start">Start</span>
+					<span data-rotation-text="pause" hidden>
+						Pause
+					</span>
+				</>
+			)}
 		</button>
 	);
 }

@@ -24,7 +24,8 @@ rui-toc {
 	}
 
 	.rui-toc__link {
-		@apply relative block text-[0.8125rem] leading-snug text-on-background/60 no-underline transition-colors;
+		@apply relative block text-[0.8125rem] leading-snug no-underline transition-colors;
+		color: color-mix(in oklab, var(--on-surface) var(--rui-text-muted-mix), transparent);
 	}
 
 	.rui-toc__link:hover {

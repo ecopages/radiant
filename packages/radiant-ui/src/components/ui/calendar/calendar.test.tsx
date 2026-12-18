@@ -112,3 +112,21 @@ describe('RuiCalendar in a right-to-left layout', () => {
 		expect(document.activeElement).toBe(dayButton(container, '2030-05-14'));
 	});
 });
+
+describe('RuiCalendar grid', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('holds the weekday headers and the days, and says when several can be selected', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		createRoot(container).render(<RuiCalendar selectionMode="multiple" />);
+		await rendered(container);
+
+		const grid = container.querySelector('[role="grid"]')!;
+		expect(grid.querySelectorAll('[role="columnheader"]')).toHaveLength(7);
+		expect(grid.querySelectorAll('[role="gridcell"]').length).toBeGreaterThanOrEqual(28);
+		expect(grid.getAttribute('aria-multiselectable')).toBe('true');
+	});
+});

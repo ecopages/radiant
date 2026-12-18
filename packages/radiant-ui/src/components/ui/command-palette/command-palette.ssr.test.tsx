@@ -15,7 +15,7 @@ describe('RuiCommandPalette SSR', () => {
 
 		expect(html).toContain('<rui-command-palette');
 		expect(html).toContain('data-ref="trigger"');
-		expect(html).toContain('aria-label="Search the docs"');
+		expect(html).toContain('aria-label="Search the docs Ctrl K"');
 		expect(html).toContain('aria-haspopup="dialog"');
 		expect(html).toContain('aria-keyshortcuts="Control+K Meta+K"');
 		expect(html).toContain('Ctrl K');

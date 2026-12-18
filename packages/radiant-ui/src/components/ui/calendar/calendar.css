@@ -77,7 +77,7 @@ rui-calendar {
 	}
 
 	.rui-calendar__day[data-outside='true']:hover:not(:disabled):not([aria-selected='true']) {
-		@apply text-on-background opacity-100;
+		@apply text-on-background;
 	}
 
 	.rui-calendar__day:focus-visible {
@@ -112,8 +112,8 @@ rui-calendar {
 		@apply font-semibold underline;
 	}
 
-	.rui-calendar__day[data-outside='true'] {
-		@apply text-on-surface opacity-muted;
+	.rui-calendar__day[data-outside='true']:not([aria-selected='true']) {
+		color: color-mix(in oklab, var(--on-surface) var(--rui-text-muted-mix), transparent);
 	}
 
 	.rui-calendar__day:disabled {

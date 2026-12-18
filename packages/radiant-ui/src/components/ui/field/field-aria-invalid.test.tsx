@@ -317,3 +317,37 @@ describe('the attributes a host paints from the field', () => {
 		expect(painted().find(([attr]) => attr === 'aria-invalid')?.[1]).toBe('true');
 	});
 });
+
+describe('a required field whose target does not support aria-required', () => {
+	it.each([
+		['checkbox group', <RuiCheckboxGroup name="pets" options={OPTIONS} />],
+		['tag group', <RuiTagGroup name="pets" tags={OPTIONS} />],
+	])('writes it nowhere on a %s', async (_control, control) => {
+		const { host } = await mount(
+			<RuiField required>
+				<RuiLabel>Pets</RuiLabel>
+				{control}
+			</RuiField>,
+		);
+
+		expect(host.querySelector('[aria-required]')).toBeNull();
+	});
+
+	it.each([
+		['date input', <RuiDateInput name="day" />],
+		['date field', <RuiDateField name="day" />],
+		['date range picker', <RuiDateRangePicker name="stay" />],
+	])('marks each segment of a %s and not the segment groups', async (_control, control) => {
+		const { host } = await mount(
+			<RuiField required>
+				<RuiLabel>Day</RuiLabel>
+				{control}
+			</RuiField>,
+		);
+
+		const segments = Array.from(host.querySelectorAll('[data-date-segment]'));
+		expect(segments.length).toBeGreaterThanOrEqual(3);
+		expect(segments.map((segment) => segment.getAttribute('aria-required'))).toEqual(segments.map(() => 'true'));
+		expect(host.querySelector('[role="group"][aria-required]')).toBeNull();
+	});
+});

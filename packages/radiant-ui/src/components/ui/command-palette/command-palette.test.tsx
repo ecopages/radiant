@@ -348,7 +348,7 @@ describe('RuiCommandPalette combobox pattern', () => {
 		);
 		expect(input().getAttribute('aria-label')).toBe('Search the docs');
 		expect(listbox().getAttribute('aria-label')).toBe('Search the docs');
-		expect(trigger().getAttribute('aria-label')).toBe('Search the docs');
+		expect(trigger().getAttribute('aria-label')).toBe(`Search the docs ${trigger().textContent}`);
 	});
 
 	it('names an option from plain label then description, whatever the highlight does to its content', async () => {

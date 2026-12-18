@@ -80,7 +80,7 @@ it('follows a disabled fieldset, keeps its legend exception and recovers on enab
 	expect(trigger.getAttribute('aria-expanded')).toBe('false');
 	expect(trigger.tabIndex).toBe(-1);
 	expect(list.getAttribute('aria-selected')).toBe('false');
-	expect(tag.getAttribute('aria-selected')).toBe('false');
+	expect(tag.hasAttribute('data-selected')).toBe(false);
 	expect(Array.from(new FormData(form))).toEqual([['legend', 'news']]);
 
 	form.querySelector('fieldset')!.disabled = false;

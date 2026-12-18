@@ -21,7 +21,7 @@ function treePlacement(tree: TreeModel, id: string) {
 const TreeNodes = ({ nodes, tree }: { nodes: RuiTreeNode[]; tree: TreeModel }) => (
 	<>
 		{nodes.map((node) => (
-			<li class="rui-tree__item">
+			<li class="rui-tree__item" role="none">
 				{node.children?.length ? (
 					<>
 						<button

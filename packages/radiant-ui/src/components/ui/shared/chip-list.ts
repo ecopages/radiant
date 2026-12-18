@@ -167,7 +167,7 @@ export class ChipList implements Controller {
 		this.getTags().forEach((tag, index) => {
 			if (!tag.id) tag.id = `${this.uid}-tag-${index}`;
 			tag.setAttribute('role', 'listitem');
-			tag.setAttribute('aria-selected', 'true');
+			tag.setAttribute('data-selected', '');
 			if (disabled) tag.tabIndex = -1;
 			const remove = tag.querySelector<HTMLButtonElement>('[data-tag-remove]');
 			if (remove) {

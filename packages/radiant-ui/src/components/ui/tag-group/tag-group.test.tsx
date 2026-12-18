@@ -63,6 +63,31 @@ describe('RuiTagGroup', () => {
 		cleanup();
 	});
 
+	it('describes a selected tag and leaves an authored description on the others', async () => {
+		const { host, cleanup } = mount(
+			<RuiTagGroup value="ca">
+				<RuiTagList>
+					<RuiTag value="ca">California</RuiTag>
+					<RuiTag value="tx" aria={{ description: 'Lone Star State' }}>
+						Texas
+					</RuiTag>
+				</RuiTagList>
+			</RuiTagGroup>,
+		);
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const described = () =>
+			Array.from(host.querySelectorAll('[data-tag]'), (tag) => tag.getAttribute('aria-description'));
+		expect(described()).toEqual(['Selected', 'Lone Star State']);
+
+		group.value = [];
+		await group.updateComplete;
+
+		expect(described()).toEqual([null, 'Lone Star State']);
+		expect(host.querySelector('[data-selected]')).toBeNull();
+		cleanup();
+	});
+
 	it('gives managed and authored chips an accessible name', async () => {
 		const { host, cleanup } = mount(
 			<RuiTagGroup
@@ -597,7 +622,7 @@ describe('RuiTagGroup range selection', () => {
 		await userEvent.keyboard('{/Shift}');
 
 		expect(group.value).toEqual(['ca', 'ny', 'tx']);
-		expect(tag(host, 'or').getAttribute('aria-selected')).toBe('false');
+		expect(tag(host, 'or').hasAttribute('data-selected')).toBe(false);
 		cleanup();
 	});
 

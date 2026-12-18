@@ -86,8 +86,10 @@ export const AlwaysExpanded: Story = {
 	),
 };
 
+/** @remarks A comparison canvas: a page has one toaster, so these six regions share its name. */
 export const Positions: Story = {
 	decorators: [withToastPositions],
+	parameters: { a11y: { config: { rules: [{ id: 'landmark-unique', enabled: false }] } } },
 	render: () => (
 		<>
 			{TOAST_POSITIONS.map((position) => (

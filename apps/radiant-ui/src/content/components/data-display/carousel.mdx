@@ -166,7 +166,7 @@ Set these on `rui-carousel`. Each defaults to a theme token.
 | `[data-ref="track"]` | yes | `--rui-carousel-index`, `--rui-carousel-slides-per-view`, `--rui-carousel-gap-count`, `--rui-carousel-slide-count` | slide track |
 | `[data-slide]` | yes | `role`, `aria-*`, `aria-hidden`, `data-active`, `hidden` (swap), `id` | slide `id` value and content |
 | `[data-carousel-action="prev"]` / `next` | no | `disabled` at ends | navigation buttons |
-| `[data-carousel-action="rotation"]` | no | `aria-pressed`, `aria-label` | play/pause control |
+| `[data-carousel-action="rotation"]` | no | `aria-pressed`, `aria-label`, `hidden` on `[data-rotation-text]` | play/pause control |
 | `[data-ref="indicators"]` | when `show-indicators` | `role`, `aria-label`; creates `[data-carousel-indicator]` | indicator container |
 
 Do not set `aria-hidden`, `aria-selected`, or `tabIndex` on slides or indicators. Nested hosts: none.
@@ -233,5 +233,6 @@ Public BEM classes (documented via `@cssclass` on the element and view helpers):
 
 - Provide a descriptive `label` so screen readers identify the carousel region.
 - Prev/next controls must be keyboard reachable and expose their purpose in the accessible name.
+- The rotation control reads "Start" or "Pause", the first word of its name. In your own markup, give it `[data-rotation-text="start"]` and `[data-rotation-text="pause"]` children for the host to show, or a name that contains its visible text.
 - Slides outside the visible window are `aria-hidden`. `data-active` marks the first visible slide.
 - Respect `prefers-reduced-motion` and avoid autoplay when users request reduced motion.

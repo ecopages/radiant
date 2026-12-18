@@ -48,7 +48,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * - `[data-tag-list]` — list container. Host sets `id`, `role="list"`, `aria-label`
  *   (from `label`, fallback `Tags`), and `aria-disabled` when `disabled`.
  * - `[data-tag]` — one item, descendant of the list. Host sets `id` when missing,
- *   `role="listitem"`, `aria-selected`, and roving `tabIndex`.
+ *   `role="listitem"` and roving `tabIndex`, and on a selected one `data-selected` and `aria-description="Selected"`.
  *
  * Per tag:
  * - `[data-value]` — selection and remove identity. Falls back to trimmed text.
@@ -62,7 +62,7 @@ export type RuiTagGroupReorderDetail = { value: string; from: number; to: number
  * Author `hidden` or `aria-disabled="true"` on a tag to exclude it from keyboard
  * movement; `aria-disabled` also blocks selection and removal (the remove control is
  * disabled, and Delete / Backspace do nothing). Do not set `role`,
- * `aria-selected`, or `tabIndex` on tags — the host owns those.
+ * `data-selected`, or `tabIndex` on tags — the host owns those.
  *
  * Nested hosts: none.
  *
@@ -262,8 +262,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		tags.forEach((tag) => {
 			tag.setAttribute('role', 'listitem');
 			const value = this.getTagValue(tag);
-			const isSelected = selected.has(value);
-			tag.setAttribute('aria-selected', String(isSelected));
+			this.syncSelected(tag, selected.has(value));
 			if (this.effectiveDisabled || !visible.has(tag)) {
 				tag.tabIndex = -1;
 			}
@@ -277,6 +276,20 @@ export class RuiTagGroup extends MultiValueFormControl {
 			}
 		});
 		if (!this.effectiveDisabled) this.roving.sync();
+	}
+
+	/**
+	 * @remarks `listitem` does not support `aria-selected` (WAI-ARIA 1.2), so a selected tag says so in its description.
+	 * Only a tag this host marked loses the description, which leaves an authored one on the others.
+	 */
+	private syncSelected(tag: HTMLElement, selected: boolean): void {
+		if (selected) {
+			tag.setAttribute('data-selected', '');
+			tag.setAttribute('aria-description', 'Selected');
+		} else if (tag.hasAttribute('data-selected')) {
+			tag.removeAttribute('data-selected');
+			tag.removeAttribute('aria-description');
+		}
 	}
 
 	private isTagDisabled(tag: HTMLElement): boolean {

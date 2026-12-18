@@ -17,7 +17,7 @@ import {
 	findFieldErrorElements,
 	findFieldWarningElements,
 	getHeldNativeControls,
-	supportsAriaInvalid,
+	supportsAriaFieldState,
 	findFieldLabel,
 	focusFieldControl,
 	getAriaControlTargets,
@@ -136,8 +136,9 @@ export type RuiFieldProps = {
  *
  * On each ARIA target the host writes `id` (when missing), `data-rui-field-managed`,
  * `aria-invalid`, `aria-required`, and `aria-describedby`.
- * A target with `role="group"` or `role="list"` gets no `aria-invalid`, which those roles do not support: the native
- * controls it holds (the checkboxes of a checkbox group) carry `aria-invalid="true"` while invalid instead.
+ * A target with `role="group"` or `role="list"` gets neither `aria-invalid` nor `aria-required`, which those roles do
+ * not support: the native controls it holds (the checkboxes of a checkbox group) carry `aria-invalid="true"` while
+ * invalid, and no control is marked required on its own, so the label of a required group has to say so.
  * `aria-required` is set when the `required` attribute is present or a `required` rule exists:
  * the attribute is presentation only and works in every mode, including with an injected store
  * that ignores `rules`. `fieldContext.required` carries the same flag for a required marker.
@@ -773,8 +774,7 @@ export class RuiField extends RadiantElement {
 			}
 			target.setAttribute(RUI_FIELD_MANAGED_ATTR, '');
 			this.syncInvalid(target, invalid);
-			target.toggleAttribute('aria-required', required);
-			if (required) target.setAttribute('aria-required', 'true');
+			this.syncRequired(target, required);
 			if (describedBy.length) target.setAttribute('aria-describedby', describedBy.join(' '));
 			else target.removeAttribute('aria-describedby');
 		}
@@ -792,7 +792,7 @@ export class RuiField extends RadiantElement {
 	 * `aria-describedby`.
 	 */
 	private syncInvalid(target: HTMLElement, invalid: boolean): void {
-		if (supportsAriaInvalid(target.getAttribute('role'))) {
+		if (supportsAriaFieldState(target.getAttribute('role'))) {
 			target.setAttribute('aria-invalid', String(invalid));
 			return;
 		}
@@ -800,6 +800,14 @@ export class RuiField extends RadiantElement {
 		for (const control of getHeldNativeControls(target)) {
 			if (invalid) control.setAttribute('aria-invalid', 'true');
 			else control.removeAttribute('aria-invalid');
+		}
+	}
+
+	private syncRequired(target: HTMLElement, required: boolean): void {
+		if (required && supportsAriaFieldState(target.getAttribute('role'))) {
+			target.setAttribute('aria-required', 'true');
+		} else {
+			target.removeAttribute('aria-required');
 		}
 	}
 

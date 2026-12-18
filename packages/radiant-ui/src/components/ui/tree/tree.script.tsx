@@ -55,7 +55,7 @@ export type RuiTreeChangeDetail = { value: string };
  * @fires rui-change - Emitted with `{ value }` when a tree item is selected.
  *
  * @remarks
- * Minimum tree: `[role="tree"]` > `li` > `[role="treeitem"][data-value]`; branch
+ * Minimum tree: `[role="tree"]` > `li[role="none"]` > `[role="treeitem"][data-value]`; branch
  * nodes add `[role="group"]` > nested items after the expandable treeitem.
  * BEM classes live on the `RuiTree` view; the host never queries them.
  */

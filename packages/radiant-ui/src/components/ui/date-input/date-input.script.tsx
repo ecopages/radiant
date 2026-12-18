@@ -117,6 +117,11 @@ export class RuiDateInput extends FormAssociatedElement {
 	@state
 	fieldInvalid = false;
 
+	/** Whether the enclosing `rui-field` is required: rendered as `aria-required` on each segment, as `fieldInvalid` is. */
+	@contextSelector({ context: fieldContext, select: (field) => field.required })
+	@state
+	fieldRequired = false;
+
 	private readonly uid = uniqueId('rui-date-input');
 	/** Digits typed into `focusedPart` that have not completed the unit yet. */
 	private buffer = '';
@@ -459,6 +464,7 @@ export class RuiDateInput extends FormAssociatedElement {
 		const dom = getSegmentDomProps(segment, {
 			disabled: this.effectiveDisabled,
 			invalid: this.fieldInvalid,
+			required: this.fieldRequired,
 			locale: this.resolvedLocale,
 			readOnly: this.readOnly,
 			segments: this.displaySegments,
@@ -476,6 +482,7 @@ export class RuiDateInput extends FormAssociatedElement {
 				role={dom.ariaRole}
 				aria-label={dom.ariaLabel}
 				aria-invalid={dom.ariaInvalid}
+				aria-required={dom.ariaRequired}
 				aria-valuemin={dom.ariaValuemin}
 				aria-valuemax={dom.ariaValuemax}
 				aria-valuenow={dom.ariaValuenow}

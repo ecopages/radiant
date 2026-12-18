@@ -42,7 +42,7 @@ rui-date-input {
 	}
 
 	.rui-date-input__segment--placeholder {
-		@apply text-on-surface opacity-muted;
+		color: color-mix(in oklab, var(--on-surface) var(--rui-text-muted-mix), transparent);
 	}
 
 	.rui-date-input__segment[data-focused='true'] {

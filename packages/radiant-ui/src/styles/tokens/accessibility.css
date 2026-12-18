@@ -16,6 +16,7 @@
 		--border: color-mix(in oklab, var(--rui-border-color) 45%, var(--on-background));
 		--opacity-disabled: 0.78;
 		--opacity-muted: 0.78;
+		--rui-text-muted-mix: 78%;
 		--focus-ring-width: 3px;
 		--focus-ring-offset: 2px;
 	}

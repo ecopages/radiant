@@ -1,0 +1,74 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { applyDesignTokens, THEME_PACKS } from '../../.storybook/apply-design-tokens';
+import './tailwind.css';
+import '../components/ui/calendar/calendar.css';
+import '../components/ui/date-input/date-input.css';
+import '../components/ui/pagination/pagination.css';
+import '../components/ui/toc/toc.css';
+
+const MUTED_TEXT = [
+	['toc link', '<nav class="rui-toc"><a class="rui-toc__link" data-probe>Intro</a></nav>'],
+	['pagination page position', '<span class="rui-pagination__status-label" data-probe>1 / 9</span>'],
+	[
+		'calendar day of a neighbouring month',
+		'<div class="rui-calendar"><button class="rui-calendar__day" data-outside="true" data-probe>30</button></div>',
+	],
+	[
+		'date segment placeholder',
+		'<div class="rui-date-input"><span class="rui-date-input__segment rui-date-input__segment--placeholder" data-probe>dd</span></div>',
+	],
+] as const;
+
+const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+
+/** WCAG relative luminance of the pixel on the canvas, which resolves any CSS colour syntax to sRGB. */
+function luminance(): number {
+	const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data).map((channel) => {
+		const value = channel / 255;
+		return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+function paint(color: string, alpha = 1): void {
+	context.globalAlpha = alpha;
+	context.fillStyle = color;
+	context.fillRect(0, 0, 1, 1);
+}
+
+/**
+ * The contrast of the text of `probe` against what is behind it: the page background and every background between,
+ * with the `opacity` of the text's ancestors applied to the text.
+ */
+function contrast(probe: HTMLElement): number {
+	const chain: HTMLElement[] = [];
+	for (let node: HTMLElement | null = probe; node; node = node.parentElement) chain.unshift(node);
+	paint(getComputedStyle(document.body).backgroundColor);
+	let opacity = 1;
+	for (const node of chain) {
+		const style = getComputedStyle(node);
+		opacity *= Number(style.opacity);
+		paint(style.backgroundColor, opacity);
+	}
+	const behind = luminance();
+	paint(getComputedStyle(probe).color, opacity);
+	const text = luminance();
+	return (Math.max(text, behind) + 0.05) / (Math.min(text, behind) + 0.05);
+}
+
+afterAll(() => {
+	document.body.innerHTML = '';
+	applyDesignTokens({});
+});
+
+describe.each(THEME_PACKS)('muted text of the %s theme', (ruiTheme) => {
+	it.each(['light', 'dark'])('meets 4.5:1 on the default background in %s mode', (ruiColorMode) => {
+		applyDesignTokens({ ruiTheme, ruiColorMode });
+		const ratios = MUTED_TEXT.map(([name, markup]) => {
+			document.body.innerHTML = markup;
+			return [name, Math.floor(contrast(document.querySelector<HTMLElement>('[data-probe]')!) * 100) / 100];
+		});
+
+		expect(ratios.filter(([, ratio]) => (ratio as number) < 4.5)).toEqual([]);
+	});
+});

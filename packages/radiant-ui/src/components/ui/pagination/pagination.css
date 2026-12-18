@@ -37,7 +37,8 @@ rui-pagination {
 	}
 
 	.rui-pagination__status-label {
-		@apply text-sm text-on-surface opacity-muted;
+		@apply text-sm;
+		color: color-mix(in oklab, var(--on-surface) var(--rui-text-muted-mix), transparent);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
