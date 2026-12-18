@@ -16,6 +16,8 @@ import { RuiRadioGroup } from '../radio-group';
 import { RuiInput } from '../input';
 import { RuiSwitch } from '../switch';
 import { RuiCheckbox } from '../checkbox';
+import { RuiCheckboxGroup } from '../checkbox-group';
+import { RuiTagGroup } from '../tag-group';
 import { RuiSlider } from '../slider';
 import { RuiKnob } from '../knob';
 import { RuiNumberField } from '../number-field';
@@ -192,5 +194,20 @@ describe('RuiField with a pattern rule', () => {
 		);
 
 		expect(html).toContain('"pattern":{"value":{"source":"^[a-z]+$","flags":"i"},"message":"Letters only"}');
+	});
+});
+
+describe('a required group in server markup', () => {
+	it.each([
+		['checkbox group', <RuiCheckboxGroup name="topics" options={[{ value: 'news', label: 'News' }]} />],
+		['tag group', <RuiTagGroup name="topics" tags={[{ value: 'news', label: 'News' }]} />],
+	])('says in the description of a %s that it is required', (_name, group) => {
+		const html = render(<RuiField required>{group}</RuiField>);
+		const id = html.match(
+			/<span[^>]*\sid="(rui-required-[^"]+)"[^>]*data-rui-required-description[^>]*>Required<\/span>/,
+		)?.[1];
+
+		expect(id).toBeDefined();
+		expect(html).toContain(`aria-describedby="${id}"`);
 	});
 });

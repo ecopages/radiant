@@ -597,15 +597,19 @@ function failingFlag(validity: object): string | undefined {
 const FOCUSABLE =
 	'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const CHECKED_RADIO = 'input[type="radio"]:checked:not([disabled])';
+
 /**
  * Move focus into a field's control.
  *
  * @remarks Focuses the ARIA target, or, when that is a container that cannot take
- * focus such as a checkbox or radio group, its first enabled focusable descendant.
+ * focus such as a checkbox or radio group, its checked radio, else its first enabled focusable descendant.
  */
 export function focusFieldControl(control: HTMLElement): void {
 	const target = getAriaControlTarget(control);
-	const focusable = target.matches(FOCUSABLE) ? target : target.querySelector<HTMLElement>(FOCUSABLE);
+	const focusable = target.matches(FOCUSABLE)
+		? target
+		: (target.querySelector<HTMLElement>(CHECKED_RADIO) ?? target.querySelector<HTMLElement>(FOCUSABLE));
 	moveFocus(focusable ?? target);
 }
 

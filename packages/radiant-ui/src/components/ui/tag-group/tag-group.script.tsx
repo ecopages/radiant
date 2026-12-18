@@ -6,11 +6,26 @@ import { createRovingController } from '../../../controllers/roving-controller';
 import { createSelectionController } from '../../../controllers/selection-controller';
 import { createSortableController, type SortableChange } from '../../../controllers/sortable-controller';
 import { createAnnouncerController } from '../../../controllers/announcer-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
 import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { createManagedTag } from '../shared/chip-list';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
+import { syncRequiredDescription } from '../shared/required-description';
+
+/**
+ * The `aria-description` the author of a selected tag gave it, and the one a tag group wrote over it. Shared by every
+ * group, so a tag moved to another one keeps its authored text.
+ */
+const selectedDescriptions = new WeakMap<HTMLElement, SelectedDescription>();
+
+type SelectedDescription = { authored: string | null; written: string | null };
+
+/** The record of a tag that server markup already marked selected: its authored text is what follows `Selected`. */
+function readServerDescription(written: string | null): SelectedDescription {
+	return { authored: written?.replace(/^Selected(?:, |$)/, '') || null, written };
+}
 
 export type RuiTagGroupSelectionMode = 'single' | 'multiple';
 export type RuiTagGroupItem = { value: string; label: string };
@@ -49,7 +64,8 @@ registerCatalogControl('rui-tag-group', stringArrayValueAdapter);
  *
  * Required:
  * - `[data-tag-list]` — list container. Host sets `id`, `role="list"`, `aria-label`
- *   (from `label`, fallback `Tags`), and `aria-disabled` when `disabled`.
+ *   (from `label`, fallback `Tags`), `aria-disabled` when `disabled`, and, while the group or its field is required,
+ *   lists a hidden `Required` text it appends to itself in `aria-describedby`, keeping the ids already there.
  * - `[data-tag]` — one item, descendant of the list. Host sets `id` when missing,
  *   `role="listitem"` and roving `tabIndex`, and on a selected one `data-selected` and an `aria-description` that starts with "Selected".
  *
@@ -120,8 +136,6 @@ export class RuiTagGroup extends MultiValueFormControl {
 	reorderEvent: EventEmitter<RuiTagGroupReorderDetail>;
 
 	private readonly uid = uniqueId('rui-tag-group');
-	/** The `aria-description` each selected tag had before this host put its own in front of it. */
-	private readonly authoredDescriptions = new WeakMap<HTMLElement, string | null>();
 	/**
 	 * CE-owned chip list. `null` means the view still owns Authored Children;
 	 * an array (including empty) means `setItems` has taken over as a Derived Tree.
@@ -170,6 +184,16 @@ export class RuiTagGroup extends MultiValueFormControl {
 	private readonly announcer = createAnnouncerController(this, {
 		getContainer: () => (this.reorderable ? this : null),
 	});
+
+	/** @remarks A view that renders a tag's description again drops the `Selected` this host put in front of it. */
+	constructor() {
+		super();
+		createMutationController(this, {
+			getTarget: () => this,
+			options: { subtree: true, attributeFilter: ['aria-description'] },
+			onMutate: () => this.syncTags(),
+		});
+	}
 
 	private reorderTag({ item, from, to }: SortableChange): void {
 		const value = this.getTagValue(item);
@@ -257,6 +281,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		} else {
 			list.removeAttribute('aria-disabled');
 		}
+		syncRequiredDescription(this, list);
 	}
 
 	private syncTags(): void {
@@ -285,18 +310,25 @@ export class RuiTagGroup extends MultiValueFormControl {
 
 	/**
 	 * @remarks `listitem` does not support `aria-selected` (WAI-ARIA 1.2), so a selected tag says so in its description,
-	 * before the one its author gave it, which comes back when the tag is deselected.
+	 * before the one its author gave it, which comes back when the tag is deselected. A description other than the one
+	 * written here is the author's.
 	 */
 	private syncSelected(tag: HTMLElement, selected: boolean): void {
-		if (selected === tag.hasAttribute('data-selected')) return;
+		const current = tag.getAttribute('aria-description');
+		const previous =
+			selectedDescriptions.get(tag) ??
+			(tag.hasAttribute('data-selected') ? readServerDescription(current) : undefined);
 		tag.toggleAttribute('data-selected', selected);
+		const authored = previous && current === previous.written ? previous.authored : current;
+
 		if (selected) {
-			const authored = tag.getAttribute('aria-description');
-			this.authoredDescriptions.set(tag, authored);
-			tag.setAttribute('aria-description', authored ? `Selected, ${authored}` : 'Selected');
+			const written = authored ? `Selected, ${authored}` : 'Selected';
+			selectedDescriptions.set(tag, { authored, written });
+			if (current !== written) tag.setAttribute('aria-description', written);
 			return;
 		}
-		const authored = this.authoredDescriptions.get(tag);
+		if (!previous) return;
+		selectedDescriptions.delete(tag);
 		if (authored) tag.setAttribute('aria-description', authored);
 		else tag.removeAttribute('aria-description');
 	}
@@ -335,7 +367,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		announceControlConnect(this);
 	}
 
-	@onUpdated(['value', 'label', 'effectiveDisabled', 'selectionMode', 'derivedItems', 'reorderable'])
+	@onUpdated(['value', 'label', 'required', 'effectiveDisabled', 'selectionMode', 'derivedItems', 'reorderable'])
 	onPropsUpdated(): void {
 		this.announcer.prepare();
 		this.syncManagedList();

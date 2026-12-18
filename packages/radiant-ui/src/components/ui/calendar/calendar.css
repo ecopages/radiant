@@ -55,6 +55,10 @@ rui-calendar {
 		@apply mb-1 grid grid-cols-7 gap-0 text-center;
 	}
 
+	.rui-calendar__weekdays-assistive {
+		@apply sr-only;
+	}
+
 	.rui-calendar__weekday {
 		@apply py-1 text-xs font-medium text-on-surface;
 	}
