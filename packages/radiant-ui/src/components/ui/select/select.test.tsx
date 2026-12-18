@@ -12,6 +12,7 @@ import {
 	RuiSelectValue,
 	type RuiSelectOptionData,
 } from './select';
+import { RuiEmbeddedTagGroup } from './index';
 import { RuiListbox, RuiListboxOption } from '../listbox';
 import { RuiSelect as RuiSelectElement } from './select.script';
 import { RuiLabel } from '../label';
@@ -430,6 +431,51 @@ describe('RuiSelect', () => {
 		});
 	});
 
+	describe('the name of the chip list', () => {
+		const listName = (host: ParentNode) =>
+			host.querySelector('[data-rui-managed-list]')?.getAttribute('aria-label');
+
+		it('is `selectedOptionsLabel` with the options API, also after it changes', async () => {
+			const view = (label: string) => (
+				<RuiSelect selectionMode="multiple" value="cat" options={OPTIONS} selectedOptionsLabel={label} />
+			);
+			const host = document.body.appendChild(document.createElement('div'));
+			const root = createRoot(host);
+			root.render(view('Choix'));
+			await settled();
+			await paintedChips(host, 1);
+			expect(listName(host)).toBe('Choix');
+
+			root.render(view('Auswahl'));
+
+			await vi.waitFor(() => expect(listName(host)).toBe('Auswahl'));
+			root.unmount();
+		});
+
+		it('is the `label` of a composed chip wrapper, which the select entry exports', async () => {
+			const { host, cleanup } = mount(
+				<RuiSelect selectionMode="multiple" value="cat" label="Pets">
+					<RuiSelectControl>
+						<RuiSelectTrigger>
+							<RuiSelectValue>
+								<RuiEmbeddedTagGroup label="Animaux" />
+							</RuiSelectValue>
+						</RuiSelectTrigger>
+						<RuiSelectToggle />
+					</RuiSelectControl>
+					<RuiSelectListbox>
+						<RuiListbox embedded options={OPTIONS} selectionMode="multiple" />
+					</RuiSelectListbox>
+				</RuiSelect>,
+			);
+			await settled();
+			await paintedChips(host, 1);
+
+			expect(listName(host)).toBe('Animaux');
+			cleanup();
+		});
+	});
+
 	describe('chips whose code is still loading', () => {
 		it('paints the value the select holds once it arrives', async () => {
 			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat" options={OPTIONS} />);
@@ -439,6 +485,34 @@ describe('RuiSelect', () => {
 			await settled();
 
 			expect((await paintedChips(host, 1))[0].dataset.value).toBe('dog');
+			cleanup();
+		});
+
+		/** Focuses the remove button of a chip the view stamped, which is all there is until the code arrives. */
+		function focusStampedRemove(host: HTMLElement, value: string): void {
+			expect(chipsOf(host)).toHaveLength(0);
+			host.querySelector<HTMLElement>(`[data-tag-group] [data-value="${value}"] [data-tag-remove]`)!.focus();
+			expect(document.activeElement?.closest('[data-tag]')?.getAttribute('data-value')).toBe(value);
+		}
+
+		it('keeps focus on the chip of the same value when it paints over a focused remove button', async () => {
+			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
+			focusStampedRemove(host, 'dog');
+
+			const chips = await paintedChips(host, 2);
+
+			expect(document.activeElement).toBe(chips[1]);
+			cleanup();
+		});
+
+		it('moves focus to the next chip when the focused value was deselected before it painted', async () => {
+			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
+			focusStampedRemove(host, 'cat');
+
+			(host.querySelector('rui-select') as RuiSelectElement).value = ['dog'];
+			const chips = await paintedChips(host, 1);
+
+			expect(document.activeElement).toBe(chips[0]);
 			cleanup();
 		});
 

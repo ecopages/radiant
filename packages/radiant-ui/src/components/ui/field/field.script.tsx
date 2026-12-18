@@ -21,6 +21,7 @@ import {
 	findFieldLabel,
 	focusFieldControl,
 	getAriaControlTargets,
+	getDeclaredAriaTargets,
 	isNativeTextControl,
 	isFieldValueEvent,
 	paintsOwnFieldAria,
@@ -46,7 +47,13 @@ import {
 	pointLabelAt,
 	releaseVisibleLabel,
 } from '../shared/field-label';
-import { setRequiredByField, syncRequiredDescription } from '../shared/required-description';
+import {
+	getRequiredDescriptionId,
+	holdRequiredDescription,
+	isRequiredDescriptionId,
+	setRequiredByField,
+	syncRequiredDescription,
+} from '../shared/required-description';
 import { replaceDescribedByIds } from '../shared/described-by';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
@@ -115,12 +122,25 @@ function fromHydrationRules({ rules, hydrationPattern }: HydrationRules): FieldR
 	);
 }
 
+/** Keeps the authored id of `element`, and gives it `id` when it has none or one a field generated. */
+function claimId(element: HTMLElement | null, id: string): string {
+	if (!element) {
+		return id;
+	}
+	if (!element.id || FIELD_ID.test(element.id)) {
+		element.id = id;
+	}
+	return element.id;
+}
+
 export type RuiFieldProps = {
 	rules?: FieldRules;
 	defaultValue?: unknown;
 	defaultValueData?: string;
 	/** Presentation only: `aria-required` and the required marker; validates nothing. */
 	required?: boolean;
+	/** The hidden text that says a `group` or `list` target is required. Default: `'Required'`. */
+	requiredText?: string;
 	/** Standalone error message when not using a form provider. */
 	error?: string;
 	/** Standalone invalid flag when not using a form provider. */
@@ -154,8 +174,9 @@ export type RuiFieldProps = {
  * Optional:
  * - `[data-rui-field-label]` — visible label. Host sets `htmlFor` when the target is a labelable element (a native
  *   control or a form-associated host), and never on a group or a `div`-based control, which `aria-labelledby` names.
- * - `[data-rui-field-description]` — helper text. Host sets `id` and wires `aria-describedby`.
- * - `[data-rui-field-error]` — error region. Host sets `id`, `textContent`, and `hidden`.
+ * - `[data-rui-field-description]` — helper text. Host sets `id` (an authored one is kept) and wires
+ *   `aria-describedby`.
+ * - `[data-rui-field-error]` — error region. Host sets `id` (an authored one is kept), `textContent`, and `hidden`.
  * - `[data-rui-field-warning]` — warning region. Host sets `textContent` and `hidden`.
  * - `[data-ref="field"]` — column wrapping children; used to locate error regions.
  *
@@ -178,7 +199,8 @@ export type RuiFieldProps = {
  * `invalid`, `required`) and the host binds it onto its target: `{...fieldAria(this.field)}` in a `render()`
  * tree, or `@bindTo(fieldAriaBindings(selector))` on the field holding the context for authored DOM. Both also set
  * `data-rui-field-managed` on the target, so a Radiant UI control nested in the host leaves the painted labelling
- * alone. If the host
+ * alone. The published `describedBy` starts with the ids the target already lists in its `aria-describedby`. If the
+ * host
  * declares its target only when it connects, the next sync removes what the field wrote on it before (an authored
  * `id` stays).
  *
@@ -188,6 +210,7 @@ export type RuiFieldProps = {
  *
  * @attr {string} error - Standalone error message when not using a form provider. Default: `''`.
  * @attr {boolean} invalid - Standalone invalid flag when not using a form provider. Default: `false`.
+ * @attr {string} required-text - The hidden text that says a `group` or `list` target is required. Default: `'Required'`.
  * @attr {string} data-default-value - JSON-serialized default value for SSR hydration. Default: `undefined`.
  *
  * @remarks
@@ -213,6 +236,7 @@ export class RuiField extends RadiantElement {
 	@prop({ type: Boolean, reflect: true, defaultValue: false }) required: boolean;
 	@prop({ type: String, defaultValue: '' }) error: string;
 	@prop({ type: Boolean, reflect: true, defaultValue: false }) invalid: boolean;
+	@prop({ type: String, attribute: 'required-text', defaultValue: 'Required' }) requiredText: string;
 
 	@provideContext({
 		context: fieldContext,
@@ -250,6 +274,10 @@ export class RuiField extends RadiantElement {
 			}
 		},
 	});
+	/** The field's own ids in the last `describedBy`, which for a painted target also lists its authored ones. */
+	private fieldDescribedBy: readonly string[] = [];
+	private targetObserver?: MutationObserver;
+	private awaitedHost: HTMLElement | null = null;
 	/** The id of the visible label this field bound to each target with `aria-labelledby`. */
 	private readonly boundLabels = new WeakMap<HTMLElement, string>();
 	/** The `id` this field assigned to each target, as opposed to an authored one. */
@@ -384,6 +412,7 @@ export class RuiField extends RadiantElement {
 	override disconnectedCallback(): void {
 		this.leaveVisit();
 		this.watchName(null);
+		this.watchForTarget(null);
 		this.releaseRegistration();
 		super.disconnectedCallback();
 	}
@@ -605,7 +634,7 @@ export class RuiField extends RadiantElement {
 		this.connectToForm();
 	}
 
-	@onUpdated(['error', 'invalid', 'required'])
+	@onUpdated(['error', 'invalid', 'required', 'requiredText'])
 	onPresentationUpdated(): void {
 		this.syncField();
 	}
@@ -696,6 +725,62 @@ export class RuiField extends RadiantElement {
 		return this.registration?.name || readControlName(controlHost);
 	}
 
+	/**
+	 * Watches a painting host until its target renders. The field publishes no `describedBy` before that, so the
+	 * first render of the target keeps the `aria-describedby` its author wrote, for {@link listDescribedBy}.
+	 */
+	private watchForTarget(host: HTMLElement | null): void {
+		const awaited = this.isConnected ? host : null;
+		if (awaited === this.awaitedHost) {
+			return;
+		}
+		this.targetObserver?.disconnect();
+		this.awaitedHost = awaited;
+		if (awaited) {
+			this.targetObserver ??= new MutationObserver(() => this.describeRenderedTarget());
+			this.targetObserver.observe(awaited, { childList: true, subtree: true });
+		}
+	}
+
+	/**
+	 * The `describedBy` to publish. For a painting host it is empty until the target renders, then lists the ids the
+	 * target lists on its own ahead of `fieldIds`, since the host binds it over the target's attribute.
+	 *
+	 * @remarks A painted `group` or `list` target supports no `aria-required`, so a required field adds the id of a
+	 * `Required` text it holds, unless the target already lists one, as a tag group inside the host writes.
+	 */
+	private listDescribedBy(paintingHost: HTMLElement | null, fieldIds: string[], required: boolean): string {
+		const [target] = paintingHost ? getDeclaredAriaTargets(paintingHost) : [];
+		const awaitsTarget = paintingHost !== null && !target;
+		this.watchForTarget(awaitsTarget ? paintingHost : null);
+		const listed = target?.getAttribute('aria-describedby')?.split(' ').filter(Boolean) ?? [];
+		const heldId = getRequiredDescriptionId(this);
+		const authored = listed.filter(
+			(id) =>
+				!FIELD_ID.test(id) && id !== heldId && !fieldIds.includes(id) && !this.fieldDescribedBy.includes(id),
+		);
+		const requiredId = holdRequiredDescription(
+			this,
+			required &&
+				target !== undefined &&
+				!supportsAriaFieldState(target.getAttribute('role')) &&
+				!authored.some(isRequiredDescriptionId),
+			this.requiredText,
+		);
+		this.fieldDescribedBy = requiredId ? [...fieldIds, requiredId] : fieldIds;
+		return awaitsTarget ? '' : [...authored, ...this.fieldDescribedBy].join(' ');
+	}
+
+	/** Publishes the `describedBy` of a painting host once its target has rendered, and changes nothing else. */
+	private describeRenderedTarget(): void {
+		if (!this.awaitedHost || getDeclaredAriaTargets(this.awaitedHost).length === 0) {
+			return;
+		}
+		const context = this.fieldProvider.getContext();
+		const describedBy = this.listDescribedBy(this.awaitedHost, [...this.fieldDescribedBy], context.required);
+		this.publishFieldContext({ ...context, describedBy });
+	}
+
 	/** Paints the field from the form's presentation and its own props, and changes no registration. */
 	private syncField(): void {
 		const controlHost = findFieldControl(this);
@@ -706,23 +791,22 @@ export class RuiField extends RadiantElement {
 		const ariaTarget = ariaTargets[0] ?? null;
 		const paintedByHost = controlHost != null && paintsOwnFieldAria(controlHost);
 		const controlId = (!paintedByHost && ariaTarget?.id) || `${this.uid}-control`;
-		const descriptionId = `${this.uid}-desc`;
-		const errorId = `${this.uid}-error`;
 		const errorMessage = this.resolveErrorMessage(fieldName, formCtx);
 		const invalid = this.resolveInvalid(fieldName, formCtx);
 		const required = this.isRequired();
 
-		const describedBy = this.syncDescriptions(descriptionId, errorId, errorMessage);
+		const { describedBy, descriptionId, errorId } = this.syncDescriptions(errorMessage);
 		if (paintedByHost) {
 			this.releaseHost(controlHost);
 		} else {
 			this.syncAriaTargets(ariaTargets, controlId, describedBy, invalid, required);
 		}
 		if (controlHost && ariaTarget && DESCRIBED_AS_REQUIRED.has(controlHost.localName)) {
-			setRequiredByField(controlHost, required);
+			setRequiredByField(controlHost, required, this.requiredText);
 			syncRequiredDescription(controlHost, ariaTarget);
 		}
 		const labelId = this.syncLabel(ariaTargets, ariaTarget, paintedByHost, controlId);
+		const listed = this.listDescribedBy(paintedByHost ? controlHost : null, describedBy, required);
 
 		this.syncErrorPresentation(errorMessage);
 		this.syncWarningPresentation(this.resolveWarning(fieldName, formCtx));
@@ -732,7 +816,7 @@ export class RuiField extends RadiantElement {
 			descriptionId,
 			errorId,
 			labelId,
-			describedBy: describedBy.join(' '),
+			describedBy: listed,
 			error: errorMessage,
 			invalid,
 			required,
@@ -745,21 +829,21 @@ export class RuiField extends RadiantElement {
 		this.registration?.change();
 	}
 
-	private syncDescriptions(descriptionId: string, errorId: string, errorMessage: string | undefined): string[] {
+	private syncDescriptions(errorMessage: string | undefined) {
 		const describedBy: string[] = [];
 		const description = findFieldDescription(this);
+		const descriptionId = claimId(description, `${this.uid}-desc`);
 		if (description) {
-			description.id = descriptionId;
 			describedBy.push(descriptionId);
 		}
 		const error = findFieldError(this);
-		if (error) error.id = errorId;
+		const errorId = claimId(error, `${this.uid}-error`);
 		if (error && errorMessage) describedBy.push(errorId);
 		for (const [index, controlled] of findControlledFieldErrors(this).entries()) {
 			controlled.id ||= `${this.uid}-controlled-error-${index}`;
 			describedBy.push(controlled.id);
 		}
-		return describedBy;
+		return { describedBy, descriptionId, errorId };
 	}
 
 	/**

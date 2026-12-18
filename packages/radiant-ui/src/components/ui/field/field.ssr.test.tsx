@@ -214,6 +214,19 @@ describe('a required group in server markup', () => {
 	});
 });
 
+describe('the `requiredText` of a RuiField in server markup', () => {
+	it('is the text of the group and an attribute the browser reads it from', () => {
+		const html = render(
+			<RuiField required requiredText="Obligatoire">
+				<RuiCheckboxGroup name="topics" options={[{ value: 'news', label: 'News' }]} />
+			</RuiField>,
+		);
+
+		expect(html).toMatch(/<rui-field[^>]*\srequired-text="Obligatoire"/);
+		expect(html).toMatch(/data-rui-required-description[^>]*>Obligatoire<\/span>/);
+	});
+});
+
 describe('a date input in a RuiField in server markup', () => {
 	const segmentsOf = (html: string) => html.match(/<span[^>]*\sdata-date-segment[^>]*>/g) ?? [];
 

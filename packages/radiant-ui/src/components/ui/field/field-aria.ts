@@ -25,6 +25,9 @@ export type FieldAria = {
  * The map also carries `data-rui-field-managed`, which marks the target as painted by the field so a Radiant UI
  * control nested in the host never relabels it (see the Field docs).
  *
+ * An `aria-describedby` the target already has is kept: the field publishes its ids ahead of its own. It reads them
+ * from the rendered target, so ids written on a target that first renders after the field published are replaced.
+ *
  * Pass the target's `role` when it has one. A `group` or `list` target supports neither `aria-invalid` nor
  * `aria-required` (WAI-ARIA 1.2), so the map then has neither, as `rui-field` writes none on such a target. Render
  * them from `field.invalid` and `field.required` on each control the group holds instead, as `rui-date-input`
@@ -51,7 +54,9 @@ export function fieldAria(field: FieldContextValue | undefined, role?: string): 
  * For a host that keeps authored DOM (no `render()`): decorate the `@state` field that holds the
  * `fieldContext` value with `@bindTo(fieldAriaBindings('input'))`. An attribute without a value is removed.
  *
- * @remarks Binds `data-rui-field-managed` too, like {@link fieldAria}. `role` is the role of the elements `selector`
+ * @remarks Binds `data-rui-field-managed` too, like {@link fieldAria}, and binds it first: the other attributes are
+ * written only onto a marked target, so nothing authored is removed before the field publishes. `role` is the role of
+ * the elements `selector`
  * matches, as in {@link fieldAria}: for `group` or `list` neither `aria-invalid` nor `aria-required` is bound. `@bindTo` writes the first element
  * a selector matches, so mark each control such a group holds with a binding of its own (`attr: 'aria-invalid'`,
  * `map: (field) => (field?.invalid ? 'true' : undefined)`), or render them and mark them as {@link fieldAria} says.
@@ -65,5 +70,10 @@ export function fieldAriaBindings(selector: string, role?: string): BindToTarget
 		'aria-invalid',
 		'aria-required',
 	] as const;
-	return attributes.map((attr) => ({ selector, attr, map: (field) => fieldAria(field, role)[attr] }));
+	const marked = `:is(${selector})[${RUI_FIELD_MANAGED_ATTR}]`;
+	return attributes.map((attr) => ({
+		selector: attr === RUI_FIELD_MANAGED_ATTR ? selector : marked,
+		attr,
+		map: (field) => fieldAria(field, role)[attr],
+	}));
 }

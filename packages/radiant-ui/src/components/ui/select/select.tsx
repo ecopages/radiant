@@ -101,7 +101,7 @@ export type RuiSelectValueProps = JsxElementProps<HTMLSpanElement>;
  * @remarks When empty, shows the select `placeholder`. For the `options` API,
  * the view SSRs the resolved label (or placeholder) so the control height does
  * not collapse before client sync. For multi-select chip UI, provide
- * `RuiTagGroup` as children instead of relying on the default text.
+ * `RuiEmbeddedTagGroup` as children instead of relying on the default text.
  *
  * @cssclass rui-select__value - Selected value / placeholder text.
  */
@@ -185,6 +185,8 @@ export type RuiSelectViewProps = JsxCustomElementAttributes<
 	RuiSelectElement,
 	RuiSelectProps & {
 		options?: RuiSelectOptionData[];
+		/** Names the chip list of a multiple selection with the `options` API. Default: `'Selected options'`. */
+		selectedOptionsLabel?: string;
 	}
 >;
 
@@ -196,7 +198,13 @@ function SelectShell({ children }: { children: JsxRenderable }) {
 	);
 }
 
-export function RuiSelect({ options, children, value, ...props }: RuiSelectViewProps) {
+export function RuiSelect({
+	options,
+	children,
+	value,
+	selectedOptionsLabel = 'Selected options',
+	...props
+}: RuiSelectViewProps) {
 	const selectedValues = parseViewValue(value);
 	const isMultiple = props.selectionMode === 'multiple';
 	const displayText = options != null ? resolveSelectDisplayText(options, value, props.placeholder) : '';
@@ -215,7 +223,7 @@ export function RuiSelect({ options, children, value, ...props }: RuiSelectViewP
 							<RuiSelectTrigger disabled={props.disabled}>
 								<RuiSelectValue>
 									{isMultiple ? (
-										<RuiEmbeddedTagGroup tags={selectedTags ?? []} label="Selected options" />
+										<RuiEmbeddedTagGroup tags={selectedTags ?? []} label={selectedOptionsLabel} />
 									) : (
 										displayText
 									)}

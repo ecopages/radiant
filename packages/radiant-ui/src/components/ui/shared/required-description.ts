@@ -1,18 +1,53 @@
 import { uniqueId } from '@/lib/unique-id';
-import { setDescribedById } from './described-by';
+import { replaceDescribedByIds } from './described-by';
 
 const ID_PREFIX = 'rui-required';
+/** The id of a `Required` text: its {@link uniqueId}, so an authored id that only shares the prefix is kept. */
+const REQUIRED_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}$`);
 const DESCRIPTION_ATTR = 'data-rui-required-description';
 
-const requiredByField = new WeakSet<Element>();
+/** What the `rui-field` around a group host says of it. */
+const fieldStates = new WeakMap<Element, { required: boolean; text: string }>();
 
-/** Records whether the `rui-field` around a group host marks it required. */
-export function setRequiredByField(host: Element, required: boolean): void {
-	if (required) {
-		requiredByField.add(host);
-	} else {
-		requiredByField.delete(host);
+/** Records whether the `rui-field` around a group host marks it required, and with which text it says so. */
+export function setRequiredByField(host: Element, required: boolean, text: string): void {
+	fieldStates.set(host, { required, text });
+}
+
+/** Whether `id` is that of a `Required` text one of these helpers wrote. */
+export function isRequiredDescriptionId(id: string): boolean {
+	return REQUIRED_ID.test(id);
+}
+
+function findRequiredDescription(holder: Element): Element | undefined {
+	return Array.from(holder.children).find((child) => child.hasAttribute(DESCRIPTION_ATTR));
+}
+
+/** The id of the `Required` text `holder` holds, a server-rendered one included. */
+export function getRequiredDescriptionId(holder: Element): string | undefined {
+	return findRequiredDescription(holder)?.getAttribute('id') ?? undefined;
+}
+
+/** Adds the hidden `Required` text `holder` holds, or removes it, and returns its id while there is one. */
+export function holdRequiredDescription(holder: Element, required: boolean, text = 'Required'): string | undefined {
+	let description = findRequiredDescription(holder);
+
+	if (!required) {
+		description?.remove();
+		return undefined;
 	}
+
+	if (!description) {
+		description = holder.ownerDocument.createElement('span');
+		description.setAttribute('id', uniqueId(ID_PREFIX));
+		description.setAttribute(DESCRIPTION_ATTR, '');
+		description.setAttribute('hidden', '');
+		holder.appendChild(description);
+	}
+	if (description.textContent !== text) {
+		description.textContent = text;
+	}
+	return description.getAttribute('id')!;
 }
 
 /**
@@ -26,22 +61,8 @@ export function setRequiredByField(host: Element, required: boolean): void {
  * `aria-describedby`, because `aria-description` is ignored while `aria-describedby` describes the element.
  */
 export function syncRequiredDescription(host: Element, target: Element): void {
-	const required = requiredByField.has(host) || Reflect.get(host, 'required') === true;
-	let description = Array.from(host.children).find((child) => child.hasAttribute(DESCRIPTION_ATTR));
-
-	if (!required) {
-		description?.remove();
-		setDescribedById(target, ID_PREFIX, undefined);
-		return;
-	}
-
-	if (!description) {
-		description = host.ownerDocument.createElement('span');
-		description.setAttribute('id', uniqueId(ID_PREFIX));
-		description.setAttribute(DESCRIPTION_ATTR, '');
-		description.setAttribute('hidden', '');
-		description.textContent = 'Required';
-		host.appendChild(description);
-	}
-	setDescribedById(target, ID_PREFIX, description.getAttribute('id'));
+	const field = fieldStates.get(host);
+	const required = field?.required || Reflect.get(host, 'required') === true;
+	const id = holdRequiredDescription(host, required, field?.text);
+	replaceDescribedByIds(target, isRequiredDescriptionId, id ? [id] : []);
 }

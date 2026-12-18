@@ -359,6 +359,39 @@ describe('RepeatController', () => {
 			expect(order).toEqual(['step', 'end', 'step', 'end']);
 		});
 
+		it('ends a pointer press when a key press starts during it, and stops its repeat', () => {
+			timers();
+			const order: string[] = [];
+			const { button } = mount({ onStep: () => void order.push('step'), onEnd: () => order.push('end') });
+			const key = (type: string) =>
+				button.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+			pointer(button, 'pointerdown');
+			key('keydown');
+			vi.advanceTimersByTime(2000);
+			key('keyup');
+			release(button);
+
+			expect(order).toEqual(['step', 'end', 'step', 'end']);
+		});
+
+		it('ends a repeating pointer press when a key press starts during it', () => {
+			timers();
+			const order: string[] = [];
+			const { button } = mount({ onStep: () => void order.push('step'), onEnd: () => order.push('end') });
+			const key = (type: string) =>
+				button.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+			pointer(button, 'pointerdown');
+			vi.advanceTimersByTime(600);
+			key('keydown');
+			vi.advanceTimersByTime(2000);
+			key('keyup');
+			release(button);
+
+			expect(order).toEqual(['step', 'step', 'end', 'step', 'end']);
+		});
+
 		it('runs once when the button loses focus mid key press, and not for its late key release', () => {
 			const onEnd = vi.fn();
 			const { button } = mount({ onEnd });

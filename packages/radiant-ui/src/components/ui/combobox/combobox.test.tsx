@@ -704,4 +704,22 @@ describe('RuiCombobox option descriptions', () => {
 		await expect.element(options()[1]).toHaveAccessibleDescription('Ten projects');
 		root.unmount();
 	});
+
+	it('names the chip list with `selectedOptionsLabel`, also after it changes', async () => {
+		const view = (label: string) => (
+			<RuiCombobox selectionMode="multiple" value="de" options={OPTIONS} selectedOptionsLabel={label} />
+		);
+		const listName = () => host.querySelector('[data-rui-managed-list]')?.getAttribute('aria-label');
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		root.render(view('Choix'));
+		await settled();
+		await paintedChips(host, 1);
+		expect(listName()).toBe('Choix');
+
+		root.render(view('Auswahl'));
+
+		await vi.waitFor(() => expect(listName()).toBe('Auswahl'));
+		root.unmount();
+	});
 });

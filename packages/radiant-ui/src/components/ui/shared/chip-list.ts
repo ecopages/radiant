@@ -3,6 +3,7 @@ import { createRuiIconX } from '@/lib/icons/x';
 import { uniqueId } from '@/lib/unique-id';
 import type { Controller } from '../../../controllers/controller';
 import { EventListenerController } from '../../../controllers/event-listener-controller';
+import { MutationController } from '../../../controllers/mutation-controller';
 import { RovingController } from '../../../controllers/roving-controller';
 
 /** A chip a parent paints for one selected value. */
@@ -52,12 +53,18 @@ export class ChipList implements Controller {
 	private readonly uid = uniqueId('rui-chips');
 	private readonly roving: RovingController;
 	private readonly listener: EventListenerController<HTMLElement, 'click' | 'keydown'>;
+	private readonly labelObserver: MutationController;
 
 	constructor(private readonly config: ChipListConfig) {
 		this.roving = new RovingController({
 			getItems: () => this.getTags(),
 			getTarget: config.getContainer,
 			getEnabled: () => !config.isDisabled(),
+		});
+		this.labelObserver = new MutationController({
+			getTarget: config.getContainer,
+			options: { attributes: true, attributeFilter: ['data-label'] },
+			onMutate: () => this.labelList(),
 		});
 		this.listener = new EventListenerController<HTMLElement, 'click' | 'keydown'>({
 			getTarget: config.getContainer,
@@ -75,11 +82,13 @@ export class ChipList implements Controller {
 	attach(): void {
 		this.roving.attach();
 		this.listener.attach();
+		this.labelObserver.attach();
 	}
 
 	destroy(): void {
 		this.roving.destroy();
 		this.listener.destroy();
+		this.labelObserver.destroy();
 	}
 
 	getContainer(): HTMLElement | null {
@@ -97,11 +106,11 @@ export class ChipList implements Controller {
 			return;
 		}
 		this.attach();
+		const heldFocus = this.focusedChip(container);
 		container
 			.querySelector<HTMLElement>('[data-tag-list]:not([data-rui-managed-list])')
 			?.toggleAttribute('hidden', true);
 		let list = container.querySelector<HTMLElement>('[data-rui-managed-list]');
-		const heldFocus = this.focusedChip();
 		if (items.length === 0) {
 			list?.remove();
 			if (heldFocus) {
@@ -117,7 +126,7 @@ export class ChipList implements Controller {
 			container.append(list);
 		}
 		list.setAttribute('role', 'list');
-		list.setAttribute('aria-label', container.getAttribute('data-label') || 'Tags');
+		this.labelList();
 		if (this.config.isDisabled()) {
 			list.setAttribute('aria-disabled', 'true');
 		} else {
@@ -130,10 +139,27 @@ export class ChipList implements Controller {
 		}
 	}
 
-	/** The values of the chips in order and the position of the one that holds focus, or `null` when focus is elsewhere. */
-	private focusedChip(): { values: Array<string | null>; index: number } | null {
-		const tags = this.getTags();
-		const index = tags.findIndex((tag) => tag === document.activeElement || tag.contains(document.activeElement));
+	/** Names the painted list from the `data-label` of its container. */
+	private labelList(): void {
+		const container = this.config.getContainer();
+		container
+			?.querySelector('[data-rui-managed-list]')
+			?.setAttribute('aria-label', container.getAttribute('data-label') || 'Tags');
+	}
+
+	/**
+	 * The values of the chips in order and the position of the one that holds focus, or `null` when focus is elsewhere.
+	 *
+	 * @remarks The chips are those of the list that holds focus: the authored one, on the first paint, has the tab stops.
+	 */
+	private focusedChip(container: HTMLElement): { values: Array<string | null>; index: number } | null {
+		const focused = document.activeElement;
+		const list = focused?.closest('[data-tag-list]');
+		if (!list || !container.contains(list)) {
+			return null;
+		}
+		const tags = Array.from(list.querySelectorAll<HTMLElement>('[data-tag]'));
+		const index = tags.findIndex((tag) => tag.contains(focused));
 		return index === -1 ? null : { values: tags.map((tag) => tag.getAttribute('data-value')), index };
 	}
 
