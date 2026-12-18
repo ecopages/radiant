@@ -20,7 +20,8 @@ import {
 import { resolveLocale } from '@/lib/intl/locale';
 import { uniqueId } from '@/lib/unique-id';
 import { getSegmentDomProps } from './date-input-segment-dom';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { stringValueAdapter } from '@/lib/form/value-adapters';
 import { emitValueEvents, stopInnerValueEvents } from '@/lib/form/value-events';
 import { forwardHostLabels } from '../shared/field-label';
 import { fieldContext } from '../field/field-context';
@@ -45,6 +46,8 @@ function isIosDevice(): boolean {
 	}
 	return /iPad|iPhone|iPod/.test(navigator.userAgent);
 }
+
+registerCatalogControl('rui-date-input', stringValueAdapter);
 
 /**
  * `<rui-date-input>` — locale-ordered date segments for keyboard and touch entry.

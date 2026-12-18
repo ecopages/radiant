@@ -12,7 +12,8 @@ import { createEventListenerController } from '../../../controllers/event-listen
 import { createMutationController } from '../../../controllers/mutation-controller';
 import { linkOptionDescription } from '../shared/option-description';
 import { nonEmpty } from '@/lib/non-empty';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { disabledMembers, stringValueAdapter } from '@/lib/form/value-adapters';
 
 export type RuiRadioGroupProps = {
 	/** Currently selected value. Reflects to markup. */
@@ -24,6 +25,12 @@ export type RuiRadioGroupProps = {
 	/** Disable every radio in the group. Default: `false`. */
 	disabled?: boolean;
 };
+
+registerCatalogControl('rui-radio-group', {
+	...stringValueAdapter,
+	events: 'members',
+	disabled: disabledMembers('input[type="radio"]'),
+});
 
 /**
  * `<rui-radio-group>` — radio group behavior host.

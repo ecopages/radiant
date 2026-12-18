@@ -4,7 +4,8 @@ import { createRepeatController } from '../../../controllers/repeat-controller';
 import { nonEmpty } from '@/lib/non-empty';
 import { uniqueId } from '@/lib/unique-id';
 import { syncFieldLabel } from '../shared/field-label';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl, readValidity } from '@/lib/form/control-protocol';
+import { disabledMembers } from '@/lib/form/value-adapters';
 
 export type RuiNumberFieldStepperLayout = 'end' | 'sides';
 
@@ -29,6 +30,34 @@ export type RuiNumberFieldProps = {
 function numberAttribute(value: number | undefined): string | undefined {
 	return value !== undefined && Number.isFinite(value) ? String(value) : undefined;
 }
+
+function numberInput(host: HTMLElement): HTMLInputElement | null {
+	return host.querySelector<HTMLInputElement>('[data-number-field-input]');
+}
+
+/**
+ * The input owns the value, so the field reads and writes the input, and nothing is copied onto the host. The host is
+ * not form-associated: the validity is the input's.
+ */
+registerCatalogControl('rui-number-field', {
+	read: (host) => {
+		const number = numberInput(host)?.valueAsNumber;
+		return number === undefined || Number.isNaN(number) ? '' : number;
+	},
+	write: (host, value) => {
+		const input = numberInput(host);
+		const number = value == null || value === '' ? Number.NaN : Number(value);
+		if (input) {
+			input.value = Number.isFinite(number) ? String(number) : '';
+		}
+	},
+	events: 'members',
+	validity: (host) => {
+		const input = numberInput(host);
+		return input ? readValidity(input) : undefined;
+	},
+	disabled: disabledMembers('[data-number-field-input]'),
+});
 
 /**
  * `<rui-number-field>` — a native `<input type="number">` with optional stepper buttons.

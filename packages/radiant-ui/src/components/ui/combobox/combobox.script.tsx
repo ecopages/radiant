@@ -19,7 +19,8 @@ import {
 	resolvePortalContainer,
 	type RuiPortalContainer,
 } from '../shared/portal-container';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { stopInnerValueEvents } from '@/lib/form/value-events';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
 
@@ -52,6 +53,8 @@ export type RuiComboboxProps = {
 	/** CSS selector of the element a portaled popup goes to, resolved when the popup opens. */
 	portalContainer?: string;
 };
+
+registerCatalogControl('rui-combobox', stringArrayValueAdapter);
 
 /**
  * `<rui-combobox>` — a combobox with a filterable listbox popup.

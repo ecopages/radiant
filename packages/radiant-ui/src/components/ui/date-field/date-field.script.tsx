@@ -12,7 +12,8 @@ import {
 	type RuiPortalContainer,
 } from '../shared/portal-container';
 import { syncFieldLabel } from '../shared/field-label';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { disabledMembers, stringValueAdapter } from '@/lib/form/value-adapters';
 
 export type RuiDateFieldProps = {
 	value?: string;
@@ -31,6 +32,11 @@ export type RuiDateFieldProps = {
 	/** CSS selector of the element a portaled popup goes to, resolved when the popup opens. */
 	portalContainer?: string;
 };
+
+registerCatalogControl('rui-date-field', {
+	...stringValueAdapter,
+	disabled: disabledMembers('[data-date-field-input]'),
+});
 
 /**
  * `<rui-date-field>` — locale-aware date segments with an optional calendar popup.
