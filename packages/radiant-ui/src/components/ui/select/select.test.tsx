@@ -47,9 +47,13 @@ async function settled(): Promise<void> {
 const chipsOf = (host: ParentNode) =>
 	Array.from(host.querySelectorAll<HTMLElement>('[data-tag-group] [data-rui-managed-list] [data-tag]'));
 
-/** The code that paints the chips loads on demand, so a test waits for them before it uses them. */
+/**
+ * The code that paints the chips loads on demand, so a test waits for them before it uses them.
+ *
+ * @remarks The first test of a run fetches that module, which can outlast the default wait under the full suite.
+ */
 async function paintedChips(host: ParentNode, count: number): Promise<HTMLElement[]> {
-	await vi.waitFor(() => expect(chipsOf(host)).toHaveLength(count));
+	await vi.waitFor(() => expect(chipsOf(host)).toHaveLength(count), { timeout: 4000 });
 	return chipsOf(host);
 }
 
@@ -448,6 +452,23 @@ describe('RuiSelect', () => {
 			await paintedChips(host, 2);
 			cleanup();
 		});
+
+		it.each(['Enter', ' '])(
+			'keeps the popup closed when %j is pressed on a chip that cannot remove yet',
+			async (key) => {
+				const { host, cleanup } = mount(
+					<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />,
+				);
+
+				expect(chipsOf(host)).toHaveLength(0);
+				const remove = host.querySelector<HTMLElement>('[data-tag-group] [data-tag-remove]')!;
+				remove.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+				expect(host.querySelector('[data-select-trigger]')!.getAttribute('aria-expanded')).not.toBe('true');
+				await paintedChips(host, 2);
+				cleanup();
+			},
+		);
 
 		it('leaves a removed select alone and paints it when it connects again', async () => {
 			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);

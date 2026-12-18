@@ -473,36 +473,38 @@ test('a consumer bundle keeps the field adapter of every control it imports', as
 });
 
 test('a consumer bundle holds no field adapter of the controls it does not import', async () => {
-	assert.deepEqual(await heldAdapters(['field', 'input', 'select']), ['listbox', 'select']);
+	assert.deepEqual(await heldAdapters(['field', 'input', 'select', 'combobox']), ['combobox', 'listbox', 'select']);
 });
 
-test('a single select defines no tag group', async () => {
-	assert.deepEqual(await definedTags('select', ['rui-select', 'rui-listbox', 'rui-tag-group']), [
-		'rui-select',
-		'rui-listbox',
-	]);
-});
+for (const control of ['select', 'combobox']) {
+	test(`a single ${control} defines no tag group`, async () => {
+		assert.deepEqual(await definedTags(control, [`rui-${control}`, 'rui-listbox', 'rui-tag-group']), [
+			`rui-${control}`,
+			'rui-listbox',
+		]);
+	});
 
-test('a single select loads neither the tag group, the reorder code nor the chip list', async () => {
-	const multipleOrTagGroupOnly = [
-		'tag-group.script.tsx',
-		'sortable-controller.ts',
-		'sortable-order.ts',
-		'sortable-messages.ts',
-		'announcer-controller.ts',
-		'chip-list.ts',
-	];
-	const select = await bundledSources('select');
-	const tagGroup = await bundledSources('tag-group');
+	test(`a single ${control} loads neither the tag group, the reorder code nor the chip list`, async () => {
+		const multipleOrTagGroupOnly = [
+			'tag-group.script.tsx',
+			'sortable-controller.ts',
+			'sortable-order.ts',
+			'sortable-messages.ts',
+			'announcer-controller.ts',
+			'chip-list.ts',
+		];
+		const single = await bundledSources(control);
+		const tagGroup = await bundledSources('tag-group');
 
-	assert.deepEqual(
-		multipleOrTagGroupOnly.filter((source) => tagGroup.initial.includes(source)),
-		multipleOrTagGroupOnly,
-		'the tag group is expected to load all of them',
-	);
-	assert.deepEqual(
-		multipleOrTagGroupOnly.filter((source) => select.initial.includes(source)),
-		[],
-	);
-	assert.ok(select.all.includes('chip-list.ts'), 'a multiple select has to be able to load the chip list');
-});
+		assert.deepEqual(
+			multipleOrTagGroupOnly.filter((source) => tagGroup.initial.includes(source)),
+			multipleOrTagGroupOnly,
+			'the tag group is expected to load all of them',
+		);
+		assert.deepEqual(
+			multipleOrTagGroupOnly.filter((source) => single.initial.includes(source)),
+			[],
+		);
+		assert.ok(single.all.includes('chip-list.ts'), `a multiple ${control} has to be able to load the chip list`);
+	});
+}

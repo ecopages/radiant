@@ -6,7 +6,7 @@ import type { NativeButtonProps, NativeInputProps } from '@/lib/native-element-p
 import { RuiAutocomplete, RuiAutocompleteCollection, RuiAutocompleteEmpty } from '../autocomplete';
 import { RuiListbox, type RuiListboxOptionData } from '../listbox';
 import { parseViewValue } from '@/lib/multi-value';
-import { RuiTagGroup } from '../tag-group';
+import { RuiEmbeddedTagGroup } from '../tag-group/tag-markup';
 import { RuiCombobox as RuiComboboxElement, type RuiComboboxProps } from './combobox.script';
 
 export type RuiComboboxControlProps = JsxElementProps<HTMLDivElement>;
@@ -154,7 +154,7 @@ export function RuiCombobox({
 					<RuiComboboxControl>
 						{isMultiple ? (
 							<RuiComboboxValue>
-								<RuiTagGroup embedded tags={selectedTags ?? []} label="Selected options" />
+								<RuiEmbeddedTagGroup tags={selectedTags ?? []} label="Selected options" />
 							</RuiComboboxValue>
 						) : null}
 						<RuiComboboxInput placeholder={props.placeholder} disabled={props.disabled} />

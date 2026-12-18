@@ -10,9 +10,10 @@ import {
 } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
-import type { ChipItem, ChipList } from '../shared/chip-list';
+import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
+import { bindController } from '../../../controllers/controller';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
@@ -140,7 +141,6 @@ export class RuiSelect extends MultiValueFormControl {
 		super();
 		stopInnerValueEvents(this, { except: '[data-autocomplete-input]' });
 		registerSsrPreparationCallback(this, () => this.linkDescriptions());
-		this.registerCleanupCallback(() => this.chips?.destroy());
 	}
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
@@ -158,9 +158,16 @@ export class RuiSelect extends MultiValueFormControl {
 
 	private open = false;
 	private readonly uid = uniqueId('rui-select');
-	/** Paints the chips of a multiple selection once their module has loaded. */
-	private chips: ChipList | null = null;
-	private chipsLoad: Promise<void> | null = null;
+	private readonly chips = bindController(
+		this,
+		new DeferredChipList({
+			host: this,
+			getContainer: () => this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]'),
+			isDisabled: () => this.effectiveDisabled,
+			getFocusFallback: () => this.getTrigger(),
+			onLoad: () => this.syncTagGroup(),
+		}),
+	);
 	private readonly collection = new ListboxHost({
 		getRoot: () => this,
 		getSelectionMode: () => this.selectionMode,
@@ -169,10 +176,7 @@ export class RuiSelect extends MultiValueFormControl {
 			this.value = value;
 		},
 		getPopup: () => this.getListboxPopup(),
-		chips: {
-			getContainer: () => this.getChipContainer(),
-			sync: (items) => this.paintChips(items),
-		},
+		chips: this.chips,
 	});
 	private readonly listboxPopover = createListboxPopoverController(this, {
 		getAnchor: () => this.rootTarget,
@@ -310,37 +314,6 @@ export class RuiSelect extends MultiValueFormControl {
 		});
 	}
 
-	private getChipContainer(): HTMLElement | null {
-		return this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]');
-	}
-
-	/**
-	 * Paints the chips, loading their module the first time there is a chip group.
-	 *
-	 * @remarks A single select has no `[data-tag-group]`, so it neither loads nor runs that module. Until the module
-	 * arrives the authored chips stay as they are; the select then paints the value it holds by then.
-	 */
-	private paintChips(items: ChipItem[]): void {
-		if (this.chips) {
-			this.chips.sync(items);
-		} else if (this.getChipContainer()) {
-			this.chipsLoad ??= this.loadChips();
-		}
-	}
-
-	/** @remarks A select removed while loading is painted when it connects again. */
-	private async loadChips(): Promise<void> {
-		const { ChipList } = await import('../shared/chip-list');
-		this.chips = new ChipList({
-			getContainer: () => this.getChipContainer(),
-			isDisabled: () => this.effectiveDisabled,
-			getFocusFallback: () => this.getTrigger(),
-		});
-		if (this.isConnected) {
-			this.syncTagGroup();
-		}
-	}
-
 	private hasTagGroup(): boolean {
 		return this.collection.hasChips();
 	}
@@ -403,7 +376,11 @@ export class RuiSelect extends MultiValueFormControl {
 		if (!trigger.contains(target)) {
 			return false;
 		}
-		return !(target instanceof Element && target.closest('[data-tag-remove]'));
+		return !this.isChipRemove(target);
+	}
+
+	private isChipRemove(target: EventTarget | null): boolean {
+		return target instanceof Element && target.closest('[data-tag-remove]') !== null;
 	}
 
 	private getToggle(): HTMLButtonElement | null {
@@ -669,7 +646,7 @@ export class RuiSelect extends MultiValueFormControl {
 	@onEvent({ selector: '[data-select-trigger], [data-select-toggle]', type: 'click' })
 	onTriggerClick(event: Event): void {
 		event.preventDefault();
-		if (event.target instanceof Element && event.target.closest('[data-tag-remove]')) {
+		if (this.isChipRemove(event.target)) {
 			return;
 		}
 		const trigger = this.getTrigger();
@@ -691,8 +668,12 @@ export class RuiSelect extends MultiValueFormControl {
 		trigger.focus();
 	}
 
+	/** @remarks Enter and Space on a chip's remove button belong to the button, as its click does. */
 	@onEvent({ selector: '[data-select-trigger]', type: 'keydown', options: { capture: true } })
 	onTriggerKeydown(event: KeyboardEvent): void {
+		if ((event.key === 'Enter' || event.key === ' ') && this.isChipRemove(event.target)) {
+			return;
+		}
 		this.handleTriggerKeydown(event);
 	}
 
