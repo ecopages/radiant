@@ -1,8 +1,19 @@
-/** What the site adds to the kit's shell: the docs width. */
+/**
+ * What the site adds to the kit's shell: one width and one side gutter for the header, the pages and the footer. The
+ * kit alone caps pages and the footer at 80rem.
+ */
 .docs-layout {
 	--rui-sidebar-container: var(--site-container);
 }
 
-.docs-site-header__inner {
+.docs-site-header__inner,
+.docs-base-layout__main,
+.docs-site-footer {
 	max-width: var(--site-container);
+}
+
+.docs-site-footer {
+	@media (width >= 48rem) {
+		padding-inline: 2rem;
+	}
 }

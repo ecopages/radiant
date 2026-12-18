@@ -6,6 +6,10 @@ radiant-hero-demo {
 	@apply p-6 sm:p-8;
 }
 
+.hero-demo__code {
+	@apply p-0;
+}
+
 .hero-demo__status {
 	@apply m-0 mt-3 min-h-5 text-sm text-on-background/70;
 }
