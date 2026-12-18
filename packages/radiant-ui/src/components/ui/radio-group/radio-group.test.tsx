@@ -134,6 +134,47 @@ describe('RuiRadioGroup option descriptions', () => {
 	});
 });
 
+describe('a radio added after the group connected', () => {
+	const group = (disabled: boolean) => {
+		const host = document.body.appendChild(document.createElement('div'));
+		host.innerHTML =
+			`<rui-radio-group name="plan" value="pro"${disabled ? ' disabled' : ''}>` +
+			'<div data-radio-group-root role="radiogroup">' +
+			'<label><input type="radio" value="free" />Free</label>' +
+			'</div>' +
+			'</rui-radio-group>';
+		return host.querySelector('[data-radio-group-root]') as HTMLElement;
+	};
+	const add = (root: HTMLElement, value: string) => {
+		root.insertAdjacentHTML('beforeend', `<label><input type="radio" value="${value}" />${value}</label>`);
+		return root.querySelector<HTMLInputElement>(`input[value="${value}"]`)!;
+	};
+
+	it('a radio added later joins the group', async () => {
+		const root = group(false);
+		await settled();
+
+		const pro = add(root, 'pro');
+		await settled();
+
+		expect({ name: pro.name, checked: pro.checked, disabled: pro.disabled }).toEqual({
+			name: 'plan',
+			checked: true,
+			disabled: false,
+		});
+	});
+
+	it('disables a radio added to a disabled group', async () => {
+		const root = group(true);
+		await settled();
+
+		const team = add(root, 'team');
+		await settled();
+
+		expect(team.disabled).toBe(true);
+	});
+});
+
 describe('focusing the field of a radio group, as after a failed submit', () => {
 	const radios = (
 		<>

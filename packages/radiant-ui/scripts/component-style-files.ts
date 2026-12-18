@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 /** Optional skins such as `sidebar.docs.css` — not bundled in `styles.css`. */
@@ -33,4 +33,19 @@ export function componentCssExportKey(componentName: string, filename: string): 
 	}
 
 	return `./${componentName}/${filename}`;
+}
+
+/**
+ * The source of a component's view: `<name>.tsx` and the sibling `.tsx` modules it imports, or `''` without one.
+ */
+export function readViewSource(componentDir: string): string {
+	const viewPath = path.join(componentDir, `${path.basename(componentDir)}.tsx`);
+	if (!existsSync(viewPath)) {
+		return '';
+	}
+	const view = readFileSync(viewPath, 'utf8');
+	const parts = [...view.matchAll(/from\s+'\.\/([\w-]+)'/g)]
+		.map(([, name]) => path.join(componentDir, `${name}.tsx`))
+		.filter((partPath) => existsSync(partPath));
+	return [view, ...new Set(parts.map((partPath) => readFileSync(partPath, 'utf8')))].join('\n');
 }

@@ -131,6 +131,17 @@ describe('RuiCalendar grid', () => {
 		expect(grid.getAttribute('aria-multiselectable')).toBe('true');
 	});
 
+	it('each month grid is named', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		createRoot(container).render(<RuiCalendar visibleMonths={2} value="2030-05-05" locale="en-US" />);
+		await rendered(container);
+
+		const [may, june] = container.querySelectorAll<HTMLElement>('[role="grid"]');
+		await expect.element(may!).toHaveAccessibleName('May 2030');
+		await expect.element(june!).toHaveAccessibleName('June 2030');
+	});
+
 	it('gives every month its weekday headers and shows only those of the first', async () => {
 		const container = document.createElement('div');
 		document.body.append(container);

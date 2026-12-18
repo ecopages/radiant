@@ -452,7 +452,7 @@ export const WithTagGroup: Story = {
 			await userEvent.click(options[0]);
 			await userEvent.click(options[2]);
 			await expect(select).toHaveAttribute('value', 'ca,tx');
-			await expect(getVisibleTags()).toHaveLength(2);
+			await waitFor(() => expect(getVisibleTags()).toHaveLength(2), { timeout: 5000 });
 			await expect(getVisibleTags()[0]).toHaveTextContent('California');
 			await expect(getVisibleTags()[1]).toHaveTextContent('Texas');
 			await expect(trigger).toHaveAttribute('aria-expanded', 'true');

@@ -26,6 +26,13 @@ export type RuiRadioGroupProps = {
 	disabled?: boolean;
 };
 
+function addsRadio({ addedNodes }: MutationRecord): boolean {
+	const radio = 'input[type="radio"]';
+	return Array.from(addedNodes).some(
+		(node) => node instanceof Element && (node.matches(radio) || node.querySelector(radio) !== null),
+	);
+}
+
 registerCatalogControl('rui-radio-group', {
 	...stringValueAdapter,
 	events: 'members',
@@ -55,7 +62,7 @@ registerCatalogControl('rui-radio-group', {
  * - `[data-option-description]` — optional second line inside the radio's `<label>`, with `aria-hidden="true"` so it
  *   stays out of the name. Host sets its `id` (if missing) and lists it in the radio's `aria-describedby`.
  *
- * Do not set `name`, `checked`, or `disabled` on radios — the host owns those.
+ * Do not set `name`, `checked`, or `disabled` on radios — the host owns those, on radios added later too.
  *
  * Nested hosts: none.
  *
@@ -120,8 +127,13 @@ export class RuiRadioGroup extends RadiantElement {
 		});
 		createMutationController(this, {
 			getTarget: () => this,
-			options: { childList: true, subtree: true },
-			onMutate: () => this.linkDescriptions(),
+			options: { childList: true, subtree: true, attributeFilter: ['id'] },
+			onMutate: (records) => {
+				if (records.some(addsRadio)) {
+					this.syncRadios();
+				}
+				this.linkDescriptions();
+			},
 		});
 		createEventListenerController(this, {
 			getTarget: () => this,

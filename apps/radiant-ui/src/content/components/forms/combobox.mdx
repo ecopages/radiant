@@ -209,7 +209,7 @@ Icon swaps are Composition Helper children, not CSS variables.
 | `[data-combobox-clear]` | no | `hidden`, `disabled` | clear button |
 | `[data-combobox-value]` | no | — | chip region before input |
 
-Nested hosts: optional `rui-autocomplete`. The listbox and the chips in `[data-combobox-value]` (a `[data-tag-group]`, painted and removed by the combobox) are plain markup, so neither joins the form.
+Nested hosts: optional `rui-autocomplete`. The listbox and the chips in `[data-combobox-value]` (a `[data-tag-group]`, painted and removed by the combobox) are plain markup, so neither joins the form. The code that paints the chips loads the first time a combobox has that wrapper, so they appear shortly after the element connects.
 
 ### Events
 

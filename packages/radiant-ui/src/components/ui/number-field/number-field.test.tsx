@@ -263,6 +263,22 @@ describe('RuiNumberField steppers', () => {
 		expect(changes).toEqual([4]);
 	});
 
+	it('report one change for each of two overlapping key presses', async () => {
+		const { host } = await mountHtml(markup('0'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const changes: number[] = [];
+		host.addEventListener('change', () => changes.push(host.value!));
+		const key = (type: string, key: string) =>
+			increment.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+
+		key('keydown', 'Enter');
+		key('keydown', ' ');
+		key('keyup', 'Enter');
+		key('keyup', ' ');
+
+		expect(changes).toEqual([1, 2]);
+	});
+
 	it('stop repeating at the bound', async () => {
 		const { host, input } = await mountHtml(markup('8'));
 		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;

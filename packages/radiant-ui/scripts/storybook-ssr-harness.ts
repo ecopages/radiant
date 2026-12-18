@@ -73,16 +73,27 @@ export function isAllowedPageError(message: string): boolean {
 }
 
 export type SsrStoryFailureReason =
-	{ kind: 'banner'; message: string } | { kind: 'pageerror'; message: string } | { kind: 'empty-mount' };
+	| { kind: 'banner'; message: string }
+	| { kind: 'pageerror'; message: string }
+	| { kind: 'console'; message: string }
+	| { kind: 'empty-mount' };
 
+/**
+ * The first failure of a rendered story, or `null`.
+ *
+ * @remarks Storybook logs a throwing play function with `console.error` instead of failing the page. Only the smoke
+ * run fails on console errors: the full matrix still has play functions that expect markup a static preview does not
+ * put in the canvas.
+ */
 export function evaluateStoryResult(options: {
 	banner: string | null;
 	mount: string;
 	pageErrors: readonly string[];
+	consoleErrors: readonly string[];
 	storyId: string;
 	smoke: boolean;
 }): SsrStoryFailureReason | null {
-	const { banner, mount, pageErrors, storyId, smoke } = options;
+	const { banner, mount, pageErrors, consoleErrors, storyId, smoke } = options;
 
 	if (banner) {
 		return { kind: 'banner', message: banner };
@@ -93,6 +104,10 @@ export function evaluateStoryResult(options: {
 		return { kind: 'pageerror', message: disallowedErrors.join('; ') };
 	}
 
+	if (smoke && consoleErrors.length > 0) {
+		return { kind: 'console', message: consoleErrors.join('; ') };
+	}
+
 	if (expectsMount(storyId, smoke) && !mount.trim()) {
 		return { kind: 'empty-mount' };
 	}
@@ -101,7 +116,6 @@ export function evaluateStoryResult(options: {
 }
 
 export function formatFailure(mode: SsrRenderMode, storyId: string, reason: SsrStoryFailureReason): string {
-	const detail =
-		reason.kind === 'empty-mount' ? 'empty mount' : reason.kind === 'banner' ? reason.message : reason.message;
+	const detail = reason.kind === 'empty-mount' ? 'empty mount' : reason.message;
 	return `${mode} ${storyId}: ${detail}`;
 }

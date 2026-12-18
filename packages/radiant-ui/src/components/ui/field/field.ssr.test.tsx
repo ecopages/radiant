@@ -193,7 +193,9 @@ describe('RuiField with a pattern rule', () => {
 			),
 		);
 
-		expect(html).toContain('"pattern":{"value":{"source":"^[a-z]+$","flags":"i"},"message":"Letters only"}');
+		expect(html).toContain(
+			'"hydrationPattern":{"value":{"source":"^[a-z]+$","flags":"i"},"message":"Letters only"}',
+		);
 	});
 });
 
@@ -209,5 +211,27 @@ describe('a required group in server markup', () => {
 
 		expect(id).toBeDefined();
 		expect(html).toContain(`aria-describedby="${id}"`);
+	});
+});
+
+describe('a date input in a RuiField in server markup', () => {
+	const segmentsOf = (html: string) => html.match(/<span[^>]*\sdata-date-segment[^>]*>/g) ?? [];
+
+	it.each([
+		['the required attribute', { required: true }, 'aria-required'],
+		['a required rule', { rules: { required: true } }, 'aria-required'],
+		['the invalid attribute', { invalid: true }, 'aria-invalid'],
+		['an error', { error: 'Pick a date.' }, 'aria-invalid'],
+	])('marks each segment for %s', (_name, props, attribute) => {
+		const segments = segmentsOf(
+			render(
+				<RuiField {...props}>
+					<RuiDateInput name="due" />
+				</RuiField>,
+			),
+		);
+
+		expect(segments).toHaveLength(3);
+		expect(segments.filter((segment) => segment.includes(`${attribute}="true"`))).toHaveLength(3);
 	});
 });

@@ -11,6 +11,7 @@ import {
 	componentCssExportKey,
 	isOptionalComponentSkin,
 	listComponentCssFiles,
+	readViewSource,
 } from './component-style-files.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -207,12 +208,7 @@ function componentNameFromImport(importPath: string): string {
 }
 
 function directStyleDependencies(component: string, components: Set<string>): string[] {
-	const viewPath = path.join(UI_DIR, component, `${component}.tsx`);
-	if (!existsSync(viewPath)) {
-		return [];
-	}
-
-	const viewSource = readFileSync(viewPath, 'utf8');
+	const viewSource = readViewSource(path.join(UI_DIR, component));
 	const dependencies = new Set<string>();
 	for (const match of viewSource.matchAll(COMPONENT_IMPORT_PATTERN)) {
 		const [, bindings, importPath] = match;

@@ -181,7 +181,7 @@ export class RuiCheckboxGroup extends RadiantElement {
 		registerSsrPreparationCallback(this, () => this.linkDescriptions());
 		createMutationController(this, {
 			getTarget: () => this,
-			options: { childList: true, subtree: true },
+			options: { childList: true, subtree: true, attributeFilter: ['id'] },
 			onMutate: () => this.linkDescriptions(),
 		});
 		createEventListenerController(this, {

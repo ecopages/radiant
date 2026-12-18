@@ -18,6 +18,112 @@ async function settled(): Promise<void> {
 	await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))));
 }
 
+describe('a description the author gave a control', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('an authored description survives the field', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			<RuiField>
+				<input data-rui-control name="email" aria-describedby="authored-hint" />
+				<p id="authored-hint">We never share it.</p>
+				<RuiFieldDescription>Work address.</RuiFieldDescription>
+				<RuiFieldError />
+			</RuiField>,
+		);
+		await settled();
+		const field = host.querySelector('rui-field') as RuiFieldElement;
+		const input = host.querySelector('input')!;
+		await expect.element(input).toHaveAccessibleDescription('We never share it. Work address.');
+
+		field.error = 'Enter an address.';
+		await settled();
+		await expect.element(input).toHaveAccessibleDescription('We never share it. Work address. Enter an address.');
+
+		field.error = '';
+		await settled();
+		await expect.element(input).toHaveAccessibleDescription('We never share it. Work address.');
+	});
+
+	it('stays when the field has nothing of its own to say', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			<RuiField error="Enter an address.">
+				<input data-rui-control name="email" aria-describedby="authored-hint" />
+				<p id="authored-hint">We never share it.</p>
+				<RuiFieldError />
+			</RuiField>,
+		);
+		await settled();
+		const field = host.querySelector('rui-field') as RuiFieldElement;
+		const input = host.querySelector('input')!;
+
+		field.error = '';
+		await settled();
+
+		expect(input.getAttribute('aria-describedby')).toBe('authored-hint');
+	});
+
+	it('drops the ids a server-side field wrote, whose elements this field renames', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			<RuiField>
+				<input
+					data-rui-control
+					name="email"
+					aria-describedby="authored-hint rui-field-0123456789abcdef0123456789abcdef-desc"
+				/>
+				<p id="authored-hint">We never share it.</p>
+				<RuiFieldDescription>Work address.</RuiFieldDescription>
+			</RuiField>,
+		);
+		await settled();
+		const description = host.querySelector('[data-rui-field-description]')!;
+
+		expect(host.querySelector('input')!.getAttribute('aria-describedby')).toBe(`authored-hint ${description.id}`);
+	});
+
+	it('keeps an authored id that starts like the ids a field writes', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			<RuiField>
+				<input data-rui-control name="email" aria-describedby="rui-field-help" />
+				<p id="rui-field-help">We never share it.</p>
+				<RuiFieldDescription>Work address.</RuiFieldDescription>
+			</RuiField>,
+		);
+		await settled();
+		const input = host.querySelector('input')!;
+
+		await expect.element(input).toHaveAccessibleDescription('We never share it. Work address.');
+	});
+
+	it('drops the id of a controlled error region that is removed', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		root.render(
+			<RuiField>
+				<input data-rui-control name="email" />
+				<div data-rui-field-error data-rui-field-error-controlled id="own-error">
+					Taken.
+				</div>
+			</RuiField>,
+		);
+		await settled();
+		const field = host.querySelector('rui-field') as RuiFieldElement;
+		const input = host.querySelector('input')!;
+		await expect.element(input).toHaveAccessibleDescription('Taken.');
+
+		host.querySelector('#own-error')!.remove();
+		field.required = true;
+		await settled();
+
+		expect(input.hasAttribute('aria-describedby')).toBe(false);
+	});
+});
+
 describe('a required group in a RuiField', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';

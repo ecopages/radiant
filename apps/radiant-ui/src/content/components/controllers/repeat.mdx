@@ -91,14 +91,14 @@ export function mount(root: HTMLElement): () => void {
 | `tolerance` | Pixels the pointer may move before the repeat starts without canceling the press. Default `10`.                                                              |
 | `canStart`  | `(event) => boolean`: refuses a press. The primary button and the handle are already required.                                                              |
 | `onStep`    | Takes one step. Return `false` when nothing changed, such as at a bound, to stop repeating for this press.                                                    |
-| `onEnd`     | Called once when a press ends (release or cancel), when Enter or Space is released or the button loses focus before that, and right after the step of a click from no pointer press. An owner that reports one change per press sends it here. |
+| `onEnd`     | Called once when a press ends (release or cancel), when Enter or Space is released or the button loses focus before that, and right after the step of a click from no pointer press. A key press also ends when the other key, or a pointer press, starts before its release. An owner that reports one change per press sends it here. |
 
 ## Behavior
 
 - A mouse or pen press steps at once. A touch press steps when it lifts over the handle, or once held over it, so a touch that turns into a scroll or slides off the button does not step.
 - A press held past `delay` steps every `repeat` ms until it ends, is canceled (the [HoldController](/docs/controllers/hold) rules: moving past `tolerance` before the repeat starts, a scroll, Escape, the window losing focus) or a step returns `false`.
 - Steps are skipped while the pointer is outside the handle and resume when it comes back.
-- Enter and Space step on every `keydown`, so a held key repeats at the system's key repeat rate, and their default is prevented so the button does not also click.
+- Enter and Space step on every `keydown`, so a held key repeats at the system's key repeat rate, and their default is prevented so the button does not also click. A key repeat starts no press, so one from a key whose press is over steps nothing.
 - A `click` that comes from no pointer press (`detail` `0`: assistive technology or `click()`) steps once. The click that follows a pointer press does not, since the press already stepped.
 
 ## Lifecycle

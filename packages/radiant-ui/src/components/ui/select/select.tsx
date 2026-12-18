@@ -5,7 +5,7 @@ import { RuiIconChevronDown, RuiIconX } from '@/lib/icons';
 import type { NativeButtonProps, NativeInputProps } from '@/lib/native-element-props';
 import { RuiListbox, type RuiListboxOptionData } from '../listbox';
 import { parseViewValue, type ViewMultiValue } from '@/lib/multi-value';
-import { RuiTagGroup } from '../tag-group';
+import { RuiEmbeddedTagGroup } from '../tag-group/tag-markup';
 import { RuiSelect as RuiSelectElement, type RuiSelectProps } from './select.script';
 
 export type RuiSelectControlProps = JsxElementProps<HTMLDivElement>;
@@ -215,7 +215,7 @@ export function RuiSelect({ options, children, value, ...props }: RuiSelectViewP
 							<RuiSelectTrigger disabled={props.disabled}>
 								<RuiSelectValue>
 									{isMultiple ? (
-										<RuiTagGroup embedded tags={selectedTags ?? []} label="Selected options" />
+										<RuiEmbeddedTagGroup tags={selectedTags ?? []} label="Selected options" />
 									) : (
 										displayText
 									)}
