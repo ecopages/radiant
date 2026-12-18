@@ -191,12 +191,12 @@ export class RuiPopover extends RadiantElement {
 	 * Names a `role="dialog"` surface after its anchor.
 	 *
 	 * @remarks A surface with a name of its own keeps it: only the reference this host wrote is replaced, or removed
-	 * for an `aria-label`.
+	 * for an `aria-label` or when there is no anchor left.
 	 */
-	private nameSurface(surface: HTMLElement, anchor: HTMLElement): void {
+	private nameSurface(surface: HTMLElement, anchor: HTMLElement | null): void {
 		const labelledBy = surface.getAttribute('aria-labelledby');
 		const written = labelledBy !== null && labelledBy === surface.getAttribute(LABELLED_BY_ATTR);
-		if (surface.hasAttribute('aria-label')) {
+		if (!anchor || surface.hasAttribute('aria-label')) {
 			if (written) {
 				surface.removeAttribute('aria-labelledby');
 			}
@@ -231,9 +231,9 @@ export class RuiPopover extends RadiantElement {
 			this.describedAnchor = anchor;
 			anchor.setAttribute('aria-controls', this.surfaceId);
 			anchor.setAttribute('aria-expanded', String(this.open));
-			if (surface) {
-				this.nameSurface(surface, anchor);
-			}
+		}
+		if (surface) {
+			this.nameSurface(surface, anchor);
 		}
 
 		this.controller.updateConfig({

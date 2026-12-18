@@ -183,6 +183,29 @@ describe('RuiTagGroup', () => {
 		cleanup();
 	});
 
+	it('keeps authored ids that only start like the id of its Selected text', async () => {
+		const { host, cleanup } = mount(
+			<RuiTagGroup value="tx">
+				<RuiTagList>
+					<RuiTag value="tx" aria={{ describedby: 'rui-tag-selected-help' }}>
+						Texas
+					</RuiTag>
+				</RuiTagList>
+				<p id="rui-tag-selected-help">Lone Star State</p>
+			</RuiTagGroup>,
+		);
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const tag = host.querySelector<HTMLElement>('[data-tag]')!;
+		await expect.element(tag).toHaveAccessibleDescription('Selected Lone Star State');
+
+		group.value = [];
+		await group.updateComplete;
+
+		expect(tag.getAttribute('aria-describedby')).toBe('rui-tag-selected-help');
+		cleanup();
+	});
+
 	it('describes its list as required while it is required, beside the descriptions already there', async () => {
 		const { host, cleanup } = mount(
 			<RuiTagGroup required label="States">

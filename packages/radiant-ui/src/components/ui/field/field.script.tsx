@@ -51,6 +51,7 @@ import { replaceDescribedByIds } from '../shared/described-by';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createFocusWithinController, type FocusWithinController } from '../../../controllers/focus-within-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
 import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
 
 /** The group hosts whose ARIA target can carry no `aria-required`, and holds no control that renders one. */
@@ -67,10 +68,17 @@ const FIELD_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}-(?:desc|error|controlled
 /** A `pattern` as the hydration script carries it: JSON turns a `RegExp` into `{}`. */
 type PatternData = Pick<RegExp, 'source' | 'flags'>;
 
-/** The JSON-safe form of `FieldRules` for SSR hydration. */
-type HydrationRules = Omit<FieldRules, 'validate' | 'pattern'> & {
-	pattern?: PatternData | { value: PatternData; message: string };
+/**
+ * The JSON-safe form of `FieldRules` in the hydration script, with the `pattern` beside the rules: the provider merges
+ * the script into {@link fieldContext} as it is, so no read of `rules` finds a pattern as data.
+ */
+type HydrationRules = {
+	rules?: Omit<FieldRules, 'validate' | 'pattern'>;
+	hydrationPattern?: PatternData | { value: PatternData; message: string };
 };
+
+/** The hydration script of this field's own {@link fieldContext}. */
+const HYDRATION_SCRIPT = ':scope > script[data-hydration-key="fieldProvider"]';
 
 /**
  * Swaps the `RegExp` of a `pattern` rule, bare or with a message, or swaps it back.
@@ -85,22 +93,26 @@ function mapPattern<From extends object, To>(
 }
 
 /** A `validate` function can't survive serialization and is dropped, same as any function crossing that boundary. */
-function toHydrationRules(rules: FieldRules | undefined): HydrationRules | undefined {
+function toHydrationRules(rules: FieldRules | undefined): HydrationRules {
 	if (!rules) {
-		return undefined;
+		return {};
 	}
 	const { validate: _validate, pattern, ...serializable } = rules;
 	return {
-		...serializable,
-		pattern: pattern && mapPattern(pattern, ({ source, flags }: RegExp) => ({ source, flags })),
+		rules: serializable,
+		hydrationPattern: pattern && mapPattern(pattern, ({ source, flags }: RegExp) => ({ source, flags })),
 	};
 }
 
-function fromHydrationRules({ pattern, ...rules }: HydrationRules): FieldRules {
-	return {
-		...rules,
-		pattern: pattern && mapPattern(pattern, ({ source, flags }: PatternData) => new RegExp(source, flags)),
-	};
+function fromHydrationRules({ rules, hydrationPattern }: HydrationRules): FieldRules | undefined {
+	return (
+		rules && {
+			...rules,
+			pattern:
+				hydrationPattern &&
+				mapPattern(hydrationPattern, ({ source, flags }: PatternData) => new RegExp(source, flags)),
+		}
+	);
 }
 
 export type RuiFieldProps = {
@@ -215,7 +227,7 @@ export class RuiField extends RadiantElement {
 			required: false,
 		},
 		hydrate: Object,
-		serialize: (value) => ({ ...value, rules: toHydrationRules(value.rules) }),
+		serialize: ({ rules, ...value }) => ({ ...value, ...toHydrationRules(rules) }),
 	})
 	fieldProvider: ContextProvider<typeof fieldContext>;
 
@@ -223,6 +235,21 @@ export class RuiField extends RadiantElement {
 	private formContextProvider?: ContextProvider<typeof formContext>;
 
 	private readonly uid = uniqueId(ID_PREFIX);
+	private serverRulesAdopted = false;
+	/**
+	 * Waits for the hydration script of server markup the parser is still adding, which it does when the element was
+	 * defined before its markup: the script follows the control.
+	 */
+	private readonly serverScriptObserver = createMutationController(this, {
+		getTarget: () => (this.isServerRendered && !this.serverRulesAdopted ? this : null),
+		options: { childList: true, subtree: true, characterData: true },
+		onMutate: () => {
+			if (this.adoptServerRules()) {
+				this.serverScriptObserver.destroy();
+				this.connectToForm();
+			}
+		},
+	});
 	/** The id of the visible label this field bound to each target with `aria-labelledby`. */
 	private readonly boundLabels = new WeakMap<HTMLElement, string>();
 	/** The `id` this field assigned to each target, as opposed to an authored one. */
@@ -316,11 +343,11 @@ export class RuiField extends RadiantElement {
 	}
 
 	/**
-	 * @remarks The `pattern` is revived here rather than in `onConnected()`, which runs a microtask later: a control
-	 * that upgrades together with the field reads {@link fieldContext} before then.
+	 * @remarks The server's rules are published here rather than in `onConnected()`, which runs a microtask later: a
+	 * control that upgrades together with the field reads {@link fieldContext} before then.
 	 */
 	override connectedCallback(): void {
-		this.reviveHydratedRules();
+		this.adoptServerRules();
 		super.connectedCallback();
 	}
 
@@ -328,12 +355,30 @@ export class RuiField extends RadiantElement {
 		this.connectToForm();
 	}
 
-	/** Turns the hydrated `pattern` back into a `RegExp` on {@link fieldContext}, where consumers read it. */
-	private reviveHydratedRules(): void {
-		const hydrated = this.fieldProvider.getContext()?.rules as HydrationRules | undefined;
-		if (hydrated) {
-			this.fieldProvider.setContext({ rules: fromHydrationRules(hydrated) });
+	/**
+	 * Publishes the rules of the server's hydration script on {@link fieldContext}, once, with the `pattern` as a
+	 * `RegExp`.
+	 *
+	 * @remarks Read from the script, not from the provider, which stops hydrating at its first `setContext`: a script
+	 * that arrives after the field first synced would be lost.
+	 *
+	 * @returns Whether this call read the script.
+	 */
+	private adoptServerRules(): boolean {
+		if (this.serverRulesAdopted) {
+			return false;
 		}
+		const script = this.querySelector(HYDRATION_SCRIPT);
+		const payload = this.parseJsonAttr(script?.textContent) as HydrationRules | undefined;
+		if (!payload) {
+			return false;
+		}
+		this.serverRulesAdopted = true;
+		const rules = fromHydrationRules(payload);
+		if (rules) {
+			this.fieldProvider.setContext({ rules });
+		}
+		return true;
 	}
 
 	override disconnectedCallback(): void {
@@ -407,17 +452,13 @@ export class RuiField extends RadiantElement {
 	 * Prefers the live `rules` prop — it's the only channel that can carry a `validate`
 	 * function. Falls back to `fieldProvider`'s own context, which recovers rules after a
 	 * real SSR hydrate, since `prop:rules` itself doesn't survive that boundary.
-	 *
-	 * @remarks On the client the context holds rules only when a hydration script put them there: as `serialize`
-	 * wrote them until the field connects, and with a `RegExp` pattern after. `fromHydrationRules` takes both.
 	 */
 	private readFieldRules(): FieldRules | undefined {
 		const rules = this.rules;
 		if (rules && typeof rules === 'object' && !Array.isArray(rules) && Object.keys(rules).length > 0) {
 			return rules;
 		}
-		const hydrated = this.fieldProvider.getContext()?.rules as HydrationRules | undefined;
-		return hydrated && fromHydrationRules(hydrated);
+		return this.fieldProvider.getContext()?.rules;
 	}
 
 	private readDefaultValue(): unknown {

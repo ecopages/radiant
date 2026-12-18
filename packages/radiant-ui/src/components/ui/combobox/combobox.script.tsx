@@ -217,7 +217,7 @@ export class RuiCombobox extends MultiValueFormControl {
 	 */
 	private readonly optionsObserver = createMutationController(this, {
 		getTarget: () => this.popupTarget,
-		options: { childList: true, subtree: true },
+		options: { childList: true, subtree: true, attributeFilter: ['id'] },
 		onMutate: (records) => {
 			if (records.some((record) => Array.from(record.addedNodes).some(containsOption))) {
 				this.ensureOptionIds();

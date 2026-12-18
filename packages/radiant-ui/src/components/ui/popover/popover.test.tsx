@@ -104,6 +104,26 @@ describe('rui-popover dialog name', () => {
 		},
 	);
 
+	it('takes its name back when the external anchor stops matching', async () => {
+		document.body.innerHTML = `
+			<button type="button" id="elsewhere">Filters</button>
+			<rui-popover portal="false" anchor="#elsewhere">
+				<div data-ref="host">
+					<div data-ref="surface" role="dialog"></div>
+				</div>
+			</rui-popover>`;
+		const popover = document.querySelector('rui-popover') as HTMLElementTagNameMap['rui-popover'];
+		await popover.updateComplete;
+		const surface = document.querySelector('[data-ref="surface"]')!;
+		expect(surface.getAttribute('aria-labelledby')).toBe('elsewhere');
+
+		document.querySelector('button')!.id = 'renamed';
+		surface.setAttribute('aria-label', 'Own name');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(surface.hasAttribute('aria-labelledby')).toBe(false);
+	});
+
 	it('takes back a name that came with server markup, once the dialog gets an aria-label', async () => {
 		document.body.innerHTML = `
 			<rui-popover portal="false">

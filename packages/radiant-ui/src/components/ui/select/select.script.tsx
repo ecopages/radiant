@@ -224,7 +224,7 @@ export class RuiSelect extends MultiValueFormControl {
 	/** Links the descriptions of options that arrive while the popup is open. */
 	private readonly descriptionObserver = createMutationController(this, {
 		getTarget: () => this.popupTarget,
-		options: { childList: true, subtree: true },
+		options: { childList: true, subtree: true, attributeFilter: ['id'] },
 		onMutate: () => this.linkDescriptions(),
 	});
 

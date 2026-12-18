@@ -193,7 +193,9 @@ describe('RuiField with a pattern rule', () => {
 			),
 		);
 
-		expect(html).toContain('"pattern":{"value":{"source":"^[a-z]+$","flags":"i"},"message":"Letters only"}');
+		expect(html).toContain(
+			'"hydrationPattern":{"value":{"source":"^[a-z]+$","flags":"i"},"message":"Letters only"}',
+		);
 	});
 });
 

@@ -42,7 +42,7 @@ export type RepeatControllerConfig = {
  * past `delay` then steps every `repeat` ms until it ends, is canceled or a step returns `false`. Steps are skipped
  * while the pointer is outside the handle and resume when it comes back. Enter and Space step on every `keydown`,
  * so holding a key repeats at the system's key repeat rate, and their default is prevented so the button does not
- * also click. A `click` that comes from no pointer press (`detail` `0`: assistive technology or `click()`) steps
+ * also click. A key repeat starts no press, so one from a key whose press is over steps nothing. A `click` that comes from no pointer press (`detail` `0`: assistive technology or `click()`) steps
  * once; the click that follows a pointer press does not, since the press already stepped.
  */
 export class RepeatController implements Controller {
@@ -107,6 +107,9 @@ export class RepeatController implements Controller {
 				event.preventDefault();
 				if (event.type === 'keydown') {
 					if (event.key !== this.pressedKey) {
+						if (event.repeat) {
+							return;
+						}
 						this.endKeyPress();
 						this.pressedKey = event.key;
 					}

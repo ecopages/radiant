@@ -328,6 +328,22 @@ describe('RepeatController', () => {
 			expect(order).toEqual(['step', 'end', 'step', 'step', 'end']);
 		});
 
+		it('ignores the key repeat of a key whose press is over', () => {
+			const order: string[] = [];
+			const { button } = mount({ onStep: () => void order.push('step'), onEnd: () => order.push('end') });
+			const key = (type: string, key: string, repeat = false) =>
+				button.dispatchEvent(new KeyboardEvent(type, { key, repeat, bubbles: true, cancelable: true }));
+
+			key('keydown', 'Enter');
+			key('keydown', ' ');
+			expect(key('keydown', 'Enter', true)).toBe(false);
+			key('keyup', ' ');
+			key('keydown', 'Enter', true);
+			key('keyup', 'Enter');
+
+			expect(order).toEqual(['step', 'end', 'step', 'end']);
+		});
+
 		it('ends a key press when a pointer press starts during it', () => {
 			timers();
 			const order: string[] = [];

@@ -141,7 +141,14 @@ export const Multiple: Story = {
 		});
 
 		await step('removing a chip updates the value', async () => {
-			const remove = canvasElement.querySelector('[data-combobox-value] [data-tag-remove]') as HTMLElement;
+			const remove = await waitFor(
+				() => {
+					const button = canvasElement.querySelector<HTMLElement>('[data-combobox-value] [data-tag-remove]');
+					expect(button).not.toBeNull();
+					return button!;
+				},
+				{ timeout: 5000 },
+			);
 			await userEvent.click(remove);
 			await expect(combobox).toHaveAttribute('value', 'it');
 		});

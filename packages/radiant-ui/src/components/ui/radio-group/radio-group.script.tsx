@@ -127,7 +127,7 @@ export class RuiRadioGroup extends RadiantElement {
 		});
 		createMutationController(this, {
 			getTarget: () => this,
-			options: { childList: true, subtree: true },
+			options: { childList: true, subtree: true, attributeFilter: ['id'] },
 			onMutate: (records) => {
 				if (records.some(addsRadio)) {
 					this.syncRadios();

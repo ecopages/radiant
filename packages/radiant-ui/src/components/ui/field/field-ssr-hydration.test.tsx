@@ -140,6 +140,59 @@ describe('RuiField rules hydration via fieldContext', () => {
 		document.body.innerHTML = '';
 	});
 
+	it.each([
+		['before the field synced', false],
+		['after the field synced', true],
+	])('takes its rules from a hydration script the parser adds %s', async (_case, syncFirst) => {
+		const serverField = document.createElement('rui-field') as RuiFieldElement;
+		serverField.rules = { required: true, pattern: /^[a-z]+$/i };
+		runSsrPreparationCallbacks(serverField);
+		patternsRead.length = 0;
+
+		const field = document.createElement('rui-field') as RuiFieldElement;
+		field.setAttribute('data-radiant-ssr', '');
+		document.body.append(field);
+		if (syncFirst) {
+			await flushRender();
+		}
+		const script = serverField.fieldProvider.renderHydrationScriptTag()!;
+		field.insertAdjacentHTML('beforeend', `<input name="code" data-rui-control />${script}`);
+		field.append(document.createElement('x-pattern-reader'));
+		await flushRender();
+
+		expect(patternsRead).not.toHaveLength(0);
+		expect(patternsRead.filter((pattern) => !(pattern instanceof RegExp))).toEqual([]);
+		expect(field.querySelector('input')!.getAttribute('aria-required')).toBe('true');
+		expect(field.fieldProvider.getContext().rules?.pattern).toEqual(/^[a-z]+$/i);
+
+		document.body.innerHTML = '';
+	});
+
+	it('takes its rules from a hydration script whose text the parser adds in two parts', async () => {
+		const serverField = document.createElement('rui-field') as RuiFieldElement;
+		serverField.rules = { required: true };
+		runSsrPreparationCallbacks(serverField);
+		const template = document.createElement('template');
+		template.innerHTML = serverField.fieldProvider.renderHydrationScriptTag()!;
+		const script = template.content.firstElementChild!;
+		const text = script.textContent!;
+		script.textContent = text.slice(0, 10);
+
+		const field = document.createElement('rui-field') as RuiFieldElement;
+		field.setAttribute('data-radiant-ssr', '');
+		document.body.append(field);
+		await flushRender();
+		field.insertAdjacentHTML('beforeend', '<input name="code" data-rui-control />');
+		field.append(script);
+		await flushRender();
+		(script.firstChild as Text).appendData(text.slice(10));
+		await flushRender();
+
+		expect(field.querySelector('input')!.getAttribute('aria-required')).toBe('true');
+
+		document.body.innerHTML = '';
+	});
+
 	it('recovers rules from an SSR-authored hydration script, without any rules prop ever set client-side', async () => {
 		document.body.innerHTML =
 			'<rui-field>' +
