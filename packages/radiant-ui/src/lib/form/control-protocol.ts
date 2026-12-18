@@ -51,6 +51,7 @@ const ARIA_TARGET_SELECTORS: Readonly<Record<string, string>> = {
 	'rui-knob': '[data-knob-control]',
 	'rui-checkbox': 'input',
 	'rui-checkbox-group': '[data-checkbox-group-root]',
+	'rui-radio-group': '[data-radio-group-root]',
 	'rui-switch': 'input',
 };
 

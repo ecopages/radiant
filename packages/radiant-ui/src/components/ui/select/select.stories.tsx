@@ -494,3 +494,31 @@ export const AsField: Story = {
 		</RuiField>
 	),
 };
+
+export const Described: Story = {
+	args: {
+		placeholder: 'Choose a plan',
+		options: [
+			{ value: 'free', label: 'Free', description: 'One project, community support.' },
+			{ value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+		],
+	},
+	render: (args) => (
+		<div class="flex flex-col gap-2">
+			<RuiLabel>Plan</RuiLabel>
+			<RuiSelect {...args} />
+		</div>
+	),
+	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement) || !getTrigger(canvasElement)) return;
+
+		await step('the trigger shows only the label of the picked option', async () => {
+			await userEvent.click(getTrigger(canvasElement));
+			const [free] = getOptions(canvasElement);
+			await expect(free).toHaveAccessibleName('Free');
+			await expect(free).toHaveAccessibleDescription('One project, community support.');
+			await userEvent.click(free);
+			await expect(getValue(canvasElement)).toHaveTextContent(/^Free$/);
+		});
+	},
+};

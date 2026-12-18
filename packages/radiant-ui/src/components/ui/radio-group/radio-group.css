@@ -46,6 +46,19 @@ rui-radio-group {
 	.rui-radio__label {
 		@apply select-none;
 	}
+
+	.rui-radio:has(.rui-radio__description) {
+		@apply items-start;
+	}
+
+	.rui-radio:has(.rui-radio__description) .rui-radio__control {
+		margin-block-start: calc((1lh - var(--rui-choice-size, 1rem)) / 2);
+	}
+
+	.rui-radio__description {
+		@apply block;
+		color: color-mix(in oklab, var(--on-surface) var(--rui-text-muted-mix), transparent);
+	}
 }
 
 @keyframes rui-check-in {

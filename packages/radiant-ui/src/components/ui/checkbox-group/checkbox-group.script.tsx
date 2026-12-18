@@ -11,6 +11,8 @@ import {
 import { provideContext } from '@ecopages/radiant/context';
 import type { ContextProvider } from '@ecopages/radiant/context';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
+import { linkOptionDescription } from '../shared/option-description';
 import { nonEmpty } from '@/lib/non-empty';
 import { RuiCheckbox } from '../checkbox/checkbox.script';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
@@ -50,6 +52,8 @@ export type RuiCheckboxGroupProps = {
  * Per checkbox (`rui-checkbox`):
  * - `value` — selection identity.
  * - `data-disabled` — per-item disabled flag preserved when the group is enabled.
+ * - `[data-option-description]` — optional second line inside the checkbox's `<label>`, with `aria-hidden="true"` so it
+ *   stays out of the name. Host sets its `id` (if missing) and lists it in the input's `aria-describedby`.
  *
  * The group owns `name`, `checked` and `disabled` on its `rui-checkbox` children.
  * In server markup and after connect, group `value` wins over per-item `checked`.
@@ -129,6 +133,12 @@ export class RuiCheckboxGroup extends RadiantElement {
 			() => this.groupProvider.setContext({ name: this.name, selected: this.value, disabled: this.disabled }),
 			'beforeAuthoredChildren',
 		);
+		registerSsrPreparationCallback(this, () => this.linkDescriptions());
+		createMutationController(this, {
+			getTarget: () => this,
+			options: { childList: true, subtree: true },
+			onMutate: () => this.linkDescriptions(),
+		});
 		createEventListenerController(this, {
 			getTarget: () => this,
 			type: ['input', 'change'],
@@ -145,7 +155,14 @@ export class RuiCheckboxGroup extends RadiantElement {
 
 	protected override onConnected(): void {
 		this.syncCheckboxes();
+		this.linkDescriptions();
 		announceControlConnect(this);
+	}
+
+	private linkDescriptions(): void {
+		for (const input of this.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+			linkOptionDescription(input, input.closest('label'));
+		}
 	}
 
 	@onUpdated(['name', 'value', 'disabled'])

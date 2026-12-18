@@ -1,5 +1,6 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { isResetBy } from '../shared/form-owner';
+import { getListboxOptionLabel } from '../shared/listbox-option';
 import { RadiantElement, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
 import { textContains, type TextFilterSensitivity } from '@/lib/text-filter';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
@@ -31,12 +32,13 @@ export type RuiAutocompleteProps = {
  *
  * Per item inside the collection:
  * - `[role="option"]`, `[role="menuitem"]`, or `[data-tag]` — filterable rows. Host
- *   toggles `hidden` based on the query. Text match uses `data-label` or trimmed
- *   `textContent`.
+ *   toggles `hidden` based on the query. Text match uses `data-label` or the item's
+ *   label text.
  *
  * Optional:
  * - `[data-autocomplete-empty]` — no-results state. Host toggles `hidden` when matches exist.
- * - `[data-label]` on items — filter text; falls back to trimmed `textContent`.
+ * - `[data-label]` on items — filter text; falls back to trimmed `textContent`, without a listbox option's selection
+ *   indicator or description.
  *
  * Nested hosts: filterable items are often `rui-listbox` options or `rui-tag` chips;
  * this host only queries the role / data-tag selectors above, not listbox internals.
@@ -119,10 +121,6 @@ export class RuiAutocomplete extends RadiantElement {
 		return options.filter((item) => this.contains(item) || collection.contains(item));
 	}
 
-	private getItemText(item: HTMLElement): string {
-		return item.getAttribute('data-label') || item.textContent?.trim() || '';
-	}
-
 	private getQuery(): string {
 		if (this.inputValue) {
 			return this.inputValue;
@@ -137,7 +135,7 @@ export class RuiAutocomplete extends RadiantElement {
 		let visibleCount = 0;
 
 		for (const item of items) {
-			const matches = textContains(this.getItemText(item), query, this.sensitivity);
+			const matches = textContains(getListboxOptionLabel(item), query, this.sensitivity);
 			item.hidden = !matches;
 			if (matches) {
 				visibleCount += 1;

@@ -1,5 +1,13 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
-import { bindTo, customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
+import {
+	bindTo,
+	customElement,
+	onEvent,
+	onUpdated,
+	prop,
+	ref,
+	registerSsrPreparationCallback,
+} from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
 import { ChipList } from '../shared/chip-list';
@@ -8,6 +16,8 @@ import { bindController } from '../../../controllers/controller';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
+import { linkListboxOptionDescriptions } from '../shared/option-description';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import {
 	portalContainerPropOptions,
@@ -126,6 +136,7 @@ export class RuiSelect extends MultiValueFormControl {
 	constructor() {
 		super();
 		stopInnerValueEvents(this, { except: '[data-autocomplete-input]' });
+		registerSsrPreparationCallback(this, () => this.linkDescriptions());
 	}
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
@@ -203,6 +214,17 @@ export class RuiSelect extends MultiValueFormControl {
 			},
 		}),
 	];
+
+	/** Links the descriptions of options that arrive while the popup is open. */
+	private readonly descriptionObserver = createMutationController(this, {
+		getTarget: () => this.popupTarget,
+		options: { childList: true, subtree: true },
+		onMutate: () => this.linkDescriptions(),
+	});
+
+	private linkDescriptions(): void {
+		linkListboxOptionDescriptions(this.collection.getOptions());
+	}
 
 	private attachPopupListeners(): void {
 		for (const listener of this.popupListeners) {
@@ -365,6 +387,7 @@ export class RuiSelect extends MultiValueFormControl {
 
 	private ensureOptionIds(): void {
 		this.listboxPopover.ensureOptionIds();
+		this.linkDescriptions();
 	}
 
 	private getAccessibleName(): string {
@@ -481,6 +504,7 @@ export class RuiSelect extends MultiValueFormControl {
 		popup.toggleAttribute('hidden', !next);
 		if (next) {
 			this.attachPopupListeners();
+			this.descriptionObserver.attach();
 		}
 
 		if (!next) {

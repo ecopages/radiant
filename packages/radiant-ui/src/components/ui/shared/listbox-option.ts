@@ -1,6 +1,8 @@
-const OPTION_INDICATOR_ATTR = 'data-listbox-option-indicator';
+import { OPTION_DESCRIPTION_SELECTOR } from './option-description';
 
-/** Returns an option label without decorative selection-indicator content. */
+const NOT_LABEL_SELECTOR = `[data-listbox-option-indicator], ${OPTION_DESCRIPTION_SELECTOR}`;
+
+/** Returns an option label without its selection indicator or its description. */
 export function getListboxOptionLabel(option: HTMLElement): string {
 	const label = option.getAttribute('data-label');
 	if (label) {
@@ -16,7 +18,7 @@ export function getListboxOptionValue(option: HTMLElement): string {
 }
 
 function collectLabelText(node: Node): string {
-	if (isOptionIndicator(node)) {
+	if (node instanceof HTMLElement && node.matches(NOT_LABEL_SELECTOR)) {
 		return '';
 	}
 	if (node.nodeType === Node.TEXT_NODE) {
@@ -28,8 +30,4 @@ function collectLabelText(node: Node): string {
 		text += collectLabelText(child);
 	}
 	return text;
-}
-
-function isOptionIndicator(node: Node): node is HTMLElement {
-	return node instanceof HTMLElement && node.hasAttribute(OPTION_INDICATOR_ATTR);
 }

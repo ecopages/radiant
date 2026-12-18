@@ -64,7 +64,7 @@ import '@ecopages/radiant-ui/autocomplete';
 </rui-autocomplete>
 ```
 
-BEM classes are presentation-only. Filterable items may use `[role="option"]`, `[role="menuitem"]`, or `[data-tag]`. Match text uses `data-label` or trimmed text content.
+BEM classes are presentation-only. Filterable items may use `[role="option"]`, `[role="menuitem"]`, or `[data-tag]`. Match text uses `data-label` or trimmed text content, without a listbox option's selection indicator or description.
 
 ## Tune filter sensitivity
 
@@ -105,7 +105,7 @@ The filtered results themselves are `RuiListbox` / `RuiListboxOption` and follow
 | `[data-autocomplete-collection]` | no | — | collection wrapper; host falls back to itself |
 | `[role="option"]`, `[role="menuitem"]`, `[data-tag]` | per item | `hidden` | item content; optional `data-label` for filter text |
 | `[data-autocomplete-empty]` | no | `hidden` | no-results region |
-| `[data-label]` | per item | — | filter text; fallback trimmed `textContent` |
+| `[data-label]` | per item | — | filter text; fallback trimmed `textContent` without indicator or description |
 
 Nested hosts: items are often listbox options or tag chips; this host queries roles / `[data-tag]` only.
 

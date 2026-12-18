@@ -1,6 +1,6 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import type { FormValue } from '@ecopages/radiant/form-associated-element';
-import { customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
+import { customElement, onEvent, onUpdated, prop, ref, registerSsrPreparationCallback } from '@ecopages/radiant';
 import { textContains } from '@/lib/text-filter';
 import { uniqueId } from '@/lib/unique-id';
 import type { RuiAutocomplete } from '../autocomplete/autocomplete.script';
@@ -12,6 +12,7 @@ import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
 import { createListboxPopoverController } from '../shared/listbox-popover-controller';
+import { linkListboxOptionDescriptions } from '../shared/option-description';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import {
 	portalContainerPropOptions,
@@ -128,6 +129,7 @@ export class RuiCombobox extends MultiValueFormControl {
 	constructor() {
 		super();
 		stopInnerValueEvents(this, { except: '[data-combobox-input]' });
+		registerSsrPreparationCallback(this, () => this.linkDescriptions());
 	}
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
@@ -215,7 +217,9 @@ export class RuiCombobox extends MultiValueFormControl {
 				this.ensureOptionIds();
 				this.collection.syncOptionSelection();
 				this.openForTypedText(this.awaitingOptions);
+				return;
 			}
+			this.linkDescriptions();
 		},
 	});
 
@@ -253,6 +257,11 @@ export class RuiCombobox extends MultiValueFormControl {
 
 	private ensureOptionIds(): void {
 		this.listboxPopover.ensureOptionIds();
+		this.linkDescriptions();
+	}
+
+	private linkDescriptions(): void {
+		linkListboxOptionDescriptions(this.collection.getOptions());
 	}
 
 	private getAccessibleName(): string {

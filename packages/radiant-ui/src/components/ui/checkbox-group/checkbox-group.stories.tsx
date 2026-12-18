@@ -136,3 +136,21 @@ export const AsField: Story = {
 		</RuiField>
 	),
 };
+
+export const Described: Story = {
+	args: {
+		value: ['security'],
+		options: [
+			{ value: 'product', label: 'Product updates', description: 'New features, about once a month.' },
+			{ value: 'security', label: 'Security alerts', description: 'Sign-ins from a new device.' },
+		],
+	},
+	play: async ({ canvasElement, step }) => {
+		const [product] = getCheckboxes(canvasElement);
+
+		await step('a checkbox is named by its label and described by its description', async () => {
+			await expect(product).toHaveAccessibleName('Product updates');
+			await expect(product).toHaveAccessibleDescription('New features, about once a month.');
+		});
+	},
+};

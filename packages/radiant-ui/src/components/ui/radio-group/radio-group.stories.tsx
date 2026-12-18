@@ -125,3 +125,23 @@ export const AsField: Story = {
 		</RuiField>
 	),
 };
+
+export const Described: Story = {
+	args: {
+		name: 'plan',
+		label: 'Plan',
+		value: 'free',
+		options: [
+			{ value: 'free', label: 'Free', description: 'One project, community support.' },
+			{ value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+		],
+	},
+	play: async ({ canvasElement, step }) => {
+		const [free] = getRadios(canvasElement);
+
+		await step('a radio is named by its label and described by its description', async () => {
+			await expect(free).toHaveAccessibleName('Free');
+			await expect(free).toHaveAccessibleDescription('One project, community support.');
+		});
+	},
+};

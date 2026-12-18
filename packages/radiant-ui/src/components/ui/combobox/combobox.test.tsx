@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
-import { RuiCombobox } from './combobox';
+import { RuiCombobox, type RuiComboboxOptionData } from './combobox';
 import { RuiCombobox as RuiComboboxElement } from './combobox.script';
 void RuiComboboxElement;
 
@@ -610,5 +610,70 @@ describe('RuiCombobox', () => {
 			expect(input.value).toBe('chair');
 			expect(popup.hidden).toBe(false);
 		});
+	});
+});
+
+describe('RuiCombobox option descriptions', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it.each([
+		['text', 'Free', 'Pro'],
+		['composed', <strong>Free</strong>, <strong>Pro</strong>],
+	])(
+		'filters %s labels without matching descriptions and puts only the label in the input',
+		async (_kind, freeLabel, proLabel) => {
+			const { host, cleanup } = mount(
+				<RuiCombobox
+					label="Plan"
+					options={[
+						{ value: 'free', label: freeLabel, description: 'One project' },
+						{ value: 'pro', label: proLabel, description: 'Ten projects, free support' },
+					]}
+				/>,
+			);
+			await settled();
+
+			const input = host.querySelector('[data-combobox-input]') as HTMLInputElement;
+			const [free, pro] = Array.from(host.querySelectorAll<HTMLElement>('[role="option"]'));
+			await userEvent.type(input, 'free');
+			await settled();
+
+			expect([free.hidden, pro.hidden]).toEqual([false, true]);
+			await expect.element(free).toHaveAccessibleName('Free');
+			await expect.element(free).toHaveAccessibleDescription('One project');
+
+			free.click();
+			await settled();
+
+			expect(input.value).toBe('Free');
+			cleanup();
+		},
+	);
+
+	it('links the descriptions that a later render brings to an open popup', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		const view = (options: RuiComboboxOptionData[]) => <RuiCombobox label="Plan" options={options} />;
+		root.render(view([{ value: 'free', label: 'Free' }]));
+		await settled();
+		(host.querySelector('[data-combobox-trigger]') as HTMLElement).click();
+		await settled();
+
+		root.render(view([{ value: 'free', label: 'Free', description: 'One project' }]));
+		await settled();
+		const options = () => Array.from(host.querySelectorAll<HTMLElement>('[role="option"]'));
+		await expect.element(options()[0]).toHaveAccessibleDescription('One project');
+
+		root.render(
+			view([
+				{ value: 'free', label: 'Free', description: 'One project' },
+				{ value: 'pro', label: 'Pro', description: 'Ten projects' },
+			]),
+		);
+		await settled();
+		await expect.element(options()[1]).toHaveAccessibleDescription('Ten projects');
+		root.unmount();
 	});
 });

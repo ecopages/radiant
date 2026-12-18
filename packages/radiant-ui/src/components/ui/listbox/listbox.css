@@ -41,6 +41,19 @@ rui-listbox {
 		@apply flex items-center justify-between gap-2;
 	}
 
+	.rui-listbox__option-description {
+		@apply block;
+		color: color-mix(in oklab, var(--on-surface) var(--rui-text-muted-mix), transparent);
+	}
+
+	.rui-listbox__option:is(
+			[aria-selected='true'],
+			:is([data-active], :hover, :focus-visible):not([aria-disabled='true'])
+		)
+		.rui-listbox__option-description {
+		color: inherit;
+	}
+
 	.rui-listbox__option-indicator {
 		@apply hidden shrink-0;
 	}
