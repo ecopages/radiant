@@ -5,6 +5,7 @@ import { textContains } from '@/lib/text-filter';
 import { uniqueId } from '@/lib/unique-id';
 import type { RuiAutocomplete } from '../autocomplete/autocomplete.script';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
+import { SELECTION_TEXT_ATTRIBUTE, readFilterQuery } from '../shared/filter-query';
 import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
 import { bindController } from '../../../controllers/controller';
@@ -123,6 +124,9 @@ registerCatalogControl('rui-combobox', stringArrayValueAdapter);
  * directly instead of through the host.
  * Options added to the popup after the visitor typed, such as typeahead suggestions that arrive from a fetch, open the listbox when typing had left nothing to show.
  * Text typed before the script loads stays in the input, and the host filters and opens the listbox for it when the input has focus.
+ *
+ * In single mode the input shows the selected label, which does not filter: every option shows until the text is
+ * edited. Over that label, the first Arrow Up or Arrow Down press moves to the selected option.
  * Named controls submit one entry per selected value. They follow disabled fieldsets and support native reset and restore.
  * Typed filter text is not a form value and is not listed in native `FormData`.
  */
@@ -415,7 +419,7 @@ export class RuiCombobox extends MultiValueFormControl {
 			return;
 		}
 
-		const query = this.getInput()?.value ?? '';
+		const query = readFilterQuery(this.getInput());
 		for (const option of this.collection.getOptions()) {
 			const matches = textContains(getListboxOptionLabel(option), query, 'base');
 			option.hidden = query.trim() !== '' && !matches;
@@ -444,7 +448,7 @@ export class RuiCombobox extends MultiValueFormControl {
 
 		const input = this.getInput();
 		if (input) {
-			input.value = this.isMultiple() ? '' : label;
+			this.writeInput(input, this.isMultiple() ? '' : label);
 		}
 
 		this.collection.syncChips();
@@ -455,7 +459,16 @@ export class RuiCombobox extends MultiValueFormControl {
 			this.setOpen(false);
 		}
 		this.syncFilter();
+		if (this.open && this.listboxPopover.hasVisualFocus) {
+			this.listboxPopover.setActiveOption(this.listboxPopover.getVisibleOptions().indexOf(option));
+		}
 		input?.focus();
+	}
+
+	/** Writes text the host chose: the selected label in single mode, which is not a filter query, or nothing. */
+	private writeInput(input: HTMLInputElement, text: string): void {
+		input.value = text;
+		input.toggleAttribute(SELECTION_TEXT_ATTRIBUTE, !this.isMultiple() && text !== '');
 	}
 
 	/**
@@ -475,6 +488,7 @@ export class RuiCombobox extends MultiValueFormControl {
 
 		if (this.isMultiple()) {
 			this.syncedSelection = undefined;
+			input.removeAttribute(SELECTION_TEXT_ATTRIBUTE);
 			if (force) {
 				input.value = '';
 			}
@@ -490,7 +504,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		if (!force && unchanged) {
 			return;
 		}
-		input.value = selected ? this.collection.labelForValue(selected) : '';
+		this.writeInput(input, selected ? this.collection.labelForValue(selected) : '');
 	}
 
 	/** @remarks The chips move focus when the removed chip held it; the input takes it only when focus is nowhere. */
@@ -511,7 +525,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		const hadValue = this.value.length > 0;
 		const hadInput = Boolean(input?.value);
 		this.collection.clearValues();
-		if (input) input.value = '';
+		if (input) this.writeInput(input, '');
 		this.syncFilter();
 		this.syncInput();
 		this.collection.syncChips();
@@ -534,7 +548,8 @@ export class RuiCombobox extends MultiValueFormControl {
 		this.collection.syncChips();
 		this.setOpen(false);
 		this.openForTypedText(true);
-		this.awaitingOptions = Boolean(this.getInput()?.value.trim()) && !this.open && this.triggerKind !== 'manual';
+		const query = readFilterQuery(this.getInput());
+		this.awaitingOptions = Boolean(query.trim()) && !this.open && this.triggerKind !== 'manual';
 		this.initialized = true;
 	}
 
@@ -544,7 +559,7 @@ export class RuiCombobox extends MultiValueFormControl {
 	 */
 	private openForTypedText(allowOpen: boolean): void {
 		const input = this.getInput();
-		if (!input || input.value.trim() === '') {
+		if (!input || readFilterQuery(input).trim() === '') {
 			return;
 		}
 
@@ -583,7 +598,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		this.syncLabel();
 		this.syncInput();
 		this.syncFromValue();
-		this.syncFilterWhenCleared();
+		this.syncFilterWithoutQuery();
 		this.collection.syncOptionSelection();
 		this.collection.syncChips();
 	}
@@ -595,12 +610,9 @@ export class RuiCombobox extends MultiValueFormControl {
 		this.setOpen(false);
 	}
 
-	/**
-	 * @remarks Showing every option again is only correct once the text is empty;
-	 * a selected label keeps the filter `select()` already applied.
-	 */
-	private syncFilterWhenCleared(): void {
-		if (!(this.getInput()?.value ?? '')) {
+	/** @remarks Typed text keeps the filter it applied; only an empty input or a selected label shows every option. */
+	private syncFilterWithoutQuery(): void {
+		if (!readFilterQuery(this.getInput())) {
 			this.syncFilter();
 		}
 	}
@@ -636,6 +648,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		}
 
 		const input = event.target;
+		input.removeAttribute(SELECTION_TEXT_ATTRIBUTE);
 		this.syncFilter();
 		const hasQuery = input.value.trim() !== '';
 		const hasVisibleOptions = this.listboxPopover.getVisibleOptions().length > 0;
@@ -689,6 +702,9 @@ export class RuiCombobox extends MultiValueFormControl {
 			if (!this.listboxPopover.getVisibleOptions().length) {
 				this.showAllOptions();
 			}
+			if (this.moveToSelection(event)) {
+				return;
+			}
 		}
 
 		this.listboxPopover.handleKeydown(event, {
@@ -714,7 +730,7 @@ export class RuiCombobox extends MultiValueFormControl {
 					return false;
 				}
 				const hadValue = this.value.length > 0;
-				input.value = '';
+				this.writeInput(input, '');
 				this.value = [];
 				if (hadValue) {
 					this.commitSelection();
@@ -723,6 +739,28 @@ export class RuiCombobox extends MultiValueFormControl {
 				return true;
 			},
 		});
+	}
+
+	/**
+	 * Takes the first arrow press over a selected label to the selected option, opening the listbox if needed, so
+	 * that Tab or Enter from there keeps the selection. Returns whether it did.
+	 */
+	private moveToSelection(event: KeyboardEvent): boolean {
+		if (event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return false;
+		if (this.open && this.listboxPopover.hasVisualFocus) return false;
+		if (!this.getInput()?.hasAttribute(SELECTION_TEXT_ATTRIBUTE)) return false;
+
+		const selected = this.collection.getSelectedValues()[0];
+		const index = this.listboxPopover
+			.getVisibleOptions()
+			.findIndex((option) => getListboxOptionValue(option) === selected);
+		if (index < 0) return false;
+
+		event.preventDefault();
+		event.stopPropagation();
+		if (!this.open) this.setOpen(true);
+		this.listboxPopover.setActiveOption(index);
+		return true;
 	}
 
 	@onEvent({ selector: '[data-combobox-trigger]', type: 'click' })

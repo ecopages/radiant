@@ -145,11 +145,13 @@ For composed layouts, place `RuiComboboxValue` (with a `RuiEmbeddedTagGroup`) be
 | `focus` | The input receives focus (and while typing) |
 | `manual` | The trigger button or arrow keys only; typing filters without opening |
 
+In single mode the input shows the selected label, and that label does not filter: the list opens with every option, the selected one marked, and the first Arrow Up or Arrow Down press moves to it. Filtering starts once the text is edited.
+
 <Canvas of={TriggerKindManual} meta={ComboboxMeta} />
 
 ## Lazy script
 
-When the script loads after the page, for example on first interaction, the element keeps the input and the text the visitor typed. It applies the filter for that text and, when the input has focus, an option matches and `triggerKind` is not `manual`, opens the listbox. In single mode a selected `value` still replaces the text with its label.
+When the script loads after the page, for example on first interaction, the element keeps the input and the text the visitor typed. It applies the filter for that text and, when the input has focus, an option matches and `triggerKind` is not `manual`, opens the listbox. In single mode a selected `value` still replaces the text with its label, and the list shows every option.
 
 ## Suggestions that load later
 

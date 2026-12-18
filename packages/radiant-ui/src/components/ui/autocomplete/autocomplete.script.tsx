@@ -1,4 +1,5 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
+import { readFilterQuery } from '../shared/filter-query';
 import { isResetBy } from '../shared/form-owner';
 import { getListboxOptionLabel } from '../shared/listbox-option';
 import { RadiantElement, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
@@ -44,7 +45,8 @@ export type RuiAutocompleteProps = {
  * this host only queries the role / data-tag selectors above, not listbox internals.
  *
  * @remarks When nested in `rui-combobox`, the combobox input acts as the filter
- * field. `rui-select` uses a dedicated search input inside the popup instead.
+ * field. While it only shows the selected label (`data-rui-selection-text`), there is no query and every item
+ * shows. `rui-select` uses a dedicated search input inside the popup instead.
  *
  * @see https://react-aria.adobe.com/Autocomplete
  *
@@ -126,7 +128,7 @@ export class RuiAutocomplete extends RadiantElement {
 			return this.inputValue;
 		}
 
-		return this.getInput()?.value ?? '';
+		return readFilterQuery(this.getInput());
 	}
 
 	private applyFilter(): void {

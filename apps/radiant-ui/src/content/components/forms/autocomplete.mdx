@@ -107,6 +107,8 @@ The filtered results themselves are `RuiListbox` / `RuiListboxOption` and follow
 | `[data-autocomplete-empty]` | no | `hidden` | no-results region |
 | `[data-label]` | per item | — | filter text; fallback trimmed `textContent` without indicator or description |
 
+While the input carries `data-rui-selection-text`, which `rui-combobox` sets when the text is only the selected label, there is no query and every item shows. Typing removes it.
+
 Nested hosts: items are often listbox options or tag chips; this host queries roles / `[data-tag]` only.
 
 ### View helpers

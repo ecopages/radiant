@@ -176,6 +176,8 @@ The helper uses random UUIDs in secure contexts and random bytes on HTTP origins
 
 With `trigger-kind="focus"`, `rui-select` and `rui-combobox` open the listbox only when focus arrives from outside the host (`relatedTarget` is not a descendant). Focus the host moves back itself after select, clear, toggle, or tag remove never reopens it. Select trigger and toggle clicks prevent pointer focus and open through the click handler.
 
+A single-mode combobox shows its selected label in the input and stamps `data-rui-selection-text` on it until the visitor edits the text; `rui-autocomplete` and the combobox's own filter read such an input as an empty query (`shared/filter-query`).
+
 Combobox observes options added to its listbox and applies the current filter. A matching option opens the listbox when a focused query was waiting for results.
 
 `rui-meter` keeps a native `<meter>` for range semantics and renders its visual track and fill from the derived percent. This avoids browser-specific meter pseudo-elements.
