@@ -295,6 +295,44 @@ describe('RuiNumberField steppers', () => {
 		expect(changes).toEqual([1, 2]);
 	});
 
+	it('send the change of a held stepper before a key press on the other one, which stops the hold', async () => {
+		const { host, input } = await mountHtml(markup('4'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const decrement = host.querySelector<HTMLButtonElement>('[data-number-field-action="decrement"]')!;
+		const changes: number[] = [];
+		host.addEventListener('change', () => changes.push(host.value!));
+		const key = (type: string) =>
+			decrement.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+		increment.dispatchEvent(pointerAt(increment, 'pointerdown'));
+		decrement.focus();
+		key('keydown');
+		key('keyup');
+		expect(changes).toEqual([5, 4]);
+
+		await new Promise((resolve) => setTimeout(resolve, 700));
+		increment.dispatchEvent(pointerAt(increment, 'pointerup'));
+		expect(input.value).toBe('4');
+		expect(changes).toEqual([5, 4]);
+	});
+
+	it('send the change of a stepper held with a key before a press on the other one', async () => {
+		const { host } = await mountHtml(markup('4'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const decrement = host.querySelector<HTMLButtonElement>('[data-number-field-action="decrement"]')!;
+		const changes: number[] = [];
+		host.addEventListener('change', () => changes.push(host.value!));
+		const key = (type: string) =>
+			increment.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+		key('keydown');
+		decrement.dispatchEvent(pointerAt(decrement, 'pointerdown'));
+		decrement.dispatchEvent(pointerAt(decrement, 'pointerup'));
+		key('keyup');
+
+		expect(changes).toEqual([5, 4]);
+	});
+
 	it('stop repeating at the bound', async () => {
 		const { host, input } = await mountHtml(markup('8'));
 		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;

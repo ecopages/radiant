@@ -58,11 +58,16 @@ export function holdRequiredDescription(holder: Element, required: boolean, text
  * @param target - The `group` or `list` element inside it.
  *
  * @remarks WAI-ARIA 1.2 allows no `aria-required` on those roles. The text is a hidden element the host holds, listed in
- * `aria-describedby`, because `aria-description` is ignored while `aria-describedby` describes the element.
+ * `aria-describedby`, because `aria-description` is ignored while `aria-describedby` describes the element. A `Required`
+ * text another element put in that list, such as a field around a wrapper of the host, says it already: the host then
+ * adds none and leaves that one in place.
  */
 export function syncRequiredDescription(host: Element, target: Element): void {
 	const field = fieldStates.get(host);
+	const own = getRequiredDescriptionId(host);
+	const listed = target.getAttribute('aria-describedby')?.split(' ') ?? [];
+	const saidElsewhere = listed.some((id) => isRequiredDescriptionId(id) && id !== own);
 	const required = field?.required || Reflect.get(host, 'required') === true;
-	const id = holdRequiredDescription(host, required, field?.text);
-	replaceDescribedByIds(target, isRequiredDescriptionId, id ? [id] : []);
+	const id = holdRequiredDescription(host, required && !saidElsewhere, field?.text);
+	replaceDescribedByIds(target, (other) => other === own || other === id, id ? [id] : []);
 }

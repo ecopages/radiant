@@ -495,11 +495,36 @@ describe('RuiSelect', () => {
 			expect(document.activeElement?.closest('[data-tag]')?.getAttribute('data-value')).toBe(value);
 		}
 
-		it('keeps focus on the chip of the same value when it paints over a focused remove button', async () => {
+		it('keeps focus on the remove button of the same value when it paints over a focused one', async () => {
 			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
 			focusStampedRemove(host, 'dog');
 
 			const chips = await paintedChips(host, 2);
+
+			expect(document.activeElement).toBe(chips[1].querySelector('[data-tag-remove]'));
+			cleanup();
+		});
+
+		it.each(['{Enter}', ' '])('removes that chip when %j is then pressed', async (key) => {
+			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
+			focusStampedRemove(host, 'dog');
+			await paintedChips(host, 2);
+
+			await browserUserEvent.keyboard(key);
+			await settled();
+
+			expect((host.querySelector('rui-select') as RuiSelectElement).value).toEqual(['cat']);
+			expect(host.querySelector('[data-select-trigger]')!.getAttribute('aria-expanded')).not.toBe('true');
+			expect(document.activeElement).toBe(chipsOf(host)[0]);
+			cleanup();
+		});
+
+		it('moves on from the focused remove button with the arrow keys', async () => {
+			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat,dog" options={OPTIONS} />);
+			focusStampedRemove(host, 'cat');
+			const chips = await paintedChips(host, 2);
+
+			await browserUserEvent.keyboard('{ArrowRight}');
 
 			expect(document.activeElement).toBe(chips[1]);
 			cleanup();

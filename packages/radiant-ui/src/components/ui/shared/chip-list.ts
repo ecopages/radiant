@@ -31,6 +31,8 @@ export function createManagedTag(item: ChipItem): HTMLElement {
 	return tag;
 }
 
+type HeldFocus = { values: Array<string | null>; index: number; onRemove: boolean };
+
 export type ChipListConfig = {
 	/** The `[data-tag-group]` node the parent's view stamped around its chips. */
 	getContainer: () => HTMLElement | null;
@@ -45,7 +47,8 @@ export type ChipListConfig = {
  * @remarks A parent that owns its selection paints its chips itself, so no chip host sits inside its form: a host
  * would be form-associated. It replaces the authored `[data-tag-list]` with a managed one, and dispatches a bubbling
  * `rui-remove` event from the container when a chip is removed, by its remove button or with Backspace or Delete.
- * The parent updates its value and paints the chips again, and focus that sat on a chip follows the value, or moves
+ * The parent updates its value and paints the chips again, and focus that sat on a chip or its remove button follows
+ * the value, or moves
  * to the next chip, the previous one or the parent's fallback. The container may arrive after the parent connected,
  * so `sync()` attaches the listeners.
  */
@@ -148,11 +151,12 @@ export class ChipList implements Controller {
 	}
 
 	/**
-	 * The values of the chips in order and the position of the one that holds focus, or `null` when focus is elsewhere.
+	 * The values of the chips in order, the position of the one that holds focus and whether its remove button does,
+	 * or `null` when focus is elsewhere.
 	 *
 	 * @remarks The chips are those of the list that holds focus: the authored one, on the first paint, has the tab stops.
 	 */
-	private focusedChip(container: HTMLElement): { values: Array<string | null>; index: number } | null {
+	private focusedChip(container: HTMLElement): HeldFocus | null {
 		const focused = document.activeElement;
 		const list = focused?.closest('[data-tag-list]');
 		if (!list || !container.contains(list)) {
@@ -160,17 +164,25 @@ export class ChipList implements Controller {
 		}
 		const tags = Array.from(list.querySelectorAll<HTMLElement>('[data-tag]'));
 		const index = tags.findIndex((tag) => tag.contains(focused));
-		return index === -1 ? null : { values: tags.map((tag) => tag.getAttribute('data-value')), index };
+		if (index === -1) {
+			return null;
+		}
+		return {
+			values: tags.map((tag) => tag.getAttribute('data-value')),
+			index,
+			onRemove: focused!.closest('[data-tag-remove]') !== null,
+		};
 	}
 
 	/**
-	 * Gives focus back after the chips were painted again: to the chip that still stands for the same value, else
-	 * to the nearest chip after it that survived, else the nearest one before it, else the fallback.
+	 * Gives focus back after the chips were painted again: to the chip that still stands for the same value, or its
+	 * remove button, else to the nearest chip after it that survived, else the nearest one before it, else the fallback.
 	 */
-	private restoreFocus({ values, index }: { values: Array<string | null>; index: number }): void {
+	private restoreFocus({ values, index, onRemove }: HeldFocus): void {
 		const tags = this.getTags();
 		const survivor = (position: number) => tags.find((tag) => tag.getAttribute('data-value') === values[position]);
-		let target: HTMLElement | null | undefined = survivor(index);
+		const same = survivor(index);
+		let target: HTMLElement | null | undefined = same;
 		for (let position = index + 1; !target && position < values.length; position++) {
 			target = survivor(position);
 		}
@@ -181,10 +193,13 @@ export class ChipList implements Controller {
 		if (!target || this.config.isDisabled()) {
 			return;
 		}
-		if (tags.includes(target)) {
-			this.roving.focus(target);
-		} else {
+		if (!tags.includes(target)) {
 			target.focus();
+			return;
+		}
+		this.roving.focus(target);
+		if (onRemove && target === same) {
+			target.querySelector<HTMLElement>('[data-tag-remove]')!.focus();
 		}
 	}
 
@@ -228,13 +243,14 @@ export class ChipList implements Controller {
 		if (!this.config.isDisabled()) this.remove(tag);
 	}
 
+	/** @remarks Enter and Space on a remove button are left to the button, which clicks itself. */
 	private onKeydown(event: KeyboardEvent): void {
 		const tag = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-tag]') : null;
 		if (!tag || event.defaultPrevented || this.config.isDisabled()) {
 			return;
 		}
 		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
+			if (!(event.target as Element).closest('[data-tag-remove]')) event.preventDefault();
 		} else if (event.key === 'Backspace' || event.key === 'Delete') {
 			event.preventDefault();
 			this.remove(tag);

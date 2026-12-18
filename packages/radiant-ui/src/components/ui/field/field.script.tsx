@@ -747,7 +747,7 @@ export class RuiField extends RadiantElement {
 	 * target lists on its own ahead of `fieldIds`, since the host binds it over the target's attribute.
 	 *
 	 * @remarks A painted `group` or `list` target supports no `aria-required`, so a required field adds the id of a
-	 * `Required` text it holds, unless the target already lists one, as a tag group inside the host writes.
+	 * `Required` text it holds, in place of one the target already lists, as a tag group inside the host writes.
 	 */
 	private listDescribedBy(paintingHost: HTMLElement | null, fieldIds: string[], required: boolean): string {
 		const [target] = paintingHost ? getDeclaredAriaTargets(paintingHost) : [];
@@ -755,18 +755,16 @@ export class RuiField extends RadiantElement {
 		this.watchForTarget(awaitsTarget ? paintingHost : null);
 		const listed = target?.getAttribute('aria-describedby')?.split(' ').filter(Boolean) ?? [];
 		const heldId = getRequiredDescriptionId(this);
+		const saysRequired = required && target !== undefined && !supportsAriaFieldState(target.getAttribute('role'));
 		const authored = listed.filter(
 			(id) =>
-				!FIELD_ID.test(id) && id !== heldId && !fieldIds.includes(id) && !this.fieldDescribedBy.includes(id),
+				!FIELD_ID.test(id) &&
+				!(saysRequired && isRequiredDescriptionId(id)) &&
+				id !== heldId &&
+				!fieldIds.includes(id) &&
+				!this.fieldDescribedBy.includes(id),
 		);
-		const requiredId = holdRequiredDescription(
-			this,
-			required &&
-				target !== undefined &&
-				!supportsAriaFieldState(target.getAttribute('role')) &&
-				!authored.some(isRequiredDescriptionId),
-			this.requiredText,
-		);
+		const requiredId = holdRequiredDescription(this, saysRequired, this.requiredText);
 		this.fieldDescribedBy = requiredId ? [...fieldIds, requiredId] : fieldIds;
 		return awaitsTarget ? '' : [...authored, ...this.fieldDescribedBy].join(' ');
 	}

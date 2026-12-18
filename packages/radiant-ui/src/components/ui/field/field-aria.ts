@@ -27,6 +27,9 @@ export type FieldAria = {
  *
  * An `aria-describedby` the target already has is kept: the field publishes its ids ahead of its own. It reads them
  * from the rendered target, so ids written on a target that first renders after the field published are replaced.
+ * The spread then replaces the attribute: an `aria-describedby={hint}` written before it is merged away before it
+ * reaches the DOM, so a hint id that changes later is never seen. Keep the hint's id and change its text, or make the
+ * hint the field's `[data-rui-field-description]`.
  *
  * Pass the target's `role` when it has one. A `group` or `list` target supports neither `aria-invalid` nor
  * `aria-required` (WAI-ARIA 1.2), so the map then has neither, as `rui-field` writes none on such a target. Render
@@ -46,6 +49,22 @@ export function fieldAria(field: FieldContextValue | undefined, role?: string): 
 		...(supportsAriaFieldState(role) ? { 'aria-invalid': field.invalid ? 'true' : 'false' } : {}),
 		...(supportsAriaFieldState(role) && field.required ? { 'aria-required': 'true' as const } : {}),
 	};
+}
+
+/**
+ * `selector` narrowed to the elements the field marked, one list member at a time, since the server DOM parses no
+ * `:is()`. A comma inside quotes or parentheses separates no members.
+ */
+function markedOnly(selector: string): string {
+	const members = [''];
+	let depth = 0;
+	for (const [token] of selector.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\\.|[^]/g)) {
+		if (token === '(') depth++;
+		if (token === ')') depth--;
+		if (token === ',' && depth === 0) members.push('');
+		else members[members.length - 1] += token;
+	}
+	return members.map((member) => `${member.trim()}[${RUI_FIELD_MANAGED_ATTR}]`).join(', ');
 }
 
 /**
@@ -70,7 +89,7 @@ export function fieldAriaBindings(selector: string, role?: string): BindToTarget
 		'aria-invalid',
 		'aria-required',
 	] as const;
-	const marked = `:is(${selector})[${RUI_FIELD_MANAGED_ATTR}]`;
+	const marked = markedOnly(selector);
 	return attributes.map((attr) => ({
 		selector: attr === RUI_FIELD_MANAGED_ATTR ? selector : marked,
 		attr,

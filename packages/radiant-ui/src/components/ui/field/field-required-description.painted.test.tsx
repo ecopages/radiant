@@ -134,4 +134,51 @@ describe('a required field whose painted target is a group', () => {
 
 		expect(descriptions(field, '[data-tag-list]').filter((text) => text === 'Required')).toHaveLength(1);
 	});
+
+	const wrappedTags = (required = '') =>
+		`<x-required-tags data-rui-aria-target="[data-tag-list]">
+			<rui-tag-group ${required}><div data-tag-list><span data-tag data-value="cat">Cat</span></div></rui-tag-group>
+		</x-required-tags>`;
+
+	it.each([
+		['is not required', ''],
+		['is required too', 'required'],
+	])('still says it after a tag group that %s syncs its list again', async (_state, required) => {
+		const field = mount(wrappedTags(required));
+		await flush();
+
+		field.querySelector('rui-tag-group')!.setAttribute('label', 'Pets');
+		await flush();
+
+		expect(descriptions(field, '[data-tag-list]')).toEqual(['Any pet', 'Required']);
+	});
+
+	it.each([
+		['starts required', 'required'],
+		['becomes required', ''],
+	])('says it once when the tag group inside %s and then changes', async (_state, required) => {
+		const field = mount(wrappedTags(required));
+		await flush();
+		const group = field.querySelector('rui-tag-group')!;
+
+		group.toggleAttribute('required');
+		await flush();
+		expect(descriptions(field, '[data-tag-list]')).toEqual(['Any pet', 'Required']);
+		group.toggleAttribute('required');
+		await flush();
+		expect(descriptions(field, '[data-tag-list]')).toEqual(['Any pet', 'Required']);
+	});
+});
+
+describe('the selectors of fieldAriaBindings', () => {
+	it('mark each member of a list, and no comma inside quotes or parentheses', () => {
+		const [marker, id] = fieldAriaBindings('input:not([data-kind="a,b"]), :is(select, textarea)') as Array<{
+			selector: string;
+		}>;
+
+		expect(marker.selector).toBe('input:not([data-kind="a,b"]), :is(select, textarea)');
+		expect(id.selector).toBe(
+			'input:not([data-kind="a,b"])[data-rui-field-managed], :is(select, textarea)[data-rui-field-managed]',
+		);
+	});
 });

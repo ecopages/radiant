@@ -1,6 +1,6 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop } from '@ecopages/radiant';
-import { createRepeatController } from '../../../controllers/repeat-controller';
+import { createRepeatController, type RepeatController } from '../../../controllers/repeat-controller';
 import { nonEmpty } from '@/lib/non-empty';
 import { uniqueId } from '@/lib/unique-id';
 import { syncFieldLabel } from '../shared/field-label';
@@ -8,6 +8,8 @@ import { announceControlConnect, registerCatalogControl, readValidity } from '@/
 import { disabledMembers } from '@/lib/form/value-adapters';
 
 export type RuiNumberFieldStepperLayout = 'end' | 'sides';
+
+type StepDirection = 'stepUp' | 'stepDown';
 
 export type RuiNumberFieldProps = {
 	/**
@@ -106,7 +108,8 @@ registerCatalogControl('rui-number-field', {
  * @fires input - The input's own `input`, which bubbles through the host. Each stepper step dispatches it on the
  *   input after it moves the value, so a held stepper sends one per step.
  * @fires change - The input's own `change`, which bubbles through the host, when the visitor commits a typed number
- *   (Enter or blur). A stepper sends one when its press ends, however many steps the press took.
+ *   (Enter or blur). A stepper sends one when its press ends, however many steps the press took; a press on the
+ *   other stepper ends it first.
  *
  * @remarks
  * A typed number outside `min-value`..`max-value` is clamped to the nearest bound when it is committed, in a capture
@@ -155,34 +158,40 @@ export class RuiNumberField extends RadiantElement {
 
 	private readonly uid = uniqueId('rui-number-field');
 
-	/** Whether a stepper press has moved the value and its `change` has not been sent. */
-	private uncommitted = false;
+	/** The direction of a stepper press that has moved the value and has not sent its `change`. */
+	private uncommitted?: StepDirection;
+	private readonly steppers = new Map<StepDirection, RepeatController>();
 
 	/**
 	 * @remarks
 	 * Each stepper steps on press and keeps stepping while held, as a native spin button does, and stops at a bound
 	 * because a step that does not move the value returns `false`. The host is the target and the handle is the button
 	 * an event reached, so a button rendered after connect, and every button of an action, steps. Each step sends
-	 * `input`; the press sends one `change` when it ends, as the Base UI number field commits on release.
+	 * `input`; the press sends one `change` when it ends, as the Base UI number field commits on release. A press on
+	 * the other stepper ends it first.
 	 */
 	constructor() {
 		super();
 		this.registerCleanupCallback(() => {
-			this.uncommitted = false;
+			this.uncommitted = undefined;
 		});
 		for (const [action, direction] of [
 			['decrement', 'stepDown'],
 			['increment', 'stepUp'],
 		] as const) {
-			createRepeatController(this, {
+			const stepper = createRepeatController(this, {
 				getTarget: () => this,
 				getHandle: (target) => {
 					const button = target?.closest<HTMLElement>(`[data-number-field-action="${action}"]`);
 					return button && this.contains(button) ? button : null;
 				},
-				onStep: () => this.stepInput(direction),
+				onStep: () => {
+					this.endOtherPress(direction);
+					return this.stepInput(direction);
+				},
 				onEnd: () => this.commitSteps(),
 			});
+			this.steppers.set(direction, stepper);
 		}
 	}
 
@@ -288,12 +297,23 @@ export class RuiNumberField extends RadiantElement {
 		if (!this.uncommitted) {
 			return;
 		}
-		this.uncommitted = false;
+		this.uncommitted = undefined;
 		this.getInput()?.dispatchEvent(new Event('change', { bubbles: true }));
 	}
 
+	/** Sends the `change` of the other stepper's press and stops its hold, before this one steps. */
+	private endOtherPress(direction: StepDirection): void {
+		if (!this.uncommitted || this.uncommitted === direction) {
+			return;
+		}
+		const other = this.steppers.get(this.uncommitted)!;
+		this.commitSteps();
+		other.destroy();
+		other.attach();
+	}
+
 	/** Steps the input once, sends `input` and reports whether the value moved. */
-	private stepInput(direction: 'stepUp' | 'stepDown'): boolean {
+	private stepInput(direction: StepDirection): boolean {
 		const input = this.getInput();
 		if (!input || input.disabled || input.readOnly) {
 			return false;
@@ -303,7 +323,7 @@ export class RuiNumberField extends RadiantElement {
 		if (input.value === before) {
 			return false;
 		}
-		this.uncommitted = true;
+		this.uncommitted = direction;
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		return true;
 	}
