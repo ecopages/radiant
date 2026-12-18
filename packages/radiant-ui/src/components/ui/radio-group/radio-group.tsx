@@ -5,6 +5,8 @@ import { RuiRadioGroup as RuiRadioGroupElement, type RuiRadioGroupProps } from '
 export type RuiRadioOption = {
 	value: string;
 	label: JsxRenderable;
+	/** A second line of explanation, read as the radio's description and kept out of its name. */
+	description?: string;
 	disabled?: boolean;
 };
 
@@ -58,6 +60,7 @@ export function RuiRadio({ children, value, name, disabled, class: className, ..
  * @cssclass rui-radio__input - Visually hidden native radio input.
  * @cssclass rui-radio__control - Custom control dot that mirrors check state.
  * @cssclass rui-radio__label - Option text.
+ * @cssclass rui-radio__description - Second line of an option that has a `description`.
  *
  */
 export function RuiRadioGroup({
@@ -74,6 +77,11 @@ export function RuiRadioGroup({
 					{options.map((option) => (
 						<RuiRadio value={option.value} disabled={option.disabled}>
 							{option.label}
+							{option.description ? (
+								<span class="rui-radio__description" data-option-description aria-hidden="true">
+									{option.description}
+								</span>
+							) : null}
 						</RuiRadio>
 					))}
 				</RuiRadioGroupControl>

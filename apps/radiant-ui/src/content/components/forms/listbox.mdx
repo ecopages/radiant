@@ -59,6 +59,24 @@ import { RuiListbox, RuiListboxOption } from '@ecopages/radiant-ui/listbox';
 />
 ```
 
+## Option descriptions
+
+Give an option a `description` for a second line of explanation. The view renders it under the label. The option is named by the label alone and described by the description.
+
+```tsx
+<RuiListbox
+  label="Plan"
+  options={[
+    { value: 'free', label: 'Free', description: 'One project, community support.' },
+    { value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+  ]}
+/>
+```
+
+`RuiSelect` and `RuiCombobox` take the same `options`. Their trigger, chips and input show the label only, and typing matches the label, not the description.
+
+In custom markup, place a `[data-option-description]` element with `aria-hidden="true"` inside the option. `aria-hidden` keeps it out of the name, and the host points the option's `aria-describedby` at it.
+
 ## Custom markup
 
 `<rui-listbox>` coordinates any light-DOM tree that matches its query contract. The `Rui*` helpers stamp these targets; they are not required.
@@ -96,7 +114,7 @@ import { RuiIconCheck } from '@ecopages/radiant-ui/icons';
 </RuiListboxOption>
 ```
 
-Set `label` when the option contains decorative nodes (emoji, icons). Without it, the accessible name is the option's text minus the indicator subtree.
+Set `label` when the option contains decorative nodes (emoji, icons). Without it, the label is the option's text minus the indicator and description subtrees.
 
 ## Multiple selection
 
@@ -155,8 +173,9 @@ Set the listed semantic custom properties in your app's theme stylesheet, such a
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
 | `[role="listbox"]` | yes | `id`, `aria-multiselectable` (multiple mode) | the list node |
-| `[role="option"]` | yes | `aria-selected`, roving `tabIndex` | `data-value`, `data-label`, `aria-disabled`, `hidden` |
-| `data-value` | per option | — | selection identity; fallback trimmed text |
+| `[role="option"]` | yes | `aria-selected`, roving `tabIndex`, `aria-describedby` (described options) | `data-value`, `data-label`, `aria-disabled`, `hidden` |
+| `[data-option-description]` | no | `id` when missing | text inside the option, with `aria-hidden="true"` |
+| `data-value` | per option | — | selection identity; fallback label text |
 | `data-label` | per option | — | accessible name when children include decorative nodes |
 
 Do not set `aria-selected` or `tabIndex` on options. Nested hosts: none.
@@ -186,6 +205,8 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 | `.rui-listbox--bordered` | Bordered standalone listbox. |
 | `.rui-listbox__option` | Selectable list option (`RuiListboxOption`). |
 | `.rui-listbox__option-indicator` | Selected-state indicator inside an option. |
+| `.rui-listbox__option-text` | Label and description of an option with a `description`. |
+| `.rui-listbox__option-description` | Second line of that option. |
 
 ### Theme roles
 

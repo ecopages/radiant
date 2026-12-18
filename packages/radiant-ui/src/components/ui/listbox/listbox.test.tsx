@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
-import { RuiListbox, RuiListboxOption } from './listbox';
+import { RuiListbox, RuiListboxOption, type RuiListboxOptionData } from './listbox';
 import { RuiListbox as RuiListboxElement } from './listbox.script';
 void RuiListboxElement;
 
@@ -301,6 +301,98 @@ describe('RuiListbox range selection', () => {
 		expect(listbox.value).toEqual(['apple']);
 		await userEvent.keyboard('{Control>}a{/Control}');
 		expect(listbox.value).toEqual(['apple']);
+		cleanup();
+	});
+});
+
+describe('RuiListbox option descriptions', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it.each(['single', 'multiple'] as const)(
+		'names an option by its label and describes it by its description in %s mode',
+		async (selectionMode) => {
+			const { host, cleanup } = mount(
+				<RuiListbox
+					label="Plan"
+					selectionMode={selectionMode}
+					value={['free']}
+					options={[
+						{ value: 'free', label: 'Free', description: 'One project' },
+						{ value: 'pro', label: 'Pro' },
+					]}
+				/>,
+			);
+			await settled();
+
+			const [free, pro] = optionsOf(host);
+			await expect.element(free).toHaveAccessibleName('Free');
+			await expect.element(free).toHaveAccessibleDescription('One project');
+			await expect.element(pro).toHaveAccessibleName('Pro');
+			expect(pro.hasAttribute('aria-describedby')).toBe(false);
+			cleanup();
+		},
+	);
+
+	it('finds an option with a composed label by the label, not the description', async () => {
+		const { host, cleanup } = mount(
+			<RuiListbox
+				options={[
+					{ value: 'free', label: <strong>Free</strong>, description: 'One project' },
+					{ value: 'pro', label: <strong>Pro</strong>, description: 'Ten projects' },
+				]}
+			/>,
+		);
+		await settled();
+
+		const [free, pro] = optionsOf(host);
+		free.focus();
+		await userEvent.keyboard('p');
+
+		expect(document.activeElement).toBe(pro);
+		await expect.element(pro).toHaveAccessibleName('Pro');
+		cleanup();
+	});
+
+	it('follows the descriptions a later render adds and removes', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		const view = (options: RuiListboxOptionData[]) => <RuiListbox options={options} />;
+		root.render(view([{ value: 'free', label: 'Free', description: 'One project' }]));
+		await settled();
+
+		root.render(
+			view([
+				{ value: 'free', label: 'Free' },
+				{ value: 'pro', label: 'Pro', description: 'Ten projects' },
+			]),
+		);
+		await settled();
+
+		const [free, pro] = optionsOf(host);
+		expect(free.hasAttribute('aria-describedby')).toBe(false);
+		await expect.element(pro).toHaveAccessibleDescription('Ten projects');
+		root.unmount();
+	});
+
+	it('keeps the ids an author lists beside the description', async () => {
+		const { host, cleanup } = mount(
+			<div>
+				<p id="hint">Billed monthly</p>
+				<RuiListbox label="Plan">
+					<RuiListboxOption value="free" aria-describedby="hint">
+						Free
+						<span data-option-description aria-hidden="true">
+							One project
+						</span>
+					</RuiListboxOption>
+				</RuiListbox>
+			</div>,
+		);
+		await settled();
+
+		await expect.element(optionsOf(host)[0]).toHaveAccessibleDescription('Billed monthly One project');
 		cleanup();
 	});
 });

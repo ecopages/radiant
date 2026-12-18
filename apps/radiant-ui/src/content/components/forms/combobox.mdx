@@ -102,6 +102,20 @@ import '@ecopages/radiant-ui/combobox';
 </rui-combobox>
 ```
 
+## Option descriptions
+
+An option can carry a `description`, a second line in the popup that describes it to assistive technology without joining its name. The input and chips show the label only, and typing matches the label, not the description. See [Listbox](/docs/forms/listbox) for custom markup.
+
+```tsx
+<RuiCombobox
+  label="Plan"
+  options={[
+    { value: 'free', label: 'Free', description: 'One project, community support.' },
+    { value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+  ]}
+/>
+```
+
 ## Multiple selection
 
 `selectionMode="multiple"` toggles known options and keeps the popup open. Selected options render as removable chips. Typed text only filters; it is not appended as a token.
@@ -189,7 +203,8 @@ Icon swaps are Composition Helper children, not CSS variables.
 | `[data-ref="root"]` | yes | — | shell for popover anchoring |
 | `[data-combobox-input]` | yes | `role`, `aria-expanded`, `aria-controls`, `id`, `disabled` | the input |
 | `[data-combobox-listbox]` | yes | `hidden` | popup shell |
-| `[role="option"]` | yes (in listbox) | `aria-selected` | `data-value`, label text |
+| `[role="option"]` | yes (in listbox) | `aria-selected`, `aria-describedby` (described options) | `data-value`, label text |
+| `[data-option-description]` | no | `id` when missing | text inside an option, with `aria-hidden="true"` |
 | `[data-combobox-trigger]` | no | `aria-expanded`, `tabIndex="-1"` | toggle button |
 | `[data-combobox-clear]` | no | `hidden`, `disabled` | clear button |
 | `[data-combobox-value]` | no | — | chip region before input |

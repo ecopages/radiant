@@ -119,6 +119,20 @@ import '@ecopages/radiant-ui/select';
 
 BEM classes are presentation-only. Do not nest a `rui-listbox` or `rui-tag-group` host: each would be a form-associated control of its own. For multi-select chips, stamp a `[data-tag-group]` inside `[data-select-value]` (the `RuiTagGroup embedded` view); the select paints and removes the chips itself.
 
+## Option descriptions
+
+An option can carry a `description`, a second line in the popup that describes it to assistive technology without joining its name. The trigger and chips show the label only. See [Listbox](/docs/forms/listbox) for custom markup.
+
+```tsx
+<RuiSelect
+  label="Plan"
+  options={[
+    { value: 'free', label: 'Free', description: 'One project, community support.' },
+    { value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+  ]}
+/>
+```
+
 ## Multiple selection
 
 Set `selectionMode="multiple"`. The default `options` composition shows selected values as removable tags and adds a check indicator on each option. Composed layouts place a `RuiTagGroup` inside `RuiSelectValue`, and `RuiListboxOptionIndicator` inside an option to replace the check.
@@ -215,7 +229,8 @@ Customization of icons is through Composition Helper **children**, not CSS varia
 | `[data-select-trigger]` | yes | `role`, `aria-expanded`, `aria-controls`, `aria-haspopup`, `id`, `tabIndex`, `aria-disabled` | combobox `div` (not a native `<button>` when chips with remove controls are inside) |
 | `[data-select-value]` | yes | `data-placeholder`, optional `[data-select-placeholder]` | content / `[data-tag-group]` |
 | `[data-select-listbox]` | yes | `hidden` | popup shell |
-| `[role="option"]` | yes (in listbox) | `aria-selected`, option `id` | `data-value`, label text |
+| `[role="option"]` | yes (in listbox) | `aria-selected`, option `id`, `aria-describedby` (described options) | `data-value`, label text |
+| `[data-option-description]` | no | `id` when missing | text inside an option, with `aria-hidden="true"` |
 | `[data-select-toggle]` | no | `aria-expanded`, `disabled` | the button |
 | `[data-select-clear]` | no | `hidden`, `disabled` | the button |
 | `[data-autocomplete-input]` | no | `role`, `aria-*` when popup open | search field |

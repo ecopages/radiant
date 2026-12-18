@@ -10,6 +10,7 @@ import {
 	RuiSelectToggle,
 	RuiSelectTrigger,
 	RuiSelectValue,
+	type RuiSelectOptionData,
 } from './select';
 import { RuiListbox, RuiListboxOption } from '../listbox';
 import { RuiSelect as RuiSelectElement } from './select.script';
@@ -590,5 +591,71 @@ describe('RuiSelect label outside a field', () => {
 		expect(document.activeElement).toBe(trigger);
 		expect(within(host).getByRole('combobox', { name: 'Animal' })).toBe(trigger);
 		cleanup();
+	});
+});
+
+describe('RuiSelect option descriptions', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	const described = [
+		{ value: 'free', label: 'Free', description: 'One project' },
+		{ value: 'pro', label: 'Pro' },
+	];
+
+	it('describes its options and shows only the label of the picked one', async () => {
+		const { host, cleanup } = mount(<RuiSelect label="Plan" options={described} />);
+		await settled();
+
+		const trigger = host.querySelector('[data-select-trigger]') as HTMLElement;
+		trigger.click();
+		await settled();
+		const [free, pro] = Array.from(host.querySelectorAll<HTMLElement>('[role="option"]'));
+		await expect.element(free).toHaveAccessibleName('Free');
+		await expect.element(free).toHaveAccessibleDescription('One project');
+		expect(pro.hasAttribute('aria-describedby')).toBe(false);
+
+		free.click();
+		await settled();
+
+		expect(trigger.textContent?.trim()).toBe('Free');
+		cleanup();
+	});
+
+	it('shows only the labels on the chips of a multiple selection', async () => {
+		const { host, cleanup } = mount(
+			<RuiSelect label="Plan" selectionMode="multiple" value={['free']} options={described} />,
+		);
+		await settled();
+
+		const chips = Array.from(host.querySelectorAll<HTMLElement>('[data-rui-managed-list] [data-tag]'));
+		expect(chips.map((chip) => chip.textContent?.trim())).toEqual(['Free']);
+		cleanup();
+	});
+
+	it('links the descriptions that a later render brings to an open popup', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		const view = (options: RuiSelectOptionData[]) => <RuiSelect label="Plan" options={options} />;
+		root.render(view([{ value: 'free', label: 'Free' }]));
+		await settled();
+		(host.querySelector('[data-select-trigger]') as HTMLElement).click();
+		await settled();
+
+		root.render(view([{ value: 'free', label: 'Free', description: 'One project' }]));
+		await settled();
+		const options = () => Array.from(host.querySelectorAll<HTMLElement>('[role="option"]'));
+		await expect.element(options()[0]).toHaveAccessibleDescription('One project');
+
+		root.render(
+			view([
+				{ value: 'free', label: 'Free', description: 'One project' },
+				{ value: 'pro', label: 'Pro', description: 'Ten projects' },
+			]),
+		);
+		await settled();
+		await expect.element(options()[1]).toHaveAccessibleDescription('Ten projects');
+		root.unmount();
 	});
 });

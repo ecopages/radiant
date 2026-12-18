@@ -11,6 +11,8 @@ import {
 export type RuiCheckboxOption = {
 	value: string;
 	label: JsxRenderable;
+	/** A second line of explanation, read as the checkbox's description and kept out of its name. */
+	description?: string;
 	disabled?: boolean;
 };
 
@@ -46,6 +48,8 @@ export function RuiCheckboxGroupControl({
  *
  * @remarks `RuiCheckboxGroupControl` stamps `[data-checkbox-group-root]`.
  * The group host supplies the submission name to every checkbox.
+ *
+ * @cssclass rui-checkbox__description - Second line of an option that has a `description`.
  */
 export function RuiCheckboxGroup({
 	options,
@@ -70,6 +74,11 @@ export function RuiCheckboxGroup({
 							checked={selected.has(option.value)}
 						>
 							{option.label}
+							{option.description ? (
+								<span class="rui-checkbox__description" data-option-description aria-hidden="true">
+									{option.description}
+								</span>
+							) : null}
 						</RuiCheckbox>
 					))}
 				</RuiCheckboxGroupControl>

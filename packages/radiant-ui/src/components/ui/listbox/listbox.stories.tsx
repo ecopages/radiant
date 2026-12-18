@@ -8,7 +8,12 @@ import { RuiListbox as RuiListboxElement } from './listbox.script';
 const meta = {
 	title: 'Components/Listbox',
 	component: RuiListbox,
-	parameters: { radiant: { element: RuiListboxElement, cssImports: ['./listbox.css', '../label/label.css'] } },
+	parameters: {
+		radiant: {
+			element: RuiListboxElement,
+			cssImports: ['../../../styles/primitives.css', './listbox.css', '../label/label.css'],
+		},
+	},
 	args: {
 		label: 'Favorite fruit',
 		value: 'apple',
@@ -102,4 +107,24 @@ export const AsField: Story = {
 			<RuiFieldError />
 		</RuiField>
 	),
+};
+
+export const Described: Story = {
+	args: {
+		label: 'Plan',
+		selectionMode: 'multiple',
+		value: 'free',
+		options: [
+			{ value: 'free', label: 'Free', description: 'One project, community support.' },
+			{ value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+		],
+	},
+	play: async ({ canvasElement, step }) => {
+		const option = canvasElement.querySelector('[role="option"]') as HTMLElement;
+
+		await step('an option is named by its label and described by its description', async () => {
+			await expect(option).toHaveAccessibleName('Free');
+			await expect(option).toHaveAccessibleDescription('One project, community support.');
+		});
+	},
 };

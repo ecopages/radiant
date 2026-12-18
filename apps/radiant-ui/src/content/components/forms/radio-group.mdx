@@ -47,6 +47,23 @@ import { RuiLabel } from '@ecopages/radiant-ui/label';
 </RuiField>
 ```
 
+## Option descriptions
+
+Give an option a `description` for a second line of explanation. The view renders it under the label. The radio is named by the label alone and described by the description.
+
+```tsx
+<RuiRadioGroup
+  name="plan"
+  label="Plan"
+  options={[
+    { value: 'free', label: 'Free', description: 'One project, community support.' },
+    { value: 'pro', label: 'Pro', description: 'Unlimited projects and email support.' },
+  ]}
+/>
+```
+
+In custom markup, place a `[data-option-description]` element with `aria-hidden="true"` inside the radio's `<label>`. `aria-hidden` keeps it out of the name, and the host points the radio's `aria-describedby` at it.
+
 ## Custom markup
 
 `<rui-radio-group>` coordinates any light-DOM tree that matches its query contract. The `Rui*` helpers stamp these targets; they are not required.
@@ -108,7 +125,8 @@ The custom control dot is decorative (`aria-hidden`), the visually hidden native
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
 | `[data-radio-group-root]` | yes | `aria-label`, `aria-disabled` | the group node |
-| `input[type="radio"]` | yes (per option) | `name`, `checked`, `disabled` | `value`, `data-disabled` |
+| `input[type="radio"]` | yes (per option) | `name`, `checked`, `disabled`, `aria-describedby` (described options) | `value`, `data-disabled` |
+| `[data-option-description]` | no | `id` when missing | text inside the radio's `<label>`, with `aria-hidden="true"` |
 
 Do not set `name`, `checked`, or `disabled` on radios. Nested hosts: none.
 
@@ -125,7 +143,7 @@ Do not set `name`, `checked`, or `disabled` on radios. Nested hosts: none.
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `options` | `RuiRadioOption[]` | `{ value, label, disabled? }` entries rendered by the view. |
+| `options` | `RuiRadioOption[]` | `{ value, label, description?, disabled? }` entries rendered by the view. |
 
 ### View helpers
 
@@ -146,6 +164,7 @@ Public BEM classes (documented via `@cssclass`):
 | `.rui-radio__input` | Visually hidden native radio input. |
 | `.rui-radio__control` | Custom control dot (mirrors check state). |
 | `.rui-radio__label` | Option text. |
+| `.rui-radio__description` | Second line of an option with a `description`. |
 
 ### Theme roles
 

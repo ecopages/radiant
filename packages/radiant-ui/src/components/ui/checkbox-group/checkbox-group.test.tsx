@@ -3,10 +3,13 @@ import { createRoot } from '@ecopages/jsx';
 import { userEvent } from 'storybook/test';
 import { RuiCheckbox } from '../checkbox';
 import { RuiCheckbox as RuiCheckboxElement } from '../checkbox/checkbox.script';
-import { RuiCheckboxGroup, RuiCheckboxGroupControl } from './checkbox-group';
+import { RuiField, RuiFieldDescription, RuiFieldError } from '../field';
+import { RuiField as RuiFieldElement } from '../field/field.script';
+import { RuiCheckboxGroup, RuiCheckboxGroupControl, type RuiCheckboxOption } from './checkbox-group';
 import { RuiCheckboxGroup as RuiCheckboxGroupElement } from './checkbox-group.script';
 void RuiCheckboxElement;
 void RuiCheckboxGroupElement;
+void RuiFieldElement;
 
 async function settled(): Promise<void> {
 	await customElements.whenDefined('rui-checkbox-group');
@@ -165,5 +168,72 @@ describe('RuiCheckboxGroup over hand-written markup', () => {
 		await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
 
 		expect(group.value).toEqual(['melee']);
+	});
+});
+
+describe('RuiCheckboxGroup option descriptions', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	const view = (options: RuiCheckboxOption[]) => <RuiCheckboxGroup name="topics" label="Topics" options={options} />;
+
+	const boxesOf = (host: ParentNode) => Array.from(host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+
+	it('names a checkbox by its label and describes it by its description', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			view([
+				{ value: 'news', label: 'News', description: 'One email a week' },
+				{ value: 'travel', label: 'Travel' },
+			]),
+		);
+		await settled();
+
+		const [news, travel] = boxesOf(host);
+		await expect.element(news).toHaveAccessibleName('News');
+		await expect.element(news).toHaveAccessibleDescription('One email a week');
+		await expect.element(travel).toHaveAccessibleName('Travel');
+		expect(travel.hasAttribute('aria-describedby')).toBe(false);
+	});
+
+	it('follows the descriptions a later render adds and removes', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		root.render(view([{ value: 'news', label: 'News', description: 'One email a week' }]));
+		await settled();
+
+		root.render(
+			view([
+				{ value: 'news', label: 'News' },
+				{ value: 'travel', label: 'Travel', description: 'Monthly deals' },
+			]),
+		);
+		await settled();
+
+		const [news, travel] = boxesOf(host);
+		expect(news.hasAttribute('aria-describedby')).toBe(false);
+		await expect.element(travel).toHaveAccessibleDescription('Monthly deals');
+	});
+
+	it('leaves the description and error links of an enclosing field on the group', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			<RuiField>
+				<RuiCheckboxGroup
+					name="topics"
+					label="Topics"
+					options={[{ value: 'news', label: 'News', description: 'One email a week' }]}
+				/>
+				<RuiFieldDescription>Unsubscribe any time</RuiFieldDescription>
+				<RuiFieldError error="Pick a topic" />
+			</RuiField>,
+		);
+		await settled();
+
+		await expect.element(boxesOf(host)[0]).toHaveAccessibleDescription('One email a week');
+		await expect
+			.element(host.querySelector('[role="group"]') as HTMLElement)
+			.toHaveAccessibleDescription('Unsubscribe any time Pick a topic');
 	});
 });

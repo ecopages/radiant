@@ -58,6 +58,19 @@ rui-checkbox {
 	.rui-checkbox__label {
 		@apply select-none;
 	}
+
+	.rui-checkbox:has(.rui-checkbox__description) {
+		@apply items-start;
+	}
+
+	.rui-checkbox:has(.rui-checkbox__description) .rui-checkbox__control {
+		margin-block-start: calc((1lh - var(--rui-choice-size, 1rem)) / 2);
+	}
+
+	.rui-checkbox__description {
+		@apply block;
+		color: color-mix(in oklab, var(--on-surface) var(--rui-text-muted-mix), transparent);
+	}
 }
 
 @keyframes rui-check-in {
