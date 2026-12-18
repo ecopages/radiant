@@ -1,6 +1,6 @@
 import type { ContentEntry } from '@ecopages/content-processor/types';
+import type { DocsFrontmatter } from '@ecopages/docs-kit/config';
 import type { JsxRenderable } from '@ecopages/jsx';
-import { z } from 'zod';
 import {
 	actionsIcon,
 	controllersIcon,
@@ -14,9 +14,6 @@ import {
 	overlaysIcon,
 	recipesIcon,
 } from './section-icons';
-
-/** Public URL prefix for docs pages. */
-export const DOCS_ROOT = '/docs';
 
 /** Sidebar section order. A section is the first path segment under `content/components`. */
 export const DOCS_SECTION_ORDER = [
@@ -38,8 +35,6 @@ export type DocsSectionId = (typeof DOCS_SECTION_ORDER)[number];
 export const DOCS_SECTION_ORDER_INDEX = new Map<string, number>(
 	DOCS_SECTION_ORDER.map((section, index) => [section, index]),
 );
-
-export const LLM_SECTION_ORDER = [...DOCS_SECTION_ORDER] as const;
 
 export const DOCS_SECTION_CONFIG = {
 	'getting-started': { title: 'Getting started', icon: gettingStartedIcon },
@@ -63,19 +58,10 @@ export type ComponentSectionId = Exclude<DocsSectionId, (typeof NON_COMPONENT_SE
 
 export type ComponentCategory = (typeof DOCS_SECTION_CONFIG)[ComponentSectionId]['title'];
 
-export const componentDocsFrontmatterSchema = z.object({
-	title: z.string(),
-	description: z.string(),
-	order: z.coerce.number().optional(),
-	/** Marks a page about an API that may still change. It adds a badge to the sidebar and the page and a note in `llms.txt`. */
-	status: z.literal('experimental').optional(),
-	/** Set to `false` to leave the page out of `llms.txt` and the Markdown exports. */
-	llms: z.boolean().optional(),
-});
+/** The name of the docs collection, `ecopages:content/components`, whose pages are served under `/docs`. */
+export const COMPONENTS_COLLECTION = 'components';
 
-export type ComponentDocsFrontmatter = z.infer<typeof componentDocsFrontmatterSchema>;
-
-export type ComponentDocsContentEntry = ContentEntry<ComponentDocsFrontmatter>;
+export type ComponentDocsContentEntry = ContentEntry<DocsFrontmatter>;
 
 /**
  * Sorts entries by configured section order, then frontmatter `order`, then slug.

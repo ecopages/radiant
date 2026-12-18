@@ -110,3 +110,15 @@ export const Link: Story = {
 		</div>
 	),
 };
+
+/**
+ * `Toggle`, rendered on the server and hydrated, so its play function runs against server markup.
+ *
+ * @remarks A regression story for `@ecopages/storybook-radiant-vite` under `@storybook/addon-vitest`, kept out of the
+ * sidebar and docs: catalog stories stay render-mode agnostic.
+ */
+export const ToggleServerRendered: Story = {
+	...Toggle,
+	tags: ['!dev', '!autodocs'],
+	parameters: { radiant: { renderMode: 'ssr-hydrate' } },
+};

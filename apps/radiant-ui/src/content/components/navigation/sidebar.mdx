@@ -201,7 +201,9 @@ The host writes `data-sidebar-state`, `data-sidebar-mobile`, and `data-sidebar-c
 | Event | Detail | Description |
 | --- | --- | --- |
 | `rui-sidebar-toggle` | | Emitted on every open/closed transition. |
+| `rui-drag-start` | `{ pointerId: number; value: number }` | Emitted when a press on the resize handle starts a pointer drag, before the first move applies; `value` is the pane width in pixels before the drag, the unit `rui-sidebar-resize` reports. Nothing fires unless `collapsible` is `off`, and a key press fires nothing. |
 | `rui-sidebar-resize` | `{ width }` | Emitted on every width change. |
+| `rui-drag-end` | `{ pointerId: number; reason: 'release' \| 'cancel' \| 'destroy'; before: number; value: number }` | Emitted once per pointer drag, however it ends. `before` is the width at `rui-drag-start`; `value` is the width as the drag ends. A `cancel` keeps the dragged width, and `destroy` means the host disconnected mid-drag. |
 | `rui-sidebar-mobile-change` | | Emitted when the host flips mobile rail state. |
 
 ### View helpers

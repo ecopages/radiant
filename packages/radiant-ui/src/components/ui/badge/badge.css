@@ -24,4 +24,16 @@
 	.rui-badge--muted {
 		@apply bg-surface-container text-on-surface;
 	}
+
+	.rui-badge--info {
+		@apply bg-info-container text-on-info-container;
+	}
+
+	.rui-badge--success {
+		@apply bg-success-container text-on-success-container;
+	}
+
+	.rui-badge--warning {
+		@apply bg-warning-container text-on-warning-container;
+	}
 }

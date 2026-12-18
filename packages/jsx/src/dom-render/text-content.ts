@@ -6,12 +6,15 @@ export { endsWithTextContentOpenTag, stringifyTextContentValue } from '../factor
  * `textarea` children are default content, not a live controlled value. When the
  * authored string is unchanged, user edits in `.value` are left alone. A new
  * authored string writes both `.value` and `.defaultValue`.
+ * @remarks Match the HTML parser's line ending normalization so an unchanged
+ * server-rendered value also preserves edits during hydration.
  */
 export function writeTextContentElement(element: Element, text: string): void {
 	if (element instanceof HTMLTextAreaElement) {
-		if (element.defaultValue !== text) {
-			element.defaultValue = text;
-			element.value = text;
+		const normalized = text.replace(/\r\n?/g, '\n');
+		if (element.defaultValue !== normalized) {
+			element.defaultValue = normalized;
+			element.value = normalized;
 		}
 
 		return;

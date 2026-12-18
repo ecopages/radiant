@@ -2,6 +2,13 @@ import '@ecopages/radiant/server/install-ssr-runtime';
 import { renderToString } from '@ecopages/jsx/server';
 import { withRadiantServerCustomElementRenderBridge } from '@ecopages/radiant/server/radiant-element-ssr';
 import { describe, expect, it } from 'vitest';
+import { RadiantElement, customElement, state } from '@ecopages/radiant';
+import { contextSelector } from '@ecopages/radiant/context';
+import type { JsxRenderable } from '@ecopages/jsx';
+import { registerFieldControl } from '@/lib/form/control-protocol';
+import { fieldAria } from './field-aria';
+import { fieldContext, type FieldContextValue } from './field-context';
+import { RuiLabel } from '../label';
 import { RuiField } from './field';
 import { RuiFieldElement } from './index';
 import { RuiFieldError } from './field-error';
@@ -131,5 +138,44 @@ describe('RuiField with a nested field', () => {
 		const [inner, outer] = html.match(/<input[^>]*>/g) ?? [];
 		expect(inner).toMatch(/aria-describedby="[^"]*controlled-error/);
 		expect(outer).not.toMatch(/aria-describedby="[^"]*controlled-error/);
+	});
+});
+
+@customElement('x-ssr-painted', { hostAttributes: { 'data-rui-aria-target': '[data-ref="target"]' } })
+class SsrPainted extends RadiantElement {
+	@contextSelector({ context: fieldContext })
+	@state
+	field?: FieldContextValue = undefined;
+
+	override render(): JsxRenderable {
+		return <input data-ref="target" type="text" {...fieldAria(this.field)} />;
+	}
+}
+
+void SsrPainted;
+registerFieldControl('x-ssr-painted', { read: () => '', write: () => {} });
+
+describe('RuiField with a host that paints its own ARIA', () => {
+	it('renders its label and the target the host paints on the server', () => {
+		const html = render(
+			<RuiField>
+				<RuiLabel>Code</RuiLabel>
+				<x-ssr-painted name="code"></x-ssr-painted>
+			</RuiField>,
+		);
+
+		expect(html).toMatch(/<label[^>]*>Code<\/label>/);
+		expect(html).toMatch(/<input[^>]*data-ref="target"/);
+	});
+
+	it('keeps the for the author set on the label', () => {
+		const html = render(
+			<RuiField>
+				<RuiLabel htmlFor="code-input">Code</RuiLabel>
+				<x-ssr-painted name="code"></x-ssr-painted>
+			</RuiField>,
+		);
+
+		expect(html).toMatch(/<label[^>]*\sfor="code-input"[^>]*>Code<\/label>/);
 	});
 });

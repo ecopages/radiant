@@ -5,7 +5,11 @@ import {
 	type FormStateRestoreMode,
 	type FormValue,
 } from '@ecopages/radiant/form-associated-element';
-import { createPointerDragController } from '../../../controllers/pointer-drag-controller';
+import {
+	createPointerDragController,
+	type PointerDragEnd,
+	type PointerDragInfo,
+} from '../../../controllers/pointer-drag-controller';
 import { isRtl, logicalArrowKey } from '../../../controllers/direction';
 import { numberArrayTransform, type ViewNumericValue } from '@/lib/multi-value';
 import {
@@ -17,12 +21,15 @@ import {
 	valuesAlignOnStep,
 } from '@/lib/numeric-range';
 import { announceControlConnect } from '@/lib/form/control-protocol';
+import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
 import { emitChange, emitInput } from '@/lib/form/value-events';
 import { forwardHostLabels } from '../shared/field-label';
 
 export type RuiSliderVariant = 'single' | 'range';
 export type RuiSliderOrientation = 'horizontal' | 'vertical';
 export type RuiSliderThumb = 'value' | 'min' | 'max';
+
+export type { RuiDragEndDetail, RuiDragStartDetail } from '@/lib/drag-events';
 
 export type RuiSliderProps = {
 	variant?: RuiSliderVariant;
@@ -302,6 +309,13 @@ export function sliderTrackCssVars(values: number[], range: NumericRange): Recor
  *   (`number[]`: `[50]` single, `[25, 75]` range).
  * @fires change - Dispatched on the host when the user commits: on pointer release if `value` changed since the
  *   press, and right after `input` for a key. A cancelled drag restores `value` and fires `input` only.
+ * @fires rui-drag-start - Dispatched on the host when a press on the track or a thumb starts a drag, before a press on the
+ *   track moves the nearest thumb. A bubbling, composed `CustomEvent`; `detail` is `{ pointerId, value }` with the
+ *   `number[]` value before the drag (`RuiDragStartDetail<number[]>`). A disabled or read-only slider fires nothing.
+ * @fires rui-drag-end - Dispatched on the host once per drag, before the restoring `input` of a cancel and before the
+ *   `change` of a release. A bubbling, composed `CustomEvent`; `detail` is `{ pointerId, reason, before, value }`
+ *   (`RuiDragEndDetail<number[]>`), where `reason` is `release`, `cancel` or `destroy` (the host disconnected mid-drag,
+ *   with no `input` or `change` after it) and `value` is the value the host holds as the drag ends.
  *
  * @remarks
  * `valuePrecision` formats the readout only. Committed values stay on the stepped model;
@@ -344,6 +358,8 @@ export class RuiSlider extends FormAssociatedElement {
 	@ref('rangeMaxThumb') rangeMaxThumb: HTMLButtonElement | null;
 
 	private activeThumb: RuiSliderThumb | null = null;
+	/** Set from the press to the end of a pointer drag; a key pressed meanwhile must not end the drag. */
+	private dragging = false;
 	/** The value when the drag started, restored if the drag is cancelled. */
 	private pressValues: number[] | null = null;
 
@@ -353,17 +369,9 @@ export class RuiSlider extends FormAssociatedElement {
 			getTarget: (): HTMLElement => this,
 			getHandle: () => this.rangeTrack,
 			canStart: () => !this.effectiveDisabled && !this.readOnly,
-			onStart: ({ event }) => this.startDrag(event),
+			onStart: (info) => this.startDrag(info),
 			onMove: ({ event }) => this.dragTo(event),
-			onEnd: ({ reason }) => {
-				if (reason === 'release') {
-					this.commit({ changed: this.pressValues?.join(',') !== this.currentValues().join(',') });
-				} else if (reason === 'cancel') {
-					this.revert();
-				} else {
-					this.clearDrag();
-				}
-			},
+			onEnd: (info) => this.endDrag(info),
 		});
 	}
 
@@ -673,9 +681,15 @@ export class RuiSlider extends FormAssociatedElement {
 		return Math.abs(next - low) <= Math.abs(next - high) ? 'min' : 'max';
 	}
 
-	/** Write the dragged or stepped value, then dispatch `input` if it moved. */
+	/**
+	 * Write the dragged or stepped value, then dispatch `input` if it moved.
+	 *
+	 * @remarks A key on the other thumb of a range during a pointer drag leaves the dragged thumb under the pointer.
+	 */
 	private moveThumb(thumb: RuiSliderThumb, next: number): void {
-		this.activeThumb = thumb;
+		if (!this.dragging) {
+			this.activeThumb = thumb;
+		}
 		const current = this.currentValues();
 		const values = this.isRange
 			? this.constrainPair(thumb === 'min' ? next : current[0], thumb === 'max' ? next : current[1], thumb)
@@ -687,21 +701,25 @@ export class RuiSlider extends FormAssociatedElement {
 		}
 	}
 
-	/** End a gesture: dispatch `change` when the user changed `value` during it. */
+	/**
+	 * End a gesture: dispatch `change` when the user changed `value` during it.
+	 *
+	 * @remarks A key pressed during a pointer drag commits its own step and leaves the drag running.
+	 */
 	private commit(options: { changed: boolean }): void {
 		const values = this.currentValues();
-		this.rangeTrack?.removeAttribute('data-dragging');
-		this.pressValues = null;
-		this.activeThumb = null;
+		if (!this.dragging) {
+			this.pressValues = null;
+			this.activeThumb = null;
+		}
 		this.syncValues(values);
 		if (options.changed) {
 			emitChange(this);
 		}
 	}
 
-	/** Teardown mid-drag (the host disconnected): drop the drag state and tell nobody. */
+	/** Teardown mid-drag (the host disconnected): drop the drag state and tell nobody but `rui-drag-end`. */
 	private clearDrag(): void {
-		this.rangeTrack?.removeAttribute('data-dragging');
 		this.pressValues = null;
 		this.activeThumb = null;
 	}
@@ -710,7 +728,6 @@ export class RuiSlider extends FormAssociatedElement {
 	private revert(): void {
 		const restored = this.pressValues ?? this.currentValues();
 		const dragged = this.currentValues().join(',');
-		this.rangeTrack?.removeAttribute('data-dragging');
 		this.pressValues = null;
 		this.activeThumb = null;
 		this.syncValues(restored);
@@ -719,22 +736,47 @@ export class RuiSlider extends FormAssociatedElement {
 		}
 	}
 
-	private startDrag(event: PointerEvent): void {
+	/** @remarks Props that changed mid-drag were skipped by `onPropsUpdated`, so the chrome is synced here. */
+	private endDrag({ pointerId, reason }: PointerDragEnd): void {
+		const before = this.pressValues ?? this.currentValues();
+		const values = this.currentValues();
+		this.dragging = false;
+		this.rangeTrack?.removeAttribute('data-dragging');
+		emitDragEnd(this, { pointerId, reason, before: [...before], value: [...values] });
+		if (reason !== 'destroy') {
+			this.syncChrome();
+		}
+		if (reason === 'release') {
+			this.commit({ changed: before.join(',') !== values.join(',') });
+		} else if (reason === 'cancel') {
+			this.revert();
+		} else {
+			this.clearDrag();
+		}
+	}
+
+	/** @remarks A `rui-drag-start` listener that disconnects the host ends the drag; the press jump is then skipped. */
+	private startDrag({ event, pointerId }: PointerDragInfo): void {
 		const thumbElement = (event.target as HTMLElement).closest<HTMLElement>('[data-thumb]');
 		const fromThumb = this.parseThumb(thumbElement?.getAttribute('data-thumb') ?? null);
 		const next = this.valueFromPointer(event);
 		const thumb = fromThumb ?? this.nearestThumb(next);
 		this.pressValues = this.currentValues();
 		this.activeThumb = thumb;
+		this.dragging = true;
+		this.rangeTrack?.setAttribute('data-dragging', '');
+		emitDragStart(this, { pointerId, value: [...this.pressValues] });
+		if (!this.dragging) {
+			return;
+		}
 		this.thumbFor(thumb)?.focus();
-		if (fromThumb) {
-			this.rangeTrack?.setAttribute('data-dragging', '');
-		} else {
+		if (!fromThumb) {
 			this.moveThumb(thumb, next);
 		}
 		event.preventDefault();
 	}
 
+	/** @remarks `data-dragging` is set again on each move, so a track a re-render replaced mid-drag gets it too. */
 	private dragTo(event: PointerEvent): void {
 		if (!this.activeThumb) {
 			return;

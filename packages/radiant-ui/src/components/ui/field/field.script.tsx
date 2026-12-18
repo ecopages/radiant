@@ -16,6 +16,8 @@ import {
 	findFieldError,
 	findFieldErrorElements,
 	findFieldWarningElements,
+	getHeldNativeControls,
+	supportsAriaInvalid,
 	findFieldLabel,
 	focusFieldControl,
 	getAriaControlTargets,
@@ -37,7 +39,13 @@ import type { FormStateFocusSource, FormStateStore } from '@/lib/form/form-state
 import { isProgramFocus } from '@/lib/form/program-focus';
 import { fieldContext, type FieldContextValue } from './field-context';
 import type { FieldRules, FormFieldHandle, FormFieldRegistration } from '@/lib/form/types';
-import { bindVisibleLabel, releaseVisibleLabel } from '../shared/field-label';
+import {
+	bindVisibleLabel,
+	findElementInLabelRoot,
+	focusTargetOnLabelPress,
+	pointLabelAt,
+	releaseVisibleLabel,
+} from '../shared/field-label';
 import { uniqueId } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createFocusWithinController, type FocusWithinController } from '../../../controllers/focus-within-controller';
@@ -92,7 +100,8 @@ export type RuiFieldProps = {
  *   when the field connects, and one inserted later is picked up on the next sync.
  *
  * Optional:
- * - `[data-rui-field-label]` — visible label. Host sets `htmlFor`.
+ * - `[data-rui-field-label]` — visible label. Host sets `htmlFor` when the target is a labelable element (a native
+ *   control or a form-associated host), and never on a group or a `div`-based control, which `aria-labelledby` names.
  * - `[data-rui-field-description]` — helper text. Host sets `id` and wires `aria-describedby`.
  * - `[data-rui-field-error]` — error region. Host sets `id`, `textContent`, and `hidden`.
  * - `[data-rui-field-warning]` — warning region. Host sets `textContent` and `hidden`.
@@ -100,6 +109,8 @@ export type RuiFieldProps = {
  *
  * On each ARIA target the host writes `id` (when missing), `data-rui-field-managed`,
  * `aria-invalid`, `aria-required`, and `aria-describedby`.
+ * A target with `role="group"` or `role="list"` gets no `aria-invalid`, which those roles do not support: the native
+ * controls it holds (the checkboxes of a checkbox group) carry `aria-invalid="true"` while invalid instead.
  * `aria-required` is set when the `required` attribute is present or a `required` rule exists:
  * the attribute is presentation only and works in every mode, including with an injected store
  * that ignores `rules`. `fieldContext.required` carries the same flag for a required marker.
@@ -485,15 +496,22 @@ export class RuiField extends RadiantElement {
 	/**
 	 * A control host announces itself when it connects, so a control inserted after the
 	 * field registered is seeded from the form and reports its validity.
+	 *
+	 * @remarks A member that connects inside the control (a checkbox of a group) repaints the field too, so the
+	 * ARIA it writes onto the members reaches one added later. The control's own connect repaints it for the role
+	 * and parts the host sets up as it connects, with or without a form.
 	 */
 	@onEvent({ selector: '*', type: RUI_CONTROL_CONNECT_EVENT })
 	onControlConnect(event: Event): void {
-		if (event.target !== findFieldControl(this)) {
+		const control = findFieldControl(this);
+		if (!control || !(event.target instanceof Node) || !control.contains(event.target)) {
 			return;
 		}
-		if (this.registeredWithForm) {
-			this.syncField();
-		} else {
+		this.syncField();
+		if (event.target !== control) {
+			return;
+		}
+		if (!this.registeredWithForm) {
 			this.registerIfNamed();
 		}
 		this.registration?.refresh();
@@ -625,7 +643,9 @@ export class RuiField extends RadiantElement {
 
 	/**
 	 * @remarks A host that paints its own ARIA gets only the label id here; it binds `id` (the context's
-	 * `controlId`, which the label's `htmlFor` points at) and `aria-labelledby` to its target from `fieldContext`.
+	 * `controlId`) and `aria-labelledby` to its target from `fieldContext`. The label's `for` follows the target only
+	 * while the target is in the document with that `id` and is labelable, so a target that renders after this sync
+	 * is named by `aria-labelledby`, and a press on the label still focuses it.
 	 *
 	 * @returns The visible label's id, or `''` when there is none.
 	 */
@@ -642,15 +662,18 @@ export class RuiField extends RadiantElement {
 		}
 		if (paintedByHost) {
 			label.id ||= `${this.uid}-label`;
-			label.htmlFor = controlId;
+			const findTarget = () => findElementInLabelRoot(label, controlId);
+			pointLabelAt(label, findTarget(), controlId);
+			focusTargetOnLabelPress(label, findTarget);
 			return label.id;
 		}
 		if (!ariaTarget) {
 			return label.id;
 		}
 
-		label.htmlFor = ariaTarget.id;
+		pointLabelAt(label, ariaTarget);
 		if (isNativeTextControl(ariaTarget)) {
+			focusTargetOnLabelPress(label, () => ariaTarget);
 			return label.id;
 		}
 
@@ -659,6 +682,7 @@ export class RuiField extends RadiantElement {
 			bindVisibleLabel(label, target, { controlId: target.id, labelId });
 			this.boundLabels.set(target, label.id);
 		}
+		focusTargetOnLabelPress(label, () => ariaTarget);
 		return label.id;
 	}
 
@@ -683,7 +707,9 @@ export class RuiField extends RadiantElement {
 	 * arrived at connect, after the field's first sync).
 	 *
 	 * @remarks Only the field's own writes go: the managed marker identifies the ARIA, and an `id` is removed only
-	 * when it still holds the value the field assigned, so an `id` the author or the host set stays.
+	 * when it still holds the value the field assigned, so an `id` the author or the host set stays. The `aria-invalid`
+	 * the field put on the native controls a group host holds goes too: the host marks them itself from now on, and
+	 * it renders after this sync publishes the field context.
 	 */
 	private releaseHost(host: HTMLElement): void {
 		if (!host.hasAttribute(RUI_FIELD_MANAGED_ATTR)) {
@@ -692,6 +718,9 @@ export class RuiField extends RadiantElement {
 		host.removeAttribute(RUI_FIELD_MANAGED_ATTR);
 		for (const name of ['aria-invalid', 'aria-required', 'aria-describedby', 'aria-labelledby']) {
 			host.removeAttribute(name);
+		}
+		for (const control of getHeldNativeControls(host)) {
+			control.removeAttribute('aria-invalid');
 		}
 		const assigned = this.assignedIds.get(host);
 		this.assignedIds.delete(host);
@@ -713,11 +742,34 @@ export class RuiField extends RadiantElement {
 				this.assignedIds.set(target, target.id);
 			}
 			target.setAttribute(RUI_FIELD_MANAGED_ATTR, '');
-			target.setAttribute('aria-invalid', String(invalid));
+			this.syncInvalid(target, invalid);
 			target.toggleAttribute('aria-required', required);
 			if (required) target.setAttribute('aria-required', 'true');
 			if (describedBy.length) target.setAttribute('aria-describedby', describedBy.join(' '));
 			else target.removeAttribute('aria-describedby');
+		}
+	}
+
+	/**
+	 * Paints `aria-invalid` where assistive technology reads it.
+	 *
+	 * @remarks A target whose role supports it (a native input, `combobox`, `slider`, `radiogroup`) carries
+	 * `aria-invalid="true|false"`. A `group` or `list` target never carries it, as those roles do not support it: the
+	 * native controls it holds (the checkboxes of a group) carry `aria-invalid="true"` while invalid and none while
+	 * valid. The field repaints on every change and when a control connects inside the target, so a checkbox added
+	 * later is marked too. A group of rendered parts marks them itself from `fieldContext` (the date input's
+	 * segments), and the tag list's tags (`listitem`) do not support it either: the error reaches the list through
+	 * `aria-describedby`.
+	 */
+	private syncInvalid(target: HTMLElement, invalid: boolean): void {
+		if (supportsAriaInvalid(target.getAttribute('role'))) {
+			target.setAttribute('aria-invalid', String(invalid));
+			return;
+		}
+		target.removeAttribute('aria-invalid');
+		for (const control of getHeldNativeControls(target)) {
+			if (invalid) control.setAttribute('aria-invalid', 'true');
+			else control.removeAttribute('aria-invalid');
 		}
 	}
 

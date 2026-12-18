@@ -136,4 +136,5 @@ Do not set `checked` or `disabled` on checkboxes. Nested hosts: `rui-checkbox`.
 
 - The group exposes `role="group"` with an accessible name from `label` or an associated `RuiLabel`.
 - Each option is a native checkbox with Space-to-toggle.
+- In an invalid `RuiField`, each checkbox has `aria-invalid="true"` and the group root has none: the `group` role does not support `aria-invalid`, so the group could not announce it. The group keeps its name and the field's description (`aria-labelledby`, `aria-describedby`). Clearing the error removes `aria-invalid` from every checkbox, and a checkbox added later is marked too.
 - For required multi-select fields, validate through `RuiField` rules rather than per-checkbox `required`.

@@ -1,30 +1,33 @@
 import { eco } from '@ecopages/core';
-import type { HtmlTemplateProps } from '@ecopages/core';
 import type { JsxRenderable } from '@ecopages/jsx';
-import { colorSchemeBootScript } from '@ecopages/radiant-ui/helpers';
-import { Head } from '@/includes/head';
-import { DOCS_COLOR_SCHEME_OPTIONS } from '@/lib/color-scheme';
+import { DocsHtml, docsColorSchemeBootScript } from '@ecopages/docs-kit/layouts';
+import { docs } from '@/docs.config';
 
-const themeScript = colorSchemeBootScript(DOCS_COLOR_SCHEME_OPTIONS);
-
-const HtmlTemplate = eco.component<HtmlTemplateProps<JsxRenderable>, JsxRenderable>({
+export default eco.html<JsxRenderable>({
 	dependencies: {
-		components: [Head],
+		stylesheets: ['../styles/tailwind.css'],
 		scripts: [
-			{
-				content: themeScript,
-			},
+			{ content: docsColorSchemeBootScript(docs) },
+			{ src: '@ecopages/docs-kit/elements', ssr: true },
+			{ src: '@ecopages/radiant-ui/chip', ssr: true },
+			'@ecopages/docs-kit/client',
 		],
 	},
-
-	render: ({ children, metadata, headContent = '', language = 'en' }) => {
-		return (
-			<html lang={language}>
-				<Head metadata={metadata}>{headContent}</Head>
-				{children as 'safe'}
-			</html>
-		);
-	},
+	render: ({ headContent, ...props }) => (
+		<DocsHtml
+			docs={docs}
+			{...props}
+			headContent={
+				<>
+					<script
+						defer
+						src="https://analytics.andeeplus.com/script.js"
+						data-website-id="2c402f4d-5352-47ad-a330-dd816462e556"
+						data-domains="radiant.ecopages.app"
+					></script>
+					{headContent}
+				</>
+			}
+		/>
+	),
 });
-
-export default HtmlTemplate;

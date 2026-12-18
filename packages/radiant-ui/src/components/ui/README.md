@@ -51,7 +51,7 @@ A `RuiField` registers with its form once, and the form owns the key: the regist
 
 Behaviour, the bridge table and the handler contexts are documented in `apps/radiant-ui/src/content/components/forms/form.mdx`.
 
-A registered host that declares `data-rui-aria-target(s)` binds the field's ARIA state itself: `RuiField` publishes `labelId`, `describedBy`, `invalid` and `required` on `fieldContext` and writes no `id`, `data-rui-field-managed` or `aria-*` for it. The host holds the context in a `@contextSelector` + `@state` field. A `render()` host spreads `fieldAria(field)` on its target; a host with authored DOM decorates that field with `@bindTo(fieldAriaBindings(selector))` (including the `id` the label's `htmlFor` targets and the `data-rui-field-managed` marker that keeps a wrapped catalog control from relabelling the target (see Field); copied on connect and on field change, so a target inserted later needs `render()`). A host that sets its target declaration only when it connects is switched over on the field's next sync, which removes the `id` (when the field assigned it), `data-rui-field-managed` and `aria-*` the field wrote on the host earlier; no declaration helper is needed in the view. Catalog hosts and native inputs keep the field's direct writes.
+A registered host that declares `data-rui-aria-target(s)` binds the field's ARIA state itself: `RuiField` publishes `labelId`, `describedBy`, `invalid` and `required` on `fieldContext` and writes no `id`, `data-rui-field-managed` or `aria-*` for it. The host holds the context in a `@contextSelector` + `@state` field. A `render()` host spreads `fieldAria(field)` on its target (`fieldAria(field, role)` and `fieldAriaBindings(selector, role)` omit `aria-invalid` for a `group` or `list` role, which never carries it, as with `RuiField`; mark the controls such a target holds from `field.invalid` instead, as `rui-date-input` does on its segments); a host with authored DOM decorates that field with `@bindTo(fieldAriaBindings(selector))` (including the `id` the label's `htmlFor` targets and the `data-rui-field-managed` marker that keeps a wrapped catalog control from relabelling the target (see Field); copied on connect and on field change, so a target inserted later needs `render()`). A host that sets its target declaration only when it connects is switched over on the field's next sync, which removes the `id` (when the field assigned it), `data-rui-field-managed` and `aria-*` the field wrote on the host earlier; no declaration helper is needed in the view. Catalog hosts and native inputs keep the field's direct writes.
 
 `RuiFieldWarning` (`[data-rui-field-warning]`, `role="status"`) shows a warning an injected form store reports; the field fills and hides it, and it never touches `aria-invalid`, `aria-describedby` or submit.
 
@@ -139,6 +139,8 @@ Token-select hosts (`rui-select`, `rui-combobox`, `rui-listbox`, `rui-checkbox-g
 
 `rui-slider` is the numeric variant: attribute `50` or `25,75`, property `number[]`, JSX `number | readonly number[]`, events the same `input` and `change`, with `value` already live. Two numbers are range mode.
 
+Every value drag (knob, slider, window-splitter, sidebar resize) fires `rui-drag-start` and `rui-drag-end`, bubbling and composed: `RuiDragStartDetail<V>` and `RuiDragEndDetail<V>` and their emitters live in `@/lib/drag-events`, and the component fires them from its `PointerDragController` `onStart` and `onEnd`. `input` and `change` stay native events with no detail.
+
 Default `@prop({ type: Array })` serializes attributes as JSON. These hosts pass `transform` (`multiValuePropOptions` / `numberArrayTransform` in `src/lib/multi-value.ts`) so the attribute stays CSV. Pass `defaultValue: []` (or `[50]` on slider) on each decorator call so classes do not share one array.
 
 `@prop` host attributes default to the kebab-case form of a camelCase property (`mobileBreakpoint` is `mobile-breakpoint`). `Rui*` JSX props remain camelCase; use the kebab-case name in authored HTML. An explicit `attribute` option selects the host attribute name as configured; use a lowercase value for an attribute authored in HTML because HTML normalizes names to lowercase.
@@ -183,6 +185,7 @@ The `RuiSidebarProvider` docs layout site header uses `--surface` with a `--bord
 `rui-date-input` keeps typed digits in the visible segment draft until the unit completes, focus moves, or the control blurs. `value` and the form value stay on the last committed ISO date during that draft; only a `value` or `locale` change replaces it. A delayed selection collapse must not pull focus back from a later segment. See [`date-input/README.md`](./date-input/README.md).
 Focused `rui-date-input` segments use `--focus-ring` with `--on-focus-ring` text to keep the selected segment legible.
 Standalone `rui-date-input` applies its own bordered surface; Date Field and Date Range Picker keep the shared surface on their composed control row.
+In a `rui-field`, `rui-date-input` reads `invalid` from `fieldContext` and renders `aria-invalid="true"` on its segments; the field writes none on its `group` root, which does not support it.
 Slider and knob normalize off-step values. Only floating-point noise is ignored when reflecting a normalized value; display precision does not determine the committed value. Knob waits until range props in the same turn have landed before snapping, so a fractional value is not rounded against the default step.
 
 ## Two host shapes (bindings vs imperative paint)
@@ -225,6 +228,8 @@ When a view peels a prop to seed pre-hydration output (inner control state, acce
 ## View host props
 
 Views should declare the public DOM surface they render. Custom-element views use `JsxCustomElementAttributes<ElementClass, ComponentProps>`; native helpers use `NativeInputProps` / `NativeTextareaProps` / `NativeButtonProps` (`@/lib/native-element-props`, aliases of `JSX.IntrinsicElements`) plus view-only fields, so unprefixed attributes such as `required` type-check the same way they do on the native element. `RuiButton`'s link branch still uses `JsxElementProps<HTMLAnchorElement>`.
+
+`RuiTextarea` writes `value` as native textarea content for the initial HTML. Changing the authored value updates the control, and rendering the same value preserves user edits.
 
 `RuiInput` uses the mask helpers for slot edits and caret mapping, including supplementary Unicode literals. It tracks the positions of literals and slot characters so a deletion across fixed text preserves the surviving digits after it. The view passes committed IME text to `on:input` on `compositionend` and skips Safari's trailing `input` when the DOM still holds the published value.
 

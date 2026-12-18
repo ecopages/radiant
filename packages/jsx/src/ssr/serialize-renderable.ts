@@ -244,7 +244,19 @@ function serializeTemplateResult(template: TemplateResultLike, options: Serializ
 		}
 	}
 
-	return serializeTemplateParts(template, childOptions);
+	const html = serializeTemplateParts(template, childOptions);
+	return rootLocalName === 'textarea' && !options.foreignContent ? preserveTextareaLeadingNewline(html) : html;
+}
+
+/** @remarks The HTML parser discards the first newline immediately after a textarea's opening tag. */
+function preserveTextareaLeadingNewline(html: string): string {
+	const openingTagEnd = findOpeningTagEnd(html, 'textarea');
+	if (openingTagEnd === undefined) return html;
+	const contentStart = openingTagEnd + 1;
+	const firstCharacter = html[contentStart];
+	return firstCharacter === '\n' || firstCharacter === '\r'
+		? `${html.slice(0, contentStart)}\n${html.slice(contentStart)}`
+		: html;
 }
 
 /**
@@ -331,7 +343,7 @@ function serializeRawTextTemplate(
 		);
 	}
 	openingAndContentPrefix += template.strings[firstChildIndex] ?? '';
-	const openingTagEnd = findRawTextOpeningTagEnd(openingAndContentPrefix, elementName);
+	const openingTagEnd = findOpeningTagEnd(openingAndContentPrefix, elementName);
 	if (openingTagEnd === undefined) {
 		return undefined;
 	}
@@ -354,7 +366,7 @@ function serializeRawTextTemplate(
 	return `${openingAndContentPrefix.slice(0, openingTagEnd + 1)}${escapeRawTextElementText(elementName, rawText, foreignContent)}${closingSuffix.slice(closingTagStart)}`;
 }
 
-function findRawTextOpeningTagEnd(html: string, elementName: string): number | undefined {
+function findOpeningTagEnd(html: string, elementName: string): number | undefined {
 	const openingTag = new RegExp(`<${elementName}(?=[\\s/>])`, 'i').exec(html);
 	if (openingTag?.index === undefined) {
 		return undefined;

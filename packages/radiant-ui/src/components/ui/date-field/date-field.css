@@ -19,6 +19,10 @@ rui-date-field {
 		@apply ring-2 ring-focus-ring;
 	}
 
+	:root .rui-date-field__group:has([aria-invalid='true']) {
+		@apply border-error;
+	}
+
 	.rui-date-field__input {
 		@apply min-w-0 flex-1 border-0 bg-transparent p-0 outline-none;
 	}

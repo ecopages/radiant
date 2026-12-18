@@ -6,7 +6,7 @@ import type { RenderedComponent } from '@ecopages/radiant/server/render-componen
 import { composeStoryRender } from './compose-story-render';
 import { applyStoryArgs, getCustomElementTagName, pickComponentExport } from './host';
 import { extractHostInnerHtml } from './ssr-markup';
-import { normalizeSsrModulePath } from './ssr-module-path';
+import { normalizeSsrModulePath, toStorySsrModuleId } from './ssr-module-path';
 import { resolveScriptSsrModule } from './resolve-script-module';
 import { collectSsrStyleAssets } from './collect-ssr-styles';
 import type { RadiantSsrAsset, RadiantSsrRequestBody } from './constants';
@@ -38,7 +38,7 @@ export async function resolveStoryArgs(
 		return overrides;
 	}
 
-	const mod = (await server.ssrLoadModule(normalizeSsrModulePath(storyModule))) as Record<string, unknown>;
+	const mod = (await server.ssrLoadModule(toStorySsrModuleId(storyModule))) as Record<string, unknown>;
 	const meta = mod.default as { args?: Record<string, unknown> } | undefined;
 	const story = storyExport ? (mod[storyExport] as { args?: Record<string, unknown> } | undefined) : undefined;
 	const base = {
@@ -144,7 +144,7 @@ async function resolveStoryRender(
 		return undefined;
 	}
 
-	const mod = (await server.ssrLoadModule(normalizeSsrModulePath(storyModule))) as Record<string, unknown>;
+	const mod = (await server.ssrLoadModule(toStorySsrModuleId(storyModule))) as Record<string, unknown>;
 	const meta = mod.default as { render?: unknown } | undefined;
 	const story = storyExport ? (mod[storyExport] as { render?: unknown } | undefined) : undefined;
 	const render = story?.render ?? meta?.render;
@@ -314,6 +314,6 @@ async function renderStoryMarkup(
 		throw new Error('JSX-only SSR requires a stamped CSF story module.');
 	}
 
-	const mod = (await server.ssrLoadModule(normalizeSsrModulePath(storyModule))) as Record<string, unknown>;
+	const mod = (await server.ssrLoadModule(toStorySsrModuleId(storyModule))) as Record<string, unknown>;
 	return renderToString(composeStoryRender(mod, storyExport, args)(), { mode });
 }

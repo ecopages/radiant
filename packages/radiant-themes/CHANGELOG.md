@@ -1,5 +1,27 @@
 # @ecopages/radiant-themes
 
+## 0.8.9
+
+### Patch Changes
+
+- Updated dependencies [[`6d3d60b`](https://github.com/ecopages/radiant/commit/6d3d60bdefb492f581e6f7b2a9f3e390fb108233), [`501c575`](https://github.com/ecopages/radiant/commit/501c575834b5d99dfe80d3267c0c4a47a3aee5d4), [`48aacbf`](https://github.com/ecopages/radiant/commit/48aacbf5100a7c3dc639cbe8212ada3ec614756b), [`fe685f6`](https://github.com/ecopages/radiant/commit/fe685f652e71290a62416bd99a36cd5ebeb51a95)]:
+    - @ecopages/radiant-ui@0.8.9
+
+## 0.8.8
+
+### Patch Changes
+
+- [#877](https://github.com/ecopages/radiant/pull/877) [`287c437`](https://github.com/ecopages/radiant/commit/287c4378dbc4a266b864336256c5634890bba3f1) Thanks [@andeeplus](https://github.com/andeeplus)! - The GitHub theme draws the `info`, `success` and `warning` badges as outlined pills in their status color, like its other badge variants.
+- Updated dependencies []:
+    - @ecopages/radiant-ui@0.8.8
+
+## 0.8.7
+
+### Patch Changes
+
+- Updated dependencies [[`b7c9120`](https://github.com/ecopages/radiant/commit/b7c9120d78fd67a88079e63b3505704baf07a9be)]:
+    - @ecopages/radiant-ui@0.8.7
+
 ## 0.8.6
 
 ### Patch Changes

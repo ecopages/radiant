@@ -516,10 +516,10 @@ export const WithListbox: Story = {
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 
-		await step('field label targets the listbox surface', async () => {
+		await step('field label names the listbox surface with aria-labelledby, not for', async () => {
 			const list = canvasElement.querySelector('[role="listbox"]') as HTMLElement;
 			await waitFor(async () => {
-				await expect(canvas.getByText('Framework')).toHaveAttribute('for', list.id);
+				await expect(canvas.getByText('Framework')).not.toHaveAttribute('for');
 				await expect(list).toHaveAttribute('aria-labelledby');
 			});
 		});
@@ -546,9 +546,11 @@ export const WithSelect: Story = {
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 
-		await step('field label targets the select trigger', async () => {
+		await step('field label names the select trigger with aria-labelledby, not for', async () => {
 			const trigger = canvasElement.querySelector('[data-select-trigger]') as HTMLButtonElement;
-			await expect(canvas.getByText('Animal')).toHaveAttribute('for', trigger.id);
+			const label = canvas.getByText('Animal');
+			await expect(label).not.toHaveAttribute('for');
+			await expect(trigger).toHaveAttribute('aria-labelledby', label.id);
 		});
 
 		await step('submit without selection shows error', async () => {
@@ -605,9 +607,11 @@ export const WithSelectTagGroup: Story = {
 		const canvas = within(canvasElement);
 		const select = canvasElement.querySelector('rui-select') as HTMLElement;
 
-		await step('field label targets the multi-select trigger', async () => {
+		await step('field label names the multi-select trigger with aria-labelledby, not for', async () => {
 			const trigger = canvasElement.querySelector('[data-select-trigger]') as HTMLButtonElement;
-			await expect(canvas.getByText('States')).toHaveAttribute('for', trigger.id);
+			const label = canvas.getByText('States');
+			await expect(label).not.toHaveAttribute('for');
+			await expect(trigger).toHaveAttribute('aria-labelledby', label.id);
 		});
 
 		await step('submit without selection shows error', async () => {
@@ -679,18 +683,28 @@ export const WithDateField: Story = {
 		const canvas = within(canvasElement);
 		const field = getFieldHost(canvasElement, 'appointment');
 		const control = field ? findFieldControl(field) : null;
-		const input = control ? getAriaControlTarget(control) : null;
+		const group = control ? getAriaControlTarget(control) : null;
+		const surface = canvasElement.querySelector<HTMLElement>('.rui-date-field__group');
+		const validBorder = surface ? getComputedStyle(surface).borderColor : '';
 
 		await step('submit without a date shows error', async () => {
 			await userEvent.click(canvas.getByRole('button', { name: 'Book' }));
 			await expectFieldError(canvasElement, 'appointment', 'Pick a date');
 		});
 
-		await step('invalid state is reflected on the input', async () => {
-			if (!input) {
-				return;
+		await step('the invalid date field shows the error border', async () => {
+			await expect(surface).not.toBeNull();
+			await expect(getComputedStyle(surface!).borderColor).not.toBe(validBorder);
+		});
+
+		await step('invalid state is reflected on each segment, not the group', async () => {
+			await expect(group).toHaveAttribute('role', 'group');
+			await expect(group).not.toHaveAttribute('aria-invalid');
+			const segments = Array.from(group?.querySelectorAll('[data-date-segment]') ?? []);
+			await expect(segments).toHaveLength(3);
+			for (const segment of segments) {
+				await expect(segment).toHaveAttribute('aria-invalid', 'true');
 			}
-			await expect(input).toHaveAttribute('aria-invalid', 'true');
 		});
 	},
 };

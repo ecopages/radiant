@@ -1,13 +1,13 @@
 import { entries as contentComponentEntries } from 'ecopages:content/components';
 import {
 	compareDocsEntries,
-	DOCS_ROOT,
 	DOCS_SECTION_CONFIG,
 	DOCS_SECTION_ORDER,
 	NON_COMPONENT_SECTIONS,
 	type ComponentCategory,
 	type ComponentSectionId,
 } from '@/content/components';
+import { docs } from '@/docs.config';
 
 const COMPONENT_SECTION_ORDER = DOCS_SECTION_ORDER.filter(
 	(section): section is ComponentSectionId => !NON_COMPONENT_SECTIONS.some((id) => id === section),
@@ -31,14 +31,14 @@ export const componentNavEntries = [...contentComponentEntries].sort(compareDocs
 			slug,
 			title: entry.title,
 			category: DOCS_SECTION_CONFIG[section].title,
-			href: `${DOCS_ROOT}/${section}/${slug}`,
+			href: `${docs.root}/${section}/${slug}`,
 		},
 	];
 });
 
 export function firstComponentHref(category: ComponentCategory): string {
 	const entry = componentNavEntries.find((item) => item.category === category);
-	return entry?.href ?? `${DOCS_ROOT}/actions/button`;
+	return entry?.href ?? `${docs.root}/actions/button`;
 }
 
 export const groupedComponentNavEntries = COMPONENT_CATEGORY_ORDER.map((category) => ({

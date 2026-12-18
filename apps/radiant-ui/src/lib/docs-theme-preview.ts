@@ -1,8 +1,4 @@
-import {
-	colorSchemeBootScript,
-	COLOR_SCHEME_PREFERENCES,
-	type ColorSchemePreference,
-} from '@ecopages/radiant-ui/helpers';
+import type { ColorSchemePreference } from '@ecopages/radiant-ui/helpers';
 import {
 	applyDefaultThemeTuning,
 	clearDefaultThemeTuning,
@@ -36,14 +32,17 @@ export const DOCS_THEME_QUERY_KEY = 'rui-theme';
 export const DOCS_MODE_QUERY_KEY = 'rui-mode';
 
 /**
- * The color scheme preference as the docs save and apply it, shared by the head boot script and the theme toggle's
- * `ColorSchemeController` so both write the same storage key, attribute and markers. `data-theme` is what Tailwind's
- * `dark` variant selects on. The boot script also reads `?rui-mode`, a shared link's override of the saved choice.
+ * How the docs save and mark the colour scheme, the site's `docs.colorScheme`.
+ *
+ * @remarks
+ * `theme` is the key the site saved the scheme under before the docs kit, so a visitor's choice carries over.
+ * `?rui-mode` shows a scheme for the page it opens without saving it.
  */
 export const DOCS_COLOR_SCHEME_OPTIONS = {
 	storageKey: 'theme',
-	attribute: 'data-theme',
+	queryKey: DOCS_MODE_QUERY_KEY,
 } as const;
+
 export const DOCS_THEME_BOOT_PENDING_GLOBAL = '__RUI_DOCS_THEME_BOOT_PENDING';
 
 /** Boot script and `applyDocumentTokens` share theme asset URLs. */
@@ -268,16 +267,6 @@ export function readDocsThemeSelection(): DocsThemeSelection {
 	return { colors: readStoredAppearance().colors };
 }
 
-/**
- * The color scheme a shared link asks for through `?rui-mode`, which overrides the saved choice for that visit.
- *
- * @remarks The saved choice is the theme toggle's `ColorSchemeController`'s to read and write.
- */
-export function readDocsThemeModeOverride(): DocsThemeMode | undefined {
-	const urlMode = readSearchParams()?.get(DOCS_MODE_QUERY_KEY);
-	return COLOR_SCHEME_PREFERENCES.find((mode) => mode === urlMode);
-}
-
 /** Writes the chosen scheme to the URL so the link can be shared; `system` removes the parameter. */
 export function writeDocsThemeMode(mode: DocsThemeMode): void {
 	const appearance = {
@@ -451,8 +440,10 @@ export function resetDocsAppearance(): void {
  * cascade, so the link is appended when `<body>` appears: every head stylesheet has been parsed by then, and the
  * request starts long before `DOMContentLoaded`, which waits for every deferred module. The page stays hidden until
  * the link loads, so a visitor never sees the default theme.
+ *
+ * `colorSchemeScript` is the docs kit's `docsColorSchemeBootScript(docs)`, run before the theme is applied.
  */
-export function createDocsThemeBootScript(stylesheets: DocsThemeStylesheets): string {
+export function createDocsThemeBootScript(stylesheets: DocsThemeStylesheets, colorSchemeScript: string): string {
 	const stylesheetsLiteral = JSON.stringify(stylesheets).replaceAll('<', '\\u003c');
 	const tuningLiteral = JSON.stringify(DOCS_DEFAULT_THEME_TUNING);
 	const tuningSchemaLiteral = JSON.stringify(DOCS_DEFAULT_TUNING_SCHEMA).replaceAll('<', '\\u003c');
@@ -506,7 +497,7 @@ export function createDocsThemeBootScript(stylesheets: DocsThemeStylesheets): st
 				document.head.append(link);
 			}
 		}
-		${colorSchemeBootScript({ ...DOCS_COLOR_SCHEME_OPTIONS, queryKey: DOCS_MODE_QUERY_KEY })}
+		${colorSchemeScript}
 		root.dataset.ruiTheme = colors;
 		if (colors === 'rui-default') applyDefaultTuning();
 		else clearDefaultTuning();

@@ -6,6 +6,7 @@ import { parseCommaSeparated } from '@/lib/comma-separated';
 import { SIDEBAR_MOBILE_BREAKPOINT_PX } from '@/lib/viewport/breakpoints';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createPointerDragController } from '../../../controllers/pointer-drag-controller';
+import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
 import { isRtl, logicalArrowKey } from '../../../controllers/direction';
 
 export type RuiSidebarVariant = 'sidebar' | 'inset';
@@ -66,6 +67,8 @@ export type RuiSidebarProps = {
 
 export type RuiSidebarToggleDetail = { open: boolean; state: RuiSidebarState };
 export type RuiSidebarResizeDetail = { width: number };
+
+export type { RuiDragEndDetail, RuiDragStartDetail } from '@/lib/drag-events';
 
 const DEFAULT_WIDTH = 256;
 const ICON_WIDTH = 48;
@@ -128,6 +131,14 @@ function isHorizontalSide(side: RuiSidebarSide): boolean {
  * @element rui-sidebar
  * @fires rui-sidebar-toggle - Emitted on every open/closed transition; `detail` is `{ open, state }`.
  * @fires rui-sidebar-resize - Emitted on every width change; `detail` is `{ width }`.
+ * @fires rui-drag-start - Emitted when a press on the resize handle starts a pointer drag, before the first move
+ *   applies. A bubbling, composed `CustomEvent`; `detail` is `{ pointerId, value }` with the pane width in pixels
+ *   before the drag, the unit `rui-sidebar-resize` reports (`RuiDragStartDetail<number>`). A press is refused, and
+ *   nothing fires, unless `collapsible` is `off`. Keyboard resizes fire no drag event.
+ * @fires rui-drag-end - Emitted once per pointer drag from the drag controller. A bubbling, composed `CustomEvent`;
+ *   `detail` is `{ pointerId, reason, before, value }` (`RuiDragEndDetail<number>`), where `reason` is `release`,
+ *   `cancel` or `destroy` (the host disconnected mid-drag), `before` is the width at `rui-drag-start` and `value` the
+ *   width as the drag ends. A `cancel` keeps the dragged width.
  * @fires rui-sidebar-mobile-change - Emitted when the host flips between mobile drawer and inline mode; `detail` is `{ mobile: boolean }`.
  *
  * @remarks
@@ -195,14 +206,17 @@ export class RuiSidebar extends RadiantElement {
 			getTarget: (): HTMLElement => this,
 			getHandle: () => this.handleTarget,
 			canStart: () => this.collapsible === 'off',
-			onStart: ({ event }) => {
+			onStart: ({ event, pointerId }) => {
 				event.preventDefault();
 				this.dragStartSize = this.paneWidth();
+				emitDragStart(this, { pointerId, value: this.dragStartSize });
 			},
 			onMove: ({ dx, dy }) => {
 				const travel = isHorizontalSide(this.side) ? dx : dy;
 				this.applyWidth(this.dragStartSize + (this.paneOnRightEdge() ? -travel : travel), true);
 			},
+			onEnd: ({ pointerId, reason }) =>
+				emitDragEnd(this, { pointerId, reason, before: this.dragStartSize, value: this.paneWidth() }),
 		});
 	}
 

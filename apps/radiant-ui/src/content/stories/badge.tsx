@@ -18,6 +18,9 @@ export const meta = {
 				'destructive',
 				'ghost',
 				'muted',
+				'info',
+				'success',
+				'warning',
 			] as const satisfies readonly RuiBadgeVariant[],
 		},
 		children: { control: { type: 'text' } },
@@ -32,4 +35,9 @@ export const Default: Story = docsStory(meta, { parameters: { docs: { id: 'badge
 export const Destructive: Story = docsStory(meta, {
 	args: { variant: 'destructive', children: 'Error' },
 	parameters: { docs: { id: 'badge/destructive' } },
+});
+
+export const Success: Story = docsStory(meta, {
+	args: { variant: 'success', children: 'Deployed' },
+	parameters: { docs: { id: 'badge/success' } },
 });

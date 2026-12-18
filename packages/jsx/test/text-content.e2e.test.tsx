@@ -108,6 +108,38 @@ describe('Radiant JSX text-content elements', () => {
 		expect(textarea?.defaultValue).toBe('world');
 	});
 
+	test('keeps a leading newline in a server-rendered textarea on native form submission', async () => {
+		const [{ jsx }, { renderToString }] = await Promise.all([
+			loadJsxRuntime(),
+			loadModule<typeof import('../src/server.ts')>('../src/server.ts'),
+		]);
+		const form = document.createElement('form');
+		const draft = '\n<Hello> & goodbye';
+		form.innerHTML = renderToString(jsx('textarea', { name: 'draft', title: 'Before > after', children: draft }));
+
+		expect(new FormData(form).get('draft')).toBe(draft);
+	});
+
+	test('preserves a pre-hydration edit when the authored textarea uses CRLF', async () => {
+		const [{ jsx }, { renderToString }, { createRoot }] = await Promise.all([
+			loadJsxRuntime(),
+			loadModule<typeof import('../src/server.ts')>('../src/server.ts'),
+			loadJsxModule(),
+		]);
+		const container = document.createElement('div');
+		const view = () => jsx('textarea', { id: 'draft', children: '\r\nFirst line\r\nSecond line' });
+		container.innerHTML = renderToString(view(), { mode: 'hydrate' });
+		const textarea = container.querySelector('textarea');
+		if (!textarea) throw new Error('The server did not render a textarea');
+		textarea.value = 'User edit';
+
+		createRoot(container).hydrate(view());
+
+		expect(container.querySelector('textarea')).toBe(textarea);
+		expect(textarea.value).toBe('User edit');
+		expect(textarea.defaultValue).toBe('\nFirst line\nSecond line');
+	});
+
 	test('hydrates title, style, and script children as character data', async () => {
 		const [{ jsx }, { createRoot }] = await Promise.all([loadJsxRuntime(), loadJsxModule()]);
 		const cases = [

@@ -5,6 +5,7 @@ import type { FrameworkOptions } from '../types';
 import { radiantFrameworkHmrPlugin } from './framework-hmr';
 import { radiantScriptModuleStampPlugin } from './script-module-stamp';
 import { radiantSsrRuntimePlugin } from './ssr-runtime';
+import { radiantSsrStoryImportsPlugin } from './ssr-story-imports';
 import { radiantSsrPreviewGlobalsPlugin } from './ssr-preview-globals';
 import { radiantStorybookSsrPlugin } from './ssr-middleware';
 
@@ -18,6 +19,7 @@ export async function viteFinal(config: UserConfig, options: Options): Promise<U
 		...(config.plugins ?? []),
 		...radiantPlugins,
 		radiantSsrRuntimePlugin(),
+		radiantSsrStoryImportsPlugin(),
 		radiantSsrPreviewGlobalsPlugin(),
 		radiantScriptModuleStampPlugin(),
 		radiantStorybookSsrPlugin({ globalStyleModules: frameworkOptions?.globalStyleModules }),

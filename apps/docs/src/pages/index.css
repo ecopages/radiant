@@ -134,11 +134,3 @@
 		@apply m-0 flex flex-wrap items-center gap-x-1;
 	}
 }
-
-.home-code-block[data-rehype-pretty-code-figure] {
-	@apply my-0 border-0 rounded-sm rounded-b-none border border-border bg-background-accent overflow-x-auto;
-
-	pre code {
-		@apply font-mono text-sm leading-relaxed;
-	}
-}

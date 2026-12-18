@@ -37,7 +37,7 @@ describe('moved docs paths', () => {
 describe('renderRedirects', () => {
 	test('writes a permanent rule for each old path with and without a trailing slash', () => {
 		expect(renderRedirects({ '/docs/old': '/docs/section/old' })).toBe(
-			'/docs/old /docs/section/old 301\n/docs/old/ /docs/section/old 301\n',
+			'/docs/old /docs/section/old/ 301\n/docs/old/ /docs/section/old/ 301\n',
 		);
 	});
 

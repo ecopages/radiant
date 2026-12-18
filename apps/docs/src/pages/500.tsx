@@ -1,11 +1,19 @@
 import { eco } from '@ecopages/core';
-import { DocsLayout } from '@/layouts/docs-layout';
-import { Error500View } from '@/components/error-500-view';
 import type { ErrorPageTemplateProps } from '@ecopages/core';
 import type { JsxRenderable } from '@ecopages/jsx';
+import { docsLayout } from '@ecopages/docs-kit/layouts';
+import { entries } from 'ecopages:content/docs';
+import { Error500View } from '@/components/error-500-view';
+import { docs } from '@/docs.config';
+import { siteLayout } from '@/layouts/site-layout';
 
+/**
+ * @remarks
+ * Not the kit's `docsErrorPage()`: this one shows the error detail with a button that copies it.
+ */
 export default eco.page<ErrorPageTemplateProps, JsxRenderable>({
-	layout: DocsLayout,
+	layout: docsLayout(docs, { ...siteLayout, nav: docs.nav(entries) }),
+	metadata: ({ appConfig }) => appConfig.defaultMetadata,
 	dependencies: {
 		stylesheets: ['./500.css'],
 		scripts: ['./500.script.ts'],

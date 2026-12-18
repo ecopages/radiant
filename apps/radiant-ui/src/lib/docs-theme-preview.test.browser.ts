@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { colorSchemeBootScript } from '@ecopages/radiant-ui/helpers';
 import { docsThemeStylesheets } from './docs-theme-stylesheets';
 import {
 	applyDefaultThemeTuning,
@@ -11,6 +12,7 @@ import {
 import {
 	DOCS_APPEARANCE_STORAGE_KEY,
 	DOCS_APPEARANCE_VERSION,
+	DOCS_COLOR_SCHEME_OPTIONS,
 	applyDocumentTokens,
 	createDocsThemeBootScript,
 	defaultDocsThemeSelection,
@@ -26,7 +28,6 @@ import {
 	keepDocsThemeStylesheetLast,
 	readDocsThemeSelection,
 	readDocsDefaultThemeTuning,
-	readDocsThemeModeOverride,
 	writeDocsDefaultThemeTuning,
 	writeDocsThemeMode,
 	updateDocsThemeSelection,
@@ -75,7 +76,7 @@ function clearTuning(): void {
 }
 
 function runBootScript(): string {
-	const script = createDocsThemeBootScript(docsThemeStylesheets);
+	const script = createDocsThemeBootScript(docsThemeStylesheets, colorSchemeBootScript(DOCS_COLOR_SCHEME_OPTIONS));
 	new Function(script)();
 	if (document.readyState === 'loading') document.dispatchEvent(new Event('DOMContentLoaded'));
 	return script;
@@ -89,7 +90,7 @@ describe('docs-theme-preview', () => {
 	afterEach(() => {
 		localStorage.removeItem(DOCS_THEME_STORAGE_KEY);
 		localStorage.removeItem(DOCS_APPEARANCE_STORAGE_KEY);
-		localStorage.removeItem('theme');
+		localStorage.removeItem(DOCS_COLOR_SCHEME_OPTIONS.storageKey);
 		history.replaceState(history.state, '', '/');
 		clearThemeStylesheets();
 		document.head.querySelector('link[href="/assets/styles/tailwind.css"]')?.remove();
@@ -227,7 +228,7 @@ describe('docs-theme-preview', () => {
 	});
 
 	it('applies stored theme and tuning preferences in a compact boot script', () => {
-		localStorage.setItem('theme', 'dark');
+		localStorage.setItem(DOCS_COLOR_SCHEME_OPTIONS.storageKey, 'dark');
 		localStorage.setItem(
 			DOCS_APPEARANCE_STORAGE_KEY,
 			JSON.stringify({ colors: 'material', tuning: { ...DOCS_DEFAULT_THEME_TUNING, primaryHue: 300 } }),
@@ -237,7 +238,6 @@ describe('docs-theme-preview', () => {
 		const root = document.documentElement;
 		expect(root.dataset.ruiTheme).toBe('material');
 		expect(root.style.getPropertyValue('--rui-primary')).toBe('');
-		expect(root.getAttribute('data-theme')).toBe('dark');
 		expect(root.classList.contains('dark')).toBe(true);
 		expect(
 			appendedThemeLinks
@@ -295,7 +295,7 @@ describe('docs-theme-preview', () => {
 	});
 
 	it('lets shareable URL state override saved appearance and preserves unrelated query state', () => {
-		localStorage.setItem('theme', 'light');
+		localStorage.setItem(DOCS_COLOR_SCHEME_OPTIONS.storageKey, 'light');
 		localStorage.setItem(
 			DOCS_APPEARANCE_STORAGE_KEY,
 			JSON.stringify({ v: DOCS_APPEARANCE_VERSION, colors: 'github', tuning: { primaryHue: 285, density: 1.1 } }),
@@ -307,7 +307,6 @@ describe('docs-theme-preview', () => {
 		);
 
 		expect(readDocsThemeSelection()).toEqual({ colors: 'cloudflare' });
-		expect(readDocsThemeModeOverride()).toBe('dark');
 		expect(readDocsDefaultThemeTuning()).toEqual({
 			...DOCS_DEFAULT_THEME_TUNING,
 			primaryHue: 310,
@@ -326,8 +325,8 @@ describe('docs-theme-preview', () => {
 		expect(localStorage.getItem(DOCS_THEME_STORAGE_KEY)).toBeNull();
 	});
 
-	it('applies URL appearance overrides in the generated reload boot script', () => {
-		localStorage.setItem('theme', 'light');
+	it('applies URL appearance overrides in the generated reload boot script without saving the shared mode', () => {
+		localStorage.setItem(DOCS_COLOR_SCHEME_OPTIONS.storageKey, 'light');
 		localStorage.setItem(
 			DOCS_APPEARANCE_STORAGE_KEY,
 			JSON.stringify({
@@ -344,8 +343,8 @@ describe('docs-theme-preview', () => {
 		runBootScript();
 
 		expect(document.documentElement.dataset.ruiTheme).toBe('rui-default');
-		expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
 		expect(document.documentElement.classList.contains('dark')).toBe(true);
+		expect(localStorage.getItem(DOCS_COLOR_SCHEME_OPTIONS.storageKey)).toBe('light');
 		expect(document.documentElement.style.getPropertyValue('--rui-primary')).toBe('oklch(52% 0.19 310)');
 		expect(document.documentElement.style.getPropertyValue('--rui-border-alpha')).toBe('80%');
 		expect(appendedThemeLinks).toHaveLength(0);
@@ -424,7 +423,9 @@ describe('docs-theme-preview', () => {
 		baseStylesheet.href = '/assets/styles/tailwind.css';
 		appendedHeadNodes.push(baseStylesheet);
 		localStorage.setItem(DOCS_APPEARANCE_STORAGE_KEY, JSON.stringify({ colors: 'cloudflare' }));
-		new Function(createDocsThemeBootScript(docsThemeStylesheets))();
+		new Function(
+			createDocsThemeBootScript(docsThemeStylesheets, colorSchemeBootScript(DOCS_COLOR_SCHEME_OPTIONS)),
+		)();
 
 		expect(appendedThemeLinks).toHaveLength(0);
 		expect(document.documentElement.style.getPropertyValue('visibility')).toBe('hidden');

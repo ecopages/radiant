@@ -457,6 +457,8 @@ Migration notes for this behaviour:
 - Re-rendering the same authored children leaves user edits in `.value`.
 - Form reset still returns to the last authored children via `.defaultValue`.
 
+Server rendering preserves a leading newline in the parsed textarea value. Hydration compares the authored and parsed defaults with line endings normalized to LF so it preserves pre-hydration edits.
+
 `title`, `style`, and `script` also receive children as character data, but they write `textContent` whenever the authored string changes. They have no separate user-edit field to preserve.
 
 To drive a textarea from application state, pass a new child string when that state changes, or bind `prop:value`.

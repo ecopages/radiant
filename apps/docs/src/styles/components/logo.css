@@ -1,0 +1,3 @@
+.logo-mark {
+	@apply flex items-center gap-1 font-heading text-2xl font-semibold;
+}

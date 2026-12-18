@@ -1,54 +1,34 @@
 import path from 'node:path';
 import { defineConfig } from '@ecopages/core/config';
-import { ecopagesJsxPlugin } from '@ecopages/ecopages-jsx';
-import { contentProcessorPlugin } from '@ecopages/content-processor/plugin';
+import { withDocs } from '@ecopages/docs-kit/app';
 import { lightningCssProcessorPlugin } from '@ecopages/lightningcss-processor';
 import { suffixNesting } from '@ecopages/lightningcss-processor/plugins/suffix-nesting';
 import { tailwindV4Preset } from '@ecopages/lightningcss-processor/presets/tailwind-v4';
-import { createDocsMdxPlugins } from './src/mdx/plugins';
-import { compareDocsEntries, componentDocsFrontmatterSchema } from './src/content/components';
-import { configuredSiteOrigin } from './src/lib/docs/site-meta';
+import { docs } from './src/docs.config';
+import { remarkUnwrapJsxText } from './src/mdx/remark-unwrap-jsx-text';
 
-export default defineConfig({
-	rootDir: import.meta.dirname,
-	baseUrl: configuredSiteOrigin(),
-	sitemap: {
-		enabled: true,
-		extraUrls: ['/llms.txt', '/skill.txt'],
-		exclude: ['/404', '/500'],
-	},
-	integrations: [
-		ecopagesJsxPlugin({
-			extensions: ['.tsx'],
-			mdx: {
-				...createDocsMdxPlugins(),
+export default defineConfig(
+	withDocs(
+		docs,
+		{
+			rootDir: import.meta.dirname,
+			baseUrl: process.env.ECOPAGES_BASE_URL ?? 'https://radiant-ui.ecopages.app',
+			sitemap: { extraUrls: ['/skill.txt'] },
+			defaultMetadata: {
+				title: 'Radiant UI',
+				description: docs.site.description,
+				image: docs.site.image,
 			},
-		}),
-	],
-	defaultMetadata: {
-		title: 'Radiant UI',
-		description: 'Accessible UI components for the web.',
-		image: '/assets/images/default-og.png',
-	},
-	processors: [
-		lightningCssProcessorPlugin({
-			...tailwindV4Preset({
-				referencePath: path.resolve(import.meta.dirname, 'src/styles/tailwind.css'),
-			}),
-			targets: ['chrome >= 111', 'safari >= 16.4', 'firefox >= 128'],
-			plugins: [suffixNesting()],
-		}),
-		contentProcessorPlugin({
-			options: {
-				collections: {
-					components: {
-						contentDir: 'content/components',
-						orderBy: compareDocsEntries,
-						schema: componentDocsFrontmatterSchema,
-						entryType: './src/content/components#ComponentDocsFrontmatter',
-					},
-				},
-			},
-		}),
-	],
-});
+			processors: [
+				lightningCssProcessorPlugin({
+					...tailwindV4Preset({
+						referencePath: path.resolve(import.meta.dirname, 'src/styles/tailwind.css'),
+					}),
+					targets: ['chrome >= 111', 'safari >= 16.4', 'firefox >= 128'],
+					plugins: [suffixNesting()],
+				}),
+			],
+		},
+		{ mdx: { presentationRemarkPlugins: [remarkUnwrapJsxText] } },
+	),
+);

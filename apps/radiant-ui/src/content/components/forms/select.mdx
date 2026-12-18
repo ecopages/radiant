@@ -184,7 +184,7 @@ Customization of icons is through Composition Helper **children**, not CSS varia
 - Multiple mode marks the popup listbox `aria-multiselectable="true"`.
 - Typing a character on the trigger opens the popup on the next option whose label starts with it, and characters typed quickly match a prefix. With a search field in the popup, the characters go to the field instead.
 - `RuiSelectClear` needs an accessible name (`aria-label="Clear selection"` by default). Clicking it clears the value and returns focus to the trigger.
-- Provide a visible label. The placeholder is not a substitute.
+- Provide a visible label. The placeholder is not a substitute. The trigger is a `div`, which a browser does not focus from a label, so pressing the label of a select in a `RuiField` or beside a `RuiLabel` focuses the trigger and does not open the popup.
 
 ## API
 

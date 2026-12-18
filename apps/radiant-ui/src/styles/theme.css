@@ -1,9 +1,17 @@
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
 	--color-background-accent: var(--surface);
 	--color-on-background-accent: var(--on-surface);
 	--color-muted: var(--surface-container-low);
+}
+
+/**
+ * The width of the page container on a desktop: the site header and the docs body (sidebar, content and table of
+ * contents) are both held to it.
+ */
+:root {
+	--site-container: 90rem;
 }
 
 /** @remarks Docs brand type while Radiant Default is active; optional themes keep their own font stacks. */
