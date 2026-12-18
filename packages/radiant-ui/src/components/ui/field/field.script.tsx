@@ -58,6 +58,12 @@ const DESCRIBED_AS_REQUIRED: ReadonlySet<string> = new Set(['rui-checkbox-group'
 
 const ID_PREFIX = 'rui-field';
 
+/**
+ * The description, error and controlled error ids a field writes: its {@link uniqueId}, then the part. A server render
+ * wrote ids the field in the browser never published, so their shape is what tells them from authored ones.
+ */
+const FIELD_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}-(?:desc|error|controlled-error-\\d+)$`);
+
 /** A `pattern` as the hydration script carries it: JSON turns a `RegExp` into `{}`. */
 type PatternData = Pick<RegExp, 'source' | 'flags'>;
 
@@ -274,9 +280,17 @@ export class RuiField extends RadiantElement {
 	 * a nested host's, so {@link isFieldValueEvent} decides: the event counts only when its target is
 	 * the control host, or a member native input of a wrapper or group. Both event types write the
 	 * form; the form drops a write whose value equals the store's.
+	 *
+	 * Server rendering publishes `required` and `invalid` from the host's own props before the control serializes, as
+	 * a control that renders them, such as the date input's segments, serializes before the field syncs.
 	 */
 	constructor() {
 		super();
+		registerSsrPreparationCallback(
+			this,
+			() => this.fieldProvider.setContext({ required: this.isRequired(), invalid: this.resolveInvalid('', undefined) }),
+			'beforeAuthoredChildren',
+		);
 		registerSsrPreparationCallback(this, () => {
 			this.fieldProvider.setContext({ rules: this.readFieldRules() });
 			this.syncField();
@@ -297,8 +311,16 @@ export class RuiField extends RadiantElement {
 		});
 	}
 
-	protected override onConnected(): void {
+	/**
+	 * @remarks The `pattern` is revived here rather than in `onConnected()`, which runs a microtask later: a control
+	 * that upgrades together with the field reads {@link fieldContext} before then.
+	 */
+	override connectedCallback(): void {
 		this.reviveHydratedRules();
+		super.connectedCallback();
+	}
+
+	protected override onConnected(): void {
 		this.connectToForm();
 	}
 
@@ -806,12 +828,12 @@ export class RuiField extends RadiantElement {
 	/**
 	 * Puts the field's ids in the target's `aria-describedby` in place of the ones it listed before.
 	 *
-	 * @remarks The ids of the last publish include that of a controlled error region, which may be authored. The prefix
-	 * covers the ids a server render wrote, which a field instance in the browser never published.
+	 * @remarks The ids of the last publish include that of a controlled error region, which may be authored.
+	 * {@link FIELD_ID} covers the ids a server render wrote.
 	 */
 	private describe(target: HTMLElement, ids: string[]): void {
 		const published = this.fieldProvider.getContext().describedBy.split(' ');
-		replaceDescribedByIds(target, (id) => id.startsWith(`${ID_PREFIX}-`) || published.includes(id), ids);
+		replaceDescribedByIds(target, (id) => FIELD_ID.test(id) || published.includes(id), ids);
 	}
 
 	/**

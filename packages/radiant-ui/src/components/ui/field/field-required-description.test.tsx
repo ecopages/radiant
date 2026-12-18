@@ -70,7 +70,7 @@ describe('a description the author gave a control', () => {
 		const host = document.body.appendChild(document.createElement('div'));
 		createRoot(host).render(
 			<RuiField>
-				<input data-rui-control name="email" aria-describedby="authored-hint rui-field-0a1b-desc" />
+				<input data-rui-control name="email" aria-describedby="authored-hint rui-field-0123456789abcdef0123456789abcdef-desc" />
 				<p id="authored-hint">We never share it.</p>
 				<RuiFieldDescription>Work address.</RuiFieldDescription>
 			</RuiField>,
@@ -79,6 +79,21 @@ describe('a description the author gave a control', () => {
 		const description = host.querySelector('[data-rui-field-description]')!;
 
 		expect(host.querySelector('input')!.getAttribute('aria-describedby')).toBe(`authored-hint ${description.id}`);
+	});
+
+	it('keeps an authored id that starts like the ids a field writes', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			<RuiField>
+				<input data-rui-control name="email" aria-describedby="rui-field-help" />
+				<p id="rui-field-help">We never share it.</p>
+				<RuiFieldDescription>Work address.</RuiFieldDescription>
+			</RuiField>,
+		);
+		await settled();
+		const input = host.querySelector('input')!;
+
+		await expect.element(input).toHaveAccessibleDescription('We never share it. Work address.');
 	});
 
 	it('drops the id of a controlled error region that is removed', async () => {

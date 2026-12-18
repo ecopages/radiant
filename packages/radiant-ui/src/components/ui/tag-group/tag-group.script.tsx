@@ -13,6 +13,7 @@ import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { createManagedTag } from '../shared/chip-list';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
 import { syncRequiredDescription } from '../shared/required-description';
+import { syncSelectedDescription } from './selected-description';
 
 /**
  * The `aria-description` the author of a selected tag gave it, and the one a tag group wrote over it. Shared by every
@@ -68,6 +69,8 @@ registerCatalogControl('rui-tag-group', stringArrayValueAdapter);
  *   lists a hidden `Required` text it appends to itself in `aria-describedby`, keeping the ids already there.
  * - `[data-tag]` — one item, descendant of the list. Host sets `id` when missing,
  *   `role="listitem"` and roving `tabIndex`, and on a selected one `data-selected` and an `aria-description` that starts with "Selected".
+ *   A selected tag with an `aria-describedby`, which overrides `aria-description`, also lists a hidden `Selected` text
+ *   there, first; the host appends that text to itself.
  *
  * Per tag:
  * - `[data-value]` — selection and remove identity. Falls back to trimmed text.
@@ -190,7 +193,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 		super();
 		createMutationController(this, {
 			getTarget: () => this,
-			options: { subtree: true, attributeFilter: ['aria-description'] },
+			options: { subtree: true, attributeFilter: ['aria-description', 'aria-describedby'] },
 			onMutate: () => this.syncTags(),
 		});
 	}
@@ -311,7 +314,8 @@ export class RuiTagGroup extends MultiValueFormControl {
 	/**
 	 * @remarks `listitem` does not support `aria-selected` (WAI-ARIA 1.2), so a selected tag says so in its description,
 	 * before the one its author gave it, which comes back when the tag is deselected. A description other than the one
-	 * written here is the author's.
+	 * written here is the author's. `aria-describedby` overrides `aria-description`, so it says so there too
+	 * ({@link syncSelectedDescription}).
 	 */
 	private syncSelected(tag: HTMLElement, selected: boolean): void {
 		const current = tag.getAttribute('aria-description');
@@ -319,6 +323,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 			selectedDescriptions.get(tag) ??
 			(tag.hasAttribute('data-selected') ? readServerDescription(current) : undefined);
 		tag.toggleAttribute('data-selected', selected);
+		syncSelectedDescription(this, tag, selected);
 		const authored = previous && current === previous.written ? previous.authored : current;
 
 		if (selected) {

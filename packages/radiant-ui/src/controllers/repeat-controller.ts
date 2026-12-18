@@ -25,7 +25,8 @@ export type RepeatControllerConfig = {
 	 * Called once when a press, a key press or an assistive-technology click ends, after its steps: when the pointer
 	 * lifts or the press is canceled (a touch that lifts over the handle has stepped by then), when Enter or Space is
 	 * released or the handle loses focus before that, since its `keyup` then goes elsewhere, and right after the step
-	 * of a `click` that comes from no pointer press. It runs even when no step
+	 * of a `click` that comes from no pointer press. A key press also ends when the other key, or a pointer press,
+	 * starts before its release, which then ends nothing. It runs even when no step
 	 * moved anything, so an owner that reports a change once per press keeps its own record of whether one did.
 	 */
 	onEnd?: () => void;
@@ -51,7 +52,8 @@ export class RepeatController implements Controller {
 	private timer: ReturnType<typeof setInterval> | undefined;
 	private touch = false;
 	private stopped = false;
-	private keyPressed = false;
+	/** The `key` of the key press in progress. */
+	private pressedKey: string | undefined;
 
 	constructor(private readonly config: RepeatControllerConfig) {
 		this.hold = new HoldController({
@@ -61,6 +63,7 @@ export class RepeatController implements Controller {
 			tolerance: config.tolerance,
 			canStart: config.canStart,
 			onStart: (event) => {
+				this.endKeyPress();
 				this.touch = event.pointerType === 'touch';
 				this.stopped = false;
 				if (!this.touch) {
@@ -103,9 +106,12 @@ export class RepeatController implements Controller {
 				}
 				event.preventDefault();
 				if (event.type === 'keydown') {
-					this.keyPressed = true;
+					if (event.key !== this.pressedKey) {
+						this.endKeyPress();
+						this.pressedKey = event.key;
+					}
 					config.onStep();
-				} else {
+				} else if (event.key === this.pressedKey) {
 					this.endKeyPress();
 				}
 			},
@@ -133,12 +139,12 @@ export class RepeatController implements Controller {
 		this.keys.destroy();
 		this.click.destroy();
 		clearInterval(this.timer);
-		this.keyPressed = false;
+		this.pressedKey = undefined;
 	}
 
 	private endKeyPress(): void {
-		if (this.keyPressed) {
-			this.keyPressed = false;
+		if (this.pressedKey !== undefined) {
+			this.pressedKey = undefined;
 			this.config.onEnd?.();
 		}
 	}

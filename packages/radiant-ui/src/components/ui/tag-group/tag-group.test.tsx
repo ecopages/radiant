@@ -147,6 +147,42 @@ describe('RuiTagGroup', () => {
 		root.unmount();
 	});
 
+	it('says Selected before the authored aria-describedby of a selected tag', async () => {
+		const { host, cleanup } = mount(
+			<RuiTagGroup value="tx">
+				<RuiTagList>
+					<RuiTag value="ca">California</RuiTag>
+					<RuiTag value="tx" aria={{ describedby: 'hint' }}>
+						Texas
+					</RuiTag>
+				</RuiTagList>
+				<p id="hint">Lone Star State</p>
+			</RuiTagGroup>,
+		);
+		await settled();
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		const [ca, tx] = Array.from(host.querySelectorAll<HTMLElement>('[data-tag]'));
+		await expect.element(tx!).toHaveAccessibleDescription('Selected Lone Star State');
+
+		group.value = ['ca'];
+		await group.updateComplete;
+		await expect.element(tx!).toHaveAccessibleDescription('Lone Star State');
+		expect(tx!.getAttribute('aria-describedby')).toBe('hint');
+		expect(ca!.hasAttribute('aria-describedby')).toBe(false);
+
+		group.value = ['tx'];
+		await group.updateComplete;
+		tx!.setAttribute('aria-describedby', 'hint');
+		await settled();
+		await expect.element(tx!).toHaveAccessibleDescription('Selected Lone Star State');
+
+		tx!.removeAttribute('aria-describedby');
+		await settled();
+		expect(tx!.hasAttribute('aria-describedby')).toBe(false);
+		await expect.element(tx!).toHaveAccessibleDescription('Selected');
+		cleanup();
+	});
+
 	it('describes its list as required while it is required, beside the descriptions already there', async () => {
 		const { host, cleanup } = mount(
 			<RuiTagGroup required label="States">

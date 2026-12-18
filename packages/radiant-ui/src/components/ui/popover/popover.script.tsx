@@ -5,6 +5,7 @@ import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { uniqueId } from '@/lib/unique-id';
 import type { DismissReason } from '../../../controllers/dismiss-controller';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
+import { createMutationController } from '../../../controllers/mutation-controller';
 import { createPopoverController } from '../../../controllers/popover-controller';
 import type { RuiPlacement } from '../../../controllers/placement';
 import {
@@ -12,6 +13,9 @@ import {
 	resolvePortalContainer,
 	type RuiPortalContainer,
 } from '../shared/portal-container';
+
+/** Records on the surface the anchor id the host put in its `aria-labelledby`, which may come with server markup. */
+const LABELLED_BY_ATTR = 'data-rui-popover-labelled-by';
 
 export type RuiPopoverOpenChangeDetail = {
 	open: boolean;
@@ -52,7 +56,7 @@ export type RuiPopoverProps = {
  * - `[data-ref="host"]` — anchor + surface wrapper. Focus-out on this node can dismiss when open.
  * - `[data-ref="surface"]` — floating panel. Host assigns `id` and coordinates portal positioning.
  *   The view seeds `role="dialog"`. Host names a dialog surface after the anchor with `aria-labelledby`, unless it has
- *   an `aria-label` or `aria-labelledby` of its own.
+ *   an `aria-label` or `aria-labelledby` of its own, and takes its reference back when an `aria-label` appears later.
  *
  * Anchor (one of):
  * - `[data-popover-trigger]` — inside this host, inside a parent `rui-popover-trigger`, or resolved
@@ -106,8 +110,6 @@ export class RuiPopover extends RadiantElement {
 
 	private readonly surfaceId = uniqueId('rui-popover');
 	private describedAnchor: HTMLElement | null = null;
-	/** The anchor id this host put in the surface's `aria-labelledby`. */
-	private anchorLabelId: string | null = null;
 	private setHaspopup = false;
 	private readonly controller = createPopoverController(this, {
 		getAnchor: () => this.getAnchorElement(),
@@ -116,6 +118,12 @@ export class RuiPopover extends RadiantElement {
 		getPlacement: () => this.placement,
 		getPortalContainer: () => resolvePortalContainer(this.portalContainer),
 		onDismiss: (reason, event) => this.dismiss(reason, event),
+	});
+	/** An `aria-label` can reach the surface after the host named it, which `aria-labelledby` would override. */
+	private readonly labelObserver = createMutationController(this, {
+		getTarget: () => (isServer ? null : this.controller.getFloatingElement()),
+		options: { attributeFilter: ['aria-label'] },
+		onMutate: () => this.syncPopover(),
 	});
 	/**
 	 * @remarks
@@ -182,16 +190,23 @@ export class RuiPopover extends RadiantElement {
 	/**
 	 * Names a `role="dialog"` surface after its anchor.
 	 *
-	 * @remarks A surface with a name of its own keeps it: only the reference this host wrote is replaced.
+	 * @remarks A surface with a name of its own keeps it: only the reference this host wrote is replaced, or removed
+	 * for an `aria-label`.
 	 */
 	private nameSurface(surface: HTMLElement, anchor: HTMLElement): void {
 		const labelledBy = surface.getAttribute('aria-labelledby');
-		const named = surface.hasAttribute('aria-label') || (labelledBy !== null && labelledBy !== this.anchorLabelId);
-		if (surface.getAttribute('role') !== 'dialog' || named) {
+		const written = labelledBy !== null && labelledBy === surface.getAttribute(LABELLED_BY_ATTR);
+		if (surface.hasAttribute('aria-label')) {
+			if (written) {
+				surface.removeAttribute('aria-labelledby');
+			}
+			return;
+		}
+		if (surface.getAttribute('role') !== 'dialog' || (labelledBy !== null && !written)) {
 			return;
 		}
 		anchor.id ||= uniqueId('rui-popover-anchor');
-		this.anchorLabelId = anchor.id;
+		surface.setAttribute(LABELLED_BY_ATTR, anchor.id);
 		surface.setAttribute('aria-labelledby', anchor.id);
 	}
 
@@ -203,6 +218,7 @@ export class RuiPopover extends RadiantElement {
 
 		if (surface) {
 			surface.id = this.surfaceId;
+			this.labelObserver.attach();
 		}
 		if (anchor !== this.describedAnchor) {
 			this.clearAnchorAria();

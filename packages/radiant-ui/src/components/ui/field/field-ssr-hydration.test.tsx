@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { runSsrPreparationCallbacks } from '@ecopages/radiant';
+import { RadiantElement, customElement, runSsrPreparationCallbacks } from '@ecopages/radiant';
+import { onContextUpdate } from '@ecopages/radiant/context';
+import { fieldContext } from './field-context';
 import { RUI_FIELD_MANAGED_ATTR } from '@/lib/form/control-protocol';
 import { RuiField as RuiFieldElement } from './field.script';
 import { RuiForm as RuiFormElement } from '../form/form.script';
@@ -7,6 +9,19 @@ import { findFieldError } from '@/lib/form/control-protocol';
 import type { FieldRules } from '@/lib/form/types';
 void RuiFieldElement;
 void RuiFormElement;
+
+const patternsRead: unknown[] = [];
+
+@customElement('x-pattern-reader')
+class PatternReader extends RadiantElement {
+	@onContextUpdate({ context: fieldContext, select: (field) => field.rules?.pattern })
+	readPattern(pattern: FieldRules['pattern']): void {
+		if (pattern !== undefined) {
+			patternsRead.push(pattern);
+		}
+	}
+}
+void PatternReader;
 
 async function flushRender(): Promise<void> {
 	await new Promise<void>((resolve) => {
@@ -106,6 +121,21 @@ describe('RuiField rules hydration via fieldContext', () => {
 			value: /^[a-z]+$/i,
 			message: 'Letters only',
 		});
+
+		document.body.innerHTML = '';
+	});
+
+	it('gives a control that connects with the field a RegExp from its first fieldContext delivery', async () => {
+		const serverField = document.createElement('rui-field') as RuiFieldElement;
+		serverField.rules = { pattern: /^[a-z]+$/i };
+		runSsrPreparationCallbacks(serverField);
+		patternsRead.length = 0;
+
+		document.body.innerHTML = `<rui-field>${serverField.fieldProvider.renderHydrationScriptTag()}<x-pattern-reader></x-pattern-reader></rui-field>`;
+		await flushRender();
+
+		expect(patternsRead).not.toHaveLength(0);
+		expect(patternsRead.filter((pattern) => !(pattern instanceof RegExp))).toEqual([]);
 
 		document.body.innerHTML = '';
 	});

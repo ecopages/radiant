@@ -309,6 +309,40 @@ describe('RepeatController', () => {
 			expect(onEnd).toHaveBeenCalledTimes(2);
 		});
 
+		it.each([
+			['the first', ['Enter', ' ']],
+			['the second', [' ', 'Enter']],
+		])('ends each of two overlapping key presses on its own when %s is released first', (_name, releases) => {
+			const order: string[] = [];
+			const { button } = mount({ onStep: () => void order.push('step'), onEnd: () => order.push('end') });
+			const key = (type: string, key: string) =>
+				button.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+
+			key('keydown', 'Enter');
+			key('keydown', ' ');
+			key('keydown', ' ');
+			for (const released of releases) {
+				key('keyup', released);
+			}
+
+			expect(order).toEqual(['step', 'end', 'step', 'step', 'end']);
+		});
+
+		it('ends a key press when a pointer press starts during it', () => {
+			timers();
+			const order: string[] = [];
+			const { button } = mount({ onStep: () => void order.push('step'), onEnd: () => order.push('end') });
+			const key = (type: string) =>
+				button.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+			key('keydown');
+			pointer(button, 'pointerdown');
+			release(button);
+			key('keyup');
+
+			expect(order).toEqual(['step', 'end', 'step', 'end']);
+		});
+
 		it('runs once when the button loses focus mid key press, and not for its late key release', () => {
 			const onEnd = vi.fn();
 			const { button } = mount({ onEnd });
