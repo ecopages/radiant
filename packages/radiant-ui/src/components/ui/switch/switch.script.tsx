@@ -2,7 +2,8 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, prop } from '@ecopages/radiant';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { nonEmpty } from '@/lib/non-empty';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { booleanValueAdapter, disabledMembers } from '@/lib/form/value-adapters';
 import { adoptPreUpgradeCheck } from '../shared/adopt-pre-upgrade-check';
 
 export type RuiSwitchProps = {
@@ -13,6 +14,12 @@ export type RuiSwitchProps = {
 	/** Associates the control with a form field name. */
 	name?: string;
 };
+
+registerCatalogControl('rui-switch', {
+	...booleanValueAdapter,
+	events: 'members',
+	disabled: disabledMembers('input[type="checkbox"]'),
+});
 
 /**
  * `<rui-switch>` — a binary on/off control.

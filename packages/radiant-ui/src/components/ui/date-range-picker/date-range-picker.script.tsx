@@ -11,7 +11,8 @@ import {
 	type RuiPortalContainer,
 } from '../shared/portal-container';
 import { effectiveVisibleMonths } from '@/lib/viewport/mobile-layout';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { disabledMembers, stringValueAdapter } from '@/lib/form/value-adapters';
 
 export type RuiDateRangePickerProps = {
 	value?: string;
@@ -29,6 +30,11 @@ export type RuiDateRangePickerProps = {
 	/** CSS selector of the element a portaled popup goes to, resolved when the popup opens. */
 	portalContainer?: string;
 };
+
+registerCatalogControl('rui-date-range-picker', {
+	...stringValueAdapter,
+	disabled: disabledMembers('[data-range-start], [data-range-end]'),
+});
 
 /**
  * `<rui-date-range-picker>` — start/end date segments with a range calendar popover.

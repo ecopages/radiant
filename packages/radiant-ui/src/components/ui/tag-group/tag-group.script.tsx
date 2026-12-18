@@ -8,7 +8,8 @@ import { createSortableController, type SortableChange } from '../../../controll
 import { createAnnouncerController } from '../../../controllers/announcer-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { createManagedTag } from '../shared/chip-list';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
 import { syncRequiredDescription } from '../shared/required-description';
@@ -47,6 +48,8 @@ export type RuiTagGroupProps = {
 export type RuiTagGroupRemoveDetail = { value: string };
 /** `from` and `to` are indexes among the tags that take part in keyboard movement (not `hidden`, not `aria-disabled`). */
 export type RuiTagGroupReorderDetail = { value: string; from: number; to: number };
+
+registerCatalogControl('rui-tag-group', stringArrayValueAdapter);
 
 /**
  * `<rui-tag-group>` — a focusable list of tags with optional selection and removal.

@@ -1,11 +1,16 @@
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
+import '../../components/ui/checkbox/checkbox.script';
+import '../../components/ui/checkbox-group/checkbox-group.script';
 import { RuiDateInputElement } from '../../components/ui/date-input';
+import '../../components/ui/number-field/number-field.script';
+import '../../components/ui/select/select.script';
 import {
 	findFieldControl,
 	focusFieldControl,
 	getAriaControlTarget,
 	isFieldValueEvent,
+	paintsOwnFieldAria,
 	readControlEdited,
 	readControlValidity,
 	readControlValue,
@@ -101,6 +106,21 @@ describe('field control protocol in the browser', () => {
 
 		expect(isFieldValueEvent(field, seenAtField(field, field.querySelector('x-value-host')!, 'input'))).toBe(true);
 		expect(isFieldValueEvent(field, seenAtField(field, field.querySelector('input')!, 'input'))).toBe(false);
+	});
+
+	it('keeps the adapter registered for a catalog tag when the control module loads later', async () => {
+		registerFieldControl('rui-knob', { read: () => 'consumer', write: () => {} });
+
+		await import('../../components/ui/knob');
+
+		expect(readControlValue(document.createElement('rui-knob'))).toBe('consumer');
+	});
+
+	it('leaves the field painting the ARIA of a catalog host that declares a target', () => {
+		const host = document.createElement('rui-date-input');
+		host.setAttribute('data-rui-aria-target', '[data-ref="root"]');
+
+		expect(paintsOwnFieldAria(host)).toBe(false);
 	});
 
 	it('reads the validity of a number field from its native input', () => {

@@ -386,3 +386,61 @@ assert.deepEqual(withDefaultAriaLabel(undefined, 'Name'), { label: 'Name' });
 
 	assert.equal(result.status, 0, result.stderr || result.stdout);
 });
+
+const catalogControls = [
+	'checkbox',
+	'checkbox-group',
+	'combobox',
+	'date-field',
+	'date-input',
+	'date-range-picker',
+	'knob',
+	'listbox',
+	'number-field',
+	'radio-group',
+	'select',
+	'slider',
+	'switch',
+	'tag-group',
+];
+
+/**
+ * Bundles `entries` as a consumer would, runs the bundle and returns the catalog controls it holds a field adapter for.
+ *
+ * @remarks A catalog control without its adapter reads as its `value` attribute, which the probe leaves out, so it reads
+ * `''`. A knob only takes a numeric `value`.
+ */
+async function heldAdapters(entries) {
+	const output = await bundleConsumer(`
+		${entries.map((entry) => `import '@ecopages/radiant-ui/${entry}';`).join('\n')}
+		import { readControlValue } from '@ecopages/radiant-ui/form';
+		const probe = (entry) => ({
+			localName: 'rui-' + entry,
+			value: entry === 'knob' ? 3 : 'probe',
+			getAttribute: () => null,
+			hasAttribute: () => false,
+			querySelector: () => ({ checked: true, valueAsNumber: 3 }),
+			querySelectorAll: () => [],
+		});
+		console.log(JSON.stringify(${JSON.stringify(catalogControls)}.filter((entry) => readControlValue(probe(entry)) !== '')));
+	`);
+	const result = spawnSync(
+		process.execPath,
+		['--import', '@ecopages/radiant/server/install-ssr-runtime', '--input-type=module'],
+		{ cwd: new URL('..', import.meta.url), encoding: 'utf8', input: output },
+	);
+	assert.equal(result.status, 0, result.stderr || result.stdout);
+	return JSON.parse(result.stdout);
+}
+
+test('a consumer bundle keeps the field adapter of every control it imports', async () => {
+	for (const entry of catalogControls) {
+		const held = await heldAdapters([entry]);
+
+		assert.ok(held.includes(entry), `the rui-${entry} adapter was tree-shaken away`);
+	}
+});
+
+test('a consumer bundle holds no field adapter of the controls it does not import', async () => {
+	assert.deepEqual(await heldAdapters(['field', 'input', 'select']), ['listbox', 'select', 'tag-group']);
+});

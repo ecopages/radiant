@@ -1,8 +1,6 @@
-import type { PropTransform } from '@ecopages/radiant';
 import type { NativeValidity } from './form-state-store';
 import { moveFocus } from './program-focus';
 import type { FieldControlValidity } from './types';
-import { multiValueTransform, numberArrayTransform } from '../multi-value';
 
 export const RUI_CONTROL_ATTR = 'data-rui-control';
 export const RUI_FIELD_MANAGED_ATTR = 'data-rui-field-managed';
@@ -40,7 +38,7 @@ function fieldControlSelector(): string {
 }
 
 function hostControlSelector(): string {
-	return Array.from(CONTROL_VALUE_ADAPTERS.keys()).join(', ');
+	return Array.from(CONTROL_TAGS).join(', ');
 }
 
 const ARIA_TARGET_SELECTORS: Readonly<Record<string, string>> = {
@@ -91,12 +89,9 @@ function isFormAssociatedHost(host: HTMLElement): boolean {
 
 type FieldSlotHost = HTMLElement & { slottedElements?: Element[] };
 
-type ControlValueAdapter = {
+export type FieldControlAdapter = {
 	read: (host: HTMLElement) => unknown;
 	write: (host: HTMLElement, value: unknown) => void;
-};
-
-export type FieldControlAdapter = ControlValueAdapter & {
 	/** Effective disability when the host delegates it to members or uses custom state. */
 	disabled?: (host: HTMLElement) => boolean;
 	/**
@@ -113,186 +108,39 @@ export type FieldControlAdapter = ControlValueAdapter & {
 	events?: 'host' | 'members';
 };
 
-const stringValueAdapter: ControlValueAdapter = {
-	read: (host) => {
-		const value = Reflect.get(host, 'value');
-		return typeof value === 'string' ? value : (host.getAttribute('value') ?? '');
-	},
-	write: (host, value) => {
-		const next = value == null ? '' : String(value);
-		host.setAttribute('value', next);
-		if ('value' in host) {
-			Reflect.set(host, 'value', next);
-		}
-	},
-};
-
-const numberValueAdapter: ControlValueAdapter = {
-	read: (host) => {
-		const value = Reflect.get(host, 'value');
-		if (typeof value === 'number') {
-			return value;
-		}
-		const raw = host.getAttribute('value');
-		return raw == null || raw === '' ? '' : Number(raw);
-	},
-	write: (host, value) => {
-		const next = value == null ? '' : String(value);
-		host.setAttribute('value', next);
-		if ('value' in host) {
-			Reflect.set(host, 'value', value);
-		}
-	},
-};
-
 /**
- * The number field's input owns the value, so the field reads and writes the input, upgraded host or not, and nothing
- * is copied onto the host.
- */
-const numberFieldValueAdapter: ControlValueAdapter = {
-	read: (host) => {
-		const number = numberInput(host)?.valueAsNumber;
-		return number === undefined || Number.isNaN(number) ? '' : number;
-	},
-	write: (host, value) => {
-		const input = numberInput(host);
-		const number = value == null || value === '' ? Number.NaN : Number(value);
-		if (input) {
-			input.value = Number.isFinite(number) ? String(number) : '';
-		}
-	},
-};
-
-/**
- * @remarks `write` sets the inner checkbox as well as the host's attribute. A native form reset returns only the inner
- * checkbox to its default, so the host can still hold the value the form writes back: the attribute then changes
- * nothing and, without the direct write, the checkbox the form submits keeps the browser's reset value.
- */
-const booleanValueAdapter: ControlValueAdapter = {
-	read: (host) => {
-		const input = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
-		return input?.checked ?? host.hasAttribute('checked');
-	},
-	write: (host, value) => {
-		host.toggleAttribute('checked', Boolean(value));
-		const input = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
-		if (input) {
-			input.checked = Boolean(value);
-		}
-	},
-};
-
-function readHostValue<T>(host: HTMLElement, transform: PropTransform<T>): T {
-	const value = Reflect.get(host, 'value');
-	if (value !== undefined && transform.fromProperty) {
-		return transform.fromProperty(value);
-	}
-	if (transform.fromAttribute) {
-		return transform.fromAttribute(host.getAttribute('value'));
-	}
-	return value as T;
-}
-
-function writeHostValue(host: HTMLElement, value: unknown): void {
-	Reflect.set(host, 'value', value);
-}
-
-const stringArrayValueAdapter: ControlValueAdapter = {
-	read: (host) => readHostValue(host, multiValueTransform),
-	write: writeHostValue,
-};
-
-const sliderValueAdapter: ControlValueAdapter = {
-	read: (host) => readHostValue(host, numberArrayTransform),
-	write: writeHostValue,
-};
-
-function disabledMembers(selector: string): NonNullable<FieldControlAdapter['disabled']> {
-	return (host) => {
-		const members = Array.from(host.querySelectorAll<HTMLElement>(selector));
-		return members.length > 0 && members.every(isDisabledElement);
-	};
-}
-
-const checkboxDisabled = disabledMembers('input[type="checkbox"]');
-
-/**
- * The selection a checkbox group submits: its value without the options whose checkbox is disabled, which a native
- * form leaves out of its form data.
+ * The catalog control hosts.
  *
- * @remarks A group that is disabled as a whole keeps its full value, so the form and a supplied store decide
- * what to do with a disabled control. A value several checkboxes share stays while one of them is enabled, as
- * that one submits it.
+ * @remarks A field has to find a control before the control's module has run, as when `rui-field` upgrades
+ * server-rendered markup first, so the tags are listed here while each adapter stays in its control's module. Until
+ * that module runs, the host is found and reads its `value` attribute; the field seeds it when it upgrades.
  */
-/**
- * @remarks Reads and writes the member checkboxes' inputs, which are what the form submits. A native form reset returns
- * only those inputs to their defaults, so the group's and the members' own state can still hold the value the form
- * writes back: reading that state would hide the reset from the form, and writing it would change nothing.
- */
-const checkboxGroupValueAdapter: ControlValueAdapter = {
-	...stringArrayValueAdapter,
-	read: (host) => {
-		const groupDisabled = Reflect.get(host, 'disabled') === true;
-		const selected: unknown[] = [];
-		for (const checkbox of host.querySelectorAll('rui-checkbox')) {
-			const input = checkbox.querySelector<HTMLInputElement>('input[type="checkbox"]');
-			if (input?.checked && (groupDisabled || !isDisabledElement(input))) {
-				selected.push(Reflect.get(checkbox, 'value'));
-			}
-		}
-		return selected;
-	},
-	write: (host, value) => {
-		writeHostValue(host, value);
-		const selected = new Set(multiValueTransform.fromProperty?.(value));
-		for (const checkbox of host.querySelectorAll<HTMLElement>('rui-checkbox')) {
-			booleanValueAdapter.write(checkbox, selected.has(Reflect.get(checkbox, 'value')));
-		}
-	},
-};
+const CATALOG_CONTROL_TAGS = [
+	'rui-checkbox',
+	'rui-checkbox-group',
+	'rui-combobox',
+	'rui-date-field',
+	'rui-date-input',
+	'rui-date-range-picker',
+	'rui-knob',
+	'rui-listbox',
+	'rui-number-field',
+	'rui-radio-group',
+	'rui-select',
+	'rui-slider',
+	'rui-switch',
+	'rui-tag-group',
+] as const;
 
-const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>([
-	['rui-checkbox', { ...booleanValueAdapter, events: 'members', disabled: checkboxDisabled }],
-	['rui-switch', { ...booleanValueAdapter, events: 'members', disabled: checkboxDisabled }],
-	['rui-combobox', stringArrayValueAdapter],
-	['rui-date-field', { ...stringValueAdapter, disabled: disabledMembers('[data-date-field-input]') }],
-	['rui-date-input', stringValueAdapter],
-	[
-		'rui-date-range-picker',
-		{ ...stringValueAdapter, disabled: disabledMembers('[data-range-start], [data-range-end]') },
-	],
-	['rui-select', stringArrayValueAdapter],
-	['rui-radio-group', { ...stringValueAdapter, events: 'members', disabled: disabledMembers('input[type="radio"]') }],
-	['rui-checkbox-group', { ...checkboxGroupValueAdapter, events: 'members', disabled: checkboxDisabled }],
-	['rui-listbox', stringArrayValueAdapter],
-	['rui-tag-group', stringArrayValueAdapter],
-	['rui-slider', sliderValueAdapter],
-	['rui-knob', numberValueAdapter],
-	[
-		'rui-number-field',
-		{
-			...numberFieldValueAdapter,
-			events: 'members',
-			validity: readNumberInputValidity,
-			disabled: disabledMembers('[data-number-field-input]'),
-		},
-	],
-]);
+/** Every tag a field treats as a control host. */
+const CONTROL_TAGS = new Set<string>(CATALOG_CONTROL_TAGS);
+
+const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>();
 
 /** Whether no field nested inside `field` sits around `element`, which `field` then owns. */
 function isOwnedBy(field: HTMLElement, element: Element): boolean {
 	const nearest = element.closest('rui-field');
 	return nearest === null || nearest === field;
-}
-
-function numberInput(host: HTMLElement): HTMLInputElement | null {
-	return host.querySelector<HTMLInputElement>('[data-number-field-input]');
-}
-
-/** The number field is not form-associated: the validity is its native number input's. */
-function readNumberInputValidity(host: HTMLElement): FieldControlValidity | undefined {
-	const input = numberInput(host);
-	return input ? readValidity(input) : undefined;
 }
 
 /** The presentation column of this field, not of a field nested inside it. */
@@ -400,7 +248,7 @@ export function findFieldControl(root: HTMLElement): HTMLElement | null {
 	return pickPrimaryFieldControl(root, collectFieldControls(root));
 }
 
-/** Tags registered through {@link registerFieldControl}, as opposed to the catalog hosts built into the protocol. */
+/** Tags registered through {@link registerFieldControl}, as opposed to the catalog hosts. */
 const REGISTERED_CONTROL_TAGS = new Set<string>();
 
 /**
@@ -415,8 +263,21 @@ const REGISTERED_CONTROL_TAGS = new Set<string>();
  */
 export function registerFieldControl(tagName: string, adapter: FieldControlAdapter): void {
 	const tag = tagName.toLowerCase();
+	CONTROL_TAGS.add(tag);
 	CONTROL_VALUE_ADAPTERS.set(tag, adapter);
 	REGISTERED_CONTROL_TAGS.add(tag);
+}
+
+/**
+ * Give a catalog control its adapter, from the module that defines the host and before it defines it.
+ *
+ * @remarks Unlike {@link registerFieldControl} it leaves the field painting the host's ARIA, and it never replaces an
+ * adapter a consumer registered for the tag, whichever of the two ran first.
+ */
+export function registerCatalogControl(tag: (typeof CATALOG_CONTROL_TAGS)[number], adapter: FieldControlAdapter): void {
+	if (!REGISTERED_CONTROL_TAGS.has(tag)) {
+		CONTROL_VALUE_ADAPTERS.set(tag, adapter);
+	}
 }
 
 /**
@@ -626,7 +487,7 @@ export function readControlValue(control: HTMLElement): unknown {
 }
 
 /** @remarks The SSR DOM has no `:disabled` pseudo-class and its elements are disconnected. */
-function isDisabledElement(host: HTMLElement): boolean {
+export function isDisabledElement(host: HTMLElement): boolean {
 	return Reflect.get(host, 'disabled') === true || (host.isConnected && host.matches(':disabled'));
 }
 
@@ -653,7 +514,7 @@ export function readControlValidity(control: HTMLElement): NativeValidity | null
 }
 
 /** The validity of a native control or a form-associated host, read from its own `validity`. */
-function readValidity(host: HTMLElement): FieldControlValidity | undefined {
+export function readValidity(host: HTMLElement): FieldControlValidity | undefined {
 	const native = NATIVE_VALIDATED.has(host.localName);
 	if (!native && !isFormAssociatedHost(host)) {
 		return undefined;

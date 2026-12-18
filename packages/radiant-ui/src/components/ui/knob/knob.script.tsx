@@ -4,7 +4,7 @@ import { FormAssociatedElement, type FormValue } from '@ecopages/radiant/form-as
 import { createPointerDragController, type PointerDragEnd } from '../../../controllers/pointer-drag-controller';
 import { createNumericRange, valueFromSliderKey, valuesAlignOnStep } from '@/lib/numeric-range';
 import { createKnobRing, knobValueFromPointer } from './knob-geometry';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
 import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
 import { emitChange, emitInput, emitValueEvents } from '@/lib/form/value-events';
 import { forwardHostLabels } from '../shared/field-label';
@@ -41,6 +41,24 @@ export type RuiKnobProps = {
  * and ring geometry before hydration.
  */
 export const KNOB_DEFAULT_VALUE = 50;
+
+registerCatalogControl('rui-knob', {
+	read: (host) => {
+		const value = Reflect.get(host, 'value');
+		if (typeof value === 'number') {
+			return value;
+		}
+		const raw = host.getAttribute('value');
+		return raw == null || raw === '' ? '' : Number(raw);
+	},
+	write: (host, value) => {
+		const next = value == null ? '' : String(value);
+		host.setAttribute('value', next);
+		if ('value' in host) {
+			Reflect.set(host, 'value', value);
+		}
+	},
+});
 
 /**
  * `<rui-knob>` — select a numeric value with a rotary control.

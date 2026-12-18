@@ -8,7 +8,8 @@ import { syncFieldLabel } from '../shared/field-label';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { linkListboxOptionDescriptions } from '../shared/option-description';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
-import { announceControlConnect } from '@/lib/form/control-protocol';
+import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
+import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
 
 export type RuiListboxSelectionMode = 'single' | 'multiple';
@@ -27,6 +28,8 @@ export type RuiListboxProps = {
 	/** Draws a border around the list. Default: `true`. */
 	bordered?: boolean;
 };
+
+registerCatalogControl('rui-listbox', stringArrayValueAdapter);
 
 /**
  * `<rui-listbox>` — listbox selection behavior host.
