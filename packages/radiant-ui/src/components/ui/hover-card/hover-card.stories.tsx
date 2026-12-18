@@ -4,6 +4,7 @@ import { RuiAvatar } from '../avatar';
 import { RuiButton } from '../button';
 import { RuiHoverCard, RuiHoverCardContent, RuiHoverCardTrigger } from './hover-card';
 import { RuiHoverCard as RuiHoverCardElement } from './hover-card.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Hover Card',
@@ -51,6 +52,7 @@ export const Default: Story = {
 		</RuiHoverCard>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-hover-card') as HTMLElement;
 		const content = getContent(canvasElement);
 		const trigger = host.querySelector('[data-hover-card-trigger] button') as HTMLButtonElement;

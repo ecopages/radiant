@@ -4,6 +4,7 @@ import { RuiButton } from '../button/button';
 import { RuiSeparator } from '../separator/separator';
 import { RuiToolbar } from './toolbar';
 import { RuiToolbar as RuiToolbarElement } from './toolbar.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const formattingButtons = (
 	<>
@@ -40,6 +41,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const buttons = Array.from(canvasElement.querySelectorAll('button')) as HTMLButtonElement[];
 
 		await step('starts with no toggle pressed', async () => {
@@ -80,6 +82,7 @@ export const PreToggled: Story = {
 		),
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const buttons = Array.from(canvasElement.querySelectorAll('button')) as HTMLButtonElement[];
 
 		await step('Bold starts pressed while the others stay off', async () => {
@@ -109,6 +112,7 @@ export const ExclusiveToggles: Story = {
 		),
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const buttons = Array.from(canvasElement.querySelectorAll('button')) as HTMLButtonElement[];
 
 		await step('only one toggle button stays pressed at a time', async () => {
@@ -127,6 +131,7 @@ export const ExclusiveToggles: Story = {
 export const FormattingCategories: Story = {
 	args: { children: formattingButtons },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const separator = canvasElement.querySelector('[role="separator"]') as HTMLElement;
 		const buttons = Array.from(canvasElement.querySelectorAll('button')) as HTMLButtonElement[];
 

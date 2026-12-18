@@ -4,6 +4,7 @@ import { RuiField, RuiFieldDescription, RuiFieldError } from '../field';
 import { RuiLabel } from '../label';
 import { RuiSlider } from './slider';
 import { RuiSlider as RuiSliderElement } from './slider.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Slider',
@@ -33,6 +34,7 @@ const parseSliderValue = (host: HTMLElement): number[] =>
 
 export const Default: Story = {
 	play: async ({ canvasElement: root, step }) => {
+		if (isStaticSsrPreview(root)) return;
 		const host = root.querySelector('rui-slider') as HTMLElement;
 		const thumb = getSingleThumb(root);
 
@@ -109,6 +111,7 @@ export const Vertical: Story = {
 		</div>
 	),
 	play: async ({ canvasElement: root, step }) => {
+		if (isStaticSsrPreview(root)) return;
 		const host = root.querySelector('rui-slider') as HTMLElement;
 		const thumb = getSingleThumb(root);
 
@@ -152,6 +155,7 @@ export const Range: Story = {
 		showValue: true,
 	},
 	play: async ({ canvasElement: root, step }) => {
+		if (isStaticSsrPreview(root)) return;
 		const host = root.querySelector('rui-slider') as HTMLElement;
 		const [minThumb, maxThumb] = getRangeThumbs(root);
 
@@ -211,6 +215,7 @@ export const VerticalRange: Story = {
 		</div>
 	),
 	play: async ({ canvasElement: root, step }) => {
+		if (isStaticSsrPreview(root)) return;
 		const host = root.querySelector('rui-slider') as HTMLElement;
 		const [minThumb] = getRangeThumbs(root);
 
@@ -250,6 +255,7 @@ export const Customized: Story = {
 		</div>
 	),
 	play: async ({ canvasElement: root, step }) => {
+		if (isStaticSsrPreview(root)) return;
 		await step('styles track and thumb via slider css variables', async () => {
 			const track = root.querySelector('.slider-shape-demo .rui-slider__range-track') as HTMLElement;
 			const thumb = root.querySelector('.slider-shape-demo .rui-slider__thumb') as HTMLElement;
@@ -279,6 +285,7 @@ export const RangeMinDistance: Story = {
 		value: [30, 60],
 	},
 	play: async ({ canvasElement: root, step }) => {
+		if (isStaticSsrPreview(root)) return;
 		const host = root.querySelector('rui-slider') as HTMLElement;
 		const [minThumb] = getRangeThumbs(root);
 
@@ -302,6 +309,7 @@ export const FractionalStep: Story = {
 		showValue: true,
 	},
 	play: async ({ canvasElement: root, step }) => {
+		if (isStaticSsrPreview(root)) return;
 		const host = root.querySelector('rui-slider') as HTMLElement;
 		const thumb = getSingleThumb(root);
 
@@ -329,6 +337,7 @@ export const ValuePrecision: Story = {
 		showValue: true,
 	},
 	play: async ({ canvasElement: root, step }) => {
+		if (isStaticSsrPreview(root)) return;
 		const host = root.querySelector('rui-slider') as HTMLElement;
 		const thumb = getSingleThumb(root);
 
@@ -352,6 +361,7 @@ export const AsField: Story = {
 		</RuiField>
 	),
 	play: async ({ canvasElement: root, step }) => {
+		if (isStaticSsrPreview(root)) return;
 		await step('connects the field label to the focusable slider thumb', async () => {
 			const label = root.querySelector('.rui-label') as HTMLLabelElement;
 			const thumb = getSingleThumb(root);

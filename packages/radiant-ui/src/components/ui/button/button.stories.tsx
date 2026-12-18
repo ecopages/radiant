@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, userEvent } from 'storybook/test';
 import { RuiButton, type RuiButtonSize, type RuiButtonVariant } from './button';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 type ButtonStoryArgs = {
 	variant?: RuiButtonVariant;
@@ -83,6 +84,7 @@ export const Variants: Story = {
 export const Toggle: Story = {
 	args: { toggle: true, children: 'Toggle bold' },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const button = canvasElement.querySelector('button') as HTMLButtonElement;
 
 		await step('initial state is not pressed', async () => {

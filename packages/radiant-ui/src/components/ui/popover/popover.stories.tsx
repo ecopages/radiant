@@ -4,6 +4,7 @@ import { RuiButton } from '../button';
 import { RuiCheckbox } from '../checkbox';
 import { RuiPopover, RuiPopoverContent, RuiPopoverTrigger } from './popover';
 import { RuiPopover as RuiPopoverElement } from './popover.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Popover',
@@ -32,6 +33,7 @@ export const WithTriggerWrapper: Story = {
 		</RuiPopoverTrigger>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-popover-trigger') as HTMLElement;
 		const trigger = canvasElement.querySelector('[data-popover-trigger] button') as HTMLButtonElement;
 		const surface = document.querySelector('.rui-popover') as HTMLElement;
@@ -74,6 +76,7 @@ export const StandaloneWithAnchor: Story = {
 		</div>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const anchor = canvasElement.querySelector('#popover-anchor button') as HTMLButtonElement;
 		const surface = document.querySelector('.rui-popover') as HTMLElement;
 

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, userEvent } from 'storybook/test';
 import { RuiMenubar } from './menubar';
 import { RuiMenubar as RuiMenubarElement } from './menubar.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Menubar',
@@ -45,6 +46,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const tops = Array.from(
 			canvasElement.querySelectorAll('[data-ref="menubar-root"] > [role="menuitem"]'),
 		) as HTMLElement[];
@@ -91,6 +93,7 @@ export const NestedSubmenus: Story = {
 		],
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const file = canvasElement.querySelector('[data-ref="menubar-root"] > [role="menuitem"]') as HTMLElement;
 		file.focus();
 		await userEvent.keyboard('{ArrowDown}');
@@ -126,6 +129,7 @@ export const NestedSubmenus: Story = {
 
 export const PointerOpening: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const file = canvasElement.querySelector('[data-ref="menubar-root"] > [role="menuitem"]') as HTMLElement;
 
 		await step('pointer opening keeps focus on the top-level trigger', async () => {
@@ -139,6 +143,7 @@ export const PointerOpening: Story = {
 export const EscapeInSubmenu: Story = {
 	args: NestedSubmenus.args,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const file = canvasElement.querySelector('[data-ref="menubar-root"] > [role="menuitem"]') as HTMLElement;
 		file.focus();
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');

@@ -3,6 +3,7 @@ import { expect, userEvent } from 'storybook/test';
 import { RuiField, RuiFieldDescription, RuiFieldError } from '../field';
 import { RuiSwitch } from './switch';
 import { RuiSwitch as RuiSwitchElement } from './switch.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Switch',
@@ -25,6 +26,7 @@ const getLabel = (canvasElement: HTMLElement) =>
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-switch') as HTMLElement;
 		const input = getInput(canvasElement);
 		const label = getLabel(canvasElement);
@@ -57,6 +59,7 @@ export const On: Story = {
 export const Disabled: Story = {
 	args: { disabled: true },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const input = getInput(canvasElement);
 		const label = getLabel(canvasElement);
 
@@ -70,6 +73,7 @@ export const Disabled: Story = {
 
 export const Keyboard: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const input = getInput(canvasElement);
 
 		await step('Space toggles the switch', async () => {

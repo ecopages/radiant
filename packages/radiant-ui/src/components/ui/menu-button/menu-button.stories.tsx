@@ -8,6 +8,7 @@ import {
 	RuiMenuButtonTrigger,
 } from './menu-button';
 import { RuiMenuButton as RuiMenuButtonElement } from './menu-button.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Menu Button',
@@ -46,6 +47,7 @@ const getItems = (canvasElement: HTMLElement) =>
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-menu-button') as HTMLElement;
 		const trigger = getTrigger(canvasElement);
 		const menu = getMenu(canvasElement);
@@ -79,6 +81,7 @@ export const Default: Story = {
 
 export const Keyboard: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = getTrigger(canvasElement);
 
 		await step('ArrowDown opens and focuses the first item', async () => {
@@ -113,6 +116,7 @@ export const Composed: Story = {
 		</RuiMenuButton>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = getTrigger(canvasElement);
 		const menu = getMenu(canvasElement);
 
@@ -145,6 +149,7 @@ export const Submenus: Story = {
 		</RuiMenuButton>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = getTrigger(canvasElement);
 		const share = canvasElement.querySelector('[data-value="share"]') as HTMLElement;
 		const submenu = share.nextElementSibling as HTMLElement;
@@ -183,6 +188,7 @@ export const SeparatedActions: Story = {
 		],
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = getTrigger(canvasElement);
 
 		await step('renders a non-focusable separator between action groups', async () => {

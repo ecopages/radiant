@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, userEvent } from 'storybook/test';
 import { RuiTooltip } from './tooltip';
 import { RuiTooltip as RuiTooltipElement } from './tooltip.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Tooltip',
@@ -28,6 +29,7 @@ const getButton = (canvasElement: HTMLElement) =>
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const tooltip = getTooltip(canvasElement);
 		const button = getButton(canvasElement);
 
@@ -52,6 +54,7 @@ export const Default: Story = {
 export const Hover: Story = {
 	args: { delay: 0, content: 'Appears on hover' },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-tooltip') as HTMLElement;
 		const tooltip = getTooltip(canvasElement);
 

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { RuiPagination } from './pagination';
 import { RuiPagination as RuiPaginationElement } from './pagination.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Pagination',
@@ -20,6 +21,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
 	render: () => <RuiPagination label="Search result pages" page={4} pageCount={12} />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const pagination = canvasElement.querySelector('rui-pagination') as HTMLElement & { page: number };
 		const changes: number[] = [];
 		pagination.addEventListener('rui-page-change', (event) => {
@@ -43,6 +45,7 @@ export const Default: Story = {
 export const Disabled: Story = {
 	render: () => <RuiPagination page={1} pageCount={3} disabled />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('disables unavailable and temporarily locked page navigation', async () => {
 			await expect(canvasElement.querySelector('[aria-label="Go to previous page"]')).toBeDisabled();
 			await expect(canvasElement.querySelector('[aria-label="Go to next page"]')).toBeDisabled();
@@ -56,6 +59,7 @@ export const Disabled: Story = {
 export const Compact: Story = {
 	render: () => <RuiPagination class="rui-pagination--compact" label="Search result pages" page={4} pageCount={12} />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('announces the compact page position politely', async () => {
 			const status = canvasElement.querySelector('.rui-pagination__status') as HTMLElement;
 			await expect(status.getAttribute('aria-live')).toBe('polite');
@@ -90,6 +94,7 @@ export const Links: Story = {
 		/>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('renders each page control as a link to its page', async () => {
 			const links = Array.from(canvasElement.querySelectorAll<HTMLAnchorElement>('a[data-pagination-page]'));
 			await expect(links.map((link) => link.getAttribute('href'))).toEqual([

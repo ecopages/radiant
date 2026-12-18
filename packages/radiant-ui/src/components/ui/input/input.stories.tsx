@@ -3,6 +3,7 @@ import { expect, userEvent } from 'storybook/test';
 import { RuiField, RuiFieldDescription, RuiFieldError } from '../field';
 import { RuiLabel } from '../label';
 import { RuiInput } from './input';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Input',
@@ -25,6 +26,7 @@ export const Masked: Story = {
 		'aria-label': 'Phone number',
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const input = canvasElement.querySelector('input') as HTMLInputElement;
 
 		await step('shows a placeholder derived from the mask', async () => {

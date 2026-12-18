@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, fireEvent, userEvent } from 'storybook/test';
 import { RuiTreegrid } from './treegrid';
 import { RuiTreegrid as RuiTreegridElement } from './treegrid.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const fileRows = [
 	{
@@ -55,6 +56,7 @@ const getCells = (canvas: HTMLElement) =>
 
 export const FileBrowser: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-treegrid') as HTMLElement;
 		const cells = getCells(canvasElement);
 
@@ -119,6 +121,7 @@ export const OrgChart: Story = {
 		rows: orgRows,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const row = (id: string) => canvasElement.querySelector(`[data-row-id="${id}"]`) as HTMLElement;
 
 		await step('rows are flat siblings that carry their level and position', async () => {

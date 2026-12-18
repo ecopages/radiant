@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { addDaysIso, addMonthsIso, calendarDayButton, endOfMonthIso, monthDayIso, todayIso } from '@sb/calendar-dates';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { RuiCalendar, RuiCalendar as RuiCalendarElement } from './index';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const today = todayIso();
 const clickDay = monthDayIso(15) === today ? monthDayIso(16) : monthDayIso(15);
@@ -28,6 +29,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-calendar') as HTMLElement;
 
 		await step('renders the selected month', async () => {
@@ -49,6 +51,7 @@ export const WithMinMax: Story = {
 		max: monthDayIso(20),
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('disables days outside range', async () => {
 			const disabled = canvasElement.querySelectorAll('[data-calendar-day]:disabled');
 			await expect(disabled.length).toBeGreaterThan(0);
@@ -61,6 +64,7 @@ export const KeyboardNavigation: Story = {
 		value: monthEnd,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const selectedDay = calendarDayButton(canvasElement, monthEnd);
 
 		await step('arrow navigation moves focus across a month boundary', async () => {
@@ -92,6 +96,7 @@ export const RangeSelection: Story = {
 		selectionMode: 'range',
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-calendar') as HTMLElement;
 
 		await step('selects a start and end date', async () => {
@@ -108,6 +113,7 @@ export const MultipleSelection: Story = {
 		selectionMode: 'multiple',
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-calendar') as HTMLElement;
 
 		await step('toggles multiple days', async () => {
@@ -124,6 +130,7 @@ export const TwoMonths: Story = {
 		visibleMonths: 2,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('renders two month panels', async () => {
 			await expect(canvasElement.querySelectorAll('[data-calendar-month-panel]').length).toBe(2);
 		});

@@ -2,6 +2,7 @@ import type { Decorator, Meta, StoryObj } from '@ecopages/storybook-radiant-vite
 import type { JsxRenderable } from '@ecopages/jsx';
 import { expect } from 'storybook/test';
 import { RuiToc, RuiToc as RuiTocElement } from './index';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const Article = () => (
 	<article class="toc-story-article min-w-0 pb-48">
@@ -58,6 +59,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const root = canvasElement.querySelector('rui-toc');
 		const scrollRoot = canvasElement.querySelector('[data-toc-story-scroll-root]');
 		await step('provides a scrollable article context', async () => {

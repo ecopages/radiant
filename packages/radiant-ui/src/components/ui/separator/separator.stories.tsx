@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect } from 'storybook/test';
 import { RuiSeparator, type RuiSeparatorOrientation } from './separator';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 type SeparatorStoryArgs = { orientation?: RuiSeparatorOrientation };
 
@@ -28,6 +29,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Horizontal: Story = {
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const separator = canvasElement.querySelector('[role="separator"]') as HTMLElement;
 		await expect(separator).toHaveAttribute('aria-orientation', 'horizontal');
 		await expect(separator).not.toHaveAttribute('tabindex');
@@ -37,6 +39,7 @@ export const Horizontal: Story = {
 export const Vertical: Story = {
 	args: { orientation: 'vertical' },
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await expect(canvasElement.querySelector('[role="separator"]')).toHaveAttribute('aria-orientation', 'vertical');
 	},
 };

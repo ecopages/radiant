@@ -10,6 +10,7 @@ import {
 	RuiBreadcrumbSeparator,
 } from './breadcrumb';
 import { RuiBreadcrumb as RuiBreadcrumbElement } from './breadcrumb.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const HomeIcon = () => (
 	<svg
@@ -60,6 +61,7 @@ export const Default: Story = {
 		</RuiBreadcrumb>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('exposes a navigation landmark labeled Breadcrumb', async () => {
 			const nav = canvasElement.querySelector('nav');
 			await expect(nav).toHaveAttribute('aria-label', 'Breadcrumb');

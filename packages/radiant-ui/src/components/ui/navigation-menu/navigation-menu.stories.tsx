@@ -10,6 +10,7 @@ import {
 	RuiNavigationMenuTrigger,
 } from './navigation-menu';
 import { RuiNavigationMenu as RuiNavigationMenuElement } from './navigation-menu.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Navigation Menu',
@@ -114,6 +115,7 @@ export const MegamenuNavigation: Story = {
 		</div>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const triggers = getTriggers(canvasElement);
 		const productsPanel = canvasElement.querySelector(
 			'[data-navigation-panel][data-value="products"]',

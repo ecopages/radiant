@@ -16,6 +16,7 @@ import {
 	RuiFeedBylineBody,
 	RuiFeedMeta,
 } from './feed';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Feed',
@@ -151,6 +152,7 @@ export const Default: Story = {
 		</div>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('exposes role=feed with articles', async () => {
 			await expect(canvasElement.querySelector('[role="feed"]')).toBeInTheDocument();
 			await expect(canvasElement.querySelectorAll('article')).toHaveLength(2);
