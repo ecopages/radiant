@@ -1,6 +1,6 @@
 {
 	"name": "@ecopages/radiant-ui",
-	"version": "0.8.12",
+	"version": "0.8.13",
 	"description": "Accessible light-DOM UI components built with @ecopages/radiant",
 	"repository": {
 		"type": "git",

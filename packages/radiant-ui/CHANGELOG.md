@@ -1,5 +1,13 @@
 # @ecopages/radiant-ui
 
+## 0.8.13
+
+### Patch Changes
+
+- [#931](https://github.com/ecopages/radiant/pull/931) [`c0bc859`](https://github.com/ecopages/radiant/commit/c0bc8591a86280c72c54c155c068d6461bd3b273) Thanks [@andeeplus](https://github.com/andeeplus)! - A control whose custom element is not defined yet is no longer reported as valid. Nothing is reported for it until it is defined, so a fact your app reported for its path stays. The form's own store now uses that fact meanwhile, and a form registration with no `getValidity` reader no longer reports `null`.
+
+    Server-rendered chip remove buttons now include the chip's label, as they do in the browser.
+
 ## 0.8.12
 
 ### Patch Changes
