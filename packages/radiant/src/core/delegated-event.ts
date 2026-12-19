@@ -53,7 +53,7 @@ export function eventMatchesDelegatedRef(event: Event, root: Element, selector: 
  * `matches` runs in the capture phase, before any listener below `root`; `listener` runs in the phase `options`
  * names. A listener below `root`, such as a view's own `on:click`, can remove or move the element the event
  * happened on, and matching against the tree it left behind would skip `listener`. The capture listener is passive,
- * so it never delays scrolling.
+ * so it never delays scrolling. It is removed with `listener`, also when `options.signal` or `options.once` does it.
  */
 export function addPartListener(
 	root: Element,
@@ -67,12 +67,13 @@ export function addPartListener(
 		(matched ??= new WeakMap()).set(event, matches(event));
 	};
 	const run = (event: Event) => {
+		if (options?.once) root.removeEventListener(type, match, true);
 		if (matched?.get(event)) {
 			listener(event);
 		}
 	};
 
-	root.addEventListener(type, match, { capture: true, passive: true });
+	root.addEventListener(type, match, { capture: true, passive: true, signal: options?.signal });
 	root.addEventListener(type, run, options);
 
 	return () => {

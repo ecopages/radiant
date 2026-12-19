@@ -215,6 +215,53 @@ describe('onEvent', () => {
 		vi.unstubAllGlobals();
 	});
 
+	it('stops matching once options.signal aborts', () => {
+		const controller = new AbortController();
+
+		@customElement('aborted-on-event-listener')
+		class AbortedListener extends RadiantElement {
+			calls = 0;
+
+			@onEvent({ selector: 'button', type: 'click', options: { signal: controller.signal } })
+			onAbortedClick() {
+				this.calls += 1;
+			}
+		}
+
+		const element = document.createElement('aborted-on-event-listener') as AbortedListener;
+		const button = element.appendChild(document.createElement('button'));
+		document.body.appendChild(element);
+		button.click();
+		controller.abort();
+		const matching = vi.spyOn(button, 'closest');
+		button.click();
+
+		expect(element.calls).toBe(1);
+		expect(matching).not.toHaveBeenCalled();
+	});
+
+	it('stops matching once a `once` listener has run or been used up', () => {
+		@customElement('once-option-on-event-listener')
+		class OnceOptionListener extends RadiantElement {
+			calls = 0;
+
+			@onEvent({ selector: 'button', type: 'click', options: { once: true } })
+			onFirstClick() {
+				this.calls += 1;
+			}
+		}
+
+		const element = document.createElement('once-option-on-event-listener') as OnceOptionListener;
+		const button = element.appendChild(document.createElement('button'));
+		document.body.appendChild(element);
+		button.click();
+		const matching = vi.spyOn(button, 'closest');
+		button.click();
+
+		expect(element.calls).toBe(1);
+		expect(matching).not.toHaveBeenCalled();
+	});
+
 	it('fires an inherited event handler once, including after reconnect', () => {
 		@customElement('inherited-on-event-base')
 		class InheritedOnEventBase extends RadiantElement {
