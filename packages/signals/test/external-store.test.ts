@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { computed, effect, fromExternalStore } from '../index';
+import { computed, effect, fromExternalStore, subtle } from '../index';
 
 type ZustandLike<State extends object> = {
 	getState: () => State;
@@ -61,6 +61,19 @@ async function flushMicrotask(): Promise<void> {
 }
 
 describe('fromExternalStore', () => {
+	test('rethrows a watcher that throws a falsy value', () => {
+		const store = createZustandLike({ count: 1 });
+		const count = fromExternalStore(store, (state) => state.count);
+		let fail = false;
+		const watcher = new subtle.Watcher(() => {
+			if (fail) throw 0;
+		});
+		watcher.watch(count);
+		fail = true;
+
+		expect(() => store.setState({ count: 2 })).toThrow();
+	});
+
 	test('reads the snapshot without subscribing', () => {
 		const store = createZustandLike({ count: 3, label: 'idle' });
 		const count = fromExternalStore(store, (state) => state.count);

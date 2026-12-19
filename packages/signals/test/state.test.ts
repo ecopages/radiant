@@ -81,6 +81,27 @@ describe('State', () => {
 		expect(notify).toHaveBeenCalledWith(2);
 	});
 
+	test.each([0, '', null, undefined, false])('rethrows a watcher that throws %o', (thrown) => {
+		const count = new State(1);
+		const notify = vi.fn();
+		const watcher = new subtle.Watcher(() => {
+			throw thrown;
+		});
+
+		count.subscribe(notify);
+		watcher.watch(count);
+		let caught: unknown[] = [];
+
+		try {
+			count.set(2);
+		} catch (error) {
+			caught = [error];
+		}
+
+		expect(caught).toEqual([thrown]);
+		expect(notify).toHaveBeenCalledWith(2);
+	});
+
 	test('aggregates multiple watcher failures before rethrowing', () => {
 		const count = new State(1);
 		const notify = vi.fn();
