@@ -8,8 +8,8 @@ Upgrade `@ecopages/jsx`, `@ecopages/radiant` and `@ecopages/radiant-ui` together
 
 Check in your app:
 
-- Order: an `on:*` handler now runs before `addEventListener` and `@onEvent` listeners on ancestors, including a component's own. Those listeners see its `preventDefault()`, so calling it can now cancel a component's keyboard or label behaviour.
-- `event.stopPropagation()` in an `on:*` handler now keeps the event from those listeners.
+- Order: an `on:*` handler now runs before the bubble-phase `addEventListener` and `@onEvent` listeners on ancestors, including a component's own; a capture-phase listener on an ancestor still runs first and can stop it. Those bubble listeners see its `preventDefault()`, so calling it can now cancel a component's keyboard or label behaviour.
+- `event.stopPropagation()` in an `on:*` handler now keeps the event from those bubble listeners.
 - `event.currentTarget` is cleared once dispatch ends. Read it before an `await`.
 - `this` in a non-arrow handler is the element, not `undefined`.
 - An `on:click` or `on:input` on a component host also hears those events from the host's own parts, unless something stops them below the host.

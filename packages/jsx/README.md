@@ -311,7 +311,7 @@ Radiant keeps the browser's event model instead of hiding it behind a synthetic 
 `on:*` is the default. Each `on:*` handler is a listener on the element it is written on, whatever the event:
 
 - `this` and `event.currentTarget` are the element. The browser clears `currentTarget` once dispatch ends, so read it before an `await`.
-- It runs before listeners on ancestors, and `event.stopPropagation()` keeps the event from them.
+- It runs before the bubble-phase listeners on ancestors, and `event.stopPropagation()` keeps the event from them. A capture-phase listener on an ancestor runs first.
 - A later render's new function takes the old one's place among the element's listeners, also during dispatch. `null` or `undefined` removes the listener.
 - It runs when an ancestor stops the event, and on an element moved elsewhere in the page, such as a portaled popup.
 
