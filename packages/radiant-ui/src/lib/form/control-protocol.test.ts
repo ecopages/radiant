@@ -194,6 +194,12 @@ describe('field control protocol in the browser', () => {
 			expect(readControlValidity(document.createElement('x-plain-validity'))).toBeNull();
 		});
 
+		it('cannot say for a custom element that is not defined yet', () => {
+			registerFieldControl('x-lazy-validity', { read: () => '', write: () => {} });
+
+			expect(readControlValidity(document.createElement('x-lazy-validity'))).toBeUndefined();
+		});
+
 		it('reads validity properties from a form-associated host', () => {
 			const host = defineFace('x-validity-default');
 			Object.defineProperty(host, 'validity', { get: () => host.internals.validity });

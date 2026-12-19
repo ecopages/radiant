@@ -14,7 +14,10 @@ type BoundField = {
 	baseline?: unknown;
 	/** True while this driver writes the control, so events that write raises are not user changes. */
 	writing?: boolean;
-	/** The fact last reported for this control, so a repeated event reports nothing new. `undefined` until reported. */
+	/**
+	 * The fact last reported for this control, so a repeated event reports nothing new. `undefined` until reported, and
+	 * only a control that has reported has a fact to withdraw when it leaves its path.
+	 */
 	lastFact?: NativeValidity | null;
 	/** Counts the visits reported for this control, so a blur can tell the visit it closes from a later one. */
 	visits: number;
@@ -143,11 +146,15 @@ export class InjectedFormDriver implements FormDriver {
 	 * Withdraw the fact at a path whose control left it, unless another live control
 	 * is bound there when the report runs.
 	 *
-	 * @remarks The check runs at flush time so a row that moves, which leaves one
-	 * path and arrives at another in the same task, does not withdraw the fact of the
-	 * control that took its place.
+	 * @remarks A control that never reported withdraws nothing, so a control that cannot
+	 * be read never clears a fact the host reported for its path. The check runs at flush
+	 * time so a row that moves, which leaves one path and arrives at another in the same
+	 * task, does not withdraw the fact of the control that took its place.
 	 */
-	private scheduleWithdrawal(path: string): void {
+	private scheduleWithdrawal(entry: BoundField, path: string): void {
+		if (entry.lastFact === undefined) {
+			return;
+		}
 		this.withdrawnPaths.add(path);
 		this.queueReport();
 	}
@@ -173,7 +180,10 @@ export class InjectedFormDriver implements FormDriver {
 				for (const entry of entries) {
 					if (entry.live && this.fields.get(entry.name) === entry) {
 						try {
-							facts[entry.name] = this.remembered(entry);
+							const fact = this.remembered(entry);
+							if (fact !== undefined) {
+								facts[entry.name] = fact;
+							}
 						} catch (error) {
 							reportError(error);
 						}
@@ -278,7 +288,7 @@ export class InjectedFormDriver implements FormDriver {
 		if (this.fields.get(entry.name) === entry) {
 			this.fields.delete(entry.name);
 		}
-		this.scheduleWithdrawal(entry.name);
+		this.scheduleWithdrawal(entry, entry.name);
 		this.bump();
 	}
 
@@ -297,9 +307,9 @@ export class InjectedFormDriver implements FormDriver {
 			this.fields.delete(from);
 		}
 		entry.name = to;
-		entry.lastFact = undefined;
 		this.fields.set(to, entry);
-		this.scheduleWithdrawal(from);
+		this.scheduleWithdrawal(entry, from);
+		entry.lastFact = undefined;
 		this.seedFromStore(entry);
 		this.bump();
 	}
@@ -312,17 +322,18 @@ export class InjectedFormDriver implements FormDriver {
 	}
 
 	/**
-	 * The control's validity as a fact, or `null` when it reports valid.
+	 * The control's validity as a fact, `null` when it reports valid, or `undefined` when it cannot say, and nothing
+	 * is reported for it.
 	 *
 	 * @remarks Reads `validity` data only; it never calls `checkValidity()`, which
 	 * fires an `invalid` event.
 	 */
-	private factOf(entry: BoundField): NativeValidity | null {
-		return entry.registration.getValidity?.() ?? null;
+	private factOf(entry: BoundField): NativeValidity | null | undefined {
+		return entry.registration.getValidity?.();
 	}
 
 	/**
-	 * The current fact of every registered control, `null` for a valid one.
+	 * The current fact of every registered control that can say, `null` for a valid one.
 	 *
 	 * @remarks A control whose validity read throws is reported with `reportError` and
 	 * left out, so it does not hold back the other facts.
@@ -331,7 +342,10 @@ export class InjectedFormDriver implements FormDriver {
 		const facts: Record<string, NativeValidity | null> = {};
 		for (const [name, entry] of this.fields) {
 			try {
-				facts[name] = this.remembered(entry);
+				const fact = this.remembered(entry);
+				if (fact !== undefined) {
+					facts[name] = fact;
+				}
 			} catch (error) {
 				reportError(error);
 			}
@@ -368,10 +382,16 @@ export class InjectedFormDriver implements FormDriver {
 		this.reportFactSafely(name, entry);
 	}
 
-	/** Read a control's fact and note it as the one the store holds. */
-	private remembered(entry: BoundField): NativeValidity | null {
+	/**
+	 * Read a control's fact and note it as the one the store holds.
+	 *
+	 * @remarks A control that cannot say keeps the note of what it reported before, as the store still holds that.
+	 */
+	private remembered(entry: BoundField): NativeValidity | null | undefined {
 		const fact = this.factOf(entry);
-		entry.lastFact = fact;
+		if (fact !== undefined) {
+			entry.lastFact = fact;
+		}
 		return fact;
 	}
 
@@ -379,12 +399,12 @@ export class InjectedFormDriver implements FormDriver {
 	 * Read a control's fact without letting a throwing validity read escape.
 	 *
 	 * @remarks The one guarded read behind every report that is not a batch: a throw goes to
-	 * `reportError` and yields `undefined`, so nothing is reported for that control. The fact
-	 * is wrapped because `null` is a valid fact.
+	 * `reportError` and yields `undefined`, as does a control that cannot say, so nothing is
+	 * reported for that control.
 	 */
-	private readFactSafely(entry: BoundField): { fact: NativeValidity | null } | undefined {
+	private readFactSafely(entry: BoundField): NativeValidity | null | undefined {
 		try {
-			return { fact: this.factOf(entry) };
+			return this.factOf(entry);
 		} catch (error) {
 			reportError(error);
 			return undefined;
@@ -392,13 +412,13 @@ export class InjectedFormDriver implements FormDriver {
 	}
 
 	/** Report one control's fact; a read or a report that throws goes to `reportError`. */
-	private reportFactSafely(name: string, entry: BoundField, read = this.readFactSafely(entry)): void {
-		if (!read) {
+	private reportFactSafely(name: string, entry: BoundField, fact = this.readFactSafely(entry)): void {
+		if (fact === undefined) {
 			return;
 		}
-		entry.lastFact = read.fact;
+		entry.lastFact = fact;
 		try {
-			this.state.reportNative({ [name]: read.fact });
+			this.state.reportNative({ [name]: fact });
 		} catch (error) {
 			reportError(error);
 		}
@@ -437,9 +457,9 @@ export class InjectedFormDriver implements FormDriver {
 			this.pushUserChange(name, entry);
 			this.bump();
 		} else {
-			const read = this.readFactSafely(entry);
-			if (read && (entry.lastFact === undefined || !isSameValue(read.fact, entry.lastFact))) {
-				this.reportFactSafely(name, entry, read);
+			const fact = this.readFactSafely(entry);
+			if (fact !== undefined && (entry.lastFact === undefined || !isSameValue(fact, entry.lastFact))) {
+				this.reportFactSafely(name, entry, fact);
 			}
 		}
 	}

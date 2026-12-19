@@ -25,7 +25,7 @@ export type RuiTagProps = JsxElementProps<HTMLSpanElement> & {
 	label?: string;
 	/** Stamps `aria-disabled` and disables the remove control: the tag is skipped by arrow keys and cannot be selected or removed. */
 	disabled?: boolean;
-	/** Template for the remove button's name, where `{label}` is this tag's label. Default: `'Remove'`. */
+	/** Template for the remove button's name, where `{label}` is this tag's label. Default: `'Remove {label}'`. */
 	removeLabel?: string;
 };
 
@@ -64,7 +64,9 @@ export function RuiTag({
 			{children}
 			<RuiTagRemove
 				disabled={disabled}
-				aria={removeLabel ? { label: formatRemoveLabel(removeLabel, label ?? '') } : undefined}
+				aria={{
+					label: formatRemoveLabel(removeLabel, label || (typeof children === 'string' ? children : '')),
+				}}
 			/>
 		</span>
 	);

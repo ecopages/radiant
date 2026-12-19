@@ -605,11 +605,11 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	}
 
 	/**
-	 * Keep the native fact a host reports for a path with no control registered here.
+	 * Keep the native fact a host reports for a path.
 	 *
 	 * @remarks A registered control is read directly when validating, which is
-	 * fresher, so a fact only fills in for a path with no registered control. `null`
-	 * clears it.
+	 * fresher, so a fact only fills in for a path with no registered control, or
+	 * one whose control cannot say yet. `null` clears it.
 	 */
 	private recordNative(path: string, fact: NativeValidity | null): void {
 		if (fact) {
@@ -629,11 +629,12 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		if (disabled ? disabled.has(name) : this.isDisabled(name)) {
 			return undefined;
 		}
-		const reported = this.fields.has(name) ? undefined : this.ownRead(this.reportedNative, name);
-		if (reported) {
-			return { type: reported.type, params: reported.params, message: reported.message || undefined };
+		const own = this.fields.get(name)?.getValidity?.();
+		if (own !== undefined) {
+			return own ?? undefined;
 		}
-		return this.fields.get(name)?.getValidity?.() ?? undefined;
+		const reported = this.ownRead(this.reportedNative, name);
+		return reported && { type: reported.type, params: reported.params, message: reported.message || undefined };
 	}
 
 	shouldValidate(name: string, trigger: 'change' | 'blur'): boolean {
