@@ -422,9 +422,16 @@ describe('FormStore', () => {
 			expect(store.getFieldError('code')).toBeUndefined();
 		});
 
-		it('publishes the new message of an unchanged value committed with the same kind of error', async () => {
+		it.each([
+			['nothing else changed', false],
+			['another value was written since', true],
+		])('publishes the new message of an unchanged value with the same kind of error when %s', async (_, write) => {
 			const resolver = vi.fn(async () => ({ values: {}, errors: {} }));
-			const store = new FormStore<{ code: string }>({ resolver, mode: 'onChange', defaultValues: { code: '' } });
+			const store = new FormStore<{ code: string; other: string }>({
+				resolver,
+				mode: 'onChange',
+				defaultValues: { code: '', other: '' },
+			});
 			let max = 10;
 			control(store, {
 				get current() {
@@ -434,10 +441,13 @@ describe('FormStore', () => {
 			await store.handleFieldChange('code');
 
 			max = 8;
+			if (write) {
+				store.setValue('other', '1');
+			}
 			await store.handleFieldChange('code');
 
 			expect(store.errors.code).toEqual({ type: 'rangeOverflow', message: 'At most 8', params: { max: 8 } });
-			expect(resolver).toHaveBeenCalledTimes(1);
+			expect(resolver).toHaveBeenCalledTimes(write ? 2 : 1);
 		});
 
 		it('validates nothing for a path that was never validated', async () => {

@@ -760,8 +760,8 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	 * A change event whose value the store already holds writes nothing and marks nothing dirty. A control
 	 * can still turn valid or invalid without its value moving, so the field is validated again when the
 	 * mode asks for validation on change and the control's native fact differs from the one the last
-	 * validation of the path read. When the resolver would be given what it last answered for, the
-	 * control's fact is combined with that answer instead, without validating.
+	 * validation of the path read, unless the resolver would be given what it last answered for.
+	 * Otherwise the control's fact, message and params included, is combined with that answer.
 	 *
 	 * @remarks The comparison is with what validation saw, not with the error shown: a shown rule or
 	 * resolver error would never match a control with no native problem, and every change would validate
@@ -777,13 +777,11 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			await running.promise;
 			return;
 		}
-		if (isSameValue(this.verdicts.get(name)?.input, this.resolverInput())) {
-			this.recombine(name);
-			return;
-		}
-		const current = this.readNativeError(name)?.type ?? null;
-		if (current !== (this.validatedNative.get(name) ?? null)) {
+		const answered = isSameValue(this.verdicts.get(name)?.input, this.resolverInput());
+		if (!answered && (this.readNativeError(name)?.type ?? null) !== (this.validatedNative.get(name) ?? null)) {
 			await this.validatePath(name);
+		} else {
+			this.recombine(name);
 		}
 	}
 
