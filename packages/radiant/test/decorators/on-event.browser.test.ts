@@ -262,6 +262,45 @@ describe('onEvent', () => {
 		expect(matching).not.toHaveBeenCalled();
 	});
 
+	it.each([false, true])('runs a listener subscribed while its event is dispatching, with once %s', (once) => {
+		@customElement(`subscribed-mid-dispatch-${once}`)
+		class SubscribedMidDispatch extends RadiantElement {}
+		void SubscribedMidDispatch;
+
+		const element = document.createElement(`subscribed-mid-dispatch-${once}`) as SubscribedMidDispatch;
+		const button = element.appendChild(document.createElement('button'));
+		document.body.appendChild(element);
+		const listener = vi.fn();
+		button.addEventListener(
+			'click',
+			() => element.subscribeEvent({ type: 'click', selector: 'button', listener, options: { once } }),
+			{ once: true },
+		);
+
+		button.click();
+
+		expect(listener).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the `once` a listener was subscribed with', () => {
+		@customElement('subscribed-with-options')
+		class SubscribedWithOptions extends RadiantElement {}
+		void SubscribedWithOptions;
+
+		const element = document.createElement('subscribed-with-options') as SubscribedWithOptions;
+		const button = element.appendChild(document.createElement('button'));
+		document.body.appendChild(element);
+		const listener = vi.fn();
+		const options = { once: false };
+		element.subscribeEvent({ type: 'click', selector: 'button', listener, options });
+
+		options.once = true;
+		button.click();
+		button.click();
+
+		expect(listener).toHaveBeenCalledTimes(2);
+	});
+
 	it('fires an inherited event handler once, including after reconnect', () => {
 		@customElement('inherited-on-event-base')
 		class InheritedOnEventBase extends RadiantElement {
