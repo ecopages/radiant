@@ -11,7 +11,7 @@
  *
  * See `packages/jsx/README.md` → "SSR Marker Lifecycle" for the full walkthrough.
  */
-import { isIterableRenderable, isTemplateResultLike } from '../types/renderable-guards.ts';
+import { isIterableRenderable, isKeyedJsxValue, isTemplateResultLike } from '../types/renderable-guards.ts';
 import type { JsxRenderable, TemplateResultLike } from '../types/index.ts';
 import { isCustomElementSubtreeRoot } from './hydration-subtree-policy.ts';
 import type { BindingKind } from '../types/renderable-types.ts';
@@ -56,6 +56,10 @@ export type TemplateHydrationIndexPlan = {
 export function countHydrationMarkers(value: JsxRenderable): number {
 	if (value === undefined || value === null || value === false || value === true) {
 		return 0;
+	}
+
+	if (isKeyedJsxValue(value)) {
+		return countHydrationMarkers(value.value);
 	}
 
 	if (isTemplateResultLike(value)) {
