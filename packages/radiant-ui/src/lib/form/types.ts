@@ -122,8 +122,12 @@ export type FieldRegistration = RegisterOptions & {
 	getRules?: () => FieldRules | undefined;
 	/** Whether the built-in store should skip this control during validation and submission. */
 	getDisabled?: () => boolean;
-	/** Read at validation time. Returns the failing native fact or `null` when valid. */
-	getValidity?: () => NativeValidity | null;
+	/**
+	 * Read at validation time. Returns the failing native fact, `null` when valid, or `undefined` when the control
+	 * cannot say yet, as before its element is defined. Nothing is reported for a control that cannot say, and the
+	 * built-in store then uses the fact last reported for its path.
+	 */
+	getValidity?: () => NativeValidity | null | undefined;
 	/** Move focus to this field's control. */
 	focus?: () => void;
 	onBlur?: () => void;

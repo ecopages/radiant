@@ -1,6 +1,8 @@
 import '@ecopages/radiant/server/install-ssr-runtime';
 import { renderToString } from '@ecopages/jsx/server';
 import { describe, expect, it } from 'vitest';
+import { RuiCombobox } from '../combobox/combobox';
+import { RuiSelect } from '../select/select';
 import { RuiTag, RuiTagGroup } from './tag-group';
 
 describe('RuiTag SSR', () => {
@@ -30,7 +32,20 @@ describe('remove button names in server markup', () => {
 		]);
 	});
 
-	it('stay `Remove` without one', () => {
-		expect(names(renderToString(<RuiTagGroup tags={tags} />))).toEqual(['Remove']);
+	it('name the chip without one', () => {
+		expect(names(renderToString(<RuiTagGroup tags={tags} />))).toEqual(['Remove Apple']);
+		expect(names(renderToString(<RuiTag value="a">Apple</RuiTag>))).toEqual(['Remove Apple']);
+		expect(names(renderToString(<RuiTag value="a" />))).toEqual(['Remove']);
+	});
+
+	it.each([
+		['select', RuiSelect],
+		['combobox', RuiCombobox],
+	])('name the chip of a multiple %s without one', (_, View) => {
+		const options = [{ value: 'a', label: 'Apple' }];
+
+		expect(names(renderToString(<View selectionMode="multiple" value="a" options={options} />))).toEqual([
+			'Remove Apple',
+		]);
 	});
 });

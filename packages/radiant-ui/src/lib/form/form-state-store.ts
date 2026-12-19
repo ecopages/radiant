@@ -82,7 +82,8 @@ export type FormStateFocusSource = 'user' | 'program';
  * (so before `blur`), and through a microtask for a store write, a reset, a
  * rename, a control that connects, and a control that disconnects (`null`, unless
  * another live control is bound to that path, as when rows move). A fact is
- * `null` for a valid control. A store binds each fact to the value it holds at
+ * `null` for a valid control. A control that cannot say, as before its element
+ * is defined, is left out, and only a control that reported is withdrawn. A store binds each fact to the value it holds at
  * that path and drops it when the path is reported `null` or removed.
  *
  * Each member is here because `<rui-form>` calls it:

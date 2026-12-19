@@ -12,6 +12,7 @@ import {
 	readControlName,
 	writeControlValue,
 } from './control-protocol';
+import '../../components/ui/date-input/date-input.script';
 
 describe('field control protocol on the SSR DOM', () => {
 	it('discovers rui-select hosts when no marked descendant exists', () => {
@@ -159,6 +160,7 @@ describe('field control protocol on the SSR DOM', () => {
 	});
 
 	it('normalizes adapter validity into a single native fact', () => {
+		customElements.define('x-normalized-validity', class extends HTMLElement {});
 		registerFieldControl('x-normalized-validity', {
 			read: () => '',
 			write: () => {},

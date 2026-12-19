@@ -578,11 +578,15 @@ export function readControlDisabled(control: HTMLElement): boolean {
 /**
  * Reads a native validity fact through the adapter or the control's validity properties.
  *
- * @remarks Returns `null` for a valid control or when validity is unavailable. Reads properties
- * without firing an `invalid` event.
+ * @remarks Returns `null` for a valid control or when validity is unavailable, and `undefined` when the control
+ * cannot say yet: its element is not defined (see {@link isUnreadHost}), so no adapter is asked about it. Reads
+ * properties without firing an `invalid` event.
  */
-export function readControlValidity(control: HTMLElement): NativeValidity | null {
+export function readControlValidity(control: HTMLElement): NativeValidity | null | undefined {
 	const host = resolveControlHost(control);
+	if (isUnreadHost(host)) {
+		return undefined;
+	}
 	const adapter = findControlAdapter(host.localName);
 	const validity = adapter?.validity ? adapter.validity(host) : readValidity(host);
 	if (!validity || validity.valid) {

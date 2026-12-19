@@ -10,7 +10,12 @@ import { RuiCheckbox as RuiCheckboxScript } from '../checkbox/checkbox.script';
 import { RuiField as RuiFieldScript } from '../field/field.script';
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
 import { ContextSubscriptionRequestEvent } from '@ecopages/radiant/context';
-import { findFieldControl, findFieldError, registerFieldControl } from '@/lib/form/control-protocol';
+import {
+	announceControlConnect,
+	findFieldControl,
+	findFieldError,
+	registerFieldControl,
+} from '@/lib/form/control-protocol';
 import type { FormStateStore, FormStateStoreSnapshot, NativeValidity } from '@/lib/form/form-state-store';
 import { FormStore } from '@/lib/form/form-store';
 import type { FieldError } from '@/lib/form/types';
@@ -2089,5 +2094,157 @@ describe('rui-form with an injected store', () => {
 			expect(writes).toHaveLength(1);
 			expect(store.getValue('topics')).toEqual(['b']);
 		});
+	});
+});
+
+describe('rui-form with an injected store and a control that is not defined yet', () => {
+	const loading: NativeValidity = { type: 'customError', message: 'Still loading' };
+	const picked: NativeValidity = { type: 'customError', params: undefined, message: 'Pick one' };
+	let tags = 0;
+
+	/** A tag of its own for each control, so a test can define it when it likes. */
+	function lazyTag(): { tag: string; define: () => void } {
+		tags += 1;
+		const tag = `x-lazy-widget-${tags}`;
+		registerFieldControl(tag, {
+			read: (host) => host.getAttribute('value') ?? '',
+			write: (host, value) => host.setAttribute('value', value == null ? '' : String(value)),
+			validity: () => ({ valid: false, message: 'Pick one' }),
+		});
+		return {
+			tag,
+			define: () =>
+				customElements.define(
+					tag,
+					class extends HTMLElement {
+						connectedCallback() {
+							announceControlConnect(this);
+						}
+					},
+				),
+		};
+	}
+
+	async function mountLazy(store: FormStateStore, controls: Array<{ tag: string; name: string }>) {
+		const form = document.createElement('rui-form') as RuiFormElement;
+		form.connect(store);
+		const nativeForm = document.createElement('form');
+		nativeForm.setAttribute('data-ref', 'form');
+		nativeForm.noValidate = true;
+		const fields = controls.map(({ tag, name }) => {
+			const field = document.createElement('rui-field') as HTMLElement;
+			field.innerHTML = `<${tag} name="${name}"></${tag}>`;
+			nativeForm.append(field);
+			return field;
+		});
+		form.append(nativeForm);
+		document.body.append(form);
+		cleanup.push(() => form.remove());
+		await customElements.whenDefined('rui-form');
+		await customElements.whenDefined('rui-field');
+		await flushRender();
+		await settle();
+		return { form, nativeForm, fields };
+	}
+
+	function reports(calls: Call[]) {
+		return calls.filter((call) => call.kind === 'reportNative').flatMap((call) => Object.entries(call.facts ?? {}));
+	}
+
+	it('reports nothing when it registers, syncs, changes, moves, is renamed or is removed', async () => {
+		const { store, calls, facts } = createTestStore({ a: '', b: '' });
+		const lazy = lazyTag();
+		const { form, nativeForm, fields } = await mountLazy(store, [{ tag: lazy.tag, name: 'a' }]);
+		const field = fields[0] as HTMLElement;
+		expect(reports(calls)).toEqual([]);
+
+		store.reportNative({ a: loading, b: loading });
+		calls.length = 0;
+
+		form.sync();
+		const control = findFieldControl(field) as HTMLElement;
+		control.dispatchEvent(new Event('change', { bubbles: true }));
+		control.setAttribute('value', 'typed');
+		control.dispatchEvent(new Event('input', { bubbles: true }));
+		await settle();
+		expect(store.getValue('a')).toBe('typed');
+
+		nativeForm.prepend(field);
+		await settle();
+
+		renameControl(field, 'b');
+		focusOut(field);
+		await settle();
+
+		field.remove();
+		await settle();
+
+		expect(reports(calls)).toEqual([]);
+		expect(facts()).toEqual({ a: loading, b: loading });
+	});
+
+	it('keeps the facts of two equal rows that swap paths one after the other', async () => {
+		const { store, calls, facts } = createTestStore({ rows: [{ x: '' }, { x: '' }] });
+		const lazy = lazyTag();
+		const { fields } = await mountLazy(store, [
+			{ tag: lazy.tag, name: 'rows.0.x' },
+			{ tag: lazy.tag, name: 'rows.1.x' },
+		]);
+		const [first, second] = fields as [HTMLElement, HTMLElement];
+		store.reportNative({ 'rows.0.x': loading, 'rows.1.x': loading });
+		calls.length = 0;
+
+		renameControl(first, 'rows.1.x');
+		focusOut(first);
+		await settle();
+		renameControl(second, 'rows.0.x');
+		focusOut(second);
+		await settle();
+
+		expect(reports(calls)).toEqual([]);
+		expect(facts()).toEqual({ 'rows.0.x': loading, 'rows.1.x': loading });
+	});
+
+	it('reports its verdict once it is defined, and withdraws it when it is removed', async () => {
+		const { store, calls, facts } = createTestStore({ a: '' });
+		const lazy = lazyTag();
+		const { fields } = await mountLazy(store, [{ tag: lazy.tag, name: 'a' }]);
+
+		lazy.define();
+		await settle();
+
+		expect(facts()).toEqual({ a: picked });
+		calls.length = 0;
+
+		(fields[0] as HTMLElement).remove();
+		await settle();
+
+		expect(reports(calls)).toEqual([['a', null]]);
+	});
+
+	it('leaves the fact of a control it replaced until it can be read or leaves', async () => {
+		const { store, calls, facts } = createTestStore({ a: '' });
+		const first = lazyTag();
+		const next = lazyTag();
+		first.define();
+		const { form, fields } = await mountLazy(store, [{ tag: first.tag, name: 'a' }]);
+		const field = fields[0] as HTMLElement;
+		expect(facts()).toEqual({ a: picked });
+		calls.length = 0;
+
+		const replacement = document.createElement(next.tag);
+		replacement.setAttribute('name', 'a');
+		findFieldControl(field)?.replaceWith(replacement);
+		await settle();
+		form.sync();
+		await settle();
+
+		expect(reports(calls)).toEqual([]);
+		expect(facts()).toEqual({ a: picked });
+
+		field.remove();
+		await settle();
+
+		expect(reports(calls)).toEqual([['a', null]]);
 	});
 });

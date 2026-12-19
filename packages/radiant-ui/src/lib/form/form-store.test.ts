@@ -884,6 +884,26 @@ describe('FormStore', () => {
 			await vi.waitFor(() => expect(store.errors.a?.type).toBe('typeMismatch'));
 		});
 
+		it('uses a reported fact while the registered control cannot say', async () => {
+			let validity: NativeValidity | null | undefined = undefined;
+			const store = new FormStore<{ a: string }>({ defaultValues: { a: 'x' } });
+			store.register({
+				element: document.createElement('div'),
+				name: 'a',
+				getValue: () => 'x',
+				setValue: () => {},
+				getValidity: () => validity,
+			});
+			store.reportNative({ a: { type: 'customError', message: 'Still loading' } });
+
+			expect(await store.validate(['a'])).toEqual({ outcome: 'invalid' });
+			expect(store.getFieldError('a')).toBe('Still loading');
+
+			validity = null;
+
+			expect(await store.validate(['a'])).toEqual({ outcome: 'passed' });
+		});
+
 		it('does not validate a path that was never checked when a fact is reported', async () => {
 			const store = new FormStore<{ a: string }>({ defaultValues: { a: 'x' } });
 			store.register({
