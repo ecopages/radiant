@@ -165,7 +165,7 @@ The nested control keeps its own control tokens (`--size-control-*`, `--radius-c
 | --- | --- | --- | --- |
 | `error` | `string` | `''` | Standalone error message when not using a form provider. |
 | `invalid` | `boolean` | `false` | Standalone invalid flag when not using a form provider. |
-| `required-text` | `string` | `'Required'` | The hidden text that says a required `group` or `list` target is required. Prop: `requiredText`. |
+| `required-text` | `string` | unset | The hidden text that says a required `group` or `list` target is required; `'Required'` when unset. Prop: `requiredText`. |
 | `required` | `boolean` | `false` | Presentation only: sets `aria-required` on the control and `fieldContext.required` for a required marker, in every mode. It validates nothing. A `required` rule still validates with the built-in store and also implies it. |
 | `data-default-value` | `string` | | JSON-serialized default value for SSR hydration. |
 

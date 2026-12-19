@@ -140,7 +140,7 @@ export type RuiFieldProps = {
 	defaultValueData?: string;
 	/** Presentation only: `aria-required` and the required marker; validates nothing. */
 	required?: boolean;
-	/** The hidden text that says a `group` or `list` target is required. Default: `'Required'`. */
+	/** The hidden text that says a `group` or `list` target is required. Unset by default, which shows `'Required'`. */
 	requiredText?: string;
 	/** Standalone error message when not using a form provider. */
 	error?: string;
@@ -211,7 +211,8 @@ export type RuiFieldProps = {
  *
  * @attr {string} error - Standalone error message when not using a form provider. Default: `''`.
  * @attr {boolean} invalid - Standalone invalid flag when not using a form provider. Default: `false`.
- * @attr {string} required-text - The hidden text that says a `group` or `list` target is required. Default: `'Required'`.
+ * @attr {string} required-text - The hidden text that says a `group` or `list` target is required. Unset by default,
+ * which shows `'Required'`.
  * @attr {string} data-default-value - JSON-serialized default value for SSR hydration. Default: `undefined`.
  *
  * @remarks
@@ -237,7 +238,7 @@ export class RuiField extends RadiantElement {
 	@prop({ type: Boolean, reflect: true, defaultValue: false }) required: boolean;
 	@prop({ type: String, defaultValue: '' }) error: string;
 	@prop({ type: Boolean, reflect: true, defaultValue: false }) invalid: boolean;
-	@prop({ type: String, attribute: 'required-text', defaultValue: 'Required' }) requiredText: string;
+	@prop({ type: String, attribute: 'required-text', defaultValue: undefined }) requiredText?: string;
 
 	@provideContext({
 		context: fieldContext,
@@ -496,6 +497,11 @@ export class RuiField extends RadiantElement {
 			return this.defaultValue;
 		}
 		return this.parseJsonAttr(this.defaultValueData ?? this.getAttribute(RUI_FIELD_DEFAULT_VALUE_ATTR));
+	}
+
+	/** `requiredText`, which stays unset unless its author sets it, so a host can tell the two apart. */
+	private get shownRequiredText(): string {
+		return this.requiredText ?? 'Required';
 	}
 
 	private isRequired(): boolean {
@@ -768,7 +774,7 @@ export class RuiField extends RadiantElement {
 				!fieldIds.includes(id) &&
 				!this.fieldDescribedBy.includes(id),
 		);
-		const requiredId = holdRequiredDescription(this, saysRequired, this.requiredText) ?? groupsOwn;
+		const requiredId = holdRequiredDescription(this, saysRequired, this.shownRequiredText) ?? groupsOwn;
 		this.fieldDescribedBy = requiredId ? [...fieldIds, requiredId] : fieldIds;
 		return awaitsTarget ? '' : [...authored, ...this.fieldDescribedBy].join(' ');
 	}
@@ -804,7 +810,7 @@ export class RuiField extends RadiantElement {
 			this.syncAriaTargets(ariaTargets, controlId, describedBy, invalid, required);
 		}
 		if (controlHost && ariaTarget && DESCRIBED_AS_REQUIRED.has(controlHost.localName)) {
-			setRequiredByField(controlHost, required, this.requiredText);
+			setRequiredByField(controlHost, required, this.shownRequiredText);
 			syncRequiredDescription(controlHost, ariaTarget);
 		}
 		const labelId = this.syncLabel(ariaTargets, ariaTarget, paintedByHost, controlId);

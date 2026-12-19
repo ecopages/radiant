@@ -8,3 +8,5 @@ Rendering an empty child again no longer clears nodes other code added to that e
 Chip remove buttons can be translated, also in server markup, with a `removeLabel` template such as `Retirer {label}`: on `RuiSelect`, `RuiCombobox`, `RuiEmbeddedTagGroup`, `RuiTag` and `rui-tag-group` (`remove-label`).
 
 `rui-field` seeds its control from the server's `data-default-value` again when no `defaultValue` is set, so server-printed values no longer come up empty.
+
+`rui-field` leaves `requiredText` unset unless you set it, and still says "Required", so an app can apply its own translation to the fields that set none.
