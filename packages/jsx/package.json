@@ -1,6 +1,6 @@
 {
 	"name": "@ecopages/jsx",
-	"version": "0.15.3",
+	"version": "0.15.4",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/ecopages/radiant.git",
@@ -86,6 +86,6 @@
 		"typescript": "catalog:"
 	},
 	"peerDependencies": {
-		"@ecopages/signals": ">=0.15.3"
+		"@ecopages/signals": ">=0.15.4"
 	}
 }
