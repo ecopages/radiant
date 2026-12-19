@@ -66,11 +66,7 @@ let trieNodeCount = 0;
  * tree is built for each use and not kept, so shapes built from data cannot grow the cache without bound. Templates
  * rooted at a custom element are never nested, so a host's children mount as their own templates.
  */
-export function getTemplateTree(
-	template: TemplateResultLike,
-	contextParent: Node | null,
-	rootTarget: HTMLElement,
-): TemplateTree {
+export function getTemplateTree(template: TemplateResultLike, contextParent: Node | null): TemplateTree {
 	const contextElement = contextParent instanceof Element ? contextParent : contextParent?.parentElement;
 	const namespace = contextElement?.namespaceURI ?? HTML_NAMESPACE_URI;
 	const context = namespace === HTML_NAMESPACE_URI ? namespace : `${namespace} ${contextElement?.localName}`;
@@ -79,8 +75,8 @@ export function getTemplateTree(
 	const start = contextNode && stepTrie(contextNode, compiled);
 	const leaf = start && walkNestedShapes(template, compiled, start);
 
-	if (!leaf) return buildTemplateTree(template, contextParent, rootTarget);
-	return (leaf.tree ??= buildTemplateTree(template, contextParent, rootTarget));
+	if (!leaf) return buildTemplateTree(template, contextParent);
+	return (leaf.tree ??= buildTemplateTree(template, contextParent));
 }
 
 /** Clones a tree and binds an instance to each of its templates, nested instances already mounted in their parts. */
@@ -125,7 +121,6 @@ function createTreeInstance(
 				binding: part.binding,
 				element: nodes[part.element] as Element,
 				index: part.index,
-				rootTarget,
 				subscriptionSerial: 0,
 				type: 'attribute',
 			});
@@ -230,12 +225,8 @@ type BuiltTemplate = {
  * cloned, normalized against its parent, and inserted into its parent's child range. Paths are then read from the
  * root, so they hold for every clone.
  */
-function buildTemplateTree(
-	template: TemplateResultLike,
-	contextParent: Node | null,
-	rootTarget: HTMLElement,
-): TemplateTree {
-	const built = buildTemplate(template, contextParent, rootTarget);
+function buildTemplateTree(template: TemplateResultLike, contextParent: Node | null): TemplateTree {
+	const built = buildTemplate(template, contextParent);
 
 	const order = new Map<Node, NodeRef>();
 	collectNodes(built.fragment, Number.POSITIVE_INFINITY).forEach((node, index) => order.set(node, index));
@@ -243,15 +234,11 @@ function buildTemplateTree(
 	return { content: built.fragment, nodeCount: order.size, root };
 }
 
-function buildTemplate(
-	template: TemplateResultLike,
-	contextParent: Node | null,
-	rootTarget: HTMLElement,
-): BuiltTemplate {
+function buildTemplate(template: TemplateResultLike, contextParent: Node | null): BuiltTemplate {
 	const compiled = getCompiledTemplate(template);
 	const fragment = compiled.clientContent.cloneNode(true) as DocumentFragment;
 	normalizeTemplateFragmentNamespaces(fragment, contextParent, template.rootLocalName);
-	const liveParts = createLiveTemplateParts(fragment, compiled.clientParts, rootTarget);
+	const liveParts = createLiveTemplateParts(fragment, compiled.clientParts);
 	const rootNodes = Array.from(fragment.childNodes);
 	const children: (BuiltTemplate | null)[] = [];
 
@@ -263,7 +250,7 @@ function buildTemplate(
 			continue;
 		}
 
-		const child = buildTemplate(nested, getRangeParent(part) ?? contextParent, rootTarget);
+		const child = buildTemplate(nested, getRangeParent(part) ?? contextParent);
 		insertIntoRange(part, child.rootNodes);
 		children.push(child);
 	}

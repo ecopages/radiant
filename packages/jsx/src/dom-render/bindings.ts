@@ -112,10 +112,13 @@ function applyBooleanBinding(
 }
 
 /**
- * @remarks A live part registers a wrapper of its own around the handler, not the handler itself. The browser keeps
- * one registration per event and listener, so two parts bound to one function would share it, and dropping one would
- * remove the other's. The wrapper stays registered while the part has a handler and reads the current one when the
- * event reaches it, so a new handler keeps the place of the one it replaces among the element's listeners.
+ * @remarks A live part registers itself as the listener, not the handler. The browser keeps one registration per event
+ * and listener, so two parts bound to one function would share it, and dropping one would remove the other's. The part
+ * stays registered while it has a handler and reads the current one when the event reaches it, so a new handler keeps
+ * the place of the one it replaces among the element's listeners.
+ *
+ * Disposal leaves the registration on the discarded element and clears the handler, so {@link dispatchToPart} ignores
+ * the event.
  */
 function applyNativeEventBinding(
 	element: Element,
@@ -134,16 +137,18 @@ function applyNativeEventBinding(
 	updatePreviousValue(livePart, value);
 
 	if (!handler) {
-		if (livePart.nativeListener) element.removeEventListener(name, livePart.nativeListener);
-		livePart.nativeListener = undefined;
-	} else if (!livePart.nativeListener) {
-		livePart.nativeListener = (event) => {
-			const current = livePart.previousValue as EventListenerOrEventListenerObject;
-			if (typeof current === 'function') current.call(element, event);
-			else current.handleEvent(event);
-		};
-		element.addEventListener(name, livePart.nativeListener);
+		if (livePart.handleEvent) element.removeEventListener(name, livePart as EventListenerObject);
+		livePart.handleEvent = undefined;
+	} else if (!livePart.handleEvent) {
+		livePart.handleEvent = dispatchToPart;
+		element.addEventListener(name, livePart as EventListenerObject);
 	}
+}
+
+function dispatchToPart(this: LiveAttributePart, event: Event): void {
+	const current = this.previousValue as EventListenerOrEventListenerObject | undefined;
+	if (typeof current === 'function') current.call(this.element, event);
+	else current?.handleEvent(event);
 }
 
 /**

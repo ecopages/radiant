@@ -1,4 +1,3 @@
-import { isEventListenerObject } from './runtime-helpers.ts';
 import type {
 	LiveAttributePart,
 	LiveTemplatePart,
@@ -54,28 +53,13 @@ export function disposeLiveTemplateParts(parts: readonly LiveTemplatePart[]): vo
 	}
 }
 
+/**
+ * @remarks An event listener stays on the discarded element, to be collected with it: without the handler the part
+ * ignores the event, also on a node the application still holds.
+ */
 export function disposeLiveAttributePart(part: LiveAttributePart): void {
 	releaseLiveAttributeSubscription(part);
-
-	if (part.binding.kind === 'ref') {
-		detachRef(part);
-		part.previousValue = undefined;
-		return;
-	}
-
-	if (
-		!part.previousValue ||
-		(!isEventListenerObject(part.previousValue) && typeof part.previousValue !== 'function')
-	) {
-		part.previousValue = undefined;
-		return;
-	}
-
-	if (part.nativeListener) {
-		part.element.removeEventListener(part.binding.name, part.nativeListener);
-		part.nativeListener = undefined;
-	}
-
+	if (part.binding.kind === 'ref') detachRef(part);
 	part.previousValue = undefined;
 }
 

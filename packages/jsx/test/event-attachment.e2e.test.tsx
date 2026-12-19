@@ -175,6 +175,96 @@ describe('a new on:* handler replaces the one behind the same listener', () => {
 	});
 });
 
+describe('on:* after its view is torn down', () => {
+	const button = (handler: unknown) => jsx('button', { 'on:click': handler });
+	const list = (ids: readonly string[], handler: unknown) =>
+		jsx('ul', { children: ids.map((id) => jsx('li', { children: button(handler) }, id)) });
+
+	type Root = ReturnType<typeof createRoot>;
+	type Teardown = [string, (root: Root, handler: unknown) => void, (root: Root) => void];
+
+	const teardowns: Teardown[] = [
+		[
+			'unmount',
+			(root, handler) => root.render(jsx('div', { children: button(handler) })),
+			(root) => root.unmount(),
+		],
+		['another template', (root, handler) => root.render(button(handler)), (root) => root.render(jsx('p', {}))],
+		['text', (root, handler) => root.render(button(handler)), (root) => root.render('gone')],
+		[
+			'an empty child',
+			(root, handler) => root.render(jsx('div', { children: button(handler) })),
+			(root) => root.render(jsx('div', { children: null })),
+		],
+		[
+			'a removed keyed row',
+			(root, handler) => root.render(list(['a', 'b'], handler)),
+			(root) => root.render(list(['b'], () => {})),
+		],
+		[
+			'a cleared keyed list',
+			(root, handler) => root.render(list(['a'], handler)),
+			(root) => root.render(list([], undefined)),
+		],
+	];
+
+	test.each(teardowns)('%s silences the handler on a node the application holds', (_name, mount, tearDown) => {
+		const container = mountContainer();
+		const root = createRoot(container);
+		const handleEvent = vi.fn();
+		const handler = vi.fn();
+
+		for (const bound of [handler, { handleEvent }]) {
+			mount(root, bound);
+			const held = element(container, 'button');
+
+			tearDown(root);
+			expect(held.isConnected).toBe(false);
+			held.click();
+			document.body.append(held);
+			held.click();
+			held.remove();
+		}
+
+		expect(handler).not.toHaveBeenCalled();
+		expect(handleEvent).not.toHaveBeenCalled();
+	});
+
+	test('a handler that tears its view down keeps the event from the handlers not yet reached', () => {
+		const container = mountContainer();
+		const root = createRoot(container);
+		const sameElement = vi.fn();
+		const ancestor = vi.fn();
+		root.render(
+			jsx('section', {
+				'on:click': ancestor,
+				children: jsx('button', { 'on:click': () => root.unmount(), 'on-native:click': sameElement }),
+			}),
+		);
+
+		element(container, 'button').click();
+
+		expect(sameElement).not.toHaveBeenCalled();
+		expect(ancestor).not.toHaveBeenCalled();
+	});
+
+	test('one function bound twice on an element is removed one binding at a time', () => {
+		const container = mountContainer();
+		const root = createRoot(container);
+		const handler = vi.fn();
+		const render = (second: unknown) =>
+			root.render(jsx('button', { 'on:click': handler, 'on-native:click': second }));
+
+		render(handler);
+		element(container, 'button').click();
+		expect(handler).toHaveBeenCalledTimes(2);
+
+		render(undefined);
+		element(container, 'button').click();
+		expect(handler).toHaveBeenCalledTimes(3);
+	});
+});
+
 describe('on:* on server-rendered markup', () => {
 	function hydrate(handlers: EventBindingHandlers) {
 		const container = mountContainer(HYDRATE_EVENT_BINDINGS_HTML);

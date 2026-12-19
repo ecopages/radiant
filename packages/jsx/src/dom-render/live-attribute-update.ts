@@ -22,6 +22,7 @@ function applyToPart(part: LiveAttributePart, value: unknown, deferredProperties
 export function updateLiveAttributePart(
 	part: LiveAttributePart,
 	value: unknown,
+	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
 ): void {
 	if (part.source) {
@@ -51,7 +52,7 @@ export function updateLiveAttributePart(
 			applyToPart(part, nextValue, nextDeferredProperties);
 			flushDeferredProperties(nextDeferredProperties);
 		},
-		part.rootTarget,
+		rootTarget,
 	);
 	applyToPart(part, readReactiveChildSourceValue(value), deferredProperties);
 }

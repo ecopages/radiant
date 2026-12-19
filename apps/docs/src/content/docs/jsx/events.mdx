@@ -36,7 +36,7 @@ For many repeated items, one `on:click` on their container, reading the item fro
 
 ## Removing A JSX Listener
 
-Each `on:*` or `on-native:*` binding registers its own listener on the element, so two bindings never share a browser registration, even with the same handler. A binding that is dropped (`on:click={undefined}`) or swapped detaches only its own listener. Because JSX registers a wrapper, `el.removeEventListener('click', yourHandler)` does not remove a listener JSX attached; change the JSX instead.
+Each `on:*` or `on-native:*` binding registers its own listener on the element, so two bindings never share a browser registration, even with the same handler. A binding that is dropped (`on:click={undefined}`) or swapped detaches only its own listener. Because JSX registers a listener object of its own, `el.removeEventListener('click', yourHandler)` does not remove a listener JSX attached; change the JSX instead. Once a render or `unmount()` drops the view, its handlers no longer run, also on an element you still hold.
 
 ## Relationship To @onEvent(...)
 

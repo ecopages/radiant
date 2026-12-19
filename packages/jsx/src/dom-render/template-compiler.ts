@@ -237,7 +237,6 @@ function readSlotOnlyChildren(
 export function createLiveTemplateParts(
 	fragment: DocumentFragment,
 	parts: readonly ClientTemplatePart[],
-	rootTarget: HTMLElement,
 ): LiveTemplatePart[] {
 	const liveParts: LiveTemplatePart[] = [];
 
@@ -269,7 +268,6 @@ export function createLiveTemplateParts(
 						binding: part.binding,
 						element,
 						index: part.index,
-						rootTarget,
 						subscriptionSerial: 0,
 						type: 'attribute',
 					}

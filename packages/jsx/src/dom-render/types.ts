@@ -112,14 +112,13 @@ export type LiveAttributePart = {
 	binding: Exclude<BindingDescriptor, { kind: 'child' }>;
 	element: Element;
 	index: number;
-	/** The wrapper a `native-event` part registered on its element, which calls the handler. */
-	nativeListener?: EventListener;
+	/** Set while an `on:*` or `on-native:*` part is registered on its element as the listener. */
+	handleEvent?: (this: LiveAttributePart, event: Event) => void;
 	previousValue?: unknown;
 	/** Runs when a `ref` part detaches: the cleanup its callback returned, or a call of the callback with `null`. */
 	refCleanup?: () => void;
 	/** Counts the detaches of a `ref` part, so an attach can tell that its part was detached while its callback ran. */
 	refEpoch?: number;
-	rootTarget: HTMLElement;
 	/**
 	 * Currently bound reactive source for this attribute part, when the binding value is subscribable.
 	 *

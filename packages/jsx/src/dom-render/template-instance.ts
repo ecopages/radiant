@@ -27,7 +27,7 @@ export function createTemplateInstance(
 	deferredProperties: DeferredPropertyBinding[],
 	contextParent: Node | null = rootTarget,
 ): TemplateInstance {
-	const instance = instantiateTemplateTree(getTemplateTree(template, contextParent, rootTarget), rootTarget);
+	const instance = instantiateTemplateTree(getTemplateTree(template, contextParent), rootTarget);
 	updateTemplateInstance(instance, template.values, deferredProperties);
 	return instance;
 }
@@ -50,7 +50,7 @@ export function updateTemplateInstance(
 
 	for (const part of parts) {
 		if (part.type === 'attribute') {
-			updateLiveAttributePart(part, values[part.index], deferredProperties);
+			updateLiveAttributePart(part, values[part.index], rootTarget, deferredProperties);
 			continue;
 		}
 
@@ -121,7 +121,6 @@ export function retargetTemplateInstance(
 						binding: part.binding,
 						element,
 						index: part.index,
-						rootTarget: instance.rootTarget,
 						subscriptionSerial: 0,
 						type: 'attribute',
 					})
@@ -136,7 +135,8 @@ export function retargetTemplateInstance(
 	});
 
 	for (const sameKey of attributes.values()) {
-		for (const dropped of sameKey) updateLiveAttributePart(dropped, undefined, deferredProperties);
+		for (const dropped of sameKey)
+			updateLiveAttributePart(dropped, undefined, instance.rootTarget, deferredProperties);
 	}
 
 	instance.compiled = next;

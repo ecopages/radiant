@@ -313,6 +313,7 @@ Radiant keeps the browser's event model instead of hiding it behind a synthetic 
 - `this` and `event.currentTarget` are the element. The browser clears `currentTarget` once dispatch ends, so read it before an `await`.
 - It runs before the bubble-phase listeners on ancestors, and `event.stopPropagation()` keeps the event from them. A capture-phase listener on an ancestor runs first.
 - A later render's new function takes the old one's place among the element's listeners, also during dispatch. `null` or `undefined` removes the listener.
+- Once a render or `unmount()` drops the view, the handler no longer runs, also on an element you still hold.
 - It runs when an ancestor stops the event, and on an element moved elsewhere in the page, such as a portaled popup.
 
 For many repeated items, one `on:click` on their container, reading the item from `event.target.closest(...)`, costs less memory than a handler per item.
@@ -450,7 +451,7 @@ Migration notes for this behaviour:
 
 - On a custom element most names are property bindings by default, so a key a spread drops sets `el.<key> = undefined` on the kept element instead of recreating it with its `@prop` defaults.
 - Reuse crosses component boundaries: two different function components that render the same root tag at the same position share the node, where React would remount. Give such elements distinct `key`s.
-- JSX-attached native listeners are registered through a wrapper per binding, so `el.removeEventListener(type, handler)` with your own function no longer removes a listener that JSX attached. Remove it by changing the JSX instead. Keys that stay bound keep their reactive subscription.
+- JSX-attached native listeners are registered through an object of their own per binding, so `el.removeEventListener(type, handler)` with your own function no longer removes a listener that JSX attached. Remove it by changing the JSX instead. Keys that stay bound keep their reactive subscription.
 
 ### Textarea children
 
@@ -548,7 +549,7 @@ The child then reconnects its current snapshot to those server nodes, then subsc
 | Reactive wrapper around either shape                                                                  | Inner snapshot     | Reconnects the current value, then subscribes                                                     |
 | Anything else                                                                                         | Client render      | Full mount; leftover SSR markers are replaced                                                     |
 
-Iterable fragment hydration supports lists of intrinsic template children (for example `<> <button/> <span/> </>`), including subscribable child bindings inside those templates and nested lists such as `<>{items.map(renderItem)}<footer/></>`. Each recovered child template stays in the root's ownership tree, so `unmount()` and later replacement renders dispose subscriptions and native listeners.
+Iterable fragment hydration supports lists of intrinsic template children (for example `<> <button/> <span/> </>`), including subscribable child bindings inside those templates and nested lists such as `<>{items.map(renderItem)}<footer/></>`. Each recovered child template stays in the root's ownership tree, so `unmount()` and later replacement renders dispose subscriptions and stop the handlers.
 
 Keyed identity is retained for keyed entries even when a list also has unkeyed entries. A mixed keyed/unkeyed list hydrates with keyed and positional ownership, so a later update does not rebuild keyed nodes when an unkeyed sibling changes. A reactive child at the fragment root reconnects like any other reactive child. DOM/script child-count mismatches fall back to a full client render. If an earlier sibling had already subscribed when that fallback happens, that sibling is disposed first. Incomplete recovery inside a single template disposes parts that already subscribed before falling back.
 
