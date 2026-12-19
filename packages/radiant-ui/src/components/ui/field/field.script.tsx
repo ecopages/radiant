@@ -227,7 +227,7 @@ export class RuiField extends RadiantElement {
 	declare readonly [JSX_PROPS]?: RuiFieldProps;
 
 	@prop({ type: Object, attribute: false }) rules?: FieldRules;
-	@prop({ type: Object, attribute: false }) defaultValue?: unknown;
+	@prop({ type: Object, attribute: false, defaultValue: undefined }) defaultValue?: unknown;
 	@prop({ type: String, attribute: RUI_FIELD_DEFAULT_VALUE_ATTR }) defaultValueData?: string;
 	/**
 	 * Presentation only: marks the field required for `aria-required` and the required

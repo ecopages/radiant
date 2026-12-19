@@ -11,6 +11,7 @@ import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
 import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { createManagedTag } from '../shared/chip-list';
+import { formatRemoveLabel } from '../shared/remove-label';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
 import { syncRequiredDescription } from '../shared/required-description';
 import { syncSelectedDescription } from './selected-description';
@@ -40,6 +41,8 @@ export type RuiTagGroupProps = {
 	/** Message of the validation error for an empty required selection. Default: `Select at least one option.` */
 	requiredMessage?: string;
 	label?: string;
+	/** Template for the remove button names, where `{label}` is the tag's label. Default: `'Remove {label}'`. */
+	removeLabel?: string;
 	disabled?: boolean;
 	selectionMode?: RuiTagGroupSelectionMode;
 	/** Lets tags be reordered by pointer drag, or by keyboard: Space lifts, arrows move, Space or Enter drops, Escape cancels. */
@@ -93,6 +96,7 @@ registerCatalogControl('rui-tag-group', stringArrayValueAdapter);
  * @attr {string} value - Comma-separated selected values in markup; the property is `string[]`. Default: `[]`.
  * @attr {string} name - Name used for native submission and field registration. Default: `''`.
  * @attr {string} label - Accessible name for the tag list.
+ * @attr {string} remove-label - Template for the remove button names, where `{label}` is the tag's label. Default: `Remove {label}`.
  * @attr {boolean} required - Requires at least one selected value. Default: `false`.
  * @attr {string} required-message - Validation message for an empty required selection. Default: `Select at least one option.`
  * @attr {boolean} disabled - Disable selection and removal. Default: `false`.
@@ -127,6 +131,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
 	value: string[];
 	@prop({ type: String, defaultValue: '' }) label: string;
+	@prop({ type: String, attribute: 'remove-label', defaultValue: '' }) removeLabel: string;
 	@prop({ type: String, attribute: 'selection-mode', defaultValue: 'multiple' })
 	selectionMode: RuiTagGroupSelectionMode;
 
@@ -305,7 +310,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 				removeButton.type = 'button';
 				removeButton.tabIndex = -1;
 				removeButton.disabled = this.effectiveDisabled || this.isTagDisabled(tag);
-				removeButton.setAttribute('aria-label', `Remove ${this.getTagLabel(tag)}`);
+				removeButton.setAttribute('aria-label', formatRemoveLabel(this.removeLabel, this.getTagLabel(tag)));
 			}
 		});
 		if (!this.effectiveDisabled) this.roving.sync();
@@ -372,7 +377,16 @@ export class RuiTagGroup extends MultiValueFormControl {
 		announceControlConnect(this);
 	}
 
-	@onUpdated(['value', 'label', 'required', 'effectiveDisabled', 'selectionMode', 'derivedItems', 'reorderable'])
+	@onUpdated([
+		'value',
+		'label',
+		'removeLabel',
+		'required',
+		'effectiveDisabled',
+		'selectionMode',
+		'derivedItems',
+		'reorderable',
+	])
 	onPropsUpdated(): void {
 		this.announcer.prepare();
 		this.syncManagedList();
@@ -428,7 +442,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 			root.appendChild(managed);
 		}
 
-		managed.replaceChildren(...this.derivedItems.map((item) => createManagedTag(item)));
+		managed.replaceChildren(...this.derivedItems.map((item) => createManagedTag(item, this.removeLabel)));
 
 		this.ensureTagIds();
 		this.syncList();

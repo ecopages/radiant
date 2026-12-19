@@ -476,6 +476,94 @@ describe('RuiSelect', () => {
 		});
 	});
 
+	describe('remove button names', () => {
+		const names = (host: ParentNode) =>
+			chipsOf(host).map((chip) => chip.querySelector('[data-tag-remove]')!.getAttribute('aria-label'));
+
+		it('follow `removeLabel` with the `options` API, also after it changes', async () => {
+			const host = document.body.appendChild(document.createElement('div'));
+			const root = createRoot(host);
+			const view = (removeLabel: string) => (
+				<RuiSelect selectionMode="multiple" value="cat" options={OPTIONS} removeLabel={removeLabel} />
+			);
+			root.render(view('Retirer {label}'));
+			await paintedChips(host, 1);
+			expect(names(host)).toEqual(['Retirer Cat']);
+
+			root.render(view('{label} entfernen'));
+
+			await vi.waitFor(() => expect(names(host)).toEqual(['Cat entfernen']));
+			root.unmount();
+		});
+
+		it('follow `removeLabel` of a composed chip wrapper', async () => {
+			const { host, cleanup } = mount(
+				<RuiSelect selectionMode="multiple" value="cat" label="Pets">
+					<RuiSelectControl>
+						<RuiSelectTrigger>
+							<RuiSelectValue>
+								<RuiEmbeddedTagGroup removeLabel="Retirer {label}" />
+							</RuiSelectValue>
+						</RuiSelectTrigger>
+					</RuiSelectControl>
+					<RuiSelectListbox>
+						<RuiListbox embedded options={OPTIONS} selectionMode="multiple" />
+					</RuiSelectListbox>
+				</RuiSelect>,
+			);
+			await paintedChips(host, 1);
+
+			expect(names(host)).toEqual(['Retirer Cat']);
+			cleanup();
+		});
+	});
+
+	describe('composed chips and no `tags`', () => {
+		const view = (value: string[]) => (
+			<RuiSelect selectionMode="multiple" value={value} label="Pets">
+				<RuiSelectControl>
+					<RuiSelectTrigger>
+						<RuiSelectValue>
+							<RuiEmbeddedTagGroup />
+						</RuiSelectValue>
+					</RuiSelectTrigger>
+				</RuiSelectControl>
+				<RuiSelectListbox>
+					<RuiListbox embedded options={OPTIONS} selectionMode="multiple" />
+				</RuiSelectListbox>
+			</RuiSelect>
+		);
+
+		it('keeps the chips while the parent renders again', async () => {
+			const host = document.body.appendChild(document.createElement('div'));
+			const root = createRoot(host);
+			root.render(view(['cat', 'dog']));
+			await paintedChips(host, 2);
+
+			root.render(view(['cat', 'dog']));
+
+			expect(chipsOf(host)).toHaveLength(2);
+			root.unmount();
+		});
+
+		it('keeps focus on a chip when the parent renders again after a removal', async () => {
+			const host = document.body.appendChild(document.createElement('div'));
+			const root = createRoot(host);
+			root.render(view(['cat', 'dog']));
+			const [first] = await paintedChips(host, 2);
+			const select = host.querySelector('rui-select') as RuiSelectElement;
+			select.addEventListener('change', () => root.render(view(select.value)));
+			first.querySelector<HTMLElement>('[data-tag-remove]')!.focus();
+
+			await browserUserEvent.keyboard('{Enter}');
+			await settled();
+
+			const [remaining] = await paintedChips(host, 1);
+			expect(document.activeElement).toBe(remaining);
+			root.unmount();
+		});
+	});
+
 	describe('chips whose code is still loading', () => {
 		it('paints the value the select holds once it arrives', async () => {
 			const { host, cleanup } = mount(<RuiSelect selectionMode="multiple" value="cat" options={OPTIONS} />);

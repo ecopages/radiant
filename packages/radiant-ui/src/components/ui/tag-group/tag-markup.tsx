@@ -3,6 +3,7 @@ import { withDefaultAriaLabel } from '@/lib/aria';
 import { cx } from '@/lib/cx';
 import { RuiIconX } from '@/lib/icons';
 import type { NativeButtonProps } from '@/lib/native-element-props';
+import { formatRemoveLabel } from '../shared/remove-label';
 
 export type RuiTagListProps = JsxElementProps<HTMLDivElement>;
 
@@ -24,6 +25,8 @@ export type RuiTagProps = JsxElementProps<HTMLSpanElement> & {
 	label?: string;
 	/** Stamps `aria-disabled` and disables the remove control: the tag is skipped by arrow keys and cannot be selected or removed. */
 	disabled?: boolean;
+	/** Template for the remove button's name, where `{label}` is this tag's label. Default: `'Remove'`. */
+	removeLabel?: string;
 };
 
 /**
@@ -38,7 +41,16 @@ export type RuiTagProps = JsxElementProps<HTMLSpanElement> & {
  * `[data-tag]` yourself without `[data-tag-remove]`. Tags built in
  * `createManagedTag` always include a remove control — edit both together.
  */
-export function RuiTag({ value, label, children, class: className, disabled, aria, ...props }: RuiTagProps) {
+export function RuiTag({
+	value,
+	label,
+	children,
+	class: className,
+	disabled,
+	aria,
+	removeLabel,
+	...props
+}: RuiTagProps) {
 	return (
 		<span
 			{...props}
@@ -50,7 +62,10 @@ export function RuiTag({ value, label, children, class: className, disabled, ari
 			aria-disabled={disabled ? 'true' : undefined}
 		>
 			{children}
-			<RuiTagRemove disabled={disabled} />
+			<RuiTagRemove
+				disabled={disabled}
+				aria={removeLabel ? { label: formatRemoveLabel(removeLabel, label ?? '') } : undefined}
+			/>
 		</span>
 	);
 }
@@ -79,7 +94,7 @@ export function RuiTagRemove({ children, class: className, aria, ...props }: Rui
 export type RuiTagData = { value: string; label: JsxRenderable; disabled?: boolean };
 
 /** The list of `tags`, one removable `RuiTag` each. */
-export function renderTagList(tags: RuiTagData[]) {
+export function renderTagList(tags: RuiTagData[], removeLabel?: string) {
 	return (
 		<RuiTagList>
 			{tags.map((tag) => (
@@ -87,6 +102,7 @@ export function renderTagList(tags: RuiTagData[]) {
 					value={tag.value}
 					label={typeof tag.label === 'string' ? tag.label : undefined}
 					disabled={tag.disabled}
+					removeLabel={removeLabel}
 				>
 					{tag.label}
 				</RuiTag>
@@ -98,6 +114,8 @@ export function renderTagList(tags: RuiTagData[]) {
 export type RuiEmbeddedTagGroupProps = {
 	tags?: RuiTagData[];
 	label?: string;
+	/** Template for the chips' remove button names, where `{label}` is the chip's label. Default: `'Remove {label}'`. */
+	removeLabel?: string;
 	children?: JsxRenderable;
 };
 
@@ -106,10 +124,15 @@ export type RuiEmbeddedTagGroupProps = {
  *
  * @remarks This module imports no element, so a view that draws only these chips does not load the tag group.
  */
-export function RuiEmbeddedTagGroup({ tags, label, children }: RuiEmbeddedTagGroupProps) {
+export function RuiEmbeddedTagGroup({ tags, label, removeLabel, children }: RuiEmbeddedTagGroupProps) {
 	return (
-		<div class="rui-tag-group" data-tag-group data-label={label || undefined}>
-			{tags != null ? renderTagList(tags) : children}
+		<div
+			class="rui-tag-group"
+			data-tag-group
+			data-label={label || undefined}
+			data-remove-label={removeLabel || undefined}
+		>
+			{tags != null ? renderTagList(tags, removeLabel) : children}
 		</div>
 	);
 }

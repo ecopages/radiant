@@ -135,7 +135,7 @@ An option can carry a `description`, a second line in the popup that describes i
 
 ## Multiple selection
 
-Set `selectionMode="multiple"`. The default `options` composition shows selected values as removable tags and adds a check indicator on each option. Composed layouts place a `RuiEmbeddedTagGroup` inside `RuiSelectValue`, and `RuiListboxOptionIndicator` inside an option to replace the check. Import `RuiEmbeddedTagGroup` from `@ecopages/radiant-ui/select`: it only prints the `[data-tag-group]` wrapper, so it defines no `rui-tag-group` element. Its `label` names the painted chip list (`'Tags'` without one). With `options`, set `selectedOptionsLabel` instead (default `'Selected options'`).
+Set `selectionMode="multiple"`. The default `options` composition shows selected values as removable tags and adds a check indicator on each option. Composed layouts place a `RuiEmbeddedTagGroup` inside `RuiSelectValue`, and `RuiListboxOptionIndicator` inside an option to replace the check. Import `RuiEmbeddedTagGroup` from `@ecopages/radiant-ui/select`: it only prints the `[data-tag-group]` wrapper, so it defines no `rui-tag-group` element. Its `label` names the painted chip list (`'Tags'` without one), and its `removeLabel` is a template for the remove button names, such as `'Retirer {label}'` (`'Remove {label}'` without one). With `options`, set the `selectedOptionsLabel` (default `'Selected options'`) and `removeLabel` view props instead.
 
 <Canvas of={Multiple} meta={SelectMeta} />
 
