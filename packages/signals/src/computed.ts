@@ -145,7 +145,7 @@ export class Computed<Value> extends SignalNode<Value> {
 		const previousError = this.error;
 		const wasInitialized = this.initialized;
 		let nextValue!: Value;
-		let nextDependencies = new Map<DependencyNode, number>();
+		let nextDependencies: Map<DependencyNode, number>;
 		let nextError: typeof COMPUTED_NO_ERROR | unknown = COMPUTED_NO_ERROR;
 
 		this.computing = true;
@@ -163,7 +163,6 @@ export class Computed<Value> extends SignalNode<Value> {
 			nextDependencies = this.pendingDependencies;
 			setActiveComputedSignal(previousActiveComputedSignal);
 			setActiveDependencyRecorder(previousActiveDependencyRecorder);
-			this.pendingDependencies = new Map();
 			this.computing = false;
 		}
 
