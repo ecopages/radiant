@@ -1,5 +1,32 @@
 # @ecopages/radiant-ui
 
+## 0.8.11
+
+### Patch Changes
+
+- [#927](https://github.com/ecopages/radiant/pull/927) [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0) Thanks [@andeeplus](https://github.com/andeeplus)! - An authored `aria-describedby` id that starts with `rui-option-description-` or `rui-required-` is no longer removed from a radio, a checkbox, an option or a required group. Only the ids the library generated are removed.
+
+- [#927](https://github.com/ecopages/radiant/pull/927) [`dda1606`](https://github.com/ecopages/radiant/commit/dda16065ff395e2f26c332549bb44a9f715407d4) Thanks [@andeeplus](https://github.com/andeeplus)! - A single-mode `rui-combobox` with a selection opens with every option and the selected one marked, instead of only the selected one. Filtering starts once the text in the input is edited. The first Arrow Up or Arrow Down press over the selected label moves to the selected option. The combobox marks that input with `data-rui-selection-text`, which `rui-autocomplete` reads as an empty query.
+
+- [#927](https://github.com/ecopages/radiant/pull/927) [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0) Thanks [@andeeplus](https://github.com/andeeplus)! - `RuiEmbeddedTagGroup`, the chip wrapper of a composed multiple select or combobox, is exported from `@ecopages/radiant-ui/select` and `@ecopages/radiant-ui/combobox`. Importing it from there defines no `rui-tag-group` element, unlike `RuiTagGroup embedded` from `./tag-group`.
+
+- [#927](https://github.com/ecopages/radiant/pull/927) [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0) Thanks [@andeeplus](https://github.com/andeeplus)! - `rui-field` keeps the `id` you write on its description and error elements, and describes the control with it.
+
+    For a control host that paints its own ARIA, `fieldAria` and `fieldAriaBindings` keep the `aria-describedby` already on the target: the field lists those ids ahead of its own on `fieldContext.describedBy`, and lists none until the target has rendered. `fieldAriaBindings` no longer removes the target's authored attributes before the field publishes.
+
+- [#927](https://github.com/ecopages/radiant/pull/927) [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0) Thanks [@andeeplus](https://github.com/andeeplus)! - A required `rui-field` around a control host that paints its own ARIA on a `group` or `list` target now says so: the id of a hidden `Required` text is part of `fieldContext.describedBy`, so `fieldAria(field, 'group')` and `fieldAriaBindings(selector, 'group')` put it on the target.
+
+- [#927](https://github.com/ecopages/radiant/pull/927) [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0) Thanks [@andeeplus](https://github.com/andeeplus)! - Keyboard focus on a remove button of a select or combobox chip, from before the chips were first painted, moves to the painted remove button of the same value instead of being left on a hidden one, and Enter or Space there removes the chip.
+
+- [#927](https://github.com/ecopages/radiant/pull/927) [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0) Thanks [@andeeplus](https://github.com/andeeplus)! - A key press on a stepper while its button is held with the pointer ends the pointer press, so each sends its own `change`, and the held button stops repeating. `RepeatController` calls `onEnd` for each of the two presses. On a number field, starting a press on one stepper also ends a press on the other, by key or pointer, so each reports its own value. `RepeatController` gains `end()`, which ends the press in progress.
+
+- [#927](https://github.com/ecopages/radiant/pull/927) [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0) Thanks [@andeeplus](https://github.com/andeeplus)! - Two English strings can now be set, with the same text as the default:
+
+    - `selectedOptionsLabel` on `RuiSelect` and `RuiCombobox` names the chip list of a multiple selection with `options` (`'Selected options'`).
+    - `requiredText` on `rui-field` (attribute `required-text`) is the hidden text that says a required `group` or `list` is required (`'Required'`).
+
+    A painted chip list also follows a later change of its wrapper's `label`.
+
 ## 0.8.10
 
 ### Patch Changes
