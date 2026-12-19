@@ -236,6 +236,29 @@ describe('FormStore', () => {
 			},
 		);
 
+		it('supersedes a validation still in flight when a control brings a value', async () => {
+			const store = new FormStore<{ code: string }>({
+				defaultValues: { code: '' },
+				resolver: async (values) => ({
+					values: {},
+					errors: values.code ? {} : { code: { type: 'required', message: 'Required' } },
+				}),
+			});
+			const validation = store.validate(['code']);
+			store.register({
+				element: document.createElement('div'),
+				name: 'code',
+				getValue: () => '123456',
+				setValue: () => {},
+				getEdited: () => true,
+			});
+
+			await expect(validation).resolves.toEqual({ outcome: 'overtaken' });
+			await settled();
+
+			expect(store.getFieldError('code')).toBeUndefined();
+		});
+
 		it('follows a control registered by a subscriber that is told of the verdict', async () => {
 			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
 			store.reportNative({ code: fromTheApp });
@@ -244,7 +267,7 @@ describe('FormStore', () => {
 				control(store, { current: null });
 			});
 
-			await store.validate(['code']);
+			await expect(store.validate(['code'])).resolves.toEqual({ outcome: 'overtaken' });
 			await settled();
 
 			expect(store.getFieldError('code')).toBeUndefined();
@@ -258,6 +281,46 @@ describe('FormStore', () => {
 
 			await expect(store.validate(['code'])).resolves.toEqual({ outcome: 'invalid' });
 			expect(store.getFieldError('code')).toBe('Too large');
+		});
+
+		it('takes the params of a control that spells a reported bigint as a string', async () => {
+			const tooLarge = { type: 'rangeOverflow', message: 'Too large' };
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			store.reportNative({ code: { ...tooLarge, params: { max: 1n } } });
+			await store.validate(['code']);
+
+			control(store, { current: { ...tooLarge, params: { max: '1n' } } });
+			await settled();
+
+			expect(store.errors.code).toEqual({ ...tooLarge, params: { max: '1n' } });
+		});
+
+		it('shows the resolver error again once a control is enabled with nothing left to report', async () => {
+			const store = new FormStore<{ code: string }>({
+				defaultValues: { code: '' },
+				resolver: async () => ({ values: {}, errors: { code: { type: 'taken', message: 'Taken' } } }),
+			});
+			let disabled = false;
+			let validity: NativeValidity | null = tooShort;
+			const handle = store.register({
+				element: document.createElement('div'),
+				name: 'code',
+				getValue: () => '',
+				setValue: () => {},
+				getValidity: () => validity,
+				getDisabled: () => disabled,
+			});
+			await store.validate(['code']);
+
+			disabled = true;
+			handle.refresh();
+			await settled();
+			disabled = false;
+			validity = null;
+			handle.refresh();
+			await settled();
+
+			expect(store.getFieldError('code')).toBe('Taken');
 		});
 
 		it('shows the error again when an invalid control is enabled again', async () => {
@@ -321,24 +384,6 @@ describe('FormStore', () => {
 			await settled();
 
 			expect(store.getFieldError('code')).toBe('From the control');
-		});
-
-		it('runs no validation again while the control answers as it did', async () => {
-			const resolver = vi.fn(async () => ({
-				values: {},
-				errors: { code: { type: 'required', message: 'Required' } },
-			}));
-			const store = new FormStore<{ code: string }>({ resolver, defaultValues: { code: '' } });
-			const validity: { current: Fact } = { current: tooShort };
-			const handle = control(store, validity);
-			await store.validate(['code']);
-
-			handle.refresh();
-			handle.unregister();
-			control(store, validity);
-			await settled();
-
-			expect(resolver).toHaveBeenCalledTimes(1);
 		});
 
 		it('validates nothing for a path that was never validated', async () => {

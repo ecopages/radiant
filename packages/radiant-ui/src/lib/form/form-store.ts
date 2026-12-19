@@ -62,15 +62,6 @@ function withKey<V>(record: Record<string, V>, key: string, value: V | undefined
 
 const NO_WARNINGS: Readonly<Record<string, FieldError>> = Object.freeze({});
 
-/** Spells a native fact so two reads of it compare equal when the path's error would be the same. */
-function nativeKey(native: FieldError | undefined): string {
-	return native
-		? JSON.stringify([native.type, native.message, native.params], (_key, value: unknown) =>
-				typeof value === 'bigint' ? `${value}n` : value,
-			)
-		: '';
-}
-
 /**
  * The store `<rui-form>` creates when no store is injected. It also owns control
  * registration and submit state, which a {@link FormStateStore} does not.
@@ -93,8 +84,8 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	private readonly validatedPaths = new Set<string>();
 	private readonly validationRuns = new Map<string, { id: number; promise: Promise<FormStateValidateResult> }>();
 	private lastValidationId = 0;
-	/** What answered for the native validity of each path when it was last validated, as {@link nativeKey} spells it. */
-	private readonly validatedNative = new Map<string, string>();
+	/** The native fact type, or `null` for none, that the last validation of each path read. */
+	private readonly validatedNative = new Map<string, string | null>();
 	private snapshot:
 		{ values: FieldValues; errors: Record<string, FieldError>; value: FormStateStoreSnapshot } | undefined;
 	/**
@@ -180,7 +171,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	 * Validate `paths`, or the whole tree when none are given.
 	 *
 	 * @remarks With `paths`, a run that a newer validation of the same path superseded
-	 * while its resolver was pending resolves `overtaken` instead of its stale verdict,
+	 * before it returned resolves `overtaken` instead of its stale verdict,
 	 * and the newer run resolves the real one. Without `paths` the whole tree is
 	 * validated in one run that nothing supersedes, so it resolves `passed` or `invalid`.
 	 */
@@ -272,7 +263,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		} else {
 			entry.setValue(getPath(this.values, registration.name));
 		}
-		this.followValidity(registration.name);
+		this.revalidate(registration.name);
 
 		return {
 			rename: (name) => this.renameEntry(entry, name),
@@ -286,7 +277,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 						entry.setValue(value);
 					}
 				}
-				this.followValidity(entry.name);
+				this.revalidate(entry.name);
 			},
 		};
 	}
@@ -310,15 +301,13 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	}
 
 	/**
-	 * Validate a path again when a control that registered for it, or reported itself again, answers for its
-	 * validity differently from what the last validation read.
+	 * Validate a path again if it was validated or shows an error.
 	 *
-	 * @remarks A path never validated, with no error, has no verdict to follow. A validation already running
-	 * reads the control after its resolver settles.
+	 * @remarks It runs even when the control answers as before: the value, the disabled state or a run still in
+	 * flight can each make the earlier verdict stale. The new run supersedes a pending one, as a value change does.
 	 */
-	private followValidity(path: string): void {
-		const hasVerdict = this.validatedPaths.has(path) || this.ownRead(this.errors, path) !== undefined;
-		if (hasVerdict && !this.validationRuns.has(path) && this.nativeChanged(path)) {
+	private revalidate(path: string): void {
+		if (this.validatedPaths.has(path) || this.ownRead(this.errors, path)) {
 			this.validatePath(path).catch((error: unknown) => reportError(error));
 		}
 	}
@@ -537,15 +526,14 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	 *
 	 * @remarks The latest run for a path wins: a run that another run for the same path
 	 * superseded while its resolver was pending writes no error and notifies nobody, so an
-	 * out-of-order resolver result never leaves a stale error. The run in flight stays
-	 * reachable in `validationRuns` until it has read the control, which lets a caller
-	 * wait for it instead of starting another. A subscriber told of the verdict finds no
-	 * run in flight, so a control it registers is followed.
+	 * out-of-order resolver result never leaves a stale error. A run superseded by a
+	 * subscriber told of its verdict resolves `overtaken` too. The run in flight stays
+	 * reachable in `validationRuns` until it settles, which lets a caller wait for it
+	 * instead of starting another.
 	 */
 	private validatePath(name: string): Promise<FormStateValidateResult> {
 		if (this.isDisabled(name)) {
 			this.validationRuns.delete(name);
-			this.validatedNative.delete(name);
 			this.setOwnErrors(withKey(this.ownErrors, name, undefined));
 			this.notify();
 			return Promise.resolve({ outcome: 'passed' });
@@ -570,13 +558,14 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			return { outcome: 'overtaken' };
 		}
 		const resolverError = this.isDisabled(name) ? undefined : this.ownRead(result.errors, name);
-		const native = this.readNativeError(name);
-		const nativeError = resolverError?.message ? undefined : native;
+		const nativeError = resolverError?.message ? undefined : this.readNativeError(name);
 		const error = nativeError ?? resolverError;
-		this.validationRuns.delete(name);
-		this.validatedNative.set(name, nativeKey(native));
+		this.validatedNative.set(name, nativeError?.type ?? null);
 		this.setOwnErrors(withKey(this.ownErrors, name, error ? (nativeError ?? resolverError ?? {}) : undefined));
 		this.notify();
+		if (this.validationRuns.get(name)?.id !== id) {
+			return { outcome: 'overtaken' };
+		}
 		return { outcome: error ? 'invalid' : 'passed' };
 	}
 
@@ -601,9 +590,9 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			}
 		}
 		for (const name of names) {
-			const native = this.readNativeError(name, disabled);
-			this.validatedNative.set(name, nativeKey(native));
-			if (native && !found.get(name)?.message) {
+			const native = found.get(name)?.message ? undefined : this.readNativeError(name, disabled);
+			this.validatedNative.set(name, native?.type ?? null);
+			if (native) {
 				found.set(name, native);
 			}
 		}
@@ -627,9 +616,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 				continue;
 			}
 			this.recordNative(path, native);
-			if (this.validatedPaths.has(path) || this.ownRead(this.errors, path)) {
-				this.validatePath(path).catch((error: unknown) => reportError(error));
-			}
+			this.revalidate(path);
 		}
 	}
 
@@ -723,13 +710,10 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			await running.promise;
 			return;
 		}
-		if (this.nativeChanged(name)) {
+		const current = this.readNativeError(name)?.type ?? null;
+		if (current !== (this.validatedNative.get(name) ?? null)) {
 			await this.validatePath(name);
 		}
-	}
-
-	private nativeChanged(name: string): boolean {
-		return nativeKey(this.readNativeError(name)) !== (this.validatedNative.get(name) ?? nativeKey(undefined));
 	}
 
 	/**

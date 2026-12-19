@@ -470,17 +470,18 @@ describe('submission settling', () => {
 			await settle();
 			disconnect();
 			await settle();
+			const runs = validator.mock.calls.length;
 			nativeForm.requestSubmit();
 			await settle();
+			expect(validator).toHaveBeenCalledTimes(runs);
 			gate.resolve(true);
 			await settle();
 
-			expect(validator).toHaveBeenCalledTimes(1);
 			expect(onSubmit).not.toHaveBeenCalled();
 
 			nativeForm.requestSubmit();
 			await settle();
-			expect(validator).toHaveBeenCalledTimes(2);
+			expect(validator).toHaveBeenCalledTimes(runs + 1);
 			expect(onSubmit).toHaveBeenCalledTimes(1);
 		});
 
