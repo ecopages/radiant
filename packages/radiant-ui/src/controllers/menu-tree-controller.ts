@@ -220,16 +220,14 @@ export class MenuTreeController implements Controller {
 	/**
 	 * @remarks
 	 * Call it while `event` is dispatching: it finds the item on the event's path, which is empty afterwards. A branch
-	 * trigger that a listener on it took out of its menu has left its submenu behind, so it opens nothing and chooses
-	 * nothing.
+	 * trigger that a listener on it moved or removed has left its submenu behind: its `aria-controls` still names one,
+	 * so it opens nothing and chooses nothing.
 	 */
 	handleClick(event: Event): boolean {
 		const item = this.getClickedItem(event);
 		if (!item || this.isDisabled(item)) return false;
-		const leftItsMenu = () =>
-			item.closest('[role="menu"]') !==
-			event.composedPath().find((node) => node instanceof Element && node.matches('[role="menu"]'));
-		if (this.getSubmenu(item) || (item.getAttribute('aria-haspopup') === 'menu' && leftItsMenu())) {
+		const controlled = item.getAttribute('aria-controls');
+		if (this.getSubmenu(item) || this.getMenus().some((menu) => menu.id === controlled)) {
 			event.preventDefault();
 			this.closeSiblingBranches(item);
 			this.openSubmenu(item, false);

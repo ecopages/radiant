@@ -99,6 +99,7 @@ describe('MenuTreeController', () => {
 	it.each([
 		['removed', (item: HTMLElement) => item.remove()],
 		['moved out of its menu', (item: HTMLElement) => item.closest('[role="menu"]')!.parentElement!.append(item)],
+		['moved within its menu', (item: HTMLElement) => item.parentElement!.append(item)],
 	])('chooses nothing when a branch trigger is %s during its click', (_name, leave) => {
 		const { share, tree, onActivate, cleanup } = createTree();
 		const event = clickEvent(share);

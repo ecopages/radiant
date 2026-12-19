@@ -46,7 +46,7 @@ export function stopInnerValueEvents<T extends HTMLElement & ControllerHost>(
 ) {
 	const inner = new WeakSet<Event>();
 	const end = (event: Event): void => {
-		if (!inner.has(event)) {
+		if (!inner.has(event) || !event.composedPath().includes(host)) {
 			return;
 		}
 		event.stopPropagation();

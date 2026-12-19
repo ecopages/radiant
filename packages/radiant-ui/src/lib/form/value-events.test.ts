@@ -72,6 +72,23 @@ describe('stopInnerValueEvents', () => {
 		expect(heard).toEqual(['input']);
 	});
 
+	it('lets an event marked inside the host bubble once its wrapper has left it', () => {
+		const { input } = mountHost();
+		const wrapper = input.parentElement!.parentElement!;
+		const event = bubbling('input');
+		const stop = (stoppedEvent: Event) => stoppedEvent.stopPropagation();
+		const heard = vi.fn();
+		input.addEventListener('input', stop);
+		input.dispatchEvent(event);
+		input.removeEventListener('input', stop);
+
+		document.body.append(wrapper);
+		document.body.addEventListener('input', heard, { once: true });
+		input.dispatchEvent(event);
+
+		expect(heard).toHaveBeenCalledTimes(1);
+	});
+
 	it('leaves excluded and own events to the host', () => {
 		const { host, heard, query } = mountHost();
 
