@@ -2,7 +2,7 @@
 '@ecopages/radiant-ui': minor
 ---
 
-App handlers inside components now run, and component hosts hear only their own value events. Needs the `@ecopages/jsx` release that adds `on:*` listeners to the element.
+App handlers inside components now run, and component hosts hear only their own value events. Upgrade `@ecopages/jsx`, `@ecopages/radiant` and `@ecopages/radiant-ui` together. This needs the `on:*` listeners on the element that `@ecopages/jsx` adds in the same release.
 
 - `on:click`, `on:input` and `on:change` work on your own elements inside a select or combobox popup, portaled or not, and `on:click` works on `RuiSelectClear`, `RuiComboboxClear` and `RuiTagRemove`.
 - `onClick` on a `RuiButton` toggle inside `RuiToolbar` now runs, and sees the new `aria-pressed`. The toolbar writes the pressed state after the button's listeners, so `stopPropagation()` in that handler leaves other exclusive toggles pressed. Toggle clicks now also reach listeners above the toolbar, which the toolbar used to stop.

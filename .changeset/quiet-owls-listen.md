@@ -2,6 +2,8 @@
 '@ecopages/jsx': minor
 ---
 
+Upgrade `@ecopages/jsx`, `@ecopages/radiant` and `@ecopages/radiant-ui` together.
+
 `on:*` now adds its listener to the element it is written on, for every event, instead of one delegated listener on the render root. A handler now runs when an ancestor stops the event, and on elements moved elsewhere in the page, such as portaled popups, where `on:click` and `on:input` used to be dropped.
 
 Check in your app:
