@@ -646,6 +646,155 @@ describe('FormStore', () => {
 		});
 	});
 
+	describe('a reported fact and what the resolver is given', () => {
+		const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+		const tooShort: NativeValidity = { type: 'tooShort', message: 'Enter all 6 characters' };
+
+		/** Answers with what it was given, so the published error shows which call it came from. */
+		const echo: Resolver = async (values, { fields }) => ({
+			values: {},
+			errors: {
+				code: {
+					type: 'echo',
+					message: JSON.stringify([values.country ?? null, fields.country?.rules ?? null]),
+				},
+			},
+		});
+
+		function form() {
+			const resolver = vi.fn(echo);
+			const store = new FormStore<{ code: string; country: string }>({
+				resolver,
+				defaultValues: { code: '', country: 'FR' },
+			});
+			const country = { value: '', disabled: false, rules: undefined as { required: boolean } | undefined };
+			store.register({
+				element: document.createElement('div'),
+				name: 'country',
+				getValue: () => country.value,
+				setValue: (value) => {
+					country.value = value as string;
+				},
+				getDisabled: () => country.disabled,
+				getRules: () => country.rules,
+			});
+			store.register({
+				element: document.createElement('div'),
+				name: 'code',
+				getValue: () => '',
+				setValue: () => {},
+			});
+			return { store, resolver, country };
+		}
+
+		type Form = ReturnType<typeof form>;
+
+		it.each([
+			['another value is written', ({ store }: Form) => store.setValue('country', 'IT'), '["IT",null]'],
+			['another field is disabled', ({ country }: Form) => (country.disabled = true), '[null,null]'],
+			[
+				'the rules of another field change',
+				({ country }: Form) => (country.rules = { required: true }),
+				'["FR",{"required":true}]',
+			],
+		])('runs the resolver again when %s', async (_, change, expected) => {
+			const state = form();
+			await state.store.validate(['code']);
+			state.resolver.mockClear();
+
+			change(state);
+			state.store.reportNative({ code: null });
+			await settled();
+
+			expect(state.resolver).toHaveBeenCalledTimes(1);
+			expect(state.store.getFieldError('code')).toBe(expected);
+		});
+
+		it('runs the new resolver after the resolver is swapped', async () => {
+			const { store } = form();
+			await store.validate(['code']);
+			const next = vi.fn(async () => ({ values: {}, errors: { code: { type: 'new', message: 'New' } } }));
+
+			store.updateOptions({ resolver: next });
+			store.reportNative({ code: null });
+			await settled();
+
+			expect(next).toHaveBeenCalledTimes(1);
+			expect(store.getFieldError('code')).toBe('New');
+		});
+
+		it('runs the resolver again after a whole form validation that rejected', async () => {
+			const { store, resolver } = form();
+			await store.validate(['code']);
+			store.setValue('country', 'IT');
+			resolver.mockRejectedValueOnce(new Error('down'));
+			await expect(store.validate()).rejects.toThrow('down');
+			resolver.mockClear();
+
+			store.reportNative({ code: null });
+			await settled();
+
+			expect(resolver).toHaveBeenCalledTimes(1);
+			expect(store.getFieldError('code')).toBe('["IT",null]');
+		});
+
+		it('leaves a reported fact to the pending run instead of showing it with an older answer', async () => {
+			const answers: (() => void)[] = [];
+			const resolver = vi.fn(
+				() =>
+					new Promise<{ values: Record<string, never>; errors: Record<string, never> }>((resolve) =>
+						answers.push(() => resolve({ values: {}, errors: {} })),
+					),
+			);
+			const store = new FormStore<{ code: string }>({ resolver, defaultValues: { code: 'a' } });
+			const first = store.validate(['code']);
+			answers[0]!();
+			await first;
+			store.setValue('code', 'b');
+			const second = store.validate(['code']);
+
+			store.reportNative({ code: tooShort });
+
+			expect(resolver).toHaveBeenCalledTimes(2);
+			expect(store.getFieldError('code')).toBeUndefined();
+			answers[1]!();
+			await expect(second).resolves.toEqual({ outcome: 'invalid' });
+			expect(store.getFieldError('code')).toBe(tooShort.message);
+		});
+
+		it('validates a path the pending whole form validation does not read', async () => {
+			const resolver = vi.fn(echo);
+			const store = new FormStore<{ other: string }>({ resolver, defaultValues: { other: '' } });
+			store.setErrors('server', { other: { type: 'server', message: 'Server' } });
+			const validation = store.validate();
+
+			store.reportNative({ other: tooShort });
+			await validation;
+			await settled();
+
+			expect(resolver).toHaveBeenCalledTimes(2);
+		});
+
+		it('does not bring back a cleared error when the control answers differently', async () => {
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			let validity: NativeValidity | null = tooShort;
+			const handle = store.register({
+				element: document.createElement('div'),
+				name: 'code',
+				getValue: () => '',
+				setValue: () => {},
+				getValidity: () => validity,
+			});
+			await store.validate(['code']);
+
+			store.clearErrors('code');
+			validity = { type: 'customError', message: 'Other' };
+			handle.refresh();
+
+			expect(store.getFieldError('code')).toBeUndefined();
+		});
+	});
+
 	describe('register', () => {
 		function makeField(name: string) {
 			let current: unknown;
@@ -1501,7 +1650,7 @@ describe('FormStore', () => {
 			expect(resolver).toHaveBeenCalledTimes(1);
 		});
 
-		it('validates an unchanged value once when its native validity flips', async () => {
+		it('publishes the flipped native validity of an unchanged value without running the resolver again', async () => {
 			const resolver = vi.fn(async () => ({ values: {}, errors: {} }));
 			let validity: NativeValidity | null = null;
 			const store = toggle(resolver, () => validity);
@@ -1512,8 +1661,20 @@ describe('FormStore', () => {
 			await store.handleFieldChange('on');
 			await store.handleFieldChange('on');
 
-			expect(resolver).toHaveBeenCalledTimes(1);
+			expect(resolver).not.toHaveBeenCalled();
 			expect(store.errors.on?.type).toBe('customError');
+		});
+
+		it('keeps a resolver message over an unchanged invalid control without running the resolver again', async () => {
+			const resolver = vi.fn(async () => ({ values: {}, errors: { on: { type: 'taken', message: 'Taken' } } }));
+			const store = toggle(resolver, () => ({ type: 'customError' }));
+			await store.handleFieldChange('on');
+			resolver.mockClear();
+
+			await store.handleFieldChange('on');
+
+			expect(resolver).not.toHaveBeenCalled();
+			expect(store.getFieldError('on')).toBe('Taken');
 		});
 
 		it('keeps the later validation result when the earlier one resolves last', async () => {
