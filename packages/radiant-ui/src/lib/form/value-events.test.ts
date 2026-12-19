@@ -46,6 +46,17 @@ describe('stopInnerValueEvents', () => {
 		expect(heard).toEqual([]);
 	});
 
+	it('ends an inner event although an excluded one crosses the same child while it dispatches', () => {
+		const { host, input, query } = mountHost();
+		const reached: Array<EventTarget | null> = [];
+		host.addEventListener('input', (event) => reached.push(event.target));
+		input.addEventListener('input', () => query.dispatchEvent(bubbling('input')));
+
+		input.dispatchEvent(bubbling('input'));
+
+		expect(reached).toEqual([query]);
+	});
+
 	it('leaves excluded and own events to the host', () => {
 		const { host, heard, query } = mountHost();
 

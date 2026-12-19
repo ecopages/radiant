@@ -75,7 +75,13 @@ export class RuiToolbar extends RadiantElement {
 	@onEvent({ type: 'click', selector: TOGGLE_SELECTOR, options: { capture: true } })
 	onToggleButtonPress(event: Event): void {
 		const button = (event.target as HTMLElement).closest<HTMLButtonElement>(TOGGLE_SELECTOR);
-		if (button && !button.disabled) {
+		if (!button) {
+			return;
+		}
+
+		if (button.disabled) {
+			this.presses.delete(event);
+		} else {
 			this.presses.set(event, { button, wasPressed: button.getAttribute('aria-pressed') === 'true' });
 		}
 	}

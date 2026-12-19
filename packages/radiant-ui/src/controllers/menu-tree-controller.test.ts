@@ -96,6 +96,17 @@ describe('MenuTreeController', () => {
 		cleanup();
 	});
 
+	it('chooses nothing when a branch trigger is removed during its click', () => {
+		const { share, tree, onActivate, cleanup } = createTree();
+		const event = clickEvent(share);
+		share.remove();
+
+		expect(tree.handleClick(event)).toBe(true);
+		expect(onActivate).not.toHaveBeenCalled();
+
+		cleanup();
+	});
+
 	it('opens a submenu on ArrowRight and closes it on ArrowLeft', () => {
 		const { share, submenu, tree, cleanup } = createTree();
 		const email = submenu.querySelector('[data-value="email"]') as HTMLElement;

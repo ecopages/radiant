@@ -36,14 +36,19 @@ export function emitChange(host: HTMLElement): void {
  * first. `except` names query inputs, such as a combobox text box, whose events are not the value and stay visible to
  * the page. A capture listener on an ancestor still sees the inner event, which is why a consumer acts only when
  * `event.target` is the control host (or, for a wrapper or group, one of its member native inputs). The host reads a
- * child control's commit through `onChange`, since a listener on the host no longer receives it. One function ends
- * every such event, so adding it again does nothing when an earlier event never reached the child.
+ * child control's commit through `onChange`, since a listener on the host no longer receives it. The child keeps one
+ * listener per type that ends only the events the host marked, so an excluded event that crosses the same child while
+ * a marked one dispatches, such as a search its handler runs, still reaches the host.
  */
 export function stopInnerValueEvents<T extends HTMLElement & ControllerHost>(
 	host: T,
 	options: { except?: string; onChange?: (event: Event) => void } = {},
 ) {
+	const inner = new WeakSet<Event>();
 	const end = (event: Event): void => {
+		if (!inner.has(event)) {
+			return;
+		}
 		event.stopPropagation();
 		if (event.type === 'change') {
 			options.onChange?.(event);
@@ -62,7 +67,8 @@ export function stopInnerValueEvents<T extends HTMLElement & ControllerHost>(
 				return;
 			}
 			const path = event.composedPath();
-			path[path.indexOf(host) - 1]?.addEventListener(event.type, end, { once: true });
+			inner.add(event);
+			path[path.indexOf(host) - 1]?.addEventListener(event.type, end);
 		},
 	});
 }

@@ -305,3 +305,27 @@ describe('an app click handler on a toolbar toggle', () => {
 		},
 	);
 });
+
+describe('a toolbar click event dispatched again', () => {
+	it('leaves the other toggles as they are when it is dispatched on a disabled one', async () => {
+		const container = await mount(
+			<RuiToolbar exclusiveToggles>
+				<RuiButton toggle>Bold</RuiButton>
+				<RuiButton toggle>Italic</RuiButton>
+				<RuiButton toggle disabled>
+					Underline
+				</RuiButton>
+			</RuiToolbar>,
+		);
+		const [bold, italic, underline] = container.querySelectorAll('button');
+		const others = () => [bold!, italic!].map((button) => button.getAttribute('aria-pressed'));
+		let first!: Event;
+		bold!.addEventListener('click', (event) => (first = event), { once: true });
+		await userEvent.click(bold!);
+		await userEvent.click(italic!);
+
+		underline!.dispatchEvent(first);
+
+		expect(others()).toEqual(['false', 'true']);
+	});
+});
