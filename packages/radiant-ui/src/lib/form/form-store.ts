@@ -62,6 +62,11 @@ function withKey<V>(record: Record<string, V>, key: string, value: V | undefined
 
 const NO_WARNINGS: Readonly<Record<string, FieldError>> = Object.freeze({});
 
+/** Spells a native fact so two reads of it compare equal when the path's error would be the same. */
+function nativeKey(native: FieldError | undefined): string {
+	return native ? JSON.stringify([native.type, native.message, native.params]) : '';
+}
+
 /**
  * The store `<rui-form>` creates when no store is injected. It also owns control
  * registration and submit state, which a {@link FormStateStore} does not.
@@ -84,8 +89,8 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	private readonly validatedPaths = new Set<string>();
 	private readonly validationRuns = new Map<string, { id: number; promise: Promise<FormStateValidateResult> }>();
 	private lastValidationId = 0;
-	/** The native fact type, or `null` for none, that the last validation of each path read. */
-	private readonly validatedNative = new Map<string, string | null>();
+	/** What answered for the native validity of each path when it was last validated, as {@link nativeKey} spells it. */
+	private readonly validatedNative = new Map<string, string>();
 	private snapshot:
 		{ values: FieldValues; errors: Record<string, FieldError>; value: FormStateStoreSnapshot } | undefined;
 	/**
@@ -262,6 +267,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			this.handleFieldChange(registration.name).catch((error: unknown) => reportError(error));
 		} else {
 			entry.setValue(getPath(this.values, registration.name));
+			this.followValidity(registration.name);
 		}
 
 		return {
@@ -276,6 +282,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 				if (!isSameValue(entry.getValue(), value)) {
 					entry.setValue(value);
 				}
+				this.followValidity(entry.name);
 			},
 		};
 	}
@@ -296,6 +303,20 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			this.focusedEntry = undefined;
 		}
 		this.notify();
+	}
+
+	/**
+	 * Validate a path again when a control that registered for it, or reported itself again, answers for its
+	 * validity differently from what the last validation read.
+	 *
+	 * @remarks A path never validated, with no error, has no verdict to follow. A validation already running
+	 * reads the control after its resolver settles.
+	 */
+	private followValidity(path: string): void {
+		const hasVerdict = this.validatedPaths.has(path) || this.ownRead(this.errors, path) !== undefined;
+		if (hasVerdict && !this.validationRuns.has(path) && this.nativeChanged(path)) {
+			this.validatePath(path).catch((error: unknown) => reportError(error));
+		}
 	}
 
 	/**
@@ -543,9 +564,10 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			return { outcome: 'overtaken' };
 		}
 		const resolverError = this.isDisabled(name) ? undefined : this.ownRead(result.errors, name);
-		const nativeError = resolverError?.message ? undefined : this.readNativeError(name);
+		const native = this.readNativeError(name);
+		const nativeError = resolverError?.message ? undefined : native;
 		const error = nativeError ?? resolverError;
-		this.validatedNative.set(name, nativeError?.type ?? null);
+		this.validatedNative.set(name, nativeKey(native));
 		this.setOwnErrors(withKey(this.ownErrors, name, error ? (nativeError ?? resolverError ?? {}) : undefined));
 		this.notify();
 		return { outcome: error ? 'invalid' : 'passed' };
@@ -572,9 +594,9 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			}
 		}
 		for (const name of names) {
-			const native = found.get(name)?.message ? undefined : this.readNativeError(name, disabled);
-			this.validatedNative.set(name, native?.type ?? null);
-			if (native) {
+			const native = this.readNativeError(name, disabled);
+			this.validatedNative.set(name, nativeKey(native));
+			if (native && !found.get(name)?.message) {
 				found.set(name, native);
 			}
 		}
@@ -694,10 +716,13 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			await running.promise;
 			return;
 		}
-		const current = this.readNativeError(name)?.type ?? null;
-		if (current !== (this.validatedNative.get(name) ?? null)) {
+		if (this.nativeChanged(name)) {
 			await this.validatePath(name);
 		}
+	}
+
+	private nativeChanged(name: string): boolean {
+		return nativeKey(this.readNativeError(name)) !== (this.validatedNative.get(name) ?? nativeKey(undefined));
 	}
 
 	/**

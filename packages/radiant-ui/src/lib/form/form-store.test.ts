@@ -178,6 +178,105 @@ describe('FormStore', () => {
 		});
 	});
 
+	describe('a control that answers for its validity after its path was validated', () => {
+		type Fact = NativeValidity | null | undefined;
+		const tooShort: NativeValidity = { type: 'tooShort', message: 'Enter all 6 characters' };
+		const fromTheApp: NativeValidity = { type: 'customError', message: 'From the app' };
+		const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+		function control(store: FormStore<{ code: string }>, validity: { current: Fact }) {
+			return store.register({
+				element: document.createElement('div'),
+				name: 'code',
+				getValue: () => '',
+				setValue: () => {},
+				getValidity: () => validity.current,
+			});
+		}
+
+		it('replaces the reported fact when the control says it is valid', async () => {
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			store.reportNative({ code: fromTheApp });
+			const validity: { current: Fact } = { current: undefined };
+			const handle = control(store, validity);
+			await store.validate(['code']);
+			expect(store.getFieldError('code')).toBe('From the app');
+
+			validity.current = null;
+			handle.refresh();
+			await settled();
+
+			expect(store.getFieldError('code')).toBeUndefined();
+		});
+
+		it('shows the error of a control that turns out invalid', async () => {
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			const validity: { current: Fact } = { current: undefined };
+			const handle = control(store, validity);
+			await store.validate(['code']);
+
+			validity.current = tooShort;
+			handle.refresh();
+			await settled();
+
+			expect(store.getFieldError('code')).toBe('Enter all 6 characters');
+		});
+
+		it('follows a control registered for the path again', async () => {
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			const first = control(store, { current: tooShort });
+			await store.validate(['code']);
+			first.unregister();
+
+			control(store, { current: null });
+			await settled();
+
+			expect(store.getFieldError('code')).toBeUndefined();
+		});
+
+		it('takes the control message over a reported one of the same type', async () => {
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			store.reportNative({ code: fromTheApp });
+			const validity: { current: Fact } = { current: undefined };
+			const handle = control(store, validity);
+			await store.validate(['code']);
+
+			validity.current = { type: 'customError', message: 'From the control' };
+			handle.refresh();
+			await settled();
+
+			expect(store.getFieldError('code')).toBe('From the control');
+		});
+
+		it('runs no validation again while the control answers as it did', async () => {
+			const resolver = vi.fn(async () => ({
+				values: {},
+				errors: { code: { type: 'required', message: 'Required' } },
+			}));
+			const store = new FormStore<{ code: string }>({ resolver, defaultValues: { code: '' } });
+			const validity: { current: Fact } = { current: tooShort };
+			const handle = control(store, validity);
+			await store.validate(['code']);
+
+			handle.refresh();
+			handle.unregister();
+			control(store, validity);
+			await settled();
+
+			expect(resolver).toHaveBeenCalledTimes(1);
+		});
+
+		it('validates nothing for a path that was never validated', async () => {
+			const resolver = vi.fn(async () => ({ values: {}, errors: {} }));
+			const store = new FormStore<{ code: string }>({ resolver, defaultValues: { code: '' } });
+
+			control(store, { current: tooShort }).refresh();
+			await settled();
+
+			expect(resolver).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('register', () => {
 		function makeField(name: string) {
 			let current: unknown;

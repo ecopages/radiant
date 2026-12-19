@@ -100,8 +100,8 @@ export type FieldRegistrationHandle = {
 	unregister(): void;
 	/**
 	 * Write the form's value for this registration into its control, unless the control already
-	 * holds it, and report the control's validity. Call it when the control appeared after the
-	 * registration.
+	 * holds it, and report the control's validity: a path already validated, or showing an error, is validated
+	 * again. Call it when the control appeared after the registration.
 	 */
 	refresh(): void;
 };
