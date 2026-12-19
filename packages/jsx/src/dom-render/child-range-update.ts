@@ -87,6 +87,10 @@ function migrateMixedListToKeyed(current: MountedMixedList): MountedRangeContent
 	return { kind: 'keyed-list', records: keyedRecords };
 }
 
+/**
+ * @remarks A range that renders nothing again is not cleared: whatever it holds by then was put there by other code,
+ * such as a custom element painting into an element its view left empty.
+ */
 function updateSingleChildContent(
 	range: ChildRange,
 	nextValue: unknown,
@@ -113,7 +117,7 @@ function updateSingleChildContent(
 	}
 
 	if (nextKind === 'empty') {
-		return replaceMountedRangeWithEmpty(range, currentContent);
+		return currentContent.kind === 'empty' ? currentContent : replaceMountedRangeWithEmpty(range, currentContent);
 	}
 
 	if (nextKind === 'text' && currentContent.kind === 'text') {

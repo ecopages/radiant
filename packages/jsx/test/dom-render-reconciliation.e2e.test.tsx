@@ -4084,4 +4084,29 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		root.unmount();
 		expect(container.childNodes).toHaveLength(0);
 	});
+
+	test.each([undefined, null, false])(
+		'leaves nodes added by others in an element that keeps rendering %s',
+		async (empty) => {
+			const { createRoot } = await loadJsxModule();
+			const { jsx } = await loadJsxRuntime();
+			const container = document.body.appendChild(document.createElement('div'));
+			const root = createRoot(container);
+			const view = (content: unknown) => jsx('div', { id: 'box', children: content as JsxRenderable });
+			root.render(view(empty));
+			const box = container.querySelector('#box')!;
+			const added = box.appendChild(document.createElement('b'));
+
+			root.render(view(empty));
+
+			expect(added.parentNode).toBe(box);
+
+			root.render(view('mine'));
+			expect(box.textContent).toBe('mine');
+			root.render(view(empty));
+			expect(box.textContent).toBe('');
+			root.unmount();
+			container.remove();
+		},
+	);
 });

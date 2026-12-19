@@ -11,6 +11,7 @@ import {
 } from './combobox';
 import { RuiAutocomplete, RuiAutocompleteCollection } from '../autocomplete/autocomplete';
 import { RuiListbox } from '../listbox/listbox';
+import { RuiEmbeddedTagGroup } from './index';
 import { RuiCombobox as RuiComboboxElement } from './combobox.script';
 void RuiComboboxElement;
 
@@ -912,5 +913,178 @@ describe('RuiCombobox that stays open on a single selection', () => {
 
 		const activeId = input.getAttribute('aria-activedescendant') ?? '';
 		expect(document.getElementById(activeId)?.dataset.value).toBe('cherry');
+	});
+});
+
+describe('RuiCombobox when its options change', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	const one = [{ value: '1', label: 'One' }];
+	const uno = [{ value: '1', label: 'Uno' }];
+
+	async function setup(options: RuiComboboxOptionData[]) {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		const view = (next: RuiComboboxOptionData[]) => <RuiCombobox label="Number" value="1" options={next} />;
+		root.render(view(options));
+		await settled();
+		const input = host.querySelector('[data-combobox-input]') as HTMLInputElement;
+		const render = async (next: RuiComboboxOptionData[]) => {
+			root.render(view(next));
+			await settled();
+		};
+		return { host, input, render };
+	}
+
+	it('shows the new label of the selected value', async () => {
+		const { input, render } = await setup(one);
+
+		await render(uno);
+
+		expect(input.value).toBe('Uno');
+	});
+
+	it('shows the label once the options of a preset value arrive', async () => {
+		const { input, render } = await setup([]);
+
+		await render(one);
+
+		expect(input.value).toBe('One');
+	});
+
+	it('follows a label changed in place', async () => {
+		const { host, input } = await setup(one);
+		const option = host.querySelector('[role="option"]')!;
+		option.removeAttribute('data-label');
+		const walker = document.createTreeWalker(option, NodeFilter.SHOW_TEXT);
+		let text = walker.nextNode() as Text;
+		while (text.data !== 'One') text = walker.nextNode() as Text;
+
+		text.data = 'Uno';
+
+		await vi.waitFor(() => expect(input.value).toBe('Uno'));
+	});
+
+	it('keeps the text the visitor is typing', async () => {
+		const { input, render } = await setup(one);
+		await userEvent.fill(input, 'Tw');
+
+		await render(uno);
+
+		expect(input.value).toBe('Tw');
+	});
+
+	it('keeps the label when the selected option leaves the list', async () => {
+		const { input, render } = await setup(one);
+
+		await render([{ value: '2', label: 'Two' }]);
+
+		expect(input.value).toBe('One');
+	});
+
+	it('keeps the picked label when `change` empties the results', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		const view = (options: RuiComboboxOptionData[], value?: string[]) => (
+			<RuiCombobox label="Number" value={value} options={options} />
+		);
+		root.render(view(one));
+		await settled();
+		const combobox = host.querySelector('rui-combobox') as RuiComboboxElement;
+		const input = host.querySelector('[data-combobox-input]') as HTMLInputElement;
+		combobox.addEventListener('change', () => root.render(view([], combobox.value)));
+
+		await userEvent.fill(input, 'On');
+		await userEvent.keyboard('{ArrowDown}{Enter}');
+		await settled();
+
+		expect(input.value).toBe('One');
+	});
+
+	it('shows the picked label in an input that `change` replaces', async () => {
+		const { host, input } = await setup([...one, { value: '2', label: 'Two' }]);
+		const combobox = host.querySelector('rui-combobox') as RuiComboboxElement;
+		const replaceInput = () => {
+			const next = input.cloneNode() as HTMLInputElement;
+			next.value = '';
+			input.replaceWith(next);
+		};
+		// Removing the focused input fires `change` again, from inside this listener.
+		combobox.addEventListener('change', replaceInput, { once: true });
+
+		await userEvent.clear(input);
+		await userEvent.type(input, 'Tw');
+		await userEvent.keyboard('{ArrowDown}{Enter}');
+		await settled();
+
+		expect(host.querySelector<HTMLInputElement>('[data-combobox-input]')!.value).toBe('Two');
+	});
+
+	it('marks the option that takes the selected value', async () => {
+		const { host } = await setup([{ value: '2', label: 'Two' }]);
+		const option = host.querySelector('[role="option"]')!;
+
+		option.setAttribute('data-value', '1');
+
+		await vi.waitFor(() => expect(option.getAttribute('aria-selected')).toBe('true'));
+	});
+
+	it('shows the label of a selected option that starts without one', async () => {
+		const { input, render } = await setup([{ value: '1', label: '' }]);
+
+		await render(one);
+
+		expect(input.value).toBe('One');
+	});
+
+	it('relabels the chips of a multiple selection', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		const view = (options: RuiComboboxOptionData[]) => (
+			<RuiCombobox label="Number" selectionMode="multiple" value="1" options={options} />
+		);
+		root.render(view(one));
+		await paintedChips(host, 1);
+
+		root.render(view(uno));
+
+		await vi.waitFor(() => expect(chipsOf(host)[0].textContent?.trim()).toBe('Uno'));
+	});
+});
+
+describe('RuiCombobox with composed chips and no `tags`', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('keeps focus on a chip when the parent renders again after a removal', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		const view = (value: string[]) => (
+			<RuiCombobox selectionMode="multiple" value={value} label="Countries">
+				<RuiComboboxControl>
+					<div data-combobox-value>
+						<RuiEmbeddedTagGroup />
+					</div>
+					<RuiComboboxInput />
+				</RuiComboboxControl>
+				<RuiComboboxListbox>
+					<RuiListbox embedded selectionMode="multiple" options={OPTIONS} />
+				</RuiComboboxListbox>
+			</RuiCombobox>
+		);
+		root.render(view(['de', 'it']));
+		const [first] = await paintedChips(host, 2);
+		const combobox = host.querySelector('rui-combobox') as RuiComboboxElement;
+		combobox.addEventListener('change', () => root.render(view(combobox.value)));
+		first.querySelector<HTMLElement>('[data-tag-remove]')!.focus();
+
+		await userEvent.keyboard('{Enter}');
+		await settled();
+
+		const [remaining] = await paintedChips(host, 1);
+		expect(document.activeElement).toBe(remaining);
 	});
 });

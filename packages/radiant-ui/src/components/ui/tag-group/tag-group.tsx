@@ -37,6 +37,7 @@ export function RuiTagGroup({
 	children,
 	value,
 	embedded,
+	removeLabel,
 	...props
 }: JsxCustomElementAttributes<
 	RuiTagGroupElement,
@@ -48,7 +49,7 @@ export function RuiTagGroup({
 >) {
 	if (embedded) {
 		return (
-			<RuiEmbeddedTagGroup tags={tags} label={props.label}>
+			<RuiEmbeddedTagGroup tags={tags} label={props.label} removeLabel={removeLabel}>
 				{children}
 			</RuiEmbeddedTagGroup>
 		);
@@ -56,14 +57,14 @@ export function RuiTagGroup({
 
 	if (tags != null) {
 		return (
-			<RuiTagGroupElement {...props} value={value}>
-				<TagGroupShell>{renderTagList(tags)}</TagGroupShell>
+			<RuiTagGroupElement {...props} value={value} removeLabel={removeLabel}>
+				<TagGroupShell>{renderTagList(tags, removeLabel)}</TagGroupShell>
 			</RuiTagGroupElement>
 		);
 	}
 
 	return (
-		<RuiTagGroupElement {...props} value={value}>
+		<RuiTagGroupElement {...props} value={value} removeLabel={removeLabel}>
 			<TagGroupShell>{children}</TagGroupShell>
 		</RuiTagGroupElement>
 	);

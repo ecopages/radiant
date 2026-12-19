@@ -216,3 +216,33 @@ describe('RuiField rules hydration via fieldContext', () => {
 		document.body.innerHTML = '';
 	});
 });
+
+describe('RuiField default value of server markup', () => {
+	it('seeds its control from `data-default-value` when no `defaultValue` is set', async () => {
+		document.body.innerHTML =
+			'<rui-form><form data-ref="form" novalidate>' +
+			'<rui-field data-default-value="&quot;kept&quot;"><input name="code" data-rui-control /></rui-field>' +
+			'</form></rui-form>';
+
+		await flushRender();
+
+		expect(document.querySelector('input')!.value).toBe('kept');
+		document.body.innerHTML = '';
+	});
+
+	it('keeps a `null` set as `defaultValue` over `data-default-value`', async () => {
+		const field = document.createElement('rui-field') as RuiFieldElement;
+		field.defaultValue = null;
+		field.setAttribute('data-default-value', '"ignored"');
+		field.innerHTML = '<input name="code" data-rui-control />';
+		const form = document.createElement('rui-form');
+		form.innerHTML = '<form data-ref="form" novalidate></form>';
+		form.firstElementChild!.append(field);
+		document.body.append(form);
+
+		await flushRender();
+
+		expect(field.querySelector('input')!.value).toBe('');
+		document.body.innerHTML = '';
+	});
+});

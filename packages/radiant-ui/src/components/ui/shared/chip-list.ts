@@ -2,6 +2,7 @@ import { isServer } from '@ecopages/radiant/is-server';
 import { createRuiIconX } from '@/lib/icons/x';
 import { uniqueId } from '@/lib/unique-id';
 import type { Controller } from '../../../controllers/controller';
+import { formatRemoveLabel } from './remove-label';
 import { EventListenerController } from '../../../controllers/event-listener-controller';
 import { MutationController } from '../../../controllers/mutation-controller';
 import { RovingController } from '../../../controllers/roving-controller';
@@ -10,7 +11,7 @@ import { RovingController } from '../../../controllers/roving-controller';
 export type ChipItem = { value: string; label: string };
 
 /** The chip's DOM twin of the view's `RuiTag` and `RuiTagRemove`: the same `data-*` hooks, classes and remove icon. */
-export function createManagedTag(item: ChipItem): HTMLElement {
+export function createManagedTag(item: ChipItem, removeLabel?: string | null): HTMLElement {
 	const tag = document.createElement('span');
 	tag.setAttribute('data-tag', '');
 	tag.setAttribute('data-value', item.value);
@@ -23,7 +24,7 @@ export function createManagedTag(item: ChipItem): HTMLElement {
 	remove.type = 'button';
 	remove.setAttribute('data-tag-remove', '');
 	remove.className = 'rui-tag__remove';
-	remove.setAttribute('aria-label', `Remove ${item.label}`);
+	remove.setAttribute('aria-label', formatRemoveLabel(removeLabel, item.label));
 
 	remove.append(createRuiIconX());
 	tag.append(remove);
@@ -66,8 +67,11 @@ export class ChipList implements Controller {
 		});
 		this.labelObserver = new MutationController({
 			getTarget: config.getContainer,
-			options: { attributes: true, attributeFilter: ['data-label'] },
-			onMutate: () => this.labelList(),
+			options: { attributes: true, attributeFilter: ['data-label', 'data-remove-label'] },
+			onMutate: () => {
+				this.labelList();
+				this.labelRemoveButtons();
+			},
 		});
 		this.listener = new EventListenerController<HTMLElement, 'click' | 'keydown'>({
 			getTarget: config.getContainer,
@@ -135,7 +139,8 @@ export class ChipList implements Controller {
 		} else {
 			list.removeAttribute('aria-disabled');
 		}
-		list.replaceChildren(...items.map((item) => createManagedTag(item)));
+		const removeLabel = container.getAttribute('data-remove-label');
+		list.replaceChildren(...items.map((item) => createManagedTag(item, removeLabel)));
 		this.syncTags();
 		if (heldFocus) {
 			this.restoreFocus(heldFocus);
@@ -148,6 +153,17 @@ export class ChipList implements Controller {
 		container
 			?.querySelector('[data-rui-managed-list]')
 			?.setAttribute('aria-label', container.getAttribute('data-label') || 'Tags');
+	}
+
+	/** Names the painted chips' remove buttons from the `data-remove-label` of their container. */
+	private labelRemoveButtons(): void {
+		const removeLabel = this.config.getContainer()?.getAttribute('data-remove-label');
+		for (const tag of this.getTags()) {
+			tag.querySelector('[data-tag-remove]')?.setAttribute(
+				'aria-label',
+				formatRemoveLabel(removeLabel, tag.getAttribute('data-label') ?? ''),
+			);
+		}
 	}
 
 	/**

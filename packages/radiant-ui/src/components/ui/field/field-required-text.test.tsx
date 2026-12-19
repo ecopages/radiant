@@ -41,6 +41,19 @@ describe('the required text of a group in a RuiField', () => {
 		expect(textOf(host)).toBe('Pflichtfeld');
 	});
 
+	it('leaves `requiredText` unset when the author sets none, and says `Required`', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		createRoot(host).render(
+			<RuiField required>
+				<RuiCheckboxGroup name="pets" options={[{ value: 'cat', label: 'Cat' }]} />
+			</RuiField>,
+		);
+		await settled();
+
+		expect((host.querySelector('rui-field') as RuiFieldElement).requiredText).toBeUndefined();
+		expect(textOf(host)).toBe('Required');
+	});
+
 	it('is read from the `required-text` attribute of server markup', async () => {
 		document.body.innerHTML = `
 			<rui-field required required-text="Obligatoire">

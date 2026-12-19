@@ -96,7 +96,9 @@ registerCatalogControl('rui-combobox', stringArrayValueAdapter);
  *   `aria-selected` and `aria-multiselectable` on it.
  * - `[data-tag-group]` inside `[data-combobox-value]` — multi-select chips the host paints and removes, and
  *   announces with a bubbling `rui-remove` event. The code that paints them loads the first time the host finds
- *   this element, so the chips are painted shortly after the host connects, not as it connects.
+ *   this element, so the chips are painted shortly after the host connects, not as it connects. Its `data-label`
+ *   names the chip list, and its `data-remove-label` is a template for the remove button names, where `{label}` is
+ *   the chip's label.
  *
  * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-combobox-listbox]`.
  *
@@ -126,7 +128,7 @@ registerCatalogControl('rui-combobox', stringArrayValueAdapter);
  * Text typed before the script loads stays in the input, and the host filters and opens the listbox for it when the input has focus.
  *
  * In single mode the input shows the selected label, which does not filter: every option shows until the text is
- * edited. Over that label, the first Arrow Up or Arrow Down press moves to the selected option.
+ * edited. Until then it follows the selected option, also one that is relabelled or arrives after the value. Over it, the first Arrow Up or Arrow Down press moves to the selected option.
  * Named controls submit one entry per selected value. They follow disabled fieldsets and support native reset and restore.
  * Typed filter text is not a form value and is not listed in native `FormData`.
  */
@@ -154,7 +156,8 @@ export class RuiCombobox extends MultiValueFormControl {
 
 	private open = false;
 	private initialized = false;
-	private syncedSelection: string | undefined;
+	/** The single-mode selection last applied to the input: its value, its label and the input element. */
+	private shownSelection: { value: string; label: string; input: HTMLInputElement } | undefined;
 	/**
 	 * Set when typing left a query that no option matches and nothing is showing, so options that arrive next open
 	 * the listbox. Any opening or closing clears it, so a list the visitor dismissed stays closed.
@@ -213,19 +216,26 @@ export class RuiCombobox extends MultiValueFormControl {
 	});
 
 	/**
-	 * Wires options added to the popup and, while `awaitingOptions`, opens the listbox for them, so suggestions that
-	 * load after the visitor typed open it.
+	 * Keeps the selection marks and the input's label in step with the options. Also wires options added to the popup
+	 * and, while `awaitingOptions`, opens the listbox for them, so suggestions that load after the visitor typed open
+	 * it.
 	 *
 	 * @remarks It attaches as the element connects and again each time `setOpen` runs, to find a popup that exists
 	 * only now.
 	 */
 	private readonly optionsObserver = createMutationController(this, {
 		getTarget: () => this.popupTarget,
-		options: { childList: true, subtree: true, attributeFilter: ['id'] },
+		options: {
+			childList: true,
+			subtree: true,
+			characterData: true,
+			attributeFilter: ['id', 'data-label', 'data-value'],
+		},
 		onMutate: (records) => {
+			this.collection.syncOptionSelection();
+			this.syncFromValue();
 			if (records.some((record) => Array.from(record.addedNodes).some(containsOption))) {
 				this.ensureOptionIds();
-				this.collection.syncOptionSelection();
 				this.openForTypedText(this.awaitingOptions);
 				return;
 			}
@@ -442,14 +452,9 @@ export class RuiCombobox extends MultiValueFormControl {
 			return;
 		}
 
-		const value = getListboxOptionValue(option);
-		const label = getListboxOptionLabel(option) || value;
-		this.collection.toggleValue(value);
-
+		this.collection.toggleValue(getListboxOptionValue(option));
 		const input = this.getInput();
-		if (input) {
-			this.writeInput(input, this.isMultiple() ? '' : label);
-		}
+		this.syncFromValue(true);
 
 		this.collection.syncChips();
 		this.syncInput();
@@ -471,14 +476,20 @@ export class RuiCombobox extends MultiValueFormControl {
 		input.toggleAttribute(SELECTION_TEXT_ATTRIBUTE, !this.isMultiple() && text !== '');
 	}
 
+	/** The selected option's label, else the one last shown for `value`, as its option left the list, else `value`. */
+	private selectionLabel(value: string): string {
+		const option = this.collection.getOptions().find((item) => getListboxOptionValue(item) === value);
+		const last = this.shownSelection?.value === value ? this.shownSelection.label : value;
+		return (option && getListboxOptionLabel(option)) || last;
+	}
+
 	/**
-	 * @remarks In multiple mode the input holds the filter query, not the selection, so only a form reset or
-	 * restore, which passes `force`, clears it; a programmatic selection change updates the selection and chips and
-	 * leaves the query alone. In single mode the input shows the selected label. Until the host has initialized, text
-	 * the visitor typed before its script loaded is kept: only a selected value replaces it. Once it has, the input
-	 * follows the selection only when the selection changed since the last sync, so writing an equal selection, as
-	 * the form does after a reset, or changing another property keeps the text the visitor is typing. A reset or
-	 * restore writes the input from the selection regardless.
+	 * Applies the selection to the input: in single mode the selected label.
+	 *
+	 * @remarks It writes when the selection or the input element changed, and while the input still shows a label the
+	 * host wrote, so text the visitor is typing is kept. `force`, for a pick, reset or restore, writes regardless.
+	 * Until the host has initialized, only a selected value replaces text typed before its script loaded. In multiple
+	 * mode the input holds the filter query, so only `force` clears it.
 	 */
 	private syncFromValue(force = false): void {
 		const input = this.getInput();
@@ -487,7 +498,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		}
 
 		if (this.isMultiple()) {
-			this.syncedSelection = undefined;
+			this.shownSelection = undefined;
 			input.removeAttribute(SELECTION_TEXT_ATTRIBUTE);
 			if (force) {
 				input.value = '';
@@ -495,16 +506,18 @@ export class RuiCombobox extends MultiValueFormControl {
 			return;
 		}
 
-		const selected = this.collection.getSelectedValues()[0] ?? '';
-		const unchanged = selected === this.syncedSelection;
-		this.syncedSelection = selected;
-		if (!this.initialized && !selected) {
+		const value = this.collection.getSelectedValues()[0] ?? '';
+		const previous = this.shownSelection;
+		const label = this.selectionLabel(value);
+		const unchanged = previous?.value === value && previous.input === input;
+		this.shownSelection = { value, label, input };
+		if (!this.initialized && !value) {
 			return;
 		}
-		if (!force && unchanged) {
+		if (!force && unchanged && !input.hasAttribute(SELECTION_TEXT_ATTRIBUTE)) {
 			return;
 		}
-		this.writeInput(input, selected ? this.collection.labelForValue(selected) : '');
+		this.writeInput(input, label);
 	}
 
 	/** @remarks The chips move focus when the removed chip held it; the input takes it only when focus is nowhere. */

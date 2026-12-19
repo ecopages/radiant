@@ -133,7 +133,7 @@ An option can carry a `description`, a second line in the popup that describes i
 />
 ```
 
-For composed layouts, place `RuiComboboxValue` (with a `RuiEmbeddedTagGroup`) before `RuiComboboxInput`. Add `RuiListboxOptionIndicator` inside an option to replace the selected checkmark. Import `RuiEmbeddedTagGroup` from `@ecopages/radiant-ui/combobox`: it only prints the `[data-tag-group]` wrapper, so it defines no `rui-tag-group` element. Its `label` names the painted chip list (`'Tags'` without one). With `options`, set the `selectedOptionsLabel` view prop instead (default `'Selected options'`).
+For composed layouts, place `RuiComboboxValue` (with a `RuiEmbeddedTagGroup`) before `RuiComboboxInput`. Add `RuiListboxOptionIndicator` inside an option to replace the selected checkmark. Import `RuiEmbeddedTagGroup` from `@ecopages/radiant-ui/combobox`: it only prints the `[data-tag-group]` wrapper, so it defines no `rui-tag-group` element. Its `label` names the painted chip list (`'Tags'` without one), and its `removeLabel` is a template for the remove button names, such as `'Retirer {label}'` (`'Remove {label}'` without one). With `options`, set the `selectedOptionsLabel` (default `'Selected options'`) and `removeLabel` view props instead.
 
 ## Trigger kind
 

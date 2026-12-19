@@ -106,7 +106,9 @@ registerCatalogControl('rui-select', stringArrayValueAdapter);
  *   `aria-selected` and `aria-multiselectable` on it.
  * - `[data-tag-group]` inside `[data-select-value]` — multi-select chips the host paints and removes, and
  *   announces with a bubbling `rui-remove` event. The code that paints them loads the first time the host finds
- *   this element, so the chips are painted shortly after the host connects, not as it connects.
+ *   this element, so the chips are painted shortly after the host connects, not as it connects. Its `data-label`
+ *   names the chip list, and its `data-remove-label` is a template for the remove button names, where `{label}` is
+ *   the chip's label.
  *
  * Nested hosts: `rui-autocomplete` (optional) — filter wrapper inside `[data-select-listbox]`.
  *

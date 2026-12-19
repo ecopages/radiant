@@ -136,6 +136,7 @@ export function RuiCombobox({
 	children,
 	value,
 	selectedOptionsLabel = 'Selected options',
+	removeLabel,
 	...props
 }: JsxCustomElementAttributes<
 	RuiComboboxElement,
@@ -143,6 +144,8 @@ export function RuiCombobox({
 		options?: RuiComboboxOptionData[];
 		/** Names the chip list of a multiple selection with the `options` API. Default: `'Selected options'`. */
 		selectedOptionsLabel?: string;
+		/** Template for the chips' remove button names with the `options` API, where `{label}` is the chip's label. */
+		removeLabel?: string;
 	}
 >) {
 	const selectedValues = parseViewValue(value);
@@ -157,7 +160,11 @@ export function RuiCombobox({
 					<RuiComboboxControl>
 						{isMultiple ? (
 							<RuiComboboxValue>
-								<RuiEmbeddedTagGroup tags={selectedTags ?? []} label={selectedOptionsLabel} />
+								<RuiEmbeddedTagGroup
+									tags={selectedTags ?? []}
+									label={selectedOptionsLabel}
+									removeLabel={removeLabel}
+								/>
 							</RuiComboboxValue>
 						) : null}
 						<RuiComboboxInput placeholder={props.placeholder} disabled={props.disabled} />

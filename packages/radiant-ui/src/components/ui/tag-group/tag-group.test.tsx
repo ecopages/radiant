@@ -843,3 +843,30 @@ describe('RuiTagGroup range selection', () => {
 		cleanup();
 	});
 });
+
+describe('RuiTagGroup remove button names', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	const names = (host: ParentNode, list: string) =>
+		Array.from(host.querySelectorAll(`${list} [data-tag-remove]`), (button) => button.getAttribute('aria-label'));
+
+	it('follow `remove-label` on authored tags and on tags set from code', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		const view = (removeLabel: string) => (
+			<RuiTagGroup label="Fruits" removeLabel={removeLabel} tags={[{ value: 'a', label: 'Apple' }]} />
+		);
+		root.render(view('Retirer {label}'));
+		const group = host.querySelector('rui-tag-group') as RuiTagGroupElement;
+		await vi.waitFor(() => expect(names(host, '[data-tag-list]')).toEqual(['Retirer Apple']));
+
+		root.render(view('{label} entfernen'));
+		await vi.waitFor(() => expect(names(host, '[data-tag-list]')).toEqual(['Apple entfernen']));
+
+		group.setItems([{ value: 'b', label: 'Banana' }]);
+		await vi.waitFor(() => expect(names(host, '[data-rui-managed-list]')).toEqual(['Banana entfernen']));
+		root.unmount();
+	});
+});

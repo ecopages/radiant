@@ -187,6 +187,8 @@ export type RuiSelectViewProps = JsxCustomElementAttributes<
 		options?: RuiSelectOptionData[];
 		/** Names the chip list of a multiple selection with the `options` API. Default: `'Selected options'`. */
 		selectedOptionsLabel?: string;
+		/** Template for the chips' remove button names with the `options` API, where `{label}` is the chip's label. */
+		removeLabel?: string;
 	}
 >;
 
@@ -203,6 +205,7 @@ export function RuiSelect({
 	children,
 	value,
 	selectedOptionsLabel = 'Selected options',
+	removeLabel,
 	...props
 }: RuiSelectViewProps) {
 	const selectedValues = parseViewValue(value);
@@ -223,7 +226,11 @@ export function RuiSelect({
 							<RuiSelectTrigger disabled={props.disabled}>
 								<RuiSelectValue>
 									{isMultiple ? (
-										<RuiEmbeddedTagGroup tags={selectedTags ?? []} label={selectedOptionsLabel} />
+										<RuiEmbeddedTagGroup
+											tags={selectedTags ?? []}
+											label={selectedOptionsLabel}
+											removeLabel={removeLabel}
+										/>
 									) : (
 										displayText
 									)}
