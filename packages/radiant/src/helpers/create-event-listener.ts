@@ -157,16 +157,15 @@ export function createEventListener(
 
 	const hostElement = resolveHostElement(host);
 	const boundCallback = callback.bind(host);
-	const cleanups = new Map<EventListenerScope, () => void>();
+	const cleanups: (() => void)[] = [];
 	let disposed = false;
 
 	const detachListeners = () => {
-		for (const cleanup of cleanups.values()) cleanup();
-		cleanups.clear();
+		for (const cleanup of cleanups.splice(0)) cleanup();
 	};
 
 	const attachListeners = () => {
-		if (!disposed) attachConfiguredListeners(cleanups, hostElement, config, boundCallback);
+		if (!disposed && cleanups.length === 0) attachConfiguredListeners(cleanups, hostElement, config, boundCallback);
 	};
 
 	host.registerConnectedCallback(attachListeners);
@@ -183,45 +182,43 @@ export function createEventListener(
 }
 
 function attachConfiguredListeners(
-	cleanups: Map<EventListenerScope, () => void>,
+	cleanups: (() => void)[],
 	hostElement: Element,
 	config: OnEventConfig,
 	listener: EventListener,
 ): void {
-	if (config.host) attachNativeListener(cleanups, 'host', hostElement, config, listener);
-	if (config.window) attachNativeListener(cleanups, 'window', window, config, listener);
-	if (config.document) attachNativeListener(cleanups, 'document', document, config, listener);
+	if (config.host) attachNativeListener(cleanups, hostElement, config, listener);
+	if (config.window) attachNativeListener(cleanups, window, config, listener);
+	if (config.document) attachNativeListener(cleanups, document, config, listener);
 	if (config.mediaQuery !== undefined) attachMediaQueryListener(cleanups, config.mediaQuery, config, listener);
 	if (config.selector !== undefined || config.ref !== undefined)
 		attachDelegatedListeners(cleanups, hostElement, config, listener);
 }
 
 function attachNativeListener(
-	cleanups: Map<EventListenerScope, () => void>,
-	key: 'document' | 'host' | 'window',
+	cleanups: (() => void)[],
 	target: Window | Document | Element,
 	config: OnEventConfig,
 	listener: EventListener,
 ): void {
-	if (cleanups.has(key)) return;
 	target.addEventListener(config.type, listener, config.options);
-	cleanups.set(key, () => target.removeEventListener(config.type, listener, config.options));
+	cleanups.push(() => target.removeEventListener(config.type, listener, config.options));
 }
 
 function attachMediaQueryListener(
-	cleanups: Map<EventListenerScope, () => void>,
+	cleanups: (() => void)[],
 	mediaQuery: string,
 	config: OnEventConfig,
 	listener: EventListener,
 ): void {
-	if (cleanups.has('media') || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+	if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
 	const mediaQueryList = window.matchMedia(mediaQuery);
 	mediaQueryList.addEventListener(config.type, listener, config.options);
-	cleanups.set('media', () => mediaQueryList.removeEventListener(config.type, listener, config.options));
+	cleanups.push(() => mediaQueryList.removeEventListener(config.type, listener, config.options));
 }
 
 function attachDelegatedListeners(
-	cleanups: Map<EventListenerScope, () => void>,
+	cleanups: (() => void)[],
 	hostElement: Element,
 	config: OnEventConfig,
 	listener: EventListener,
@@ -235,10 +232,6 @@ function attachDelegatedListeners(
 				? (event: Event) => eventMatchesDelegatedRef(event, hostElement, refSelector)
 				: undefined;
 	if (!matches) return;
-	if (!cleanups.has('delegated')) {
-		warnNonBubblingDelegatedEvent(config.type, config.options);
-		cleanups.set('delegated', addPartListener(hostElement, config.type, matches, listener, config.options));
-	}
+	warnNonBubblingDelegatedEvent(config.type, config.options);
+	cleanups.push(addPartListener(hostElement, config.type, matches, listener, config.options));
 }
-
-type EventListenerScope = 'delegated' | 'document' | 'host' | 'media' | 'window';

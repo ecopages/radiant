@@ -162,6 +162,59 @@ describe('onEvent', () => {
 		expect(element.clickCount).toBe(2);
 	});
 
+	it.each([
+		['host', { host: true }],
+		['window', { window: true }],
+		['document', { document: true }],
+		['media-query', { mediaQuery: 'screen' }],
+		['ref', { ref: 'part' }],
+	] as const)('listens once on the %s when upgraded in the document and across reconnects', (name, target) => {
+		/** Lists that keep every registration, so a second one is seen; the browser's own are new on each call. */
+		const media: EventListener[] = [];
+		vi.stubGlobal('matchMedia', () => ({
+			addEventListener: (_type: string, listener: EventListener) => media.push(listener),
+			removeEventListener: (_type: string, listener: EventListener) => media.splice(media.indexOf(listener), 1),
+		}));
+		const tagName = `once-on-${name}`;
+		const element = document.createElement(tagName) as HTMLElement & { calls: number };
+		const part = element.appendChild(document.createElement('b'));
+		part.dataset.ref = 'part';
+		document.body.appendChild(element);
+		const dispatch = () => {
+			const event = new Event('eco-ping', { bubbles: name === 'ref' });
+			if (name === 'ref') part.dispatchEvent(event);
+			else if (name === 'host') element.dispatchEvent(event);
+			else if (name === 'window') window.dispatchEvent(event);
+			else if (name === 'document') document.dispatchEvent(event);
+			else for (const listener of media) listener(event);
+		};
+
+		@customElement(tagName)
+		class OnceListener extends RadiantElement {
+			calls = 0;
+
+			@onEvent({ ...target, type: 'eco-ping' })
+			onPing() {
+				this.calls += 1;
+			}
+		}
+		void OnceListener;
+
+		dispatch();
+		expect(element.calls).toBe(1);
+
+		element.remove();
+		dispatch();
+		expect(element.calls).toBe(1);
+
+		document.body.appendChild(element);
+		dispatch();
+		expect(element.calls).toBe(2);
+
+		element.remove();
+		vi.unstubAllGlobals();
+	});
+
 	it('fires an inherited event handler once, including after reconnect', () => {
 		@customElement('inherited-on-event-base')
 		class InheritedOnEventBase extends RadiantElement {

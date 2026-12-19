@@ -62,12 +62,12 @@ export function addPartListener(
 	listener: EventListener,
 	options?: AddEventListenerOptions,
 ): () => void {
-	const matched = new WeakMap<Event, boolean>();
+	let matched: WeakMap<Event, boolean> | undefined;
 	const match = (event: Event) => {
-		matched.set(event, matches(event));
+		(matched ??= new WeakMap()).set(event, matches(event));
 	};
 	const run = (event: Event) => {
-		if (matched.get(event)) {
+		if (matched?.get(event)) {
 			listener(event);
 		}
 	};
