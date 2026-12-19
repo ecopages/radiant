@@ -114,7 +114,8 @@ function applyBooleanBinding(
 /**
  * @remarks A live part registers a wrapper of its own around the handler, not the handler itself. The browser keeps
  * one registration per event and listener, so two parts bound to one function would share it, and dropping one would
- * remove the other's.
+ * remove the other's. The wrapper stays registered while the part has a handler and reads the current one when the
+ * event reaches it, so a new handler keeps the place of the one it replaces among the element's listeners.
  */
 function applyNativeEventBinding(
 	element: Element,
@@ -130,12 +131,19 @@ function applyNativeEventBinding(
 		return;
 	}
 
-	if (livePart.nativeListener) element.removeEventListener(name, livePart.nativeListener);
-	livePart.nativeListener = handler
-		? (event) => (typeof handler === 'function' ? handler.call(element, event) : handler.handleEvent(event))
-		: undefined;
-	if (livePart.nativeListener) element.addEventListener(name, livePart.nativeListener);
 	updatePreviousValue(livePart, value);
+
+	if (!handler) {
+		if (livePart.nativeListener) element.removeEventListener(name, livePart.nativeListener);
+		livePart.nativeListener = undefined;
+	} else if (!livePart.nativeListener) {
+		livePart.nativeListener = (event) => {
+			const current = livePart.previousValue as EventListenerOrEventListenerObject;
+			if (typeof current === 'function') current.call(element, event);
+			else current.handleEvent(event);
+		};
+		element.addEventListener(name, livePart.nativeListener);
+	}
 }
 
 /**

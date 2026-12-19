@@ -312,6 +312,7 @@ Radiant keeps the browser's event model instead of hiding it behind a synthetic 
 
 - `this` and `event.currentTarget` are the element. The browser clears `currentTarget` once dispatch ends, so read it before an `await`.
 - It runs before listeners on ancestors, and `event.stopPropagation()` keeps the event from them.
+- A later render's new function takes the old one's place among the element's listeners, also during dispatch. `null` or `undefined` removes the listener.
 - It runs when an ancestor stops the event, and on an element moved elsewhere in the page, such as a portaled popup.
 
 For many repeated items, one `on:click` on their container, reading the item from `event.target.closest(...)`, costs less memory than a handler per item.

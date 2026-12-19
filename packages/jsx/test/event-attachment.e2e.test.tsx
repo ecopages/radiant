@@ -94,6 +94,86 @@ describe('on:* attaches to its element', () => {
 	});
 });
 
+describe('a new on:* handler replaces the one behind the same listener', () => {
+	function renderButton(handler: unknown) {
+		const container = mountContainer();
+		const root = createRoot(container);
+		const render = (next: unknown) => root.render(jsx('button', { 'on:click': next }));
+		render(handler);
+		return { button: element(container, 'button'), render };
+	}
+
+	test('it keeps its place among the listeners of the element', () => {
+		const seen: string[] = [];
+		const { button, render } = renderButton(() => seen.push('jsx'));
+		button.addEventListener('click', () => seen.push('other'));
+
+		render(() => seen.push('jsx'));
+		render({ handleEvent: () => seen.push('jsx') });
+		button.click();
+
+		expect(seen).toEqual(['jsx', 'other']);
+	});
+
+	test('an object handler swapped in is `this` of its `handleEvent`', () => {
+		let seen: unknown;
+		const next = {
+			handleEvent() {
+				seen = this;
+			},
+		};
+		const { button, render } = renderButton(() => {});
+
+		render(next);
+		button.click();
+
+		expect(seen).toBe(next);
+	});
+
+	test.each([null, undefined, false])('a handler of %s removes the listener', (none) => {
+		const seen: string[] = [];
+		const handler = () => seen.push('jsx');
+		const { button, render } = renderButton(handler);
+		button.addEventListener('click', () => seen.push('other'));
+
+		render(none);
+		button.click();
+		render(handler);
+		button.click();
+
+		expect(seen).toEqual(['other', 'other', 'jsx']);
+	});
+
+	function renderTwoBindings(second: (generation: number) => unknown) {
+		const seen: string[] = [];
+		const container = mountContainer();
+		const root = createRoot(container);
+		let generation = 0;
+		const view = (): ReturnType<typeof jsx> => {
+			const label = second(generation);
+			return jsx('button', {
+				'on:click': () => {
+					seen.push('first');
+					generation += 1;
+					root.render(view());
+				},
+				'on-native:click': label === undefined ? undefined : () => seen.push(`second ${label}`),
+			});
+		};
+		root.render(view());
+		element(container, 'button').click();
+		return seen;
+	}
+
+	test('a handler replaced during dispatch runs in place of the old one', () => {
+		expect(renderTwoBindings((generation) => generation)).toEqual(['first', 'second 1']);
+	});
+
+	test('a handler removed during dispatch does not run', () => {
+		expect(renderTwoBindings((generation) => (generation === 0 ? generation : undefined))).toEqual(['first']);
+	});
+});
+
 describe('on:* on server-rendered markup', () => {
 	function hydrate(handlers: EventBindingHandlers) {
 		const container = mountContainer(HYDRATE_EVENT_BINDINGS_HTML);
