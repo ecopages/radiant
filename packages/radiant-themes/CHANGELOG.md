@@ -1,5 +1,12 @@
 # @ecopages/radiant-themes
 
+## 0.8.11
+
+### Patch Changes
+
+- Updated dependencies [[`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0), [`dda1606`](https://github.com/ecopages/radiant/commit/dda16065ff395e2f26c332549bb44a9f715407d4), [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0), [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0), [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0), [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0), [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0), [`f70be09`](https://github.com/ecopages/radiant/commit/f70be0965893164b1d17c8a184f0bfd85fea52d0)]:
+    - @ecopages/radiant-ui@0.8.11
+
 ## 0.8.10
 
 ### Patch Changes
