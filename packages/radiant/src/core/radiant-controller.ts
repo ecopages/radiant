@@ -226,7 +226,7 @@ export class RadiantController<Bindings extends object = {}> implements Reactive
 		validateReactivePropertyDefault(type, defaultValue, !!transform?.fromAttribute);
 
 		const hostPropertyBridge = new ControllerHostPropertyBridge<T>(this.host, this, propertyName);
-		const initialHostValue = hostPropertyBridge.getInitialValue();
+		const initialHostValue = hostPropertyBridge.getHostValue();
 		const rawInitial = initialHostValue ?? resolveReactiveDefault(options);
 		const initialValue = (transform?.fromProperty ? transform.fromProperty(rawInitial) : rawInitial) as T;
 
@@ -236,8 +236,27 @@ export class RadiantController<Bindings extends object = {}> implements Reactive
 
 		hostPropertyBridge.install();
 
+		/** What the host property held when the last disconnect released it; unset while bridged. */
+		let released: { value: T | undefined } | undefined;
+
+		this.registerConnectedCallback(() => {
+			if (!released) {
+				return;
+			}
+
+			const written = hostPropertyBridge.getHostValue();
+			hostPropertyBridge.install();
+
+			if (!Object.is(written, released.value)) {
+				Reflect.set(this, propertyName, written);
+			}
+
+			released = undefined;
+		});
+
 		this.registerCleanupCallback(() => {
 			hostPropertyBridge.restore();
+			released = { value: hostPropertyBridge.getHostValue() };
 		});
 	}
 
@@ -340,7 +359,7 @@ class ControllerHostPropertyBridge<T> {
 		this.ownDescriptor = Object.getOwnPropertyDescriptor(this.host, this.propertyName);
 	}
 
-	public getInitialValue(): T | undefined {
+	public getHostValue(): T | undefined {
 		return Reflect.get(this.host, this.propertyName) as T | undefined;
 	}
 

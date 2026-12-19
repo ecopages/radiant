@@ -4,7 +4,7 @@
 			"label": "root-client-surface",
 			"entrypoint": "./src/index.ts",
 			"maxBytes": 58100,
-			"maxGzipBytes": 16600
+			"maxGzipBytes": 16650
 		},
 		{
 			"label": "root-client-surface-with-signals",
