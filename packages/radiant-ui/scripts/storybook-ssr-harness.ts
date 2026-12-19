@@ -81,9 +81,9 @@ export type SsrStoryFailureReason =
 /**
  * The first failure of a rendered story, or `null`.
  *
- * @remarks Storybook logs a throwing play function with `console.error` instead of failing the page. Only the smoke
- * run fails on console errors: the full matrix still has play functions that expect markup a static preview does not
- * put in the canvas.
+ * @remarks Storybook logs a throwing play function with `console.error` instead of failing the page, so a console error
+ * fails the story. A static preview puts its markup in an iframe and runs no script, so a play function returns early
+ * there (`isStaticSsrPreview`).
  */
 export function evaluateStoryResult(options: {
 	banner: string | null;
@@ -104,7 +104,7 @@ export function evaluateStoryResult(options: {
 		return { kind: 'pageerror', message: disallowedErrors.join('; ') };
 	}
 
-	if (smoke && consoleErrors.length > 0) {
+	if (consoleErrors.length > 0) {
 		return { kind: 'console', message: consoleErrors.join('; ') };
 	}
 

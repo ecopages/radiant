@@ -486,6 +486,15 @@ for (const control of ['select', 'combobox']) {
 		]);
 	});
 
+	test(`the chip wrapper a ${control} exports defines no tag group`, async () => {
+		const output = await bundleConsumer(`
+			import { RuiEmbeddedTagGroup } from '@ecopages/radiant-ui/${control}';
+			console.log(JSON.stringify([typeof RuiEmbeddedTagGroup, Boolean(customElements.get('rui-tag-group'))]));
+		`);
+
+		assert.deepEqual(runBundle(output), ['function', false]);
+	});
+
 	test(`a single ${control} loads neither the tag group, the reorder code nor the chip list`, async () => {
 		const multipleOrTagGroupOnly = [
 			'tag-group.script.tsx',

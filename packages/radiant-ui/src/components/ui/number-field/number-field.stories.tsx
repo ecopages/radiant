@@ -13,6 +13,7 @@ import {
 	RuiNumberFieldSteppers,
 } from './number-field';
 import { RuiNumberField as RuiNumberFieldElement } from './number-field.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/NumberField',
@@ -34,6 +35,7 @@ const getInput = (canvas: HTMLElement) => canvas.querySelector('[data-number-fie
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-number-field') as RuiNumberFieldElement;
 		const input = getInput(canvasElement);
 
@@ -66,6 +68,7 @@ export const Composed: Story = {
 		</RuiNumberField>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-number-field') as RuiNumberFieldElement;
 		const input = getInput(canvasElement);
 
@@ -101,6 +104,7 @@ export const SidesSteppers: Story = {
 		</RuiNumberField>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-number-field') as RuiNumberFieldElement;
 		const input = getInput(canvasElement);
 
@@ -142,6 +146,7 @@ export const CustomSteppers: Story = {
 		</RuiNumberField>
 	),
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const input = getInput(canvasElement);
 
 		await expect(getDecreaseButton(canvasElement)).toHaveTextContent('Remove');
@@ -154,6 +159,7 @@ export const CustomSteppers: Story = {
 export const StepGrid: Story = {
 	args: { value: 9, minValue: 0, maxValue: 10, step: 3, label: 'Multiples of three' },
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const input = getInput(canvasElement);
 
 		await expect(input.checkValidity()).toBe(true);

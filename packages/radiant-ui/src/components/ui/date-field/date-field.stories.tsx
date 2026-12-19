@@ -14,6 +14,7 @@ import {
 	RuiDateFieldToggle,
 } from './date-field';
 import { RuiDateField as RuiDateFieldElement } from './date-field.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/DateField',
@@ -47,6 +48,7 @@ const getDaySegment = (root: HTMLElement) =>
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-date-field') as HTMLElement;
 		const input = getDateInput(canvasElement);
 
@@ -62,6 +64,7 @@ export const SegmentTyping: Story = {
 		value: monthDayIso(20),
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-date-field') as HTMLElement;
 		const day = getDaySegment(canvasElement);
 
@@ -92,6 +95,7 @@ export const WithCalendar: Story = {
 		</RuiDateField>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-date-field') as HTMLElement;
 		const trigger = canvasElement.querySelector('[data-date-field-trigger]') as HTMLButtonElement;
 
@@ -116,6 +120,7 @@ export const KeyboardCalendar: Story = {
 		value: endOfMonthIso(),
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = canvasElement.querySelector('[data-date-field-trigger]') as HTMLButtonElement;
 		const monthEnd = endOfMonthIso();
 
@@ -145,6 +150,7 @@ export const AsField: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('required validation works in a form', async () => {

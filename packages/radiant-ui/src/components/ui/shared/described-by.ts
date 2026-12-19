@@ -17,11 +17,3 @@ export function replaceDescribedByIds(
 	}
 	element.setAttribute('aria-describedby', next.join(' '));
 }
-
-/**
- * Lists `id` in the `aria-describedby` of `element` in place of the ids that start with `prefix-`, and keeps every other
- * id. Without an `id` it only drops those.
- */
-export function setDescribedById(element: Element, prefix: string, id: string | null | undefined): void {
-	replaceDescribedByIds(element, (listed) => listed.startsWith(`${prefix}-`), id ? [id] : []);
-}

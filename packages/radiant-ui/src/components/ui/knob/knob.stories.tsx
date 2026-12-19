@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, userEvent } from 'storybook/test';
 import { RuiKnob } from './knob';
 import { RuiKnob as RuiKnobElement } from './knob.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Knob',
@@ -18,6 +19,7 @@ const getControl = (canvasElement: HTMLElement) =>
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-knob') as HTMLElement;
 		const control = getControl(canvasElement);
 
@@ -41,6 +43,7 @@ export const Default: Story = {
 export const FractionalStep: Story = {
 	args: { label: 'Mix', value: 0.2, min: 0, max: 1, step: 0.1, name: 'mix' },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-knob') as HTMLElement;
 		const control = getControl(canvasElement);
 
@@ -60,6 +63,7 @@ export const FractionalStep: Story = {
 export const ValuePrecision: Story = {
 	args: { label: 'Mix', value: 0.343, min: 0, max: 1, step: 0.001, valuePrecision: 2, name: 'mix' },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-knob') as HTMLElement;
 		const control = getControl(canvasElement);
 
@@ -76,6 +80,7 @@ export const ValuePrecision: Story = {
 export const ReadOnly: Story = {
 	render: () => <RuiKnob label="Gain" value={50} min={0} max={100} step={1} readOnly />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('remains focusable without accepting keyboard changes', async () => {
 			const host = canvasElement.querySelector('rui-knob') as HTMLElement;
 			const control = getControl(canvasElement);
@@ -95,6 +100,7 @@ export const HiddenValue: Story = {
 export const ValueBelow: Story = {
 	args: { valuePosition: 'below', valueTemplate: '{value} dB' },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('renders its value after the knob button', async () => {
 			const root = canvasElement.querySelector('.rui-knob') as HTMLElement;
 			const value = canvasElement.querySelector('.rui-knob__value--below') as HTMLElement;
@@ -108,6 +114,7 @@ export const ValueBelow: Story = {
 export const Compact: Story = {
 	args: { size: 30 },
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('uses the explicit size for the visible ring while preserving a 44px target', async () => {
 			const host = canvasElement.querySelector('rui-knob') as HTMLElement;
 			const control = getControl(canvasElement);

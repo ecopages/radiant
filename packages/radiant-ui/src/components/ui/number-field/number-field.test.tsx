@@ -17,7 +17,7 @@ async function settled(): Promise<void> {
 }
 
 /** A primary-button mouse event at the centre of `target`, where a real press on it lands. */
-function pointerAt(target: Element, type: string): PointerEvent {
+function pointerAt(target: Element, type: string, pointer: PointerEventInit = {}): PointerEvent {
 	const rect = target.getBoundingClientRect();
 	return new PointerEvent(type, {
 		bubbles: true,
@@ -26,6 +26,7 @@ function pointerAt(target: Element, type: string): PointerEvent {
 		pointerType: 'mouse',
 		clientX: rect.left + rect.width / 2,
 		clientY: rect.top + rect.height / 2,
+		...pointer,
 	});
 }
 
@@ -277,6 +278,106 @@ describe('RuiNumberField steppers', () => {
 		key('keyup', ' ');
 
 		expect(changes).toEqual([1, 2]);
+	});
+
+	it('report one change for a mouse press and one for a key press made while it is held', async () => {
+		const { host } = await mountHtml(markup('0'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const changes: number[] = [];
+		host.addEventListener('change', () => changes.push(host.value!));
+		const key = (type: string) =>
+			increment.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+		increment.dispatchEvent(pointerAt(increment, 'pointerdown'));
+		key('keydown');
+		key('keyup');
+		increment.dispatchEvent(pointerAt(increment, 'pointerup'));
+
+		expect(changes).toEqual([1, 2]);
+	});
+
+	it('send the change of a held stepper before a key press on the other one, which stops the hold', async () => {
+		const { host, input } = await mountHtml(markup('4'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const decrement = host.querySelector<HTMLButtonElement>('[data-number-field-action="decrement"]')!;
+		const changes: number[] = [];
+		host.addEventListener('change', () => changes.push(host.value!));
+		const key = (type: string) =>
+			decrement.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+		increment.dispatchEvent(pointerAt(increment, 'pointerdown'));
+		decrement.focus();
+		key('keydown');
+		key('keyup');
+		expect(changes).toEqual([5, 4]);
+
+		await new Promise((resolve) => setTimeout(resolve, 700));
+		increment.dispatchEvent(pointerAt(increment, 'pointerup'));
+		expect(input.value).toBe('4');
+		expect(changes).toEqual([5, 4]);
+	});
+
+	it('send the change of a stepper held with a key before a press on the other one', async () => {
+		const { host } = await mountHtml(markup('4'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const decrement = host.querySelector<HTMLButtonElement>('[data-number-field-action="decrement"]')!;
+		const changes: number[] = [];
+		host.addEventListener('change', () => changes.push(host.value!));
+		const key = (type: string) =>
+			increment.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+
+		key('keydown');
+		decrement.dispatchEvent(pointerAt(decrement, 'pointerdown'));
+		decrement.dispatchEvent(pointerAt(decrement, 'pointerup'));
+		key('keyup');
+
+		expect(changes).toEqual([5, 4]);
+	});
+
+	it.each(['a key press', 'a second finger'])(
+		'drop a touch that has not stepped yet when %s starts on the other one',
+		async (press) => {
+			const { host, input } = await mountHtml(markup('4'));
+			const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+			const decrement = host.querySelector<HTMLButtonElement>('[data-number-field-action="decrement"]')!;
+			const changes: number[] = [];
+			host.addEventListener('change', () => changes.push(host.value!));
+			const first = { pointerType: 'touch', pointerId: 1 };
+			const second = { pointerType: 'touch', pointerId: 2 };
+
+			increment.dispatchEvent(pointerAt(increment, 'pointerdown', first));
+			if (press === 'a key press') {
+				for (const type of ['keydown', 'keyup']) {
+					decrement.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+				}
+			} else {
+				decrement.dispatchEvent(pointerAt(decrement, 'pointerdown', second));
+			}
+			increment.dispatchEvent(pointerAt(increment, 'pointerup', first));
+			decrement.dispatchEvent(pointerAt(decrement, 'pointerup', second));
+
+			expect(input.value).toBe('3');
+			expect(changes).toEqual([3]);
+		},
+	);
+
+	it('let no click through after a hold that a press on the other one ended', async () => {
+		const { host } = await mountHtml(markup('4'));
+		const increment = host.querySelector<HTMLButtonElement>('[data-number-field-action="increment"]')!;
+		const decrement = host.querySelector<HTMLButtonElement>('[data-number-field-action="decrement"]')!;
+		const clicked = vi.fn();
+		document.body.addEventListener('click', clicked);
+
+		increment.dispatchEvent(pointerAt(increment, 'pointerdown'));
+		await new Promise((resolve) => setTimeout(resolve, 700));
+		for (const type of ['keydown', 'keyup']) {
+			decrement.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true }));
+		}
+		increment.dispatchEvent(pointerAt(increment, 'pointerup'));
+		increment.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+		document.body.removeEventListener('click', clicked);
+
+		expect(clicked).not.toHaveBeenCalled();
 	});
 
 	it('stop repeating at the bound', async () => {

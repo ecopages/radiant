@@ -43,6 +43,7 @@ import {
 import { RuiForm as RuiFormElement } from './form.script';
 import { formContext, type FormContextValue } from '@/lib/form/form-context';
 import { RuiField as RuiFieldScript } from '../field/field.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 void RuiFieldScript;
 void RuiFormElement;
 
@@ -166,6 +167,7 @@ export const Validation: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		await step('submit shows validation errors', async () => {
 			await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
@@ -226,6 +228,7 @@ export const FormErrorSummary: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		await step('invalid submission reveals the form error summary', async () => {
 			await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
@@ -254,6 +257,7 @@ export const ValidationOnBlur: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('blur without input shows error (onBlur mode)', async () => {
@@ -289,6 +293,7 @@ export const ValidationOnChange: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const input = getTextControl(canvasElement);
 
@@ -321,6 +326,7 @@ export const WithCombobox: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('field label targets the combobox input', async () => {
@@ -346,6 +352,7 @@ export const WithCheckbox: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('submit without acceptance shows error', async () => {
@@ -366,6 +373,7 @@ export const WithSwitch: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('switch toggles without validation errors', async () => {
@@ -400,6 +408,7 @@ export const WithRadioGroup: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('form with default plan value submits without error', async () => {
@@ -429,6 +438,7 @@ export const WithCheckboxGroup: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const checkboxes = Array.from(
 			canvasElement.querySelectorAll('rui-checkbox input[type="checkbox"]'),
@@ -461,6 +471,7 @@ export const WithSlider: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const slider = canvasElement.querySelector('rui-slider') as HTMLElement;
 
@@ -484,6 +495,7 @@ export const WithNumberField: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('valid default quantity submits without error', async () => {
@@ -514,6 +526,7 @@ export const WithListbox: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('field label names the listbox surface with aria-labelledby, not for', async () => {
@@ -544,6 +557,7 @@ export const WithSelect: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('field label names the select trigger with aria-labelledby, not for', async () => {
@@ -604,6 +618,7 @@ export const WithSelectTagGroup: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const select = canvasElement.querySelector('rui-select') as HTMLElement;
 
@@ -647,6 +662,7 @@ export const WithTagGroup: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const tagGroup = canvasElement.querySelector('rui-tag-group') as HTMLElement;
 		const tags = Array.from(canvasElement.querySelectorAll('[data-tag]')) as HTMLElement[];
@@ -680,6 +696,7 @@ export const WithDateField: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const field = getFieldHost(canvasElement, 'appointment');
 		const control = field ? findFieldControl(field) : null;
@@ -721,6 +738,7 @@ export const WithDateRangePicker: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('submit without dates shows error', async () => {

@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
-import { RuiCombobox, type RuiComboboxOptionData } from './combobox';
+import {
+	RuiCombobox,
+	RuiComboboxControl,
+	RuiComboboxInput,
+	RuiComboboxListbox,
+	RuiComboboxTrigger,
+	type RuiComboboxOptionData,
+} from './combobox';
+import { RuiAutocomplete, RuiAutocompleteCollection } from '../autocomplete/autocomplete';
+import { RuiListbox } from '../listbox/listbox';
 import { RuiCombobox as RuiComboboxElement } from './combobox.script';
 void RuiComboboxElement;
 
@@ -614,6 +623,29 @@ describe('RuiCombobox', () => {
 			expect(visible.map((option) => option.textContent?.trim())).toEqual(['Oak table']);
 		});
 
+		it('shows every option when a selected label replaces typed text that had already filtered', async () => {
+			const { host: source, cleanup: cleanupSource } = mount(<RuiCombobox options={OPTIONS} />);
+			await settled();
+			const markup = (source.querySelector('rui-combobox') as RuiComboboxElement).innerHTML;
+			cleanupSource();
+
+			const tag = 'rui-combobox-late-selected';
+			const stage = document.createElement('div');
+			document.body.append(stage);
+			stage.innerHTML = `<${tag} value="it">${markup}</${tag}>`;
+			const input = stage.querySelector('[data-combobox-input]') as HTMLInputElement;
+			await userEvent.type(input, 'ger');
+
+			customElements.define(tag, class extends RuiComboboxElement {});
+			await settled();
+
+			expect(input.value).toBe('Italy');
+			const hidden = Array.from(stage.querySelectorAll<HTMLElement>('[role="option"]')).filter(
+				(option) => option.hidden,
+			);
+			expect(hidden).toEqual([]);
+		});
+
 		it('opens for suggestions that arrive after a late upgrade kept the typed text', async () => {
 			const tag = 'rui-combobox-late-empty';
 			const stage = document.createElement('div');
@@ -703,5 +735,182 @@ describe('RuiCombobox option descriptions', () => {
 		await settled();
 		await expect.element(options()[1]).toHaveAccessibleDescription('Ten projects');
 		root.unmount();
+	});
+
+	it('names the chip list with `selectedOptionsLabel`, also after it changes', async () => {
+		const view = (label: string) => (
+			<RuiCombobox selectionMode="multiple" value="de" options={OPTIONS} selectedOptionsLabel={label} />
+		);
+		const listName = () => host.querySelector('[data-rui-managed-list]')?.getAttribute('aria-label');
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(host);
+		root.render(view('Choix'));
+		await settled();
+		await paintedChips(host, 1);
+		expect(listName()).toBe('Choix');
+
+		root.render(view('Auswahl'));
+
+		await vi.waitFor(() => expect(listName()).toBe('Auswahl'));
+		root.unmount();
+	});
+});
+
+const FRUITS = [
+	{ value: 'apple', label: 'Apple' },
+	{ value: 'banana', label: 'Banana' },
+	{ value: 'cherry', label: 'Cherry' },
+];
+
+const composed = (wrap: (list: JsxRenderable) => JsxRenderable) => (
+	<RuiCombobox value="banana">
+		<RuiComboboxControl>
+			<RuiComboboxInput />
+			<RuiComboboxTrigger />
+		</RuiComboboxControl>
+		<RuiComboboxListbox>{wrap(<RuiListbox embedded options={FRUITS} value={['banana']} />)}</RuiComboboxListbox>
+	</RuiCombobox>
+);
+
+describe.each([
+	['options API', () => <RuiCombobox options={FRUITS} value="banana" />],
+	[
+		'composed rui-autocomplete',
+		() =>
+			composed((list) => (
+				<RuiAutocomplete>
+					<RuiAutocompleteCollection>{list}</RuiAutocompleteCollection>
+				</RuiAutocomplete>
+			)),
+	],
+	['composed listbox', () => composed((list) => list)],
+])('RuiCombobox with a selection, %s', (_path, view) => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	async function setup() {
+		const { host } = mount(view());
+		await settled();
+		const input = host.querySelector('[data-combobox-input]') as HTMLInputElement;
+		const trigger = host.querySelector('[data-combobox-trigger]') as HTMLButtonElement;
+		const combobox = host.querySelector('rui-combobox') as RuiComboboxElement;
+		const options = () => Array.from(host.querySelectorAll<HTMLElement>('[role="option"]'));
+		const shown = () =>
+			options()
+				.filter((option) => !option.hidden)
+				.map((option) => option.dataset.value);
+		const marked = () =>
+			options()
+				.filter((option) => option.getAttribute('aria-selected') === 'true')
+				.map((option) => option.dataset.value);
+		const active = () => document.getElementById(input.getAttribute('aria-activedescendant') ?? '')?.dataset.value;
+		return { input, trigger, combobox, options, shown, marked, active };
+	}
+
+	it('shows every option, with the selected one marked, when the trigger opens it', async () => {
+		const { input, trigger, shown, marked } = await setup();
+		expect(input.value).toBe('Banana');
+
+		trigger.click();
+		await settled();
+
+		expect(shown()).toEqual(['apple', 'banana', 'cherry']);
+		expect(marked()).toEqual(['banana']);
+	});
+
+	it('shows every option when ArrowDown opens it, and starts on the selected one', async () => {
+		const { input, shown, active, combobox } = await setup();
+		input.focus();
+
+		await userEvent.keyboard('{ArrowDown}');
+		await settled();
+
+		expect(shown()).toEqual(['apple', 'banana', 'cherry']);
+		expect(active()).toBe('banana');
+		await userEvent.keyboard('{Tab}');
+		expect(combobox.value).toEqual(['banana']);
+	});
+
+	it('moves to the selected option on the first ArrowDown after the trigger opened it', async () => {
+		const { trigger, active } = await setup();
+		trigger.click();
+		await settled();
+
+		await userEvent.keyboard('{ArrowDown}');
+		expect(active()).toBe('banana');
+		await userEvent.keyboard('{ArrowDown}');
+		expect(active()).toBe('cherry');
+	});
+
+	it('shows every option again after a selection from a filtered list', async () => {
+		const { input, trigger, options, shown, marked } = await setup();
+		await userEvent.fill(input, 'che');
+		await settled();
+		expect(shown()).toEqual(['cherry']);
+
+		options()[2].click();
+		await settled();
+		trigger.click();
+		await settled();
+
+		expect(input.value).toBe('Cherry');
+		expect(shown()).toEqual(['apple', 'banana', 'cherry']);
+		expect(marked()).toEqual(['cherry']);
+	});
+
+	it('shows every option after the value is set from code', async () => {
+		const { input, trigger, combobox, shown } = await setup();
+
+		combobox.value = ['apple'];
+		await settled();
+		trigger.click();
+		await settled();
+
+		expect(input.value).toBe('Apple');
+		expect(shown()).toEqual(['apple', 'banana', 'cherry']);
+	});
+
+	it('filters by the text once it is edited, also after a reopen', async () => {
+		const { input, trigger, shown } = await setup();
+		await userEvent.fill(input, 'an');
+		await settled();
+		expect(shown()).toEqual(['banana']);
+
+		trigger.click();
+		await settled();
+		trigger.click();
+		await settled();
+
+		expect(shown()).toEqual(['banana']);
+	});
+
+	it('filters when the edited text is the selected label again', async () => {
+		const { input, shown } = await setup();
+		await userEvent.fill(input, 'Banan');
+		await userEvent.type(input, 'a');
+		await settled();
+
+		expect(shown()).toEqual(['banana']);
+	});
+});
+
+describe('RuiCombobox that stays open on a single selection', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('moves on from the picked option after the list unfilters', async () => {
+		const { host } = mount(<RuiCombobox options={FRUITS} shouldCloseOnSelect={false} />);
+		await settled();
+		const input = host.querySelector('[data-combobox-input]') as HTMLInputElement;
+
+		await userEvent.type(input, 'ban');
+		await userEvent.keyboard('{ArrowDown}{Enter}');
+		await settled();
+		await userEvent.keyboard('{ArrowDown}');
+
+		const activeId = input.getAttribute('aria-activedescendant') ?? '';
+		expect(document.getElementById(activeId)?.dataset.value).toBe('cherry');
 	});
 });

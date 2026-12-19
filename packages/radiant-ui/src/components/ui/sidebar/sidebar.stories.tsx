@@ -19,6 +19,7 @@ import {
 } from './sidebar';
 import { RuiSidebar as RuiSidebarElement } from './sidebar.script';
 import { renderDemoSidebarContent } from '../../../stories/fixtures/sidebar-demo-nav';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const icon = (paths: string | readonly string[]) => {
 	const d = Array.isArray(paths) ? paths : [paths];
@@ -260,6 +261,7 @@ export const Default: Story = {
 		</RuiSidebarProvider>
 	),
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const sidebar = canvasElement.querySelector('rui-sidebar') as HTMLElement;
 
@@ -286,6 +288,7 @@ export const CollapsibleIcon: Story = {
 		</RuiSidebarProvider>
 	),
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const sidebar = canvasElement.querySelector('rui-sidebar') as HTMLElement;
 		const collapseTrigger = canvas.getByRole('button', { name: 'Collapse sidebar' });
@@ -313,6 +316,7 @@ export const RightSide: Story = {
 		</RuiSidebarProvider>
 	),
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const sidebar = canvasElement.querySelector('rui-sidebar')!;
 		expect(sidebar).toHaveAttribute('data-side', 'right');
 	},
@@ -347,6 +351,7 @@ export const TriggerToggle: Story = {
 		</RuiSidebarProvider>
 	),
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const sidebar = canvasElement.querySelector('rui-sidebar') as HTMLElement;
 
@@ -374,6 +379,7 @@ export const KeyboardShortcut: Story = {
 		</RuiSidebarProvider>
 	),
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const sidebar = canvasElement.querySelector('rui-sidebar') as HTMLElement;
 		const host = canvasElement.ownerDocument.body;
 		host.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, bubbles: true }));
@@ -397,6 +403,7 @@ export const ResizeHandle: Story = {
 		</RuiSidebarProvider>
 	),
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const sidebar = canvasElement.querySelector('rui-sidebar') as HTMLElement;
 		const handle = canvasElement.querySelector('.rui-sidebar__handle') as HTMLElement;
 
@@ -424,6 +431,7 @@ export const Responsive: Story = {
 		</RuiSidebarProvider>
 	),
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const sidebar = canvasElement.querySelector('rui-sidebar') as HTMLElement & {
 			setOpen: (n: boolean) => void;
@@ -497,6 +505,7 @@ export const DocsNavigation: Story = {
 		</RuiSidebarProvider>
 	),
 	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const sidebar = canvasElement.querySelector('rui-sidebar') as HTMLElement;
 		const provider = canvasElement.querySelector('.rui-sidebar-provider') as HTMLElement;

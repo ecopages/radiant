@@ -25,8 +25,9 @@ export type RepeatControllerConfig = {
 	 * Called once when a press, a key press or an assistive-technology click ends, after its steps: when the pointer
 	 * lifts or the press is canceled (a touch that lifts over the handle has stepped by then), when Enter or Space is
 	 * released or the handle loses focus before that, since its `keyup` then goes elsewhere, and right after the step
-	 * of a `click` that comes from no pointer press. A key press also ends when the other key, or a pointer press,
-	 * starts before its release, which then ends nothing. It runs even when no step
+	 * of a `click` that comes from no pointer press. A press, by key or pointer, also ends when the next one starts
+	 * before its release, which then ends nothing and, for a pointer press, takes no more steps. It runs even when no
+	 * step
 	 * moved anything, so an owner that reports a change once per press keeps its own record of whether one did.
 	 */
 	onEnd?: () => void;
@@ -54,6 +55,8 @@ export class RepeatController implements Controller {
 	private stopped = false;
 	/** The `key` of the key press in progress. */
 	private pressedKey: string | undefined;
+	/** Whether a pointer press has yet to end; a key press ends it before the pointer lifts. */
+	private pointerPressed = false;
 
 	constructor(private readonly config: RepeatControllerConfig) {
 		this.hold = new HoldController({
@@ -64,6 +67,7 @@ export class RepeatController implements Controller {
 			canStart: config.canStart,
 			onStart: (event) => {
 				this.endKeyPress();
+				this.pointerPressed = true;
 				this.touch = event.pointerType === 'touch';
 				this.stopped = false;
 				if (!this.touch) {
@@ -71,6 +75,9 @@ export class RepeatController implements Controller {
 				}
 			},
 			onHold: () => {
+				if (!this.pointerPressed) {
+					return;
+				}
 				if (this.touch && this.hold.inside) {
 					this.step();
 				}
@@ -84,11 +91,10 @@ export class RepeatController implements Controller {
 				}, config.repeat ?? 50);
 			},
 			onEnd: ({ reason, held }) => {
-				clearInterval(this.timer);
-				if (this.touch && reason === 'release' && !held && this.hold.inside) {
+				if (this.touch && this.pointerPressed && reason === 'release' && !held && this.hold.inside) {
 					this.step();
 				}
-				config.onEnd?.();
+				this.endPointerPress();
 			},
 		});
 		this.keys = new EventListenerController({
@@ -110,7 +116,7 @@ export class RepeatController implements Controller {
 						if (event.repeat) {
 							return;
 						}
-						this.endKeyPress();
+						this.end();
 						this.pressedKey = event.key;
 					}
 					config.onStep();
@@ -143,11 +149,29 @@ export class RepeatController implements Controller {
 		this.click.destroy();
 		clearInterval(this.timer);
 		this.pressedKey = undefined;
+		this.pointerPressed = false;
+	}
+
+	/**
+	 * Ends the press in progress, by key or pointer, as the next press would: `onEnd` runs and it takes no more steps.
+	 * The pointer's release is still followed, so a press that was held does not click.
+	 */
+	end(): void {
+		this.endKeyPress();
+		this.endPointerPress();
 	}
 
 	private endKeyPress(): void {
 		if (this.pressedKey !== undefined) {
 			this.pressedKey = undefined;
+			this.config.onEnd?.();
+		}
+	}
+
+	private endPointerPress(): void {
+		if (this.pointerPressed) {
+			this.pointerPressed = false;
+			clearInterval(this.timer);
 			this.config.onEnd?.();
 		}
 	}

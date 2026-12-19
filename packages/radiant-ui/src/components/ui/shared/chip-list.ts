@@ -3,6 +3,7 @@ import { createRuiIconX } from '@/lib/icons/x';
 import { uniqueId } from '@/lib/unique-id';
 import type { Controller } from '../../../controllers/controller';
 import { EventListenerController } from '../../../controllers/event-listener-controller';
+import { MutationController } from '../../../controllers/mutation-controller';
 import { RovingController } from '../../../controllers/roving-controller';
 
 /** A chip a parent paints for one selected value. */
@@ -30,6 +31,8 @@ export function createManagedTag(item: ChipItem): HTMLElement {
 	return tag;
 }
 
+type HeldFocus = { values: Array<string | null>; index: number; onRemove: boolean };
+
 export type ChipListConfig = {
 	/** The `[data-tag-group]` node the parent's view stamped around its chips. */
 	getContainer: () => HTMLElement | null;
@@ -44,7 +47,8 @@ export type ChipListConfig = {
  * @remarks A parent that owns its selection paints its chips itself, so no chip host sits inside its form: a host
  * would be form-associated. It replaces the authored `[data-tag-list]` with a managed one, and dispatches a bubbling
  * `rui-remove` event from the container when a chip is removed, by its remove button or with Backspace or Delete.
- * The parent updates its value and paints the chips again, and focus that sat on a chip follows the value, or moves
+ * The parent updates its value and paints the chips again, and focus that sat on a chip or its remove button follows
+ * the value, or moves
  * to the next chip, the previous one or the parent's fallback. The container may arrive after the parent connected,
  * so `sync()` attaches the listeners.
  */
@@ -52,12 +56,18 @@ export class ChipList implements Controller {
 	private readonly uid = uniqueId('rui-chips');
 	private readonly roving: RovingController;
 	private readonly listener: EventListenerController<HTMLElement, 'click' | 'keydown'>;
+	private readonly labelObserver: MutationController;
 
 	constructor(private readonly config: ChipListConfig) {
 		this.roving = new RovingController({
 			getItems: () => this.getTags(),
 			getTarget: config.getContainer,
 			getEnabled: () => !config.isDisabled(),
+		});
+		this.labelObserver = new MutationController({
+			getTarget: config.getContainer,
+			options: { attributes: true, attributeFilter: ['data-label'] },
+			onMutate: () => this.labelList(),
 		});
 		this.listener = new EventListenerController<HTMLElement, 'click' | 'keydown'>({
 			getTarget: config.getContainer,
@@ -75,11 +85,13 @@ export class ChipList implements Controller {
 	attach(): void {
 		this.roving.attach();
 		this.listener.attach();
+		this.labelObserver.attach();
 	}
 
 	destroy(): void {
 		this.roving.destroy();
 		this.listener.destroy();
+		this.labelObserver.destroy();
 	}
 
 	getContainer(): HTMLElement | null {
@@ -97,11 +109,11 @@ export class ChipList implements Controller {
 			return;
 		}
 		this.attach();
+		const heldFocus = this.focusedChip(container);
 		container
 			.querySelector<HTMLElement>('[data-tag-list]:not([data-rui-managed-list])')
 			?.toggleAttribute('hidden', true);
 		let list = container.querySelector<HTMLElement>('[data-rui-managed-list]');
-		const heldFocus = this.focusedChip();
 		if (items.length === 0) {
 			list?.remove();
 			if (heldFocus) {
@@ -117,7 +129,7 @@ export class ChipList implements Controller {
 			container.append(list);
 		}
 		list.setAttribute('role', 'list');
-		list.setAttribute('aria-label', container.getAttribute('data-label') || 'Tags');
+		this.labelList();
 		if (this.config.isDisabled()) {
 			list.setAttribute('aria-disabled', 'true');
 		} else {
@@ -130,21 +142,47 @@ export class ChipList implements Controller {
 		}
 	}
 
-	/** The values of the chips in order and the position of the one that holds focus, or `null` when focus is elsewhere. */
-	private focusedChip(): { values: Array<string | null>; index: number } | null {
-		const tags = this.getTags();
-		const index = tags.findIndex((tag) => tag === document.activeElement || tag.contains(document.activeElement));
-		return index === -1 ? null : { values: tags.map((tag) => tag.getAttribute('data-value')), index };
+	/** Names the painted list from the `data-label` of its container. */
+	private labelList(): void {
+		const container = this.config.getContainer();
+		container
+			?.querySelector('[data-rui-managed-list]')
+			?.setAttribute('aria-label', container.getAttribute('data-label') || 'Tags');
 	}
 
 	/**
-	 * Gives focus back after the chips were painted again: to the chip that still stands for the same value, else
-	 * to the nearest chip after it that survived, else the nearest one before it, else the fallback.
+	 * The values of the chips in order, the position of the one that holds focus and whether its remove button does,
+	 * or `null` when focus is elsewhere.
+	 *
+	 * @remarks The chips are those of the list that holds focus: the authored one, on the first paint, has the tab stops.
 	 */
-	private restoreFocus({ values, index }: { values: Array<string | null>; index: number }): void {
+	private focusedChip(container: HTMLElement): HeldFocus | null {
+		const focused = document.activeElement;
+		const list = focused?.closest('[data-tag-list]');
+		if (!list || !container.contains(list)) {
+			return null;
+		}
+		const tags = Array.from(list.querySelectorAll<HTMLElement>('[data-tag]'));
+		const index = tags.findIndex((tag) => tag.contains(focused));
+		if (index === -1) {
+			return null;
+		}
+		return {
+			values: tags.map((tag) => tag.getAttribute('data-value')),
+			index,
+			onRemove: focused!.closest('[data-tag-remove]') !== null,
+		};
+	}
+
+	/**
+	 * Gives focus back after the chips were painted again: to the chip that still stands for the same value, or its
+	 * remove button, else to the nearest chip after it that survived, else the nearest one before it, else the fallback.
+	 */
+	private restoreFocus({ values, index, onRemove }: HeldFocus): void {
 		const tags = this.getTags();
 		const survivor = (position: number) => tags.find((tag) => tag.getAttribute('data-value') === values[position]);
-		let target: HTMLElement | null | undefined = survivor(index);
+		const same = survivor(index);
+		let target: HTMLElement | null | undefined = same;
 		for (let position = index + 1; !target && position < values.length; position++) {
 			target = survivor(position);
 		}
@@ -155,10 +193,13 @@ export class ChipList implements Controller {
 		if (!target || this.config.isDisabled()) {
 			return;
 		}
-		if (tags.includes(target)) {
-			this.roving.focus(target);
-		} else {
+		if (!tags.includes(target)) {
 			target.focus();
+			return;
+		}
+		this.roving.focus(target);
+		if (onRemove && target === same) {
+			target.querySelector<HTMLElement>('[data-tag-remove]')!.focus();
 		}
 	}
 
@@ -202,13 +243,14 @@ export class ChipList implements Controller {
 		if (!this.config.isDisabled()) this.remove(tag);
 	}
 
+	/** @remarks Enter and Space on a remove button are left to the button, which clicks itself. */
 	private onKeydown(event: KeyboardEvent): void {
 		const tag = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-tag]') : null;
 		if (!tag || event.defaultPrevented || this.config.isDisabled()) {
 			return;
 		}
 		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
+			if (!(event.target as Element).closest('[data-tag-remove]')) event.preventDefault();
 		} else if (event.key === 'Backspace' || event.key === 'Delete') {
 			event.preventDefault();
 			this.remove(tag);

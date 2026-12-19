@@ -58,4 +58,15 @@ describe('linkOptionDescription', () => {
 
 		expect(control.getAttribute('aria-describedby')).toBe('own');
 	});
+
+	it('keeps an authored reference that only shares the prefix of a generated id', () => {
+		const { control, option, description } = mount('aria-describedby="rui-option-description-help"');
+		linkOptionDescription(control, option);
+		expect(control.getAttribute('aria-describedby')).toBe('rui-option-description-help own');
+
+		description.remove();
+		linkOptionDescription(control, option);
+
+		expect(control.getAttribute('aria-describedby')).toBe('rui-option-description-help');
+	});
 });

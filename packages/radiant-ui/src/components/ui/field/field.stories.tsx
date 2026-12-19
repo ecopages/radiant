@@ -9,6 +9,7 @@ import { RuiSelect } from '../select';
 import { RuiSwitch } from '../switch';
 import { RuiField, RuiFieldDescription, RuiFieldError } from './index';
 import { RuiField as RuiFieldElement } from './field.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Field',
@@ -34,6 +35,7 @@ export const Standalone: Story = {
 		</RuiField>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const input = canvasElement.querySelector('input[data-rui-control]') as HTMLInputElement;
 
@@ -62,6 +64,7 @@ export const InForm: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const input = canvasElement.querySelector('input[data-rui-control]') as HTMLInputElement;
 
@@ -92,6 +95,7 @@ export const Required: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const input = canvasElement.querySelector('input[data-rui-control]') as HTMLInputElement;
 
@@ -125,6 +129,7 @@ export const Disabled: Story = {
 		</RuiField>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const input = canvasElement.querySelector('input[data-rui-control]') as HTMLInputElement;
 
 		await step('the disabled control stays disabled', async () => {
@@ -143,6 +148,7 @@ export const WithDescription: Story = {
 		</RuiField>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const input = canvasElement.querySelector('input[data-rui-control]') as HTMLInputElement;
 		const description = canvas.getByText("We'll only use this to send your receipt.");
@@ -179,6 +185,7 @@ export const LibraryControls: Story = {
 		</div>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('select and switch are wired through the library control protocol', async () => {
 			const fields = Array.from(canvasElement.querySelectorAll('rui-field')) as HTMLElement[];
 			await expect(fields).toHaveLength(2);
@@ -203,6 +210,7 @@ export const ClearsAfterFix: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 		const input = canvasElement.querySelector('input[data-rui-control]') as HTMLInputElement;
 
@@ -234,6 +242,7 @@ export const ControlledError: Story = {
 		</div>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('the controlled error is visible without a field', async () => {

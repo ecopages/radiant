@@ -5,8 +5,10 @@ import { replaceDescribedByIds } from './described-by';
 export const OPTION_DESCRIPTION_SELECTOR = '[data-option-description]';
 
 const ID_PREFIX = 'rui-option-description';
+/** The id this module gives a description: its {@link uniqueId}, so an authored id that only shares the prefix is kept. */
+const GENERATED_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}$`);
 
-/** Records on a control the authored description id listed for it, which its prefix does not tell apart. */
+/** Records on a control the authored description id listed for it, which its shape does not tell apart. */
 const LINKED_ID_ATTR = 'data-rui-option-description';
 
 /**
@@ -31,11 +33,11 @@ export function linkOptionDescription(control: Element, option: Element | null):
 	const listed = control.getAttribute('aria-describedby')?.split(' ') ?? [];
 	replaceDescribedByIds(
 		control,
-		(other) => other.startsWith(`${ID_PREFIX}-`) || (other === linked && other !== id),
+		(other) => GENERATED_ID.test(other) || (other === linked && other !== id),
 		id ? [id] : [],
 	);
 
-	if (id && !id.startsWith(`${ID_PREFIX}-`) && (linked === id || !listed.includes(id))) {
+	if (id && !GENERATED_ID.test(id) && (linked === id || !listed.includes(id))) {
 		control.setAttribute(LINKED_ID_ATTR, id);
 	} else {
 		control.removeAttribute(LINKED_ID_ATTR);

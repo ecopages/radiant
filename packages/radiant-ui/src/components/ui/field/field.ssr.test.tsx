@@ -2,11 +2,11 @@ import '@ecopages/radiant/server/install-ssr-runtime';
 import { renderToString } from '@ecopages/jsx/server';
 import { withRadiantServerCustomElementRenderBridge } from '@ecopages/radiant/server/radiant-element-ssr';
 import { describe, expect, it } from 'vitest';
-import { RadiantElement, customElement, state } from '@ecopages/radiant';
+import { RadiantElement, bindTo, customElement, state } from '@ecopages/radiant';
 import { contextSelector } from '@ecopages/radiant/context';
 import type { JsxRenderable } from '@ecopages/jsx';
 import { registerFieldControl } from '@/lib/form/control-protocol';
-import { fieldAria } from './field-aria';
+import { fieldAria, fieldAriaBindings } from './field-aria';
 import { fieldContext, type FieldContextValue } from './field-context';
 import { RuiLabel } from '../label';
 import { RuiField } from './field';
@@ -154,7 +154,17 @@ class SsrPainted extends RadiantElement {
 	}
 }
 
+@customElement('x-ssr-bound', { hostAttributes: { 'data-rui-aria-target': 'input, textarea' } })
+class SsrBound extends RadiantElement {
+	@contextSelector({ context: fieldContext })
+	@bindTo(fieldAriaBindings('input, textarea'))
+	@state
+	field?: FieldContextValue = undefined;
+}
+
 void SsrPainted;
+void SsrBound;
+registerFieldControl('x-ssr-bound', { read: () => '', write: () => {} });
 registerFieldControl('x-ssr-painted', { read: () => '', write: () => {} });
 
 describe('RuiField with a host that paints its own ARIA', () => {
@@ -179,6 +189,21 @@ describe('RuiField with a host that paints its own ARIA', () => {
 		);
 
 		expect(html).toMatch(/<label[^>]*\sfor="code-input"[^>]*>Code<\/label>/);
+	});
+});
+
+describe('RuiField with a host that binds its ARIA onto authored markup', () => {
+	it('renders on the server and keeps the aria-describedby of the target', () => {
+		const html = render(
+			<RuiField>
+				<x-ssr-bound name="code">
+					<input aria-describedby="us-format" />
+				</x-ssr-bound>
+				<p data-rui-field-description>Five digits</p>
+			</RuiField>,
+		);
+
+		expect(html).toMatch(/<input[^>]*aria-describedby="us-format"/);
 	});
 });
 
@@ -211,6 +236,19 @@ describe('a required group in server markup', () => {
 
 		expect(id).toBeDefined();
 		expect(html).toContain(`aria-describedby="${id}"`);
+	});
+});
+
+describe('the `requiredText` of a RuiField in server markup', () => {
+	it('is the text of the group and an attribute the browser reads it from', () => {
+		const html = render(
+			<RuiField required requiredText="Obligatoire">
+				<RuiCheckboxGroup name="topics" options={[{ value: 'news', label: 'News' }]} />
+			</RuiField>,
+		);
+
+		expect(html).toMatch(/<rui-field[^>]*\srequired-text="Obligatoire"/);
+		expect(html).toMatch(/data-rui-required-description[^>]*>Obligatoire<\/span>/);
 	});
 });
 

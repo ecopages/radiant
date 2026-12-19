@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { RuiCarousel, RuiCarouselNext, RuiCarouselPrev } from './carousel';
 import { RuiCarousel as RuiCarouselElement } from './carousel.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const slides = [
 	{ id: '1', children: <p>Slide one</p> },
@@ -42,6 +43,7 @@ const getPrevButton = (canvas: HTMLElement) =>
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const next = getNextButton(canvasElement);
 		const slideEls = getSlides(canvasElement);
 
@@ -63,6 +65,7 @@ export const WithSlideTransition: Story = {
 		transition: 'slide',
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const root = canvasElement.querySelector('.rui-carousel') as HTMLElement;
 		const next = getNextButton(canvasElement);
 		const slideEls = getSlides(canvasElement);
@@ -81,6 +84,7 @@ export const WithFadeTransition: Story = {
 		transition: 'fade',
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const root = canvasElement.querySelector('.rui-carousel') as HTMLElement;
 		const next = getNextButton(canvasElement);
 		const slideEls = getSlides(canvasElement);
@@ -98,6 +102,7 @@ export const WithIndicators: Story = {
 		showIndicators: true,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const slideEls = getSlides(canvasElement);
 
 		await step('indicator selects a slide', async () => {
@@ -132,6 +137,7 @@ export const AutoplayWithControls: Story = {
 		interval: 200,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-carousel') as HTMLElement;
 		const rotation = canvasElement.querySelector('[data-carousel-action="rotation"]') as HTMLButtonElement;
 		const slideEls = getSlides(canvasElement);
@@ -163,6 +169,7 @@ export const NoLoop: Story = {
 		wrap: false,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const next = getNextButton(canvasElement);
 		const prev = getPrevButton(canvasElement);
 		const host = canvasElement.querySelector('rui-carousel') as HTMLElement;
@@ -181,6 +188,7 @@ export const NoLoop: Story = {
 
 export const WithSwipe: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const viewport = canvasElement.querySelector('[data-ref="viewport"]') as HTMLElement;
 		const slideEls = getSlides(canvasElement);
 
@@ -238,6 +246,7 @@ export const WithOverlayControls: Story = {
 		transition: 'fade',
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const root = canvasElement.querySelector('.rui-carousel') as HTMLElement;
 		const next = getNextButton(canvasElement);
 
@@ -258,6 +267,7 @@ export const CustomControls: Story = {
 		slides,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const prev = getPrevButton(canvasElement);
 		const next = getNextButton(canvasElement);
 
@@ -281,6 +291,7 @@ export const WithSlidesPerView: Story = {
 		slides: productSlides,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-carousel') as HTMLElement;
 		const root = canvasElement.querySelector('[data-ref="root"]') as HTMLElement;
 		const next = getNextButton(canvasElement);
@@ -315,6 +326,7 @@ export const WithSlidesPerGroup: Story = {
 		slides: productSlides,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-carousel') as HTMLElement;
 		const next = getNextButton(canvasElement);
 		const slideEls = getSlides(canvasElement);
@@ -338,6 +350,7 @@ export const WithPeek: Story = {
 		slides: productSlides,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const next = getNextButton(canvasElement);
 		const slideEls = getSlides(canvasElement);
 

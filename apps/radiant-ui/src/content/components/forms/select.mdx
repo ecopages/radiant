@@ -117,7 +117,7 @@ import '@ecopages/radiant-ui/select';
 </rui-select>
 ```
 
-BEM classes are presentation-only. Do not nest a `rui-listbox` or `rui-tag-group` host: each would be a form-associated control of its own. For multi-select chips, stamp a `[data-tag-group]` inside `[data-select-value]` (the `RuiTagGroup embedded` view); the select paints and removes the chips itself. The code that paints them loads the first time a select has that wrapper, so the chips appear shortly after the element connects.
+BEM classes are presentation-only. Do not nest a `rui-listbox` or `rui-tag-group` host: each would be a form-associated control of its own. For multi-select chips, stamp a `[data-tag-group]` inside `[data-select-value]` (the `RuiEmbeddedTagGroup` view); the select paints and removes the chips itself. The code that paints them loads the first time a select has that wrapper, so the chips appear shortly after the element connects.
 
 ## Option descriptions
 
@@ -135,7 +135,7 @@ An option can carry a `description`, a second line in the popup that describes i
 
 ## Multiple selection
 
-Set `selectionMode="multiple"`. The default `options` composition shows selected values as removable tags and adds a check indicator on each option. Composed layouts place a `RuiTagGroup` inside `RuiSelectValue`, and `RuiListboxOptionIndicator` inside an option to replace the check.
+Set `selectionMode="multiple"`. The default `options` composition shows selected values as removable tags and adds a check indicator on each option. Composed layouts place a `RuiEmbeddedTagGroup` inside `RuiSelectValue`, and `RuiListboxOptionIndicator` inside an option to replace the check. Import `RuiEmbeddedTagGroup` from `@ecopages/radiant-ui/select`: it only prints the `[data-tag-group]` wrapper, so it defines no `rui-tag-group` element. Its `label` names the painted chip list (`'Tags'` without one). With `options`, set `selectedOptionsLabel` instead (default `'Selected options'`).
 
 <Canvas of={Multiple} meta={SelectMeta} />
 
@@ -253,11 +253,14 @@ Read the value from the control (`host.value`); the events carry no `detail`. Bo
 | `RuiSelect` | `<rui-select>` + `[data-ref="root"]` | Accepts `options` or children |
 | `RuiSelectControl` | — | Trigger row wrapper |
 | `RuiSelectTrigger` | `[data-select-trigger]` | Combobox `div`; place `RuiSelectValue` inside |
-| `RuiSelectValue` | `[data-select-value]` | Tags via `RuiTagGroup` in multiple mode |
+| `RuiSelectValue` | `[data-select-value]` | Tags via `RuiEmbeddedTagGroup` in multiple mode |
 | `RuiSelectClear` | `[data-select-clear]` | Hidden when empty; transparent until hover or focus within |
 | `RuiSelectToggle` | `[data-select-toggle]` | Children replace chevron |
 | `RuiSelectListbox` | `[data-select-listbox]` | Place embedded `RuiListbox` inside |
 | `RuiSelectSearch` | `[data-autocomplete-input]` | Inside `RuiAutocomplete` |
+| `RuiEmbeddedTagGroup` | `[data-tag-group]` | Chips of a multiple selection, inside `RuiSelectValue`; `label` names the list |
+
+`RuiSelect` also takes `selectedOptionsLabel` (default `'Selected options'`), the accessible name of the chip list in a multiple selection with `options`. It is a view prop, not an attribute of `<rui-select>`.
 
 ### CSS classes
 

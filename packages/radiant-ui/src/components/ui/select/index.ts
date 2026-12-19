@@ -18,3 +18,4 @@ export {
 	type RuiSelectViewProps,
 } from './select';
 export { RuiListbox, RuiListboxOption } from '../listbox';
+export { RuiEmbeddedTagGroup, type RuiEmbeddedTagGroupProps } from '../tag-group/tag-markup';

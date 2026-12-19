@@ -8,6 +8,7 @@ import {
 	RuiDisclosureTrigger,
 } from './disclosure';
 import { RuiDisclosure as RuiDisclosureElement } from './disclosure.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/Disclosure',
@@ -50,6 +51,7 @@ const faqItems = [
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = getTrigger(canvasElement);
 		const panel = getPanel(canvasElement);
 
@@ -84,6 +86,7 @@ export const Open: Story = {
 
 export const Keyboard: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = getTrigger(canvasElement);
 
 		await step('Space toggles the disclosure', async () => {
@@ -109,6 +112,7 @@ export const Composed: Story = {
 		</RuiDisclosure>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = getTrigger(canvasElement);
 
 		await step('composed trigger toggles the panel', async () => {
@@ -125,6 +129,7 @@ export const IconEnd: Story = {
 		</RuiDisclosure>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = getTrigger(canvasElement);
 
 		await step('trigger has icon-end layout and chevron icon', async () => {
@@ -154,6 +159,7 @@ export const CustomIcon: Story = {
 		</RuiDisclosureGroup>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const trigger = getTrigger(canvasElement);
 
 		await step('custom end icon toggles with the trigger', async () => {
@@ -176,6 +182,7 @@ export const FaqGroup: Story = {
 		</RuiDisclosureGroup>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const triggers = getTriggers(canvasElement);
 
 		await step('clicking a header expands its section', async () => {
@@ -214,6 +221,7 @@ export const MultipleGroup: Story = {
 		</RuiDisclosureGroup>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const triggers = getTriggers(canvasElement);
 
 		await step('multiple mode keeps more than one section open', async () => {
@@ -237,6 +245,7 @@ export const AnimatedGroup: Story = {
 		</RuiDisclosureGroup>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const triggers = getTriggers(canvasElement);
 		const panel = getPanel(canvasElement);
 
@@ -261,6 +270,7 @@ export const GroupKeyboardNavigation: Story = {
 		</RuiDisclosureGroup>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const triggers = getTriggers(canvasElement);
 
 		await step('ArrowDown moves focus to the next header', async () => {

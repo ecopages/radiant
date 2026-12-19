@@ -20,6 +20,7 @@ import {
 	RuiDateRangePickerToggle,
 } from './date-range-picker';
 import { RuiDateRangePicker as RuiDateRangePickerElement } from './date-range-picker.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 const meta = {
 	title: 'Components/DateRangePicker',
@@ -51,6 +52,7 @@ const narrowViewport =
 
 export const Default: Story = {
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-date-range-picker') as HTMLElement;
 
 		await step('shows segment values for the committed range', async () => {
@@ -68,6 +70,7 @@ export const SegmentTyping: Story = {
 		value: '',
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-date-range-picker') as HTMLElement;
 		const start = canvasElement.querySelector('[data-range-start]') as HTMLElement;
 		const end = canvasElement.querySelector('[data-range-end]') as HTMLElement;
@@ -114,6 +117,7 @@ export const WithCalendar: Story = {
 		</RuiDateRangePicker>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-date-range-picker') as HTMLElement;
 		const trigger = canvasElement.querySelector('[data-range-trigger]') as HTMLButtonElement;
 
@@ -142,6 +146,7 @@ export const NarrowLayout: Story = {
 		value: `${monthDayIso(5)}/${monthDayIso(20)}`,
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-date-range-picker') as HTMLElement;
 		const group = host.querySelector('[data-ref="control"]') as HTMLElement;
 		const start = host.querySelector('[data-range-start] [data-ref="root"]') as HTMLElement;
@@ -162,6 +167,7 @@ export const NarrowLayoutLongValues: Story = {
 		locale: 'en-US',
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-date-range-picker') as HTMLElement;
 		const group = host.querySelector('[data-ref="control"]') as HTMLElement;
 
@@ -177,6 +183,7 @@ export const NarrowLayoutCalendarOpen: Story = {
 		value: '',
 	},
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-date-range-picker') as HTMLElement;
 		const trigger = host.querySelector('[data-range-trigger]') as HTMLButtonElement;
 
@@ -219,6 +226,7 @@ export const AsField: Story = {
 		</RuiForm>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const canvas = within(canvasElement);
 
 		await step('required validation works in a form', async () => {

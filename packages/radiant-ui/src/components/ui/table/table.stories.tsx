@@ -20,6 +20,7 @@ import {
 	type RuiTableSortChangeDetail,
 	type RuiTableSortDirection,
 } from './table.script';
+import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
 function watchRangeDriftWarnings() {
 	const warnings: string[] = [];
@@ -143,6 +144,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
 	render: () => <PlantTable />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('renders the composed grid semantics', async () => {
 			const table = canvasElement.querySelector('[role="grid"]');
 			await expect(table).toHaveAttribute('aria-label', 'Plants');
@@ -155,6 +157,7 @@ export const Default: Story = {
 export const KeyboardNavigation: Story = {
 	render: () => <PlantTable />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const cells = Array.from(canvasElement.querySelectorAll('[data-table-row] [data-table-cell]')) as HTMLElement[];
 		await step('arrow keys and Home navigate the current row and column', async () => {
 			cells[0].focus();
@@ -171,6 +174,7 @@ export const KeyboardNavigation: Story = {
 export const MultipleSelection: Story = {
 	render: () => <PlantTable selectionMode="multiple" />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const table = canvasElement.querySelector('rui-table') as HTMLElement & { value: string[] };
 		const rowCheckboxes = Array.from(canvasElement.querySelectorAll('rui-checkbox[data-table-select-row]'));
 
@@ -204,6 +208,7 @@ export const MultipleSelection: Story = {
 export const Sorting: Story = {
 	render: () => <rui-table-sort-demo />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const drift = watchRangeDriftWarnings();
 		const sortEvents: Array<{ column: string; direction: string }> = [];
 		canvasElement.addEventListener('rui-sort-change', (event) => {
@@ -250,6 +255,7 @@ export const Empty: Story = {
 		</RuiTable>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('renders an announced full-width empty cell', async () => {
 			const table = canvasElement.querySelector('.rui-table') as HTMLElement;
 			const message = canvasElement.querySelector('.rui-table__empty-state-message') as HTMLElement;
@@ -264,6 +270,7 @@ export const Empty: Story = {
 export const RowAction: Story = {
 	render: () => <PlantTable />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const table = canvasElement.querySelector('rui-table') as HTMLElement;
 		const actions: string[] = [];
 		table.addEventListener('rui-row-action', (event) => {
@@ -301,6 +308,7 @@ export const InteractiveCell: Story = {
 		</RuiTable>
 	),
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		await step('nested controls do not select their row', async () => {
 			await userEvent.click(canvasElement.querySelector<HTMLButtonElement>('[data-row-control]')!);
 			await expect(canvasElement.querySelector('rui-table')).not.toHaveAttribute('value');
@@ -311,6 +319,7 @@ export const InteractiveCell: Story = {
 export const DesignTokens: Story = {
 	render: () => <PlantTable />,
 	play: async ({ canvasElement, step }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
 		const table = canvasElement.querySelector('rui-table')!;
 
 		try {
