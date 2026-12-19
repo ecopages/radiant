@@ -12,7 +12,7 @@ export class RadiantEventBindingLab extends RadiantElement<{
 }> {
 	declare readonly [JSX_PROPS]?: Record<never, never>;
 	@state autoClicks = 0;
-	@state autoLog = 'Waiting for a delegated click.';
+	@state autoLog = 'Waiting for an on:click.';
 	@state blockedAutoClicks = 0;
 	@state blockedZoneLog = 'The blocked bubble zone has not been exercised yet.';
 	@state nativeClicks = 0;
@@ -23,9 +23,8 @@ export class RadiantEventBindingLab extends RadiantElement<{
 		this.autoLog = `on:click ${this.describeEvent(event)}`;
 	};
 
-	private readonly handleBlockedAutoClick = (event: Event) => {
+	private readonly handleBlockedAutoClick = () => {
 		this.blockedAutoClicks += 1;
-		this.blockedZoneLog = `Blocked on:click unexpectedly fired with ${this.describeEvent(event)}`;
 	};
 
 	private readonly handleNativeClick = (event: Event) => {
@@ -35,25 +34,25 @@ export class RadiantEventBindingLab extends RadiantElement<{
 
 	private readonly stopBlockedBubble = (event: Event) => {
 		event.stopPropagation();
-		this.blockedZoneLog = 'Wrapper stopped bubbling before the root listener.';
+		this.blockedZoneLog = 'Wrapper stopped bubbling above the button.';
 	};
 
 	override render() {
 		return (
 			<section class="component-card component-card--events">
 				<p class="component-tag">Event policy</p>
-				<h3>Auto delegation with a native escape hatch</h3>
+				<h3>Listeners on the element</h3>
 				<p class="component-copy">
-					Use <code>on:event</code> as the default. Radiant delegates supported bubbling events and keeps{' '}
-					<code>event.currentTarget</code> pointed at the matched element.
+					Use <code>on:event</code>. Radiant adds the listener to the element, so{' '}
+					<code>event.currentTarget</code> is that element.
 				</p>
 				<div class="event-lab__layout">
 					<section class="event-lab__lane" data-kind="auto">
 						<p class="component-meta" data-ref="event-auto-count">
-							Auto on:click count: {this.$.autoClicks}
+							on:click count: {this.$.autoClicks}
 						</p>
 						<p class="component-copy" data-ref="event-auto-log">
-							Last auto event: {this.$.autoLog}
+							Last on:click event: {this.$.autoLog}
 						</p>
 						<button data-ref="event-auto-button" type="button" on:click={this.handleAutoClick}>
 							<span>Click nested auto label</span>
@@ -61,8 +60,7 @@ export class RadiantEventBindingLab extends RadiantElement<{
 					</section>
 					<section class="event-lab__lane" data-kind="blocked">
 						<p class="component-copy">
-							This zone stops bubbling before the event reaches the render root.{' '}
-							<code>on-native:event</code> still fires because it attaches on the element itself.
+							This zone stops the event above its buttons. Both still fire, and the event goes no further.
 						</p>
 						<div class="event-lab__blocked-zone" on-native:click={this.stopBlockedBubble}>
 							<button
@@ -70,18 +68,18 @@ export class RadiantEventBindingLab extends RadiantElement<{
 								type="button"
 								on:click={this.handleBlockedAutoClick}
 							>
-								<span>Blocked on:click</span>
+								<span>on:click below the stop</span>
 							</button>
 							<button
 								data-ref="event-native-button"
 								type="button"
 								on-native:click={this.handleNativeClick}
 							>
-								<span>on-native:click escape hatch</span>
+								<span>on-native:click below the stop</span>
 							</button>
 						</div>
 						<p class="component-meta" data-ref="event-blocked-auto-count">
-							Blocked on:click count: {this.$.blockedAutoClicks}
+							on:click count below the stop: {this.$.blockedAutoClicks}
 						</p>
 						<p class="component-meta" data-ref="event-native-count">
 							on-native:click count: {this.$.nativeClicks}

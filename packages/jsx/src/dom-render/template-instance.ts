@@ -16,7 +16,7 @@ import type {
  * Creates a live template instance from a template result and applies initial values.
  *
  * @param template Compiled JSX template result.
- * @param rootTarget Host element that owns delegated listeners and child reconciliation.
+ * @param rootTarget Host element that owns child reconciliation and reactive subscriptions.
  * @param deferredProperties Queue populated by `.prop` bindings during the initial update.
  * @param contextParent Optional namespace context for cloned fragment nodes.
  * @returns A mounted template instance; {@link updateTemplateInstance} applies later passes.

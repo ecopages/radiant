@@ -10,7 +10,6 @@ import type { DeferredPropertyBinding, LiveAttributePart } from './types.ts';
 
 function applyToPart(part: LiveAttributePart, value: unknown, deferredProperties: DeferredPropertyBinding[]): void {
 	applyBindingToElement(part.element, part.binding, value, {
-		rootTarget: part.rootTarget,
 		deferredProperties,
 		livePart: part,
 	});

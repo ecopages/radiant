@@ -260,4 +260,68 @@ describe('onEvent', () => {
 
 		expect(element.calls).toEqual(['override']);
 	});
+
+	it('runs for the part an event happened in after an earlier listener removed it', () => {
+		@customElement('on-event-removed-part')
+		class OnEventRemovedPart extends RadiantElement {
+			heard: string[] = [];
+
+			@onEvent({ ref: 'by-ref', type: 'click' })
+			onRef() {
+				this.heard.push('ref');
+			}
+
+			@onEvent({ selector: '[data-by-selector]', type: 'click' })
+			onSelector() {
+				this.heard.push('selector');
+			}
+
+			@onEvent({ selector: 'nav > [data-in-nav]', type: 'click' })
+			onCombinator() {
+				this.heard.push('combinator');
+			}
+		}
+
+		const element = document.createElement('on-event-removed-part') as OnEventRemovedPart;
+		element.innerHTML = `
+			<div><button data-ref="by-ref"><span></span></button></div>
+			<div><button data-by-selector><span></span></button></div>
+			<nav><button data-in-nav><span></span></button></nav>
+		`;
+		document.body.appendChild(element);
+
+		for (const span of element.querySelectorAll('span')) {
+			const button = span.parentElement as HTMLButtonElement;
+			button.addEventListener('click', () => button.remove());
+			span.click();
+		}
+
+		expect(element.heard).toEqual(['ref', 'selector', 'combinator']);
+	});
+
+	it('still ignores a part another host owns after an earlier listener removed it', () => {
+		@customElement('on-event-removed-inner')
+		class Inner extends RadiantElement {}
+
+		@customElement('on-event-removed-outer')
+		class Outer extends RadiantElement {
+			heard = 0;
+
+			@onEvent({ ref: 'part', type: 'click' })
+			onPart() {
+				this.heard += 1;
+			}
+		}
+
+		void Inner;
+		const element = document.createElement('on-event-removed-outer') as Outer;
+		element.innerHTML = '<on-event-removed-inner><button data-ref="part"></button></on-event-removed-inner>';
+		document.body.appendChild(element);
+		const button = element.querySelector('button')!;
+		button.addEventListener('click', () => button.remove());
+
+		button.click();
+
+		expect(element.heard).toBe(0);
+	});
 });

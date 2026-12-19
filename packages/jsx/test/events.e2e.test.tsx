@@ -333,7 +333,7 @@ describe('Radiant JSX browser event bindings', () => {
 		expect(clickCount).toBe(1);
 	});
 
-	test('on-native:click preserves element-level delivery when bubbling stops before the root', async () => {
+	test('on:click and on-native:click both run when a wrapper stops the event', async () => {
 		const [{ jsx, jsxs }, { createRoot }] = await Promise.all([loadJsxRuntime(), loadJsxModule()]);
 		const container = document.createElement('div');
 		const root = createRoot(container);
@@ -369,16 +369,11 @@ describe('Radiant JSX browser event bindings', () => {
 			}),
 		);
 
-		const managedTarget = container.querySelector('button span');
-		const nativeTarget = container.querySelectorAll('button span')[1];
-
-		expect(managedTarget).not.toBeNull();
-		expect(nativeTarget).not.toBeNull();
+		const [managedTarget, nativeTarget] = container.querySelectorAll('button span');
 
 		managedTarget?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-		expect(managedClickCount).toBe(0);
-
 		nativeTarget?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-		expect(nativeClickCount).toBe(1);
+
+		expect([managedClickCount, nativeClickCount]).toEqual([1, 1]);
 	});
 });

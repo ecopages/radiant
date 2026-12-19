@@ -1639,7 +1639,7 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		expect(container.innerHTML).not.toContain('data-radiant-jsx-bind-');
 	});
 
-	test('unmount releases delegated listeners attached during iterable-root hydration', async () => {
+	test('unmount releases listeners attached during iterable-root hydration', async () => {
 		const [{ jsx }, { createRoot }] = await Promise.all([loadJsxRuntime(), loadJsxModule()]);
 		const container = document.createElement('div');
 		document.body.append(container);
@@ -1659,8 +1659,8 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		hydratedButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		expect(clickTotal).toBe(1);
 
-		// Iterable roots register delegated listeners on the host, so unmount must
-		// release them even though no template instance owns the root.
+		// No template instance owns an iterable root, so unmount must still find and
+		// release the listeners hydration attached.
 		root.unmount();
 		container.append(hydratedButton!);
 		hydratedButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));

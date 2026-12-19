@@ -1,14 +1,12 @@
 import { resolveAttributeText } from '../factory/attribute-normalize.ts';
 import { resolveValueBindingKind } from '../factory/binding-defaults.ts';
-import { attachEventBindingListener, detachEventBindingListener, isEventListenerObject } from './event-delegation.ts';
 import { getElementAttributeValue, removeElementAttribute, setElementAttributeValue } from './namespaces.ts';
 import { detachRef, reportRefError, runRefCleanup } from './mounted-disposal.ts';
-import { resolveReactiveSnapshot } from './runtime-helpers.ts';
+import { resolveReactiveSnapshot, isEventListenerObject } from './runtime-helpers.ts';
 import { CUSTOM_ELEMENT_CHILDREN_SYMBOL, type JsxRefCallback } from '../types/index.ts';
 import type { BindingDescriptor, DeferredPropertyBinding, LiveAttributePart } from './types.ts';
 
 type ApplyBindingOptions = {
-	rootTarget: HTMLElement;
 	deferredProperties: DeferredPropertyBinding[];
 	/**
 	 * Live template part backing this binding, when one exists.
@@ -26,7 +24,7 @@ type ApplyBindingOptions = {
  * @param element Target element.
  * @param binding Compiled binding descriptor excluding child slots.
  * @param value Binding value, which may still be wrapped in a reactive source.
- * @param options Root target for delegated events, deferred property queue, and live-part cache.
+ * @param options Deferred property queue and live-part cache.
  */
 export function applyBindingToElement(
 	element: Element,
@@ -63,11 +61,7 @@ export function applyBindingToElement(
 			applyBooleanBinding(element, binding.name, resolvedValue, livePart);
 			return;
 
-		case 'event': {
-			applyDelegatedEventBinding(element, binding.name, resolvedValue, options.rootTarget, livePart);
-			return;
-		}
-
+		case 'event':
 		case 'native-event': {
 			applyNativeEventBinding(element, binding.name, resolvedValue, livePart);
 			return;
@@ -114,21 +108,6 @@ function applyBooleanBinding(
 		if (text === undefined) removeElementAttribute(element, name);
 		else setElementAttributeValue(element, name, text);
 	}
-	updatePreviousValue(livePart, value);
-}
-
-function applyDelegatedEventBinding(
-	element: Element,
-	name: string,
-	value: unknown,
-	rootTarget: HTMLElement,
-	livePart: LiveAttributePart | undefined,
-): void {
-	if (livePart?.previousValue === value) return;
-	const previousListener = livePart ? asEventBindingListener(livePart.previousValue) : null;
-	if (previousListener) detachEventBindingListener(rootTarget, element, name, previousListener);
-	const nextListener = asEventBindingListener(value);
-	if (nextListener) attachEventBindingListener(rootTarget, element, name, nextListener);
 	updatePreviousValue(livePart, value);
 }
 

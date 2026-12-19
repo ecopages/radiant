@@ -27,7 +27,6 @@ export {
 	isSubscribableJsxValue,
 } from './runtime.ts';
 
-export type { DelegatedEventName } from './factory/event-binding-policy.ts';
 export type {
 	AriaAttributesNormalized,
 	ClassList,

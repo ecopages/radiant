@@ -18,8 +18,8 @@ import type { ValueBindingKind } from '../types/renderable-types.ts';
  * |----------------|-----------------------|-------------------------------------------|
  * | `attr`         | yes                   | Standard attribute, recoverable from DOM  |
  * | `bool`         | yes (presence-based)  | Boolean attribute, recoverable from DOM   |
- * | `event`        | no                    | Delegated event, client-only binding      |
- * | `native-event` | no                    | Direct event, client-only binding         |
+ * | `event`        | no                    | `on:*` listener, client-only binding      |
+ * | `native-event` | no                    | `on-native:*` listener, client-only       |
  * | `prop`         | no                    | Property binding, not serializable to DOM |
  * | `ref`          | no                    | Callback, never serialized                |
  * | `children`     | no                    | Custom-element children taken as a value  |

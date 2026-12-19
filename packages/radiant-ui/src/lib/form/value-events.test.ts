@@ -1,0 +1,73 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RadiantElement, customElement } from '@ecopages/radiant';
+import { stopInnerValueEvents } from './value-events';
+
+const onInnerChange = vi.fn();
+
+@customElement('value-events-host')
+class ValueEventsHost extends RadiantElement {
+	constructor() {
+		super();
+		stopInnerValueEvents(this, { except: '[data-query]', onChange: onInnerChange });
+	}
+}
+
+void ValueEventsHost;
+
+afterEach(() => {
+	document.body.innerHTML = '';
+	onInnerChange.mockClear();
+});
+
+function mountHost() {
+	const host = document.body.appendChild(document.createElement('value-events-host'));
+	host.innerHTML = '<div><span><input /></span><input data-query /></div>';
+	const heard: string[] = [];
+	for (const type of ['input', 'change']) {
+		host.addEventListener(type, () => heard.push(type));
+	}
+	const [input, query] = host.querySelectorAll('input');
+	return { host, heard, input: input!, query: query! };
+}
+
+const bubbling = (type: string) => new Event(type, { bubbles: true });
+
+describe('stopInnerValueEvents', () => {
+	it('runs the listeners below the host, then ends the event before the host hears it', () => {
+		const { heard, input } = mountHost();
+		const below = vi.fn();
+		input.parentElement!.addEventListener('change', below);
+
+		input.dispatchEvent(bubbling('input'));
+		input.dispatchEvent(bubbling('change'));
+
+		expect(below).toHaveBeenCalledTimes(1);
+		expect(onInnerChange).toHaveBeenCalledTimes(1);
+		expect(heard).toEqual([]);
+	});
+
+	it('leaves excluded and own events to the host', () => {
+		const { host, heard, query } = mountHost();
+
+		query.dispatchEvent(bubbling('input'));
+		host.dispatchEvent(bubbling('change'));
+
+		expect(heard).toEqual(['input', 'change']);
+		expect(onInnerChange).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['does not bubble', false],
+		['is stopped before the host child', true],
+	])('handles the next change once after one that %s', (_name, stopped) => {
+		const { input } = mountHost();
+		const stop = (event: Event) => event.stopPropagation();
+
+		if (stopped) input.addEventListener('change', stop);
+		input.dispatchEvent(new Event('change', { bubbles: stopped }));
+		input.removeEventListener('change', stop);
+		input.dispatchEvent(bubbling('change'));
+
+		expect(onInnerChange).toHaveBeenCalledTimes(1);
+	});
+});

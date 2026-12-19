@@ -217,8 +217,12 @@ export class MenuTreeController implements Controller {
 		return true;
 	}
 
+	/**
+	 * @remarks
+	 * Call it while `event` is dispatching: it finds the item on the event's path, which is empty afterwards.
+	 */
 	handleClick(event: Event): boolean {
-		const item = this.getDirectItem(event.target);
+		const item = this.getClickedItem(event);
 		if (!item || this.isDisabled(item)) return false;
 		if (this.getSubmenu(item)) {
 			event.preventDefault();
@@ -329,6 +333,17 @@ export class MenuTreeController implements Controller {
 		if (!(target instanceof HTMLElement)) return null;
 		const item = target.closest<HTMLElement>(ITEM_SELECTOR);
 		return item && item.closest('[role="menu"]') && this.config.getRoot().contains(item) ? item : null;
+	}
+
+	/**
+	 * The menu item `event` happened on, read from the path it was dispatched on: a listener on the item, such as an
+	 * app's `on:click`, may already have removed it from its menu.
+	 */
+	private getClickedItem(event: Event): HTMLElement | null {
+		const path = event.composedPath().filter((node): node is HTMLElement => node instanceof HTMLElement);
+		const index = path.findIndex((node) => node.matches(ITEM_SELECTOR));
+		const within = path.slice(index + 1, path.indexOf(this.config.getRoot()) + 1);
+		return index !== -1 && within.some((node) => node.matches('[role="menu"]')) ? path[index]! : null;
 	}
 
 	private getSubmenu(item: HTMLElement): HTMLElement | null {

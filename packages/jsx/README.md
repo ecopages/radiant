@@ -227,7 +227,7 @@ flowchart LR
 	Runtime["jsx-runtime"] --> Values["template results and renderable values"]
 	Values --> Client["dom-render"]
 	Values --> Server["server-render"]
-	Client --> DomInternals["dom-render/* reconciliation, hydration, namespaces, event delegation"]
+	Client --> DomInternals["dom-render/* reconciliation, hydration, namespaces, event listeners"]
 	Server --> Html["HTML string output"]
 ```
 
@@ -299,20 +299,22 @@ Browser events are simpler than they first look. Something happens, the browser 
 
 From there, the event may travel through the DOM tree. Most UI events you care about, like `click`, `input`, and `keydown`, bubble upward. When a handler runs, `event.currentTarget` is the element whose listener is currently executing. That difference matters: `target` answers "where did this start?" and `currentTarget` answers "which listener is running right now?"
 
-Event delegation is just using that travel on purpose. Instead of attaching one listener to every matching element, you attach fewer listeners higher in the tree and react based on where the event started. That is often a good trade for repeated interactive UI such as lists, tables, menus, and boards. The catch is that delegation only works for events that bubble, and it changes where the real DOM listener lives.
+Event delegation is using that travel on purpose: one listener on a container instead of one per item, reading the item from `event.target`. It only works for events that bubble.
 
-Radiant keeps those choices explicit instead of hiding them behind a synthetic event system.
+Radiant keeps the browser's event model instead of hiding it behind a synthetic event system, and does not delegate for you.
 
-| Use this      | When you want                                                   | Runtime shape                                                                                       |
-| ------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `on:*`        | The normal event API                                            | Radiant delegates a fixed allowlist of bubbling events and falls back to direct listeners otherwise |
-| `on-native:*` | Exact element-level browser semantics even for delegated events | Radiant calls `addEventListener(...)` on the element itself                                         |
+| Use this      | When you want                  | Runtime shape                                               |
+| ------------- | ------------------------------ | ----------------------------------------------------------- |
+| `on:*`        | The normal event API           | Radiant calls `addEventListener(...)` on the element itself |
+| `on-native:*` | The same listener, spelled out | The same                                                    |
 
-`on:*` is the default. For the delegated allowlist, Radiant attaches one listener per event type on the render root and dispatches to matched elements. For everything else, `on:*` attaches directly on the element. In both cases the handler receives the native browser event object.
+`on:*` is the default. Each `on:*` handler is a listener on the element it is written on, whatever the event:
 
-The delegated allowlist is fixed and documented: `beforeinput`, `click`, `contextmenu`, `dblclick`, `focusin`, `focusout`, `input`, `keydown`, `keyup`, `mousedown`, `mouseout`, `mouseover`, `mouseup`, `pointerdown`, `pointerout`, `pointerover`, `pointerup`, `touchend`, `touchmove`, and `touchstart`.
+- `this` and `event.currentTarget` are the element. The browser clears `currentTarget` once dispatch ends, so read it before an `await`.
+- It runs before listeners on ancestors, and `event.stopPropagation()` keeps the event from them.
+- It runs when an ancestor stops the event, and on an element moved elsewhere in the page, such as a portaled popup.
 
-Use `on-native:*` when exact element-level attachment semantics matter, such as when an ancestor stops bubbling before the root listener runs or when you want to opt out of delegation for a supported bubbling event. Events outside the allowlist, such as `focus`, `blur`, `scroll`, `load`, `invalid`, or `dragstart`, already attach directly when authored with `on:*`.
+For many repeated items, one `on:click` on their container, reading the item from `event.target.closest(...)`, costs less memory than a handler per item.
 
 ## Fine-Grained Updates
 
@@ -411,7 +413,7 @@ Use this rule of thumb:
 - `false` removes boolean attributes such as `hidden` or `disabled`, whatever the binding's first value, and under `attr:` too
 - `bool:name` binds any attribute by presence: `true` writes it empty; `false`, `null`, `undefined` and `''` remove it; a non-empty string is written as given
 - a later client render of a boolean or `bool:` binding leaves the live attribute alone when it matches the binding and restores the authored value or absence when it differs
-- `null` removes delegated and native event handlers by omitting the next listener
+- `null` removes an event listener by omitting the next one
 - an existing deferred property binding can be cleared by writing `undefined`; a plain `undefined` part is omitted during normalization
 
 For child content:
@@ -829,7 +831,7 @@ const Card = ({ title, children }: CardProps) => (
 <button on-native:click={this.handleNativeClick}>Save with native attachment</button>
 ```
 
-`on:*` is the normal event API. Radiant automatically delegates compatible bubbling events for efficiency and attaches directly for everything else. `on-native:*` is the escape hatch when the handler must behave exactly like a browser listener attached on that element. Neither mode wraps the browser event in a React-style synthetic object.
+`on:*` is the normal event API, and `on-native:*` binds the same way. Both attach the listener to the element, and neither wraps the browser event in a React-style synthetic object. See [Event Handling](#event-handling).
 
 ### Property Bindings
 

@@ -9,7 +9,11 @@ function keyEvent(key: string, target: HTMLElement): KeyboardEvent {
 
 function clickEvent(target: HTMLElement): MouseEvent {
 	const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-	Object.defineProperty(event, 'target', { get: () => target });
+	const path: Node[] = [];
+	for (let node: Node | null = target; node; node = node.parentNode) {
+		path.push(node);
+	}
+	Object.defineProperties(event, { target: { get: () => target }, composedPath: { value: () => path } });
 	return event;
 }
 

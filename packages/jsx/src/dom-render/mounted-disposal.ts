@@ -1,4 +1,4 @@
-import { clearDelegationRoot, detachEventBindingListener, isEventListenerObject } from './event-delegation.ts';
+import { isEventListenerObject } from './runtime-helpers.ts';
 import type {
 	LiveAttributePart,
 	LiveTemplatePart,
@@ -12,15 +12,10 @@ import type {
 /**
  * Releases runtime state associated with a root-level mounted tree.
  *
- * Range disposal already detaches each binding's listeners individually; clearing
- * the delegation root additionally drops any handler the range no longer tracks,
- * such as those attached in place by flat or iterable hydration.
- *
  * @param root Mounted root descriptor stored in the root render state.
  */
 export function disposeMountedRoot(root: MountedRoot): void {
 	disposeMountedRangeContent(root.mounted);
-	clearDelegationRoot(root.rootTarget);
 }
 
 /**
@@ -76,16 +71,7 @@ export function disposeLiveAttributePart(part: LiveAttributePart): void {
 		return;
 	}
 
-	if (part.binding.kind === 'event') {
-		detachEventBindingListener(
-			part.rootTarget,
-			part.element,
-			part.binding.name,
-			part.previousValue as EventListenerOrEventListenerObject,
-		);
-	}
-
-	if (part.binding.kind === 'native-event' && part.nativeListener) {
+	if (part.nativeListener) {
 		part.element.removeEventListener(part.binding.name, part.nativeListener);
 		part.nativeListener = undefined;
 	}

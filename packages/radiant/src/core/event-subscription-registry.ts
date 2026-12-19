@@ -1,4 +1,4 @@
-import { eventMatchesDelegatedSelector } from './delegated-event';
+import { addPartListener, eventMatchesDelegatedSelector } from './delegated-event';
 
 export type ElementEventListenerConfig = {
 	selector: string;
@@ -8,7 +8,7 @@ export type ElementEventListenerConfig = {
 };
 
 export class EventSubscriptionRegistry {
-	private readonly subscriptions = new Map<string, ElementEventListenerConfig[]>();
+	private readonly subscriptions = new Map<string, Array<() => void>>();
 
 	constructor(private readonly host: HTMLElement) {}
 
@@ -22,26 +22,23 @@ export class EventSubscriptionRegistry {
 	 */
 	public subscribe(eventConfig: ElementEventListenerConfig): () => void {
 		const host = this.host;
-		const delegatedListener = (delegatedEvent: Event) => {
-			if (eventMatchesDelegatedSelector(delegatedEvent, host, eventConfig.selector)) {
-				eventConfig.listener.call(host, delegatedEvent);
-			}
-		};
+		const remove = addPartListener(
+			host,
+			eventConfig.type,
+			(event) => eventMatchesDelegatedSelector(event, host, eventConfig.selector),
+			(event) => eventConfig.listener.call(host, event),
+			eventConfig.options,
+		);
 		const subscriptionId = `${eventConfig.type}:${eventConfig.selector}`;
-		const subscription: ElementEventListenerConfig = {
-			...eventConfig,
-			listener: delegatedListener,
-		};
-		host.addEventListener(eventConfig.type, delegatedListener, eventConfig.options);
 		const registrations = this.subscriptions.get(subscriptionId);
 		if (registrations) {
-			registrations.push(subscription);
+			registrations.push(remove);
 		} else {
-			this.subscriptions.set(subscriptionId, [subscription]);
+			this.subscriptions.set(subscriptionId, [remove]);
 		}
 
 		return () => {
-			this.unsubscribe(subscription);
+			this.unsubscribe(subscriptionId, remove);
 		};
 	}
 
@@ -55,34 +52,29 @@ export class EventSubscriptionRegistry {
 
 	public removeAll(): void {
 		for (const registrations of this.subscriptions.values()) {
-			for (const eventSubscription of registrations) {
-				this.removeListener(eventSubscription);
+			for (const remove of registrations) {
+				remove();
 			}
 		}
 		this.subscriptions.clear();
 	}
 
-	private unsubscribe(subscription: ElementEventListenerConfig): void {
-		const subscriptionId = `${subscription.type}:${subscription.selector}`;
+	private unsubscribe(subscriptionId: string, remove: () => void): void {
 		const registrations = this.subscriptions.get(subscriptionId);
 		if (!registrations) {
 			return;
 		}
 
-		const index = registrations.indexOf(subscription);
+		const index = registrations.indexOf(remove);
 		if (index === -1) {
 			return;
 		}
 
-		this.removeListener(subscription);
+		remove();
 		registrations.splice(index, 1);
 
 		if (registrations.length === 0) {
 			this.subscriptions.delete(subscriptionId);
 		}
-	}
-
-	private removeListener(eventSubscription: ElementEventListenerConfig): void {
-		this.host.removeEventListener(eventSubscription.type, eventSubscription.listener, eventSubscription.options);
 	}
 }

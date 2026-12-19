@@ -6,6 +6,7 @@ import {
 	HYDRATE_BUTTON_ALPHA_HTML,
 	HYDRATE_CARD_ALPHA_HTML,
 	HYDRATE_CLASS_FORM_ELEMENT_HTML,
+	HYDRATE_EVENT_BINDINGS_HTML,
 	HYDRATE_FRAGMENT_COUNTER_HTML,
 	HYDRATE_GRADIENT_ICON_HTML,
 	HYDRATE_ITERABLE_ROOT_HTML,
@@ -29,6 +30,7 @@ import {
 	PLAIN_BUTTON_ALPHA_HTML,
 	TRUE_CHILDREN_HTML,
 } from './fixtures/hydrate-html.ts';
+import { eventBindingsView } from './fixtures/event-bindings.ts';
 
 describe('hydrate HTML fixtures', () => {
 	test('TRUE_CHILDREN_HTML matches renderToString', () => {
@@ -233,6 +235,19 @@ describe('hydrate HTML fixtures', () => {
 		];
 
 		expect(renderToString(tree, { mode: 'hydrate' })).toBe(HYDRATE_ITERABLE_NATIVE_CLICK_HTML);
+	});
+
+	test('HYDRATE_EVENT_BINDINGS_HTML matches renderToString', () => {
+		const handler = () => undefined;
+		const tree = eventBindingsView({
+			save: handler,
+			type: handler,
+			commit: handler,
+			blocked: handler,
+			row: handler,
+		});
+
+		expect(renderToString(tree, { mode: 'hydrate' })).toBe(HYDRATE_EVENT_BINDINGS_HTML);
 	});
 
 	test('HYDRATE_TEXTAREA_HTML matches renderToString', () => {

@@ -28,23 +28,31 @@ export function emitChange(host: HTMLElement): void {
 }
 
 /**
- * Stop the `input` and `change` events that start inside a host, so only the host's own
- * events leave it.
+ * End the `input` and `change` events that start inside a host before they reach it, so a listener on the host or
+ * above it hears only the host's own.
  *
- * @remarks One bubble listener on the host ends the event when its `target` is not the host
- * itself, so a part that is re-rendered or added later is covered too. `except` names query
- * inputs, such as a combobox text box, whose events are not the value and stay visible to the
- * page. A capture listener on an ancestor still sees the inner event, which is why a consumer
- * acts only when `event.target` is the control host (or, for a wrapper or group, one of its
- * member native inputs).
+ * @remarks A listener on the host cannot hide an event from the host's other listeners, so the host, in the capture
+ * phase, ends the event on its child that holds the target. Listeners below, the event's own element included, run
+ * first. `except` names query inputs, such as a combobox text box, whose events are not the value and stay visible to
+ * the page. A capture listener on an ancestor still sees the inner event, which is why a consumer acts only when
+ * `event.target` is the control host (or, for a wrapper or group, one of its member native inputs). The host reads a
+ * child control's commit through `onChange`, since a listener on the host no longer receives it. One function ends
+ * every such event, so adding it again does nothing when an earlier event never reached the child.
  */
 export function stopInnerValueEvents<T extends HTMLElement & ControllerHost>(
 	host: T,
-	options: { except?: string } = {},
+	options: { except?: string; onChange?: (event: Event) => void } = {},
 ) {
+	const end = (event: Event): void => {
+		event.stopPropagation();
+		if (event.type === 'change') {
+			options.onChange?.(event);
+		}
+	};
 	return createEventListenerController(host, {
 		getTarget: () => host,
 		type: ['input', 'change'],
+		options: { capture: true },
 		listener: (event) => {
 			const target = event.target;
 			if (target === host || !(target instanceof Element) || !host.contains(target)) {
@@ -53,7 +61,8 @@ export function stopInnerValueEvents<T extends HTMLElement & ControllerHost>(
 			if (options.except && target.closest(options.except)) {
 				return;
 			}
-			event.stopPropagation();
+			const path = event.composedPath();
+			path[path.indexOf(host) - 1]?.addEventListener(event.type, end, { once: true });
 		},
 	});
 }

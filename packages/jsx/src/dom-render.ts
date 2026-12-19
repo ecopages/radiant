@@ -157,7 +157,7 @@ function getOrCreateMountedRoot(target: HTMLElement): MountedRoot {
 	const endMarker = createBoundaryMarker();
 	target.append(startMarker, endMarker);
 
-	const root: MountedRoot = { end: endMarker, mounted: { kind: 'empty' }, rootTarget: target, start: startMarker };
+	const root: MountedRoot = { end: endMarker, mounted: { kind: 'empty' }, start: startMarker };
 	ROOT_RENDER_STATE.set(target, root);
 	return root;
 }
@@ -176,7 +176,7 @@ function adoptHydratedRootRange(target: HTMLElement, mounted: MountedRangeConten
 	target.prepend(startMarker);
 	target.append(endMarker);
 
-	return { end: endMarker, mounted, rootTarget: target, start: startMarker };
+	return { end: endMarker, mounted, start: startMarker };
 }
 
 export { hasHydrationMarkers } from './hydration/hydration-bindings.ts';

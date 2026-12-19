@@ -9,6 +9,8 @@ export type RuiToolbarProps = {
 	exclusiveToggles?: boolean;
 };
 
+const TOGGLE_SELECTOR = 'button[data-toggle][aria-pressed]';
+
 /**
  * `<rui-toolbar>` — horizontal control group with roving keyboard navigation.
  *
@@ -24,8 +26,8 @@ export type RuiToolbarProps = {
  *
  * Optional:
  * - `button[data-toggle][aria-pressed]` — toggle button. Host toggles `aria-pressed`
- *   on click (capture phase, before child handlers). With `exclusive-toggles`, only
- *   one pressed toggle stays active.
+ *   on click, after the button's own listeners. With `exclusive-toggles`, only one
+ *   pressed toggle stays active.
  *
  * Author `disabled` on controls to exclude them from roving focus. Author initial
  * `aria-pressed` on toggles; the host owns updates after click.
@@ -62,40 +64,40 @@ export class RuiToolbar extends RadiantElement {
 	}
 
 	private getToggleButtons(): HTMLButtonElement[] {
-		return Array.from(this.querySelectorAll<HTMLButtonElement>('button[data-toggle][aria-pressed]')).filter(
+		return Array.from(this.querySelectorAll<HTMLButtonElement>(TOGGLE_SELECTOR)).filter(
 			(button) => !button.disabled,
 		);
 	}
 
+	/** The toggle each click landed on, and its state before any listener on the button ran. */
+	private readonly presses = new WeakMap<Event, { button: HTMLButtonElement; wasPressed: boolean }>();
+
+	@onEvent({ type: 'click', selector: TOGGLE_SELECTOR, options: { capture: true } })
+	onToggleButtonPress(event: Event): void {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>(TOGGLE_SELECTOR);
+		if (button && !button.disabled) {
+			this.presses.set(event, { button, wasPressed: button.getAttribute('aria-pressed') === 'true' });
+		}
+	}
+
 	/**
-	 * @remarks Capture phase runs ahead of `RuiButton`'s `on:click` toggle handler so this
-	 * reads pre-click state and stays the single source of truth for `aria-pressed`.
+	 * @remarks `RuiButton` flips `aria-pressed` in the same listener that calls the app's `onClick`, so the host lets
+	 * the event through and writes the state from the one read before the click, which holds either way.
 	 */
-	@onEvent({ type: 'click', selector: 'button[data-toggle][aria-pressed]', options: { capture: true } })
+	@onEvent({ type: 'click', selector: TOGGLE_SELECTOR })
 	onToggleButtonClick(event: Event): void {
-		const button = (event.target as HTMLElement).closest(
-			'button[data-toggle][aria-pressed]',
-		) as HTMLButtonElement | null;
-		if (!button || button.disabled) {
+		const press = this.presses.get(event);
+		if (!press) {
 			return;
 		}
-
-		event.stopImmediatePropagation();
-
-		const wasPressed = button.getAttribute('aria-pressed') === 'true';
 
 		if (this.exclusiveToggles) {
 			for (const toggle of this.getToggleButtons()) {
 				toggle.setAttribute('aria-pressed', 'false');
 			}
-
-			if (!wasPressed) {
-				button.setAttribute('aria-pressed', 'true');
-			}
-			return;
 		}
 
-		button.setAttribute('aria-pressed', String(!wasPressed));
+		press.button.setAttribute('aria-pressed', String(!press.wasPressed));
 	}
 }
 

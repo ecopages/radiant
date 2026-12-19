@@ -1,4 +1,4 @@
-import { eventMatchesDelegatedRef, eventMatchesDelegatedSelector } from '../core/delegated-event';
+import { addPartListener, eventMatchesDelegatedRef, eventMatchesDelegatedSelector } from '../core/delegated-event';
 import { partSelector } from '../core/parts';
 import { isServer } from '@ecopages/radiant/is-server';
 import { areJsxDevWarningsEnabled } from './dev-warnings-internal';
@@ -138,25 +138,6 @@ export type EventListenerHost =
 	| (EventListenerLifecycleHost & { host: Element })
 	| (EventListenerLifecycleHost & { element: Element });
 
-function addDelegatedListener(
-	root: Element,
-	config: Pick<OnEventConfig, 'type' | 'options'>,
-	matches: (event: Event) => boolean,
-	listener: EventListener,
-): () => void {
-	warnNonBubblingDelegatedEvent(config.type, config.options);
-
-	const delegatedListener = (event: Event) => {
-		if (matches(event)) listener(event);
-	};
-
-	root.addEventListener(config.type, delegatedListener, config.options);
-
-	return () => {
-		root.removeEventListener(config.type, delegatedListener, config.options);
-	};
-}
-
 /**
  * Subscribes to a DOM event with delegation, window, or document targeting.
  * Functional equivalent of the `@onEvent` decorator for vanilla JS usage.
@@ -254,8 +235,10 @@ function attachDelegatedListeners(
 				? (event: Event) => eventMatchesDelegatedRef(event, hostElement, refSelector)
 				: undefined;
 	if (!matches) return;
-	if (!cleanups.has('delegated'))
-		cleanups.set('delegated', addDelegatedListener(hostElement, config, matches, listener));
+	if (!cleanups.has('delegated')) {
+		warnNonBubblingDelegatedEvent(config.type, config.options);
+		cleanups.set('delegated', addPartListener(hostElement, config.type, matches, listener, config.options));
+	}
 }
 
 type EventListenerScope = 'delegated' | 'document' | 'host' | 'media' | 'window';
