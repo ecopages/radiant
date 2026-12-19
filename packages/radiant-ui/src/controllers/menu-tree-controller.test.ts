@@ -96,10 +96,13 @@ describe('MenuTreeController', () => {
 		cleanup();
 	});
 
-	it('chooses nothing when a branch trigger is removed during its click', () => {
+	it.each([
+		['removed', (item: HTMLElement) => item.remove()],
+		['moved out of its menu', (item: HTMLElement) => item.closest('[role="menu"]')!.parentElement!.append(item)],
+	])('chooses nothing when a branch trigger is %s during its click', (_name, leave) => {
 		const { share, tree, onActivate, cleanup } = createTree();
 		const event = clickEvent(share);
-		share.remove();
+		leave(share);
 
 		expect(tree.handleClick(event)).toBe(true);
 		expect(onActivate).not.toHaveBeenCalled();

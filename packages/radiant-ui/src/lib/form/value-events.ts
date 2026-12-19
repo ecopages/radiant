@@ -59,6 +59,7 @@ export function stopInnerValueEvents<T extends HTMLElement & ControllerHost>(
 		type: ['input', 'change'],
 		options: { capture: true },
 		listener: (event) => {
+			inner.delete(event);
 			const target = event.target;
 			if (target === host || !(target instanceof Element) || !host.contains(target)) {
 				return;
