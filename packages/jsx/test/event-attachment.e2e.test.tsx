@@ -116,10 +116,10 @@ describe('a new on:* handler replaces the one behind the same listener', () => {
 	});
 
 	test('an object handler swapped in is `this` of its `handleEvent`', () => {
-		let seen: unknown;
+		const seen: unknown[] = [];
 		const next = {
 			handleEvent() {
-				seen = this;
+				seen.push(this);
 			},
 		};
 		const { button, render } = renderButton(() => {});
@@ -127,7 +127,8 @@ describe('a new on:* handler replaces the one behind the same listener', () => {
 		render(next);
 		button.click();
 
-		expect(seen).toBe(next);
+		expect(seen).toHaveLength(1);
+		expect(seen[0]).toBe(next);
 	});
 
 	test.each([null, undefined, false])('a handler of %s removes the listener', (none) => {
