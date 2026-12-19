@@ -245,16 +245,20 @@ export class RadiantController<Bindings extends object = {}> implements Reactive
 			}
 
 			const written = hostPropertyBridge.getHostValue();
+			const { value } = released;
+			released = undefined;
 			hostPropertyBridge.install();
 
-			if (!Object.is(written, released.value)) {
+			if (!Object.is(written, value)) {
 				Reflect.set(this, propertyName, written);
 			}
-
-			released = undefined;
 		});
 
 		this.registerCleanupCallback(() => {
+			if (released) {
+				return;
+			}
+
 			hostPropertyBridge.restore();
 			released = { value: hostPropertyBridge.getHostValue() };
 		});
