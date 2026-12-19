@@ -3,7 +3,7 @@ import type { FormContextValue } from './form-context';
 import type { FormStateStore, NativeValidity } from './form-state-store';
 import { FormStore } from './form-store';
 import { createRulesResolver } from './resolvers';
-import type { FieldError, Resolver } from './types';
+import type { FieldError, Resolver, ValidationMode } from './types';
 
 describe('FormStore', () => {
 	it('validates required rules for registered fields', async () => {
@@ -267,7 +267,7 @@ describe('FormStore', () => {
 				control(store, { current: null });
 			});
 
-			await expect(store.validate(['code'])).resolves.toEqual({ outcome: 'overtaken' });
+			await expect(store.validate(['code'])).resolves.toEqual({ outcome: 'passed' });
 			await settled();
 
 			expect(store.getFieldError('code')).toBeUndefined();
@@ -386,6 +386,60 @@ describe('FormStore', () => {
 			expect(store.getFieldError('code')).toBe('From the control');
 		});
 
+		it('keeps the resolver error with the row it judged when two rows swap names', async () => {
+			const store = new FormStore({
+				resolver: async () => ({ values: {}, errors: { a: { type: 'taken', message: 'Taken' } } }),
+			});
+			const row = (name: string) =>
+				store.register({
+					element: document.createElement('div'),
+					name,
+					getValue: () => '',
+					setValue: () => {},
+				});
+			const first = row('a');
+			const second = row('b');
+			await store.validate(['a', 'b']);
+
+			first.rename('b');
+			second.rename('a');
+			first.refresh();
+			second.refresh();
+
+			expect(store.getFieldError('b')).toBe('Taken');
+			expect(store.getFieldError('a')).toBeUndefined();
+		});
+
+		it('leaves a cleared error cleared while the control answers as it did', async () => {
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			const handle = control(store, { current: tooShort });
+			await store.validate(['code']);
+
+			store.clearErrors('code');
+			handle.refresh();
+			await settled();
+
+			expect(store.getFieldError('code')).toBeUndefined();
+		});
+
+		it('publishes the new message of an unchanged value committed with the same kind of error', async () => {
+			const resolver = vi.fn(async () => ({ values: {}, errors: {} }));
+			const store = new FormStore<{ code: string }>({ resolver, mode: 'onChange', defaultValues: { code: '' } });
+			let max = 10;
+			control(store, {
+				get current() {
+					return { type: 'rangeOverflow', message: `At most ${max}`, params: { max } };
+				},
+			});
+			await store.handleFieldChange('code');
+
+			max = 8;
+			await store.handleFieldChange('code');
+
+			expect(store.errors.code).toEqual({ type: 'rangeOverflow', message: 'At most 8', params: { max: 8 } });
+			expect(resolver).toHaveBeenCalledTimes(1);
+		});
+
 		it('validates nothing for a path that was never validated', async () => {
 			const resolver = vi.fn(async () => ({ values: {}, errors: {} }));
 			const store = new FormStore<{ code: string }>({ resolver, defaultValues: { code: '' } });
@@ -394,6 +448,201 @@ describe('FormStore', () => {
 			await settled();
 
 			expect(resolver).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('a validation the store has moved past', () => {
+		const required = async (values: Record<string, unknown>) => ({
+			values: {},
+			errors: values.code ? {} : { code: { type: 'required', message: 'Required' } },
+		});
+
+		it('resolves overtaken without another resolver call when the value is written while it is pending', async () => {
+			const resolver = vi.fn(required);
+			const store = new FormStore<{ code: string }>({ resolver, defaultValues: { code: '' } });
+			const validation = store.validate(['code']);
+			store.setValue('code', '1');
+
+			await expect(validation).resolves.toEqual({ outcome: 'overtaken' });
+			expect(store.getFieldError('code')).toBeUndefined();
+			expect(resolver).toHaveBeenCalledTimes(1);
+		});
+
+		it.each(['onSubmit', 'onChange'] as const)(
+			'writes no error for the old value when the resolver itself brings the new one, in mode %s',
+			async (mode) => {
+				let value = '';
+				let edited = false;
+				const store = new FormStore<{ code: string }>({
+					mode,
+					defaultValues: { code: '' },
+					resolver: (values) => {
+						if (!edited) {
+							edited = true;
+							value = '123456';
+							handle.refresh();
+						}
+						return required(values);
+					},
+				});
+				const handle = store.register({
+					element: document.createElement('div'),
+					name: 'code',
+					getValue: () => value,
+					setValue: () => {},
+					getEdited: () => edited,
+				});
+
+				await expect(store.validate(['code'])).resolves.toEqual({ outcome: 'overtaken' });
+				await new Promise((resolve) => setTimeout(resolve, 0));
+
+				expect(store.getFieldError('code')).toBeUndefined();
+			},
+		);
+
+		it('resolves overtaken for a disabled path that a subscriber validates again', async () => {
+			const store = new FormStore<{ code: string }>({ resolver: required, defaultValues: { code: '' } });
+			let disabled = true;
+			store.register({
+				element: document.createElement('div'),
+				name: 'code',
+				getValue: () => '',
+				setValue: () => {},
+				getDisabled: () => disabled,
+			});
+			let newer: Promise<unknown> | undefined;
+			const stop = store.subscribe(() => {
+				stop();
+				disabled = false;
+				newer = store.validate(['code']);
+			});
+
+			await expect(store.validate(['code'])).resolves.toEqual({ outcome: 'overtaken' });
+			await expect(newer).resolves.toEqual({ outcome: 'invalid' });
+		});
+	});
+
+	describe('resolver calls with an async resolver', () => {
+		const tooShort: NativeValidity = { type: 'tooShort', message: 'Enter all 6 characters' };
+		const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+		/** Each scenario returns the resolver calls made after the path was first validated; the counts are never above the published version's. */
+		const callScenarios: Record<string, (Store: typeof FormStore) => Promise<number>> = {
+			'a control registers, refreshes and registers again': async (Store) => {
+				const { resolver, register, judge } = counted(Store);
+				const handle = register();
+				await judge();
+				handle.refresh();
+				handle.unregister();
+				register().refresh();
+				await settled();
+				return resolver.mock.calls.length;
+			},
+			'a disabled control is enabled again': async (Store) => {
+				const { resolver, register, judge, state } = counted(Store);
+				const handle = register();
+				await judge();
+				state.disabled = true;
+				handle.refresh();
+				state.disabled = false;
+				handle.refresh();
+				await settled();
+				return resolver.mock.calls.length;
+			},
+			'an edited control registers in mode onChange': async (Store) => {
+				const { resolver, register, judge, state } = counted(Store, 'onChange');
+				await judge();
+				state.value = '1';
+				state.edited = true;
+				register();
+				await settled();
+				return resolver.mock.calls.length;
+			},
+			'an edited control refreshes in mode onChange': async (Store) => {
+				const { resolver, register, judge, state } = counted(Store, 'onChange');
+				const handle = register();
+				await judge();
+				state.value = '1';
+				state.edited = true;
+				handle.refresh();
+				await settled();
+				return resolver.mock.calls.length;
+			},
+			'an edited control registers in mode onSubmit': async (Store) => {
+				const { resolver, register, judge, state } = counted(Store);
+				await judge();
+				state.value = '1';
+				state.edited = true;
+				register();
+				await settled();
+				return resolver.mock.calls.length;
+			},
+			'a fact is reported for the values already judged': async (Store) => {
+				const { store, resolver, judge } = counted(Store);
+				await judge();
+				store.reportNative({ code: tooShort });
+				await settled();
+				return resolver.mock.calls.length;
+			},
+			'a fact is reported after a write the mode does not validate': async (Store) => {
+				const { store, resolver, judge } = counted(Store);
+				await judge();
+				store.setValue('code', '1');
+				store.reportNative({ code: tooShort });
+				await settled();
+				return resolver.mock.calls.length;
+			},
+			'a fact is reported while the resolver is pending': async (Store) => {
+				const { store, resolver } = counted(Store);
+				const validation = store.validate(['code']);
+				store.reportNative({ code: tooShort });
+				await validation;
+				await settled();
+				return resolver.mock.calls.length - 1;
+			},
+			'a fact is reported while the whole form is validating': async (Store) => {
+				const { store, resolver, register } = counted(Store);
+				register();
+				const validation = store.validate();
+				store.reportNative({ code: tooShort });
+				await validation;
+				await settled();
+				return resolver.mock.calls.length - 1;
+			},
+		};
+
+		function counted(Store: typeof FormStore, mode: ValidationMode = 'onSubmit') {
+			const resolver = vi.fn(async () => ({ values: {}, errors: {} }));
+			const store = new Store<{ code: string }>({ resolver, mode, defaultValues: { code: '' } });
+			const state = { value: '', edited: false, disabled: false };
+			const register = () =>
+				store.register({
+					element: document.createElement('div'),
+					name: 'code',
+					getValue: () => state.value,
+					setValue: () => {},
+					getEdited: () => state.edited,
+					getDisabled: () => state.disabled,
+				});
+			const judge = async () => {
+				await store.validate(['code']);
+				resolver.mockClear();
+			};
+			return { store, resolver, register, judge, state };
+		}
+
+		it.each([
+			['a control registers, refreshes and registers again', 0],
+			['a disabled control is enabled again', 0],
+			['an edited control registers in mode onChange', 1],
+			['an edited control refreshes in mode onChange', 1],
+			['an edited control registers in mode onSubmit', 0],
+			['a fact is reported for the values already judged', 0],
+			['a fact is reported after a write the mode does not validate', 1],
+			['a fact is reported while the resolver is pending', 0],
+			['a fact is reported while the whole form is validating', 0],
+		])('%s: %i', async (scenario, calls) => {
+			await expect(callScenarios[scenario]!(FormStore)).resolves.toBe(calls);
 		});
 	});
 
