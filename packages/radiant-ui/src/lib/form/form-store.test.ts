@@ -209,6 +209,81 @@ describe('FormStore', () => {
 			expect(store.getFieldError('code')).toBeUndefined();
 		});
 
+		it.each(['registers with', 'reports later'])(
+			'follows a control that %s a value the user already gave it',
+			async (when) => {
+				const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+				store.reportNative({ code: fromTheApp });
+				await store.validate(['code']);
+				let edited = when === 'registers with';
+				let value = edited ? '123456' : '';
+				const handle = store.register({
+					element: document.createElement('div'),
+					name: 'code',
+					getValue: () => value,
+					setValue: () => {},
+					getValidity: () => (edited ? null : undefined),
+					getEdited: () => edited,
+				});
+
+				edited = true;
+				value = '123456';
+				handle.refresh();
+				await settled();
+
+				expect(store.getValues().code).toBe('123456');
+				expect(store.getFieldError('code')).toBeUndefined();
+			},
+		);
+
+		it('follows a control registered by a subscriber that is told of the verdict', async () => {
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			store.reportNative({ code: fromTheApp });
+			const stop = store.subscribe(() => {
+				stop();
+				control(store, { current: null });
+			});
+
+			await store.validate(['code']);
+			await settled();
+
+			expect(store.getFieldError('code')).toBeUndefined();
+		});
+
+		it('keeps a reported fact whose params hold a bigint', async () => {
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			store.reportNative({
+				code: { type: 'rangeOverflow', message: 'Too large', params: { max: 9007199254740993n } },
+			});
+
+			await expect(store.validate(['code'])).resolves.toEqual({ outcome: 'invalid' });
+			expect(store.getFieldError('code')).toBe('Too large');
+		});
+
+		it('shows the error again when an invalid control is enabled again', async () => {
+			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
+			let disabled = false;
+			const handle = store.register({
+				element: document.createElement('div'),
+				name: 'code',
+				getValue: () => '',
+				setValue: () => {},
+				getValidity: () => tooShort,
+				getDisabled: () => disabled,
+			});
+			await store.validate(['code']);
+
+			disabled = true;
+			handle.refresh();
+			await settled();
+			expect(store.getFieldError('code')).toBeUndefined();
+
+			disabled = false;
+			handle.refresh();
+			await settled();
+			expect(store.getFieldError('code')).toBe('Enter all 6 characters');
+		});
+
 		it('shows the error of a control that turns out invalid', async () => {
 			const store = new FormStore<{ code: string }>({ defaultValues: { code: '' } });
 			const validity: { current: Fact } = { current: undefined };

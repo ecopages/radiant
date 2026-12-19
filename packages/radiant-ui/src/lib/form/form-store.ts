@@ -64,7 +64,11 @@ const NO_WARNINGS: Readonly<Record<string, FieldError>> = Object.freeze({});
 
 /** Spells a native fact so two reads of it compare equal when the path's error would be the same. */
 function nativeKey(native: FieldError | undefined): string {
-	return native ? JSON.stringify([native.type, native.message, native.params]) : '';
+	return native
+		? JSON.stringify([native.type, native.message, native.params], (_key, value: unknown) =>
+				typeof value === 'bigint' ? `${value}n` : value,
+			)
+		: '';
 }
 
 /**
@@ -267,8 +271,8 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			this.handleFieldChange(registration.name).catch((error: unknown) => reportError(error));
 		} else {
 			entry.setValue(getPath(this.values, registration.name));
-			this.followValidity(registration.name);
 		}
+		this.followValidity(registration.name);
 
 		return {
 			rename: (name) => this.renameEntry(entry, name),
@@ -276,11 +280,11 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			refresh: () => {
 				if (entry.getEdited?.()) {
 					this.handleFieldChange(entry.name).catch((error: unknown) => reportError(error));
-					return;
-				}
-				const value = getPath(this.values, entry.name);
-				if (!isSameValue(entry.getValue(), value)) {
-					entry.setValue(value);
+				} else {
+					const value = getPath(this.values, entry.name);
+					if (!isSameValue(entry.getValue(), value)) {
+						entry.setValue(value);
+					}
 				}
 				this.followValidity(entry.name);
 			},
@@ -534,12 +538,14 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	 * @remarks The latest run for a path wins: a run that another run for the same path
 	 * superseded while its resolver was pending writes no error and notifies nobody, so an
 	 * out-of-order resolver result never leaves a stale error. The run in flight stays
-	 * reachable in `validationRuns` until it settles, which lets a caller wait for it
-	 * instead of starting another.
+	 * reachable in `validationRuns` until it has read the control, which lets a caller
+	 * wait for it instead of starting another. A subscriber told of the verdict finds no
+	 * run in flight, so a control it registers is followed.
 	 */
 	private validatePath(name: string): Promise<FormStateValidateResult> {
 		if (this.isDisabled(name)) {
 			this.validationRuns.delete(name);
+			this.validatedNative.delete(name);
 			this.setOwnErrors(withKey(this.ownErrors, name, undefined));
 			this.notify();
 			return Promise.resolve({ outcome: 'passed' });
@@ -567,6 +573,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		const native = this.readNativeError(name);
 		const nativeError = resolverError?.message ? undefined : native;
 		const error = nativeError ?? resolverError;
+		this.validationRuns.delete(name);
 		this.validatedNative.set(name, nativeKey(native));
 		this.setOwnErrors(withKey(this.ownErrors, name, error ? (nativeError ?? resolverError ?? {}) : undefined));
 		this.notify();
