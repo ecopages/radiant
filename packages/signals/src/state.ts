@@ -56,14 +56,11 @@ export class State<Value> extends SignalNode<Value> implements WritableSignal<Va
 	}
 
 	protected [STATE_NOTIFY](): void {
-		let watcherError: unknown;
 		try {
 			this.notifyWatchers();
-		} catch (error) {
-			watcherError = error;
+		} finally {
+			this.publish(this.value);
 		}
-		this.publish(this.value);
-		if (watcherError) throw watcherError;
 	}
 
 	/**

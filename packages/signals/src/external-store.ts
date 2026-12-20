@@ -170,20 +170,12 @@ class ExternalStoreSignal<Snapshot, Selected> extends SignalNode<Selected> imple
 		}
 
 		this.changedSinceNotify = false;
-		let watcherError: unknown;
-
 		try {
 			this.notifyWatchers();
-		} catch (error) {
-			watcherError = error;
-		}
-
-		if (!this.failed) {
-			this.publish(this.value);
-		}
-
-		if (watcherError) {
-			throw watcherError;
+		} finally {
+			if (!this.failed) {
+				this.publish(this.value);
+			}
 		}
 	}
 

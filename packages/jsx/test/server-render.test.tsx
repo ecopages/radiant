@@ -522,7 +522,7 @@ describe('Radiant JSX server render', () => {
 		});
 
 		expect(renderToString(template, { mode: 'hydrate' })).toBe(
-			'<button data-radiant-jsx-bind-0="attr:class" class="action" data-radiant-jsx-bind-1="bool:hidden" hidden data-radiant-jsx-bind-2="event:click" data-radiant-jsx-bind-3="native-event:change" data-radiant-jsx-bind-4="native-event:focusin">Ship</button>',
+			'<button data-radiant-jsx-bind-0="attr:class" class="action" data-radiant-jsx-bind-1="bool:hidden" hidden data-radiant-jsx-bind-2="event:click" data-radiant-jsx-bind-3="event:change" data-radiant-jsx-bind-4="native-event:focusin">Ship</button>',
 		);
 	});
 

@@ -416,32 +416,18 @@ describe('Radiant JSX runtime', () => {
 		expect(result.values).toEqual(['panel stack wide surface active nested 2 0', 'Ready']);
 	});
 
-	test('on:event encodes a delegated binding for supported bubbling events', async () => {
+	test.each(['click', 'change', 'toggle'])('on:%s encodes an event binding, whatever the event', async (name) => {
 		const [{ jsx }] = await Promise.all([loadJsxRuntime()]);
-		const handleClick = vi.fn();
+		const handler = vi.fn();
 		const result = jsx('button', {
-			'on:click': handleClick,
-			children: 'Increment',
-		});
-
-		expectTemplateResultLike(result);
-		expect(Array.from(result.strings)).toEqual(['<button', '>', '</button>']);
-		expect(result.parts[0]).toEqual({ kind: 'event', name: 'click', type: 'attribute' });
-		expect(result.values).toEqual([handleClick, 'Increment']);
-	});
-
-	test('on:event encodes a direct binding when the event is outside the delegated allowlist', async () => {
-		const [{ jsx }] = await Promise.all([loadJsxRuntime()]);
-		const handleChange = vi.fn();
-		const result = jsx('button', {
-			'on:change': handleChange,
+			[`on:${name}`]: handler,
 			children: 'Save',
 		});
 
 		expectTemplateResultLike(result);
 		expect(Array.from(result.strings)).toEqual(['<button', '>', '</button>']);
-		expect(result.parts[0]).toEqual({ kind: 'native-event', name: 'change', type: 'attribute' });
-		expect(result.values).toEqual([handleChange, 'Save']);
+		expect(result.parts[0]).toEqual({ kind: 'event', name, type: 'attribute' });
+		expect(result.values).toEqual([handler, 'Save']);
 	});
 
 	test('on-native:event always encodes a direct event listener binding', async () => {

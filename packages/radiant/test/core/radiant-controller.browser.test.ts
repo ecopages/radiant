@@ -379,6 +379,126 @@ describe('RadiantController', () => {
 		expect(Reflect.get(host, 'status')).toBe('ready');
 	});
 
+	test('createReactiveProp bridges the host property again after a reconnect', () => {
+		const written: string[] = [];
+		class ReconnectedController extends RadiantController<{ status: string }> {
+			declare status: string;
+
+			constructor(host: Element) {
+				super(host);
+				this.createReactiveProp('status', {
+					type: String,
+					defaultValue: 'idle',
+					transform: {
+						fromProperty: (value) => {
+							written.push(String(value));
+							return String(value);
+						},
+					},
+				});
+			}
+		}
+
+		const host = document.createElement('div');
+		const controller = new ReconnectedController(host);
+		controller.connect();
+		controller.status = 'ready';
+		controller.disconnect();
+		written.length = 0;
+		controller.connect();
+
+		expect(written).toEqual([]);
+		Reflect.set(host, 'status', 'from host');
+		expect(controller.status).toBe('from host');
+		controller.status = 'from controller';
+		expect(Reflect.get(host, 'status')).toBe('from controller');
+	});
+
+	test('createReactiveProp bridges again after an update disconnects the controller while it reconnects', () => {
+		class InterruptedController extends RadiantController<{ status: string; mode: string }> {
+			declare status: string;
+			declare mode: string;
+
+			constructor(host: Element) {
+				super(host);
+				this.createReactiveProp('status', { type: String, defaultValue: 'idle' });
+				this.createReactiveProp('mode', { type: String, defaultValue: 'off' });
+			}
+		}
+
+		const host = document.createElement('div');
+		const controller = new InterruptedController(host);
+		controller.connect();
+		controller.disconnect();
+		Reflect.set(host, 'status', 'first');
+		Reflect.set(host, 'mode', 'kept');
+		const stop = controller.registerUpdateCallback('status', () => {
+			if (controller.status !== 'first') return;
+			stop();
+			controller.disconnect();
+		});
+
+		controller.connect();
+		expect(controller.isConnected).toBe(false);
+		Reflect.set(host, 'status', 'second');
+		controller.connect();
+
+		expect([controller.status, controller.mode]).toEqual(['second', 'kept']);
+		Reflect.set(host, 'status', 'third');
+		expect(controller.status).toBe('third');
+	});
+
+	test('createReactiveProp keeps a detached write through a second disconnect', () => {
+		class TwiceController extends RadiantController<{ status: string }> {
+			declare status: string;
+
+			constructor(host: Element) {
+				super(host);
+				this.createReactiveProp('status', { type: String, defaultValue: 'idle' });
+			}
+		}
+
+		const host = document.createElement('div');
+		const controller = new TwiceController(host);
+		controller.connect();
+		controller.disconnect();
+		Reflect.set(host, 'status', 'written');
+		controller.disconnect();
+		controller.connect();
+
+		expect(controller.status).toBe('written');
+	});
+
+	test('createReactiveProp keeps the last write made while disconnected', () => {
+		class OfflineController extends RadiantController<{ status: string; mode: string }> {
+			declare status: string;
+			declare mode: string;
+
+			constructor(host: Element) {
+				super(host);
+				this.createReactiveProp('status', { type: String, defaultValue: 'idle' });
+				this.createReactiveProp('mode', { type: String, defaultValue: 'off' });
+			}
+		}
+
+		const host = document.createElement('div');
+		const controller = new OfflineController(host);
+		controller.connect();
+		controller.disconnect();
+		Reflect.set(host, 'status', 'written on the host');
+		controller.mode = 'written on the controller';
+		controller.connect();
+
+		expect([controller.status, Reflect.get(host, 'status')]).toEqual([
+			'written on the host',
+			'written on the host',
+		]);
+		expect([controller.mode, Reflect.get(host, 'mode')]).toEqual([
+			'written on the controller',
+			'written on the controller',
+		]);
+	});
+
 	test('supports provideContext, consumeContext, and contextSelector on controllers', async () => {
 		const providerHost = document.createElement('div');
 		const consumerHost = document.createElement('div');

@@ -65,8 +65,8 @@ Unprefixed names follow element-aware defaults. Prefixes make intent explicit:
 | `attr:` | attribute serialization | force markup serialization for a custom-element prop |
 | `bool:` | attribute by presence | a boolean attribute outside the HTML set, such as a custom element's `expanded` |
 | `prop:` | element property assignment | non-string values (objects, functions, DOM nodes) |
-| `on:` | delegated-or-direct event | normal event authoring |
-| `on-native:` | direct `addEventListener(...)` | exact element-level listener semantics |
+| `on:` | `addEventListener(...)` on the element | normal event authoring |
+| `on-native:` | the same listener | code that spells it out |
 | `ref` (reserved name, no prefix) | callback with the node | own a node the view created; see [Refs](#refs) |
 
 See [JSX Event Handling](/docs/jsx/events) and [JSX Custom Element Types](/docs/jsx/custom-element-types) for full contracts.

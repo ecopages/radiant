@@ -207,43 +207,22 @@ For the client lifecycle and hydration flow diagram, see [src/core/README.md](sr
 
 Radiant does not invent a synthetic event layer. JSX handlers and decorators work with the native browser event object directly.
 
-| Use this             | When you want                                       | Runtime shape                                                                                    |
-| -------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `on:*` in JSX        | The normal event API                                | Auto-delegates a fixed allowlist of bubbling events and falls back to direct listeners otherwise |
-| `on-native:*` in JSX | Exact element-level browser listener semantics      | Always calls `addEventListener(...)` on that element                                             |
-| `@onEvent(...)`      | Class-level listening from `RadiantElement`         | Supports `selector`, `ref`, `window`, and `document` targets                                     |
-| `@event(...)`        | A typed custom event emitter owned by the component | Dispatches a real `CustomEvent` from the host element                                            |
+| Use this             | When you want                                       | Runtime shape                                                |
+| -------------------- | --------------------------------------------------- | ------------------------------------------------------------ |
+| `on:*` in JSX        | The normal event API                                | Calls `addEventListener(...)` on that element                |
+| `on-native:*` in JSX | The same listener, spelled out                      | The same                                                     |
+| `@onEvent(...)`      | Class-level listening from `RadiantElement`         | Supports `selector`, `ref`, `window`, and `document` targets |
+| `@event(...)`        | A typed custom event emitter owned by the component | Dispatches a real `CustomEvent` from the host element        |
 
 ### How JSX Event Binding Works
 
-`on:*` is the default JSX event API. For a fixed allowlist of bubbling events, Radiant attaches one listener per event type on the render root and dispatches to matched elements. For all other events, `on:*` attaches directly on the element.
+`on:*` is the default JSX event API, and `on-native:*` binds the same way. Each `on:*` handler is a listener on the element it is written on, whatever the event:
 
-Today the delegated allowlist is:
+- `this` and `event.currentTarget` are the element. The browser clears `currentTarget` once dispatch ends, so read it before an `await`.
+- It runs before listeners on ancestors, and `event.stopPropagation()` keeps the event from them.
+- It runs when an ancestor stops the event, and on an element moved elsewhere in the page, such as a portaled popup.
 
-- `beforeinput`
-- `click`
-- `contextmenu`
-- `dblclick`
-- `focusin`
-- `focusout`
-- `input`
-- `keydown`
-- `keyup`
-- `mousedown`
-- `mouseout`
-- `mouseover`
-- `mouseup`
-- `pointerdown`
-- `pointerout`
-- `pointerover`
-- `pointerup`
-- `touchend`
-- `touchmove`
-- `touchstart`
-
-Use `on-native:*` when exact attachment semantics matter, such as when an ancestor may stop propagation before the delegated root listener runs or when you want to opt out of delegation for a supported bubbling event.
-
-Events outside the allowlist, such as `focus`, `blur`, `scroll`, `load`, `invalid`, or `dragstart`, already attach directly when authored with `on:*`.
+A view's handler therefore runs before the host's `@onEvent(...)` listeners, which see its `preventDefault()` and, after its `stopPropagation()`, nothing.
 
 ### `@onEvent(...)`
 
@@ -275,7 +254,7 @@ export class KeyboardPanel extends RadiantElement<{ lastKey: string }> {
 }
 ```
 
-Selector- and ref-based `@onEvent(...)` handlers, and `subscribeEvent(...)` / `subscribeEvents(...)`, match with `Element.closest(...)` from the event target, so a click on a nested icon still reaches a wrapping `button[data-ref]` or selector match. They still rely on bubbling, so use `focusin` and `focusout` instead of `focus` and `blur` for that pattern.
+Selector- and ref-based `@onEvent(...)` handlers, and `subscribeEvent(...)` / `subscribeEvents(...)`, match with `Element.closest(...)` from the event target, so a click on a nested icon still reaches a wrapping `button[data-ref]` or selector match. The match is taken in the capture phase, before any listener below the host, so a view's `on:click` that removes or moves the element does not stop the host's handler; a handler that then reads the tree sees it as that listener left it, and `event.composedPath()` still holds the elements the event was dispatched through. They still rely on bubbling, so use `focusin` and `focusout` instead of `focus` and `blur` for that pattern.
 
 Each `subscribeEvent(...)` registration is independent, including duplicate `type` and `selector` pairs. Unsubscribing one listener does not remove another, and disconnect removes every remaining registration.
 

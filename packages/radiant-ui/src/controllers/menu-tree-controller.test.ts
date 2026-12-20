@@ -9,7 +9,11 @@ function keyEvent(key: string, target: HTMLElement): KeyboardEvent {
 
 function clickEvent(target: HTMLElement): MouseEvent {
 	const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-	Object.defineProperty(event, 'target', { get: () => target });
+	const path: Node[] = [];
+	for (let node: Node | null = target; node; node = node.parentNode) {
+		path.push(node);
+	}
+	Object.defineProperties(event, { target: { get: () => target }, composedPath: { value: () => path } });
 	return event;
 }
 
@@ -88,6 +92,21 @@ describe('MenuTreeController', () => {
 			'share',
 			'print',
 		]);
+
+		cleanup();
+	});
+
+	it.each([
+		['removed', (item: HTMLElement) => item.remove()],
+		['moved out of its menu', (item: HTMLElement) => item.closest('[role="menu"]')!.parentElement!.append(item)],
+		['moved within its menu', (item: HTMLElement) => item.parentElement!.append(item)],
+	])('chooses nothing when a branch trigger is %s during its click', (_name, leave) => {
+		const { share, tree, onActivate, cleanup } = createTree();
+		const event = clickEvent(share);
+		leave(share);
+
+		expect(tree.handleClick(event)).toBe(true);
+		expect(onActivate).not.toHaveBeenCalled();
 
 		cleanup();
 	});

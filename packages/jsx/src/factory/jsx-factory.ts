@@ -1,5 +1,4 @@
 import { warnFunctionPosition } from '../warnings/dev-warnings.ts';
-import { shouldDelegateEventBinding } from './event-binding-policy.ts';
 import { forEachNormalizedAttribute } from './attribute-normalize.ts';
 import { shouldUseAttributeBindingByDefaultForElement, shouldUseBooleanAttributeBinding } from './binding-defaults.ts';
 import {
@@ -344,12 +343,7 @@ function resolveBindingPart(
 	}
 
 	if (name.startsWith('on:')) {
-		const eventName = name.slice(3);
-		return {
-			kind: shouldDelegateEventBinding(eventName) ? 'event' : 'native-event',
-			name: eventName,
-			type: 'attribute',
-		};
+		return { kind: 'event', name: name.slice(3), type: 'attribute' };
 	}
 
 	if (name.startsWith('prop:')) {

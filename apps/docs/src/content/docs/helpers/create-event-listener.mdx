@@ -78,7 +78,7 @@ cleanup();
 
 ## Delegated Events
 
-When using `selector` or `ref`, the listener is delegated to the host element. Events bubble up from the target, and the handler fires only when `event.target` matches the selector.
+When using `selector` or `ref`, the listener is delegated to the host element. Events bubble up from the target, and the handler fires only when `event.target` or one of its ancestors matches. The match is taken in the capture phase, before any listener below the host, so a view's `on:click` that removes or moves the element does not stop the handler. That listener runs first: its `stopPropagation()` keeps the event from the host.
 
 Because delegation relies on bubbling, it does not work with events that do not bubble (e.g., `focus`, `blur`). Use their bubbling alternatives (`focusin`, `focusout`).
 

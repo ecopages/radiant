@@ -162,6 +162,145 @@ describe('onEvent', () => {
 		expect(element.clickCount).toBe(2);
 	});
 
+	it.each([
+		['host', { host: true }],
+		['window', { window: true }],
+		['document', { document: true }],
+		['media-query', { mediaQuery: 'screen' }],
+		['ref', { ref: 'part' }],
+	] as const)('listens once on the %s when upgraded in the document and across reconnects', (name, target) => {
+		/** Lists that keep every registration, so a second one is seen; the browser's own are new on each call. */
+		const media: EventListener[] = [];
+		vi.stubGlobal('matchMedia', () => ({
+			addEventListener: (_type: string, listener: EventListener) => media.push(listener),
+			removeEventListener: (_type: string, listener: EventListener) => media.splice(media.indexOf(listener), 1),
+		}));
+		const tagName = `once-on-${name}`;
+		const element = document.createElement(tagName) as HTMLElement & { calls: number };
+		const part = element.appendChild(document.createElement('b'));
+		part.dataset.ref = 'part';
+		document.body.appendChild(element);
+		const dispatch = () => {
+			const event = new Event('eco-ping', { bubbles: name === 'ref' });
+			if (name === 'ref') part.dispatchEvent(event);
+			else if (name === 'host') element.dispatchEvent(event);
+			else if (name === 'window') window.dispatchEvent(event);
+			else if (name === 'document') document.dispatchEvent(event);
+			else for (const listener of media) listener(event);
+		};
+
+		@customElement(tagName)
+		class OnceListener extends RadiantElement {
+			calls = 0;
+
+			@onEvent({ ...target, type: 'eco-ping' })
+			onPing() {
+				this.calls += 1;
+			}
+		}
+		void OnceListener;
+
+		dispatch();
+		expect(element.calls).toBe(1);
+
+		element.remove();
+		dispatch();
+		expect(element.calls).toBe(1);
+
+		document.body.appendChild(element);
+		dispatch();
+		expect(element.calls).toBe(2);
+
+		element.remove();
+		vi.unstubAllGlobals();
+	});
+
+	it('stops matching once options.signal aborts', () => {
+		const controller = new AbortController();
+
+		@customElement('aborted-on-event-listener')
+		class AbortedListener extends RadiantElement {
+			calls = 0;
+
+			@onEvent({ selector: 'button', type: 'click', options: { signal: controller.signal } })
+			onAbortedClick() {
+				this.calls += 1;
+			}
+		}
+
+		const element = document.createElement('aborted-on-event-listener') as AbortedListener;
+		const button = element.appendChild(document.createElement('button'));
+		document.body.appendChild(element);
+		button.click();
+		controller.abort();
+		const matching = vi.spyOn(button, 'closest');
+		button.click();
+
+		expect(element.calls).toBe(1);
+		expect(matching).not.toHaveBeenCalled();
+	});
+
+	it('stops matching once a `once` listener has run or been used up', () => {
+		@customElement('once-option-on-event-listener')
+		class OnceOptionListener extends RadiantElement {
+			calls = 0;
+
+			@onEvent({ selector: 'button', type: 'click', options: { once: true } })
+			onFirstClick() {
+				this.calls += 1;
+			}
+		}
+
+		const element = document.createElement('once-option-on-event-listener') as OnceOptionListener;
+		const button = element.appendChild(document.createElement('button'));
+		document.body.appendChild(element);
+		button.click();
+		const matching = vi.spyOn(button, 'closest');
+		button.click();
+
+		expect(element.calls).toBe(1);
+		expect(matching).not.toHaveBeenCalled();
+	});
+
+	it.each([false, true])('runs a listener subscribed while its event is dispatching, with once %s', (once) => {
+		@customElement(`subscribed-mid-dispatch-${once}`)
+		class SubscribedMidDispatch extends RadiantElement {}
+		void SubscribedMidDispatch;
+
+		const element = document.createElement(`subscribed-mid-dispatch-${once}`) as SubscribedMidDispatch;
+		const button = element.appendChild(document.createElement('button'));
+		document.body.appendChild(element);
+		const listener = vi.fn();
+		button.addEventListener(
+			'click',
+			() => element.subscribeEvent({ type: 'click', selector: 'button', listener, options: { once } }),
+			{ once: true },
+		);
+
+		button.click();
+
+		expect(listener).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the `once` a listener was subscribed with', () => {
+		@customElement('subscribed-with-options')
+		class SubscribedWithOptions extends RadiantElement {}
+		void SubscribedWithOptions;
+
+		const element = document.createElement('subscribed-with-options') as SubscribedWithOptions;
+		const button = element.appendChild(document.createElement('button'));
+		document.body.appendChild(element);
+		const listener = vi.fn();
+		const options = { once: false };
+		element.subscribeEvent({ type: 'click', selector: 'button', listener, options });
+
+		options.once = true;
+		button.click();
+		button.click();
+
+		expect(listener).toHaveBeenCalledTimes(2);
+	});
+
 	it('fires an inherited event handler once, including after reconnect', () => {
 		@customElement('inherited-on-event-base')
 		class InheritedOnEventBase extends RadiantElement {
@@ -259,5 +398,69 @@ describe('onEvent', () => {
 		element.entered();
 
 		expect(element.calls).toEqual(['override']);
+	});
+
+	it('runs for the part an event happened in after an earlier listener removed it', () => {
+		@customElement('on-event-removed-part')
+		class OnEventRemovedPart extends RadiantElement {
+			heard: string[] = [];
+
+			@onEvent({ ref: 'by-ref', type: 'click' })
+			onRef() {
+				this.heard.push('ref');
+			}
+
+			@onEvent({ selector: '[data-by-selector]', type: 'click' })
+			onSelector() {
+				this.heard.push('selector');
+			}
+
+			@onEvent({ selector: 'nav > [data-in-nav]', type: 'click' })
+			onCombinator() {
+				this.heard.push('combinator');
+			}
+		}
+
+		const element = document.createElement('on-event-removed-part') as OnEventRemovedPart;
+		element.innerHTML = `
+			<div><button data-ref="by-ref"><span></span></button></div>
+			<div><button data-by-selector><span></span></button></div>
+			<nav><button data-in-nav><span></span></button></nav>
+		`;
+		document.body.appendChild(element);
+
+		for (const span of element.querySelectorAll('span')) {
+			const button = span.parentElement as HTMLButtonElement;
+			button.addEventListener('click', () => button.remove());
+			span.click();
+		}
+
+		expect(element.heard).toEqual(['ref', 'selector', 'combinator']);
+	});
+
+	it('still ignores a part another host owns after an earlier listener removed it', () => {
+		@customElement('on-event-removed-inner')
+		class Inner extends RadiantElement {}
+
+		@customElement('on-event-removed-outer')
+		class Outer extends RadiantElement {
+			heard = 0;
+
+			@onEvent({ ref: 'part', type: 'click' })
+			onPart() {
+				this.heard += 1;
+			}
+		}
+
+		void Inner;
+		const element = document.createElement('on-event-removed-outer') as Outer;
+		element.innerHTML = '<on-event-removed-inner><button data-ref="part"></button></on-event-removed-inner>';
+		document.body.appendChild(element);
+		const button = element.querySelector('button')!;
+		button.addEventListener('click', () => button.remove());
+
+		button.click();
+
+		expect(element.heard).toBe(0);
 	});
 });

@@ -1,14 +1,12 @@
 import { resolveAttributeText } from '../factory/attribute-normalize.ts';
 import { resolveValueBindingKind } from '../factory/binding-defaults.ts';
-import { attachEventBindingListener, detachEventBindingListener, isEventListenerObject } from './event-delegation.ts';
 import { getElementAttributeValue, removeElementAttribute, setElementAttributeValue } from './namespaces.ts';
 import { detachRef, reportRefError, runRefCleanup } from './mounted-disposal.ts';
-import { resolveReactiveSnapshot } from './runtime-helpers.ts';
+import { resolveReactiveSnapshot, isEventListenerObject } from './runtime-helpers.ts';
 import { CUSTOM_ELEMENT_CHILDREN_SYMBOL, type JsxRefCallback } from '../types/index.ts';
 import type { BindingDescriptor, DeferredPropertyBinding, LiveAttributePart } from './types.ts';
 
 type ApplyBindingOptions = {
-	rootTarget: HTMLElement;
 	deferredProperties: DeferredPropertyBinding[];
 	/**
 	 * Live template part backing this binding, when one exists.
@@ -26,7 +24,7 @@ type ApplyBindingOptions = {
  * @param element Target element.
  * @param binding Compiled binding descriptor excluding child slots.
  * @param value Binding value, which may still be wrapped in a reactive source.
- * @param options Root target for delegated events, deferred property queue, and live-part cache.
+ * @param options Deferred property queue and live-part cache.
  */
 export function applyBindingToElement(
 	element: Element,
@@ -63,11 +61,7 @@ export function applyBindingToElement(
 			applyBooleanBinding(element, binding.name, resolvedValue, livePart);
 			return;
 
-		case 'event': {
-			applyDelegatedEventBinding(element, binding.name, resolvedValue, options.rootTarget, livePart);
-			return;
-		}
-
+		case 'event':
 		case 'native-event': {
 			applyNativeEventBinding(element, binding.name, resolvedValue, livePart);
 			return;
@@ -117,25 +111,14 @@ function applyBooleanBinding(
 	updatePreviousValue(livePart, value);
 }
 
-function applyDelegatedEventBinding(
-	element: Element,
-	name: string,
-	value: unknown,
-	rootTarget: HTMLElement,
-	livePart: LiveAttributePart | undefined,
-): void {
-	if (livePart?.previousValue === value) return;
-	const previousListener = livePart ? asEventBindingListener(livePart.previousValue) : null;
-	if (previousListener) detachEventBindingListener(rootTarget, element, name, previousListener);
-	const nextListener = asEventBindingListener(value);
-	if (nextListener) attachEventBindingListener(rootTarget, element, name, nextListener);
-	updatePreviousValue(livePart, value);
-}
-
 /**
- * @remarks A live part registers a wrapper of its own around the handler, not the handler itself. The browser keeps
- * one registration per event and listener, so two parts bound to one function would share it, and dropping one would
- * remove the other's.
+ * @remarks A live part registers itself as the listener, not the handler. The browser keeps one registration per event
+ * and listener, so two parts bound to one function would share it, and dropping one would remove the other's. The part
+ * stays registered while it has a handler and reads the current one when the event reaches it, so a new handler keeps
+ * the place of the one it replaces among the element's listeners.
+ *
+ * Disposal leaves the registration on the discarded element and clears the handler, so {@link dispatchToPart} ignores
+ * the event.
  */
 function applyNativeEventBinding(
 	element: Element,
@@ -151,12 +134,21 @@ function applyNativeEventBinding(
 		return;
 	}
 
-	if (livePart.nativeListener) element.removeEventListener(name, livePart.nativeListener);
-	livePart.nativeListener = handler
-		? (event) => (typeof handler === 'function' ? handler.call(element, event) : handler.handleEvent(event))
-		: undefined;
-	if (livePart.nativeListener) element.addEventListener(name, livePart.nativeListener);
 	updatePreviousValue(livePart, value);
+
+	if (!handler) {
+		if (livePart.handleEvent) element.removeEventListener(name, livePart as EventListenerObject);
+		livePart.handleEvent = undefined;
+	} else if (!livePart.handleEvent) {
+		livePart.handleEvent = dispatchToPart;
+		element.addEventListener(name, livePart as EventListenerObject);
+	}
+}
+
+function dispatchToPart(this: LiveAttributePart, event: Event): void {
+	const current = this.previousValue as EventListenerOrEventListenerObject | undefined;
+	if (typeof current === 'function') current.call(this.element, event);
+	else current?.handleEvent(event);
 }
 
 /**

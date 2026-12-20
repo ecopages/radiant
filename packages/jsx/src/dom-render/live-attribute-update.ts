@@ -10,7 +10,6 @@ import type { DeferredPropertyBinding, LiveAttributePart } from './types.ts';
 
 function applyToPart(part: LiveAttributePart, value: unknown, deferredProperties: DeferredPropertyBinding[]): void {
 	applyBindingToElement(part.element, part.binding, value, {
-		rootTarget: part.rootTarget,
 		deferredProperties,
 		livePart: part,
 	});
@@ -23,6 +22,7 @@ function applyToPart(part: LiveAttributePart, value: unknown, deferredProperties
 export function updateLiveAttributePart(
 	part: LiveAttributePart,
 	value: unknown,
+	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
 ): void {
 	if (part.source) {
@@ -52,7 +52,7 @@ export function updateLiveAttributePart(
 			applyToPart(part, nextValue, nextDeferredProperties);
 			flushDeferredProperties(nextDeferredProperties);
 		},
-		part.rootTarget,
+		rootTarget,
 	);
 	applyToPart(part, readReactiveChildSourceValue(value), deferredProperties);
 }

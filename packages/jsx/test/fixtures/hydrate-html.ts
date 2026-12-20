@@ -75,3 +75,6 @@ export const HYDRATE_ROOT_EMPTY_ROWS_HTML = '<h1 data-radiant-jsx-bind-0="attr:c
 
 export const HYDRATE_UNREGISTERED_CUSTOM_ELEMENT_SIBLINGS_HTML =
 	'<div><jsx-registered-marker-host></jsx-registered-marker-host><third-party-widget></third-party-widget><button data-radiant-jsx-bind-0="event:click">go</button></div>';
+
+export const HYDRATE_EVENT_BINDINGS_HTML =
+	'<form><button data-radiant-jsx-bind-0="attr:type" type="button" data-radiant-jsx-bind-1="attr:id" id="save" data-radiant-jsx-bind-2="event:click">Save</button><input data-radiant-jsx-bind-3="attr:id" id="query" data-radiant-jsx-bind-4="event:input" data-radiant-jsx-bind-5="event:change"><div data-radiant-jsx-bind-6="native-event:click"><button data-radiant-jsx-bind-7="attr:type" type="button" data-radiant-jsx-bind-8="attr:id" id="blocked" data-radiant-jsx-bind-9="event:click">Blocked</button></div><ul><li><button data-radiant-jsx-bind-10="attr:type" type="button" data-radiant-jsx-bind-11="attr:id" id="first" data-radiant-jsx-bind-12="event:click">first</button></li><li><button data-radiant-jsx-bind-13="attr:type" type="button" data-radiant-jsx-bind-14="attr:id" id="second" data-radiant-jsx-bind-15="event:click">second</button></li></ul></form>';

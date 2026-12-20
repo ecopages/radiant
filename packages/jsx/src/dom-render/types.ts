@@ -112,14 +112,13 @@ export type LiveAttributePart = {
 	binding: Exclude<BindingDescriptor, { kind: 'child' }>;
 	element: Element;
 	index: number;
-	/** The wrapper a `native-event` part registered on its element, which calls the handler. */
-	nativeListener?: EventListener;
+	/** Set while an `on:*` or `on-native:*` part is registered on its element as the listener. */
+	handleEvent?: (this: LiveAttributePart, event: Event) => void;
 	previousValue?: unknown;
 	/** Runs when a `ref` part detaches: the cleanup its callback returned, or a call of the callback with `null`. */
 	refCleanup?: () => void;
 	/** Counts the detaches of a `ref` part, so an attach can tell that its part was detached while its callback ran. */
 	refEpoch?: number;
-	rootTarget: HTMLElement;
 	/**
 	 * Currently bound reactive source for this attribute part, when the binding value is subscribable.
 	 *
@@ -359,11 +358,8 @@ export type MountedRangeContent =
 /**
  * Mounted representation for the current render root.
  *
- * A root is a {@link MountedRangeRecord} that spans its whole host, plus the host
- * itself so disposal can release root-scoped delegated listeners. Modelling it as a
+ * A root is a {@link MountedRangeRecord} that spans its whole host. Modelling it as a
  * range is what lets every value shape — templates, keyed lists, text, and reactive
  * sources — behave the same at the root as inside a template.
  */
-export type MountedRoot = MountedRangeRecord & {
-	rootTarget: HTMLElement;
-};
+export type MountedRoot = MountedRangeRecord;

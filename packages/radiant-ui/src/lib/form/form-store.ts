@@ -82,10 +82,20 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	private reportedNative: Record<string, NativeValidity> = {};
 	/** Paths whose validation has run since the last reset, whether it passed or failed. */
 	private readonly validatedPaths = new Set<string>();
-	private readonly validationRuns = new Map<string, { id: number; promise: Promise<FormStateValidateResult> }>();
+	private readonly validationRuns = new Map<
+		string,
+		{ id: number; promise: Promise<FormStateValidateResult>; answered?: boolean; refreshed?: boolean }
+	>();
 	private lastValidationId = 0;
+	/** Each whole-form validation collects the paths that report while it waits. */
+	private readonly pendingReports = new Set<Set<string>>();
 	/** The native fact type, or `null` for none, that the last validation of each path read. */
 	private readonly validatedNative = new Map<string, string | null>();
+	/**
+	 * A native error carries the resolver error it hides, even through a rename. An error added
+	 * solely by a refresh must not cause `reportNative` to validate a previously unchecked path.
+	 */
+	private readonly nativeCovers = new WeakMap<FieldError, { resolverError?: FieldError; refreshOnly: boolean }>();
 	private snapshot:
 		{ values: FieldValues; errors: Record<string, FieldError>; value: FormStateStoreSnapshot } | undefined;
 	/**
@@ -263,6 +273,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		} else {
 			entry.setValue(getPath(this.values, registration.name));
 		}
+		this.followValidity(registration.name);
 
 		return {
 			rename: (name) => this.renameEntry(entry, name),
@@ -270,14 +281,97 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			refresh: () => {
 				if (entry.getEdited?.()) {
 					this.handleFieldChange(entry.name).catch((error: unknown) => reportError(error));
-					return;
+				} else {
+					const value = getPath(this.values, entry.name);
+					if (!isSameValue(entry.getValue(), value)) {
+						entry.setValue(value);
+					}
 				}
-				const value = getPath(this.values, entry.name);
-				if (!isSameValue(entry.getValue(), value)) {
-					entry.setValue(value);
+				if (this.fields.get(entry.name) === entry) {
+					this.followValidity(entry.name);
 				}
 			},
 		};
+	}
+
+	/** Let an outstanding validation read the control when it settles, including on rejection. */
+	private followValidity(name: string): void {
+		if (!this.validatedPaths.has(name) && !Object.hasOwn(this.ownErrors, name)) {
+			return;
+		}
+		const run = this.validationRuns.get(name);
+		if (run) {
+			run.refreshed = true;
+		}
+		this.queueReport(name);
+		if (!this.pendingReports.size && (!run || run.answered)) {
+			this.syncNative(name);
+		}
+	}
+
+	private queueReport(name: string): void {
+		for (const reports of this.pendingReports) {
+			reports.add(name);
+		}
+	}
+
+	private forgetReports(name?: string): void {
+		for (const reports of this.pendingReports) {
+			if (name === undefined) {
+				reports.clear();
+			} else {
+				reports.delete(name);
+			}
+		}
+		for (const [path, run] of this.validationRuns) {
+			if (name === undefined || name === path) {
+				run.refreshed = false;
+			}
+		}
+	}
+
+	private syncNative(name: string, disabled?: ReadonlySet<string>): void {
+		if (disabled ? disabled.has(name) : this.isDisabled(name)) {
+			return;
+		}
+		const shown = this.ownRead(this.ownErrors, name);
+		const cover = shown && this.nativeCovers.get(shown);
+		const error = this.composeError(
+			name,
+			cover ? cover.resolverError : shown,
+			disabled,
+			!shown || cover?.refreshOnly,
+		);
+		if (!isSameValue(error, shown)) {
+			this.setOwnErrors(withKey(this.ownErrors, name, error));
+			this.notify();
+		}
+	}
+
+	/**
+	 * The error to show for a path: the control's native error, unless the resolver's error has a message.
+	 *
+	 * @remarks Evaluated after the resolver, so a custom resolver cannot disable native validity and a rule or
+	 * resolver message wins.
+	 */
+	private composeError(
+		name: string,
+		resolverError: FieldError | undefined,
+		disabled?: ReadonlySet<string>,
+		refreshOnly = false,
+	): FieldError | undefined {
+		const native = resolverError?.message ? undefined : this.readNativeError(name, disabled);
+		if (!native) {
+			return resolverError;
+		}
+		const error = { ...native };
+		this.nativeCovers.set(error, { resolverError, refreshOnly });
+		return error;
+	}
+
+	/** Record the native fact type, or `null` for none, that a validation of `name` read to give `error`. */
+	private recordValidatedNative(name: string, error: FieldError | undefined): void {
+		this.validatedNative.set(name, error && this.nativeCovers.has(error) ? (error.type ?? null) : null);
 	}
 
 	private removeEntry(entry: InternalField): void {
@@ -288,6 +382,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		entry.carried = undefined;
 		if (this.fields.get(entry.name) === entry) {
 			this.fields.delete(entry.name);
+			this.forgetReports(entry.name);
 			if (this.focusedPath === entry.name) {
 				this.focusedPath = undefined;
 			}
@@ -312,6 +407,8 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		if (!entry.live || from === to) {
 			return;
 		}
+		this.forgetReports(from);
+		this.forgetReports(to);
 		const moved = entry.carried ?? this.readFieldState(from);
 		const occupant = this.fields.get(to);
 		if (occupant && occupant !== entry && !occupant.carried) {
@@ -471,6 +568,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 
 	clearErrors(name?: string): void {
 		if (name) {
+			this.forgetReports(name);
 			const next = { ...this.ownErrors };
 			delete next[name];
 			for (const [source, errors] of this.sourceErrors) {
@@ -483,6 +581,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			this.notify();
 			return;
 		}
+		this.forgetReports();
 		this.sourceErrors.clear();
 		this.setOwnErrors({});
 		this.notify();
@@ -535,27 +634,45 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		return promise;
 	}
 
+	/** @remarks When the resolver rejects, the error still follows the control's validity. */
 	private async runFieldValidation(name: string, id: number): Promise<FormStateValidateResult> {
 		this.validatedPaths.add(name);
 		const values = this.getValues();
-		const result = await this.resolver(values, { fields: this.buildResolverFields() }, { names: [name] });
-		if (this.validationRuns.get(name)?.id !== id) {
+		let result: Awaited<ReturnType<Resolver>>;
+		try {
+			result = await this.resolver(values, { fields: this.buildResolverFields() }, { names: [name] });
+		} catch (error) {
+			const run = this.validationRuns.get(name);
+			if (run?.id === id && run.refreshed) {
+				this.syncNative(name);
+			}
+			throw error;
+		}
+		const run = this.validationRuns.get(name);
+		if (run?.id !== id) {
 			return { outcome: 'overtaken' };
 		}
+		run.answered = true;
+		run.refreshed = false;
 		const resolverError = this.isDisabled(name) ? undefined : this.ownRead(result.errors, name);
-		const nativeError = resolverError?.message ? undefined : this.readNativeError(name);
-		const error = nativeError ?? resolverError;
-		this.validatedNative.set(name, nativeError?.type ?? null);
-		this.setOwnErrors(withKey(this.ownErrors, name, error ? (nativeError ?? resolverError ?? {}) : undefined));
+		const error = this.composeError(name, resolverError);
+		this.recordValidatedNative(name, error);
+		this.setOwnErrors(withKey(this.ownErrors, name, error));
 		this.notify();
-		return { outcome: error ? 'invalid' : 'passed' };
+		const remaining = run.refreshed ? this.ownRead(this.ownErrors, name) : error;
+		return { outcome: resolverError || remaining ? 'invalid' : 'passed' };
 	}
 
 	async validateAll(): Promise<boolean> {
 		return this.validateFields(this.disabledNames());
 	}
 
-	/** @remarks `disabled` is read once by the caller, so the fields validated are the fields the caller then submits. */
+	/**
+	 * @remarks Only the whole-form resolver can approve a submit. A path run can skip other rules,
+	 * and the live values read at submission can differ from either run's input. Each native read
+	 * consumes the report for that path. On rejection all reports remain. On success a late control
+	 * or a subscriber's refresh can still block submission, but cannot reverse a failed verdict.
+	 */
 	private async validateFields(disabled: ReadonlySet<string>): Promise<boolean> {
 		const names = new Set([...this.fields.keys(), ...Object.keys(this.reportedNative)]);
 		for (const name of names) {
@@ -564,23 +681,37 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			}
 		}
 		const values = this.readValues(disabled);
-		const result = await this.resolver(values, { fields: this.buildResolverFields(disabled) }, {});
-		const found = new Map<string, FieldError>();
-		for (const [path, error] of Object.entries(result.errors)) {
-			if (error && !disabled.has(path)) {
-				found.set(path, error);
+		const reports = new Set<string>();
+		this.pendingReports.add(reports);
+		let valid: boolean | undefined;
+		try {
+			const result = await this.resolver(values, { fields: this.buildResolverFields(disabled) }, {});
+			const found = new Map<string, FieldError>();
+			for (const [path, error] of Object.entries(result.errors)) {
+				if (error && !disabled.has(path)) {
+					found.set(path, error);
+				}
+			}
+			for (const name of names) {
+				reports.delete(name);
+				const error = this.composeError(name, found.get(name), disabled);
+				this.recordValidatedNative(name, error);
+				if (error) {
+					found.set(name, error);
+				}
+			}
+			this.setOwnErrors(Object.fromEntries(found));
+			this.notify();
+			valid = !this.hasEnabledErrors(undefined, disabled);
+		} finally {
+			this.pendingReports.delete(reports);
+			for (const name of reports) {
+				if (valid === undefined || this.validatedPaths.has(name) || Object.hasOwn(this.ownErrors, name)) {
+					this.syncNative(name, disabled);
+				}
 			}
 		}
-		for (const name of names) {
-			const native = found.get(name)?.message ? undefined : this.readNativeError(name, disabled);
-			this.validatedNative.set(name, native?.type ?? null);
-			if (native) {
-				found.set(name, native);
-			}
-		}
-		this.setOwnErrors(Object.fromEntries(found));
-		this.notify();
-		return !this.hasEnabledErrors(undefined, disabled);
+		return valid === true && (!reports.size || !this.hasEnabledErrors(undefined, disabled));
 	}
 
 	/**
@@ -598,8 +729,14 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 				continue;
 			}
 			this.recordNative(path, native);
-			if (this.validatedPaths.has(path) || this.ownRead(this.errors, path)) {
+			const error = this.ownRead(this.errors, path);
+			if (this.validatedPaths.has(path) || (error && !this.nativeCovers.get(error)?.refreshOnly)) {
+				this.queueReport(path);
 				this.validatePath(path).catch((error: unknown) => reportError(error));
+			} else if (error) {
+				this.followValidity(path);
+			} else if (this.isSubmitting) {
+				this.queueReport(path);
 			}
 		}
 	}
@@ -620,11 +757,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		}
 	}
 
-	/**
-	 * @remarks Evaluated after the resolver, so a custom resolver cannot disable it
-	 * and a rule or resolver message wins. Reads `validity` data only; it never
-	 * calls `checkValidity()`, which fires an `invalid` event.
-	 */
+	/** @remarks Reads `validity` data only; it never calls `checkValidity()`, which fires an `invalid` event. */
 	private readNativeError(name: string, disabled?: ReadonlySet<string>): FieldError | undefined {
 		if (disabled ? disabled.has(name) : this.isDisabled(name)) {
 			return undefined;
@@ -825,6 +958,8 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		this.values = values ? { ...values } : this.withFieldDefaults({ ...this.defaultValues });
 		this.sourceErrors.clear();
 		this.reportedNative = {};
+		this.forgetReports();
+		this.pendingReports.clear();
 		this.validatedPaths.clear();
 		this.validatedNative.clear();
 		this.setOwnErrors({});

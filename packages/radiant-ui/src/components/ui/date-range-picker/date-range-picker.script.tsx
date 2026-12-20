@@ -146,7 +146,7 @@ export class RuiDateRangePicker extends RadiantElement {
 
 	constructor() {
 		super();
-		stopInnerValueEvents(this);
+		stopInnerValueEvents(this, { onChange: (event) => this.onDateInputChange(event) });
 	}
 
 	private readonly calendarPopover = createCalendarPopoverController(this, {
@@ -311,8 +311,7 @@ export class RuiDateRangePicker extends RadiantElement {
 		this.calendarPopover.syncPopover();
 	}
 
-	@onEvent({ selector: '[data-range-start], [data-range-end]', type: 'change' })
-	onDateInputChange(event: Event): void {
+	private onDateInputChange(event: Event): void {
 		const target = event.target;
 		if (!(target instanceof HTMLElement)) {
 			return;

@@ -1639,7 +1639,7 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		expect(container.innerHTML).not.toContain('data-radiant-jsx-bind-');
 	});
 
-	test('unmount releases delegated listeners attached during iterable-root hydration', async () => {
+	test('unmount releases listeners attached during iterable-root hydration', async () => {
 		const [{ jsx }, { createRoot }] = await Promise.all([loadJsxRuntime(), loadJsxModule()]);
 		const container = document.createElement('div');
 		document.body.append(container);
@@ -1659,8 +1659,8 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		hydratedButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		expect(clickTotal).toBe(1);
 
-		// Iterable roots register delegated listeners on the host, so unmount must
-		// release them even though no template instance owns the root.
+		// No template instance owns an iterable root, so unmount must still find and
+		// release the listeners hydration attached.
 		root.unmount();
 		container.append(hydratedButton!);
 		hydratedButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -1749,6 +1749,37 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		// local value indexes — that left later children's markers in the document.
 		expect(container.innerHTML).not.toContain('data-radiant-jsx-bind-');
 	});
+
+	test.each(['element', 'fragment'])(
+		'gives the nodes after a keyed list their own markers under an element or fragment root: %s',
+		async (kind) => {
+			const [{ jsx, Fragment }, { createRoot }, { renderToString }] = await Promise.all([
+				loadJsxRuntime(),
+				loadJsxModule(),
+				loadModule<typeof import('../src/server.ts')>('../src/server.ts'),
+			]);
+			const save = vi.fn();
+			const view = () =>
+				jsx(kind === 'element' ? 'div' : Fragment, {
+					children: [
+						jsx('ul', { children: ['a', 'b'].map((id) => jsx('li', { class: id, children: id }, id)) }),
+						jsx('button', { title: 'save', 'on:click': save }),
+					],
+				});
+			const container = document.body.appendChild(document.createElement('div'));
+			container.innerHTML = renderToString(view(), { mode: 'hydrate' });
+			const serverNodes = Array.from(container.querySelectorAll('li, button'));
+
+			createRoot(container).hydrate(view());
+			container.querySelector('button')!.click();
+
+			expect(Array.from(container.querySelectorAll('li, button'))).toEqual(serverNodes);
+			expect(container.querySelector('button')).toBe(serverNodes[2]);
+			expect(container.innerHTML).not.toContain('data-radiant-jsx-bind-');
+			expect(save).toHaveBeenCalledTimes(1);
+			container.remove();
+		},
+	);
 
 	test('removes SSR hydration marker attributes after template hydration', async () => {
 		const [{ jsx }, { createRoot }] = await Promise.all([loadJsxRuntime(), loadJsxModule()]);

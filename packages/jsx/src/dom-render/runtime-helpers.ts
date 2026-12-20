@@ -145,7 +145,7 @@ export function unwrapKeyedValue(value: unknown): unknown {
  * and reactive unwraps do not allocate intermediate `Node[]` instances.
  *
  * @param value JSX value to materialize.
- * @param rootTarget Nearest mounted root element, used as event delegation root.
+ * @param rootTarget Nearest mounted root element, which owns reactive subscriptions.
  * @param deferredProperties Accumulator for property assignments to flush after the DOM is stable.
  * @param mountTemplate Factory that mounts a {@link TemplateResultLike} and returns its root nodes.
  * @param contextParent Optional parent node for template context; defaults to `rootTarget`.
@@ -406,4 +406,8 @@ export function resumeSubscriptions(target: HTMLElement): void {
 			subscription.notify(value);
 		}
 	}
+}
+
+export function isEventListenerObject(value: unknown): value is EventListenerObject {
+	return typeof value === 'object' && value !== null && 'handleEvent' in value;
 }

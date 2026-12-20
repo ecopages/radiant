@@ -155,7 +155,7 @@ function createHydratedLiveTemplateParts(
 	const liveParts = new Map<TemplatePart, LiveTemplatePart>();
 
 	for (const part of layout.elementParts) {
-		const livePart = hydrateElementBoundPart(part, resolveHostNode, indexPlan, rootTarget);
+		const livePart = hydrateElementBoundPart(part, resolveHostNode, indexPlan);
 
 		if (livePart) {
 			liveParts.set(part, livePart);
@@ -196,7 +196,6 @@ function hydrateElementBoundPart(
 	part: TemplatePart,
 	resolveHostNode: HostPathResolver,
 	indexPlan: TemplateHydrationIndexPlan,
-	rootTarget: HTMLElement,
 ): LiveTemplatePart | undefined {
 	if (part.type !== 'attribute' && part.type !== 'text-content') {
 		return undefined;
@@ -228,7 +227,6 @@ function hydrateElementBoundPart(
 		binding: part.binding,
 		element: targetNode,
 		index: part.index,
-		rootTarget,
 		subscriptionSerial: 0,
 		type: 'attribute',
 	};

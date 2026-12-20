@@ -124,6 +124,14 @@ export class RuiDialog extends RadiantElement {
 		return node instanceof Element && node.closest('rui-dialog') === this;
 	}
 
+	/**
+	 * Whether `event` happened in this dialog rather than one nested in it, read from the path it was dispatched on:
+	 * a listener on the part, such as an app's `on:click`, may already have removed the part from the page.
+	 */
+	private ownsEvent(event: Event): boolean {
+		return event.composedPath().find((node) => node instanceof Element && node.localName === 'rui-dialog') === this;
+	}
+
 	@event({ name: 'rui-close', bubbles: true, composed: true })
 	closeEvent: EventEmitter<RuiDialogCloseDetail>;
 
@@ -251,14 +259,14 @@ export class RuiDialog extends RadiantElement {
 	 */
 	@onEvent({ ref: 'backdrop', type: 'pointerdown' })
 	onBackdropPress(event: Event): void {
-		this.expandedAtPress = this.owns(event.target)
+		this.expandedAtPress = this.ownsEvent(event)
 			? Array.from(this.dialogTarget?.querySelectorAll(EXPANDED_TRIGGER) ?? [])
 			: [];
 	}
 
 	@onEvent({ document: true, type: 'pointerdown' })
 	onDocumentPress(event: Event): void {
-		if (!this.owns(event.target) || (event.target as Element).closest('[data-ref="backdrop"]') === null) {
+		if (!this.ownsEvent(event) || (event.target as Element).closest('[data-ref="backdrop"]') === null) {
 			this.expandedAtPress = [];
 		}
 	}
@@ -270,7 +278,7 @@ export class RuiDialog extends RadiantElement {
 
 	@onEvent({ ref: 'backdrop', type: 'click' })
 	onBackdropClick(event: Event): void {
-		if (!this.owns(event.target)) {
+		if (!this.ownsEvent(event)) {
 			return;
 		}
 		const closedAPopup = this.expandedAtPress.some(
@@ -284,7 +292,7 @@ export class RuiDialog extends RadiantElement {
 
 	@onEvent({ selector: '[data-dialog-close]', type: 'click' })
 	onCloseClick(event: Event): void {
-		if (this.owns(event.target)) {
+		if (this.ownsEvent(event)) {
 			this.dismiss('dismiss');
 		}
 	}
