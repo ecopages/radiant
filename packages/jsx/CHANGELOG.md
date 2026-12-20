@@ -1,5 +1,31 @@
 # @ecopages/jsx
 
+## 0.16.0
+
+### Minor Changes
+
+- [#933](https://github.com/ecopages/radiant/pull/933) [`6426e05`](https://github.com/ecopages/radiant/commit/6426e05683559031db6d4f3a4bbf0ce6e22dbaf6) Thanks [@andeeplus](https://github.com/andeeplus)! - Upgrade `@ecopages/jsx`, `@ecopages/radiant` and `@ecopages/radiant-ui` together.
+
+    `on:*` now adds its listener to the element it is written on, for every event, instead of one delegated listener on the render root. A handler now runs when an ancestor stops the event, and on elements moved elsewhere in the page, such as portaled popups, where `on:click` and `on:input` used to be dropped.
+
+    Check in your app:
+
+    - Order: an `on:*` handler now runs before the bubble-phase `addEventListener` and `@onEvent` listeners on ancestors, including a component's own; a capture-phase listener on an ancestor still runs first and can stop it. Those bubble listeners see its `preventDefault()`, so calling it can now cancel a component's keyboard or label behaviour.
+    - `event.stopPropagation()` in an `on:*` handler now keeps the event from those bubble listeners.
+    - `event.currentTarget` is cleared once dispatch ends. Read it before an `await`.
+    - `this` in a non-arrow handler is the element, not `undefined`.
+    - An `on:click` or `on:input` on a component host also hears those events from the host's own parts, unless something stops them below the host.
+    - A handler per list item is now a listener per item. For long lists, one handler on the container uses less memory.
+
+    The `DelegatedEventName` type is removed. `on-native:*` works as before and now behaves the same as `on:*`.
+
+### Patch Changes
+
+- [#933](https://github.com/ecopages/radiant/pull/933) [`858c804`](https://github.com/ecopages/radiant/commit/858c80456606c73168192b0751d379852709103e) Thanks [@andeeplus](https://github.com/andeeplus)! - - A new `on:*` function takes the old one's place among the element's listeners. It used to move behind listeners added after it, and a handler replaced during dispatch ran neither the old function nor the new one.
+    - The nodes after a keyed list keep their own hydration markers. An element root was left with `data-radiant-jsx-bind-*` attributes, and a fragment root was rebuilt instead of hydrated.
+- Updated dependencies [[`858c804`](https://github.com/ecopages/radiant/commit/858c80456606c73168192b0751d379852709103e)]:
+    - @ecopages/signals@0.16.0
+
 ## 0.15.4
 
 ### Patch Changes

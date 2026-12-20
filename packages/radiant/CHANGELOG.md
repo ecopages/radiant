@@ -1,5 +1,24 @@
 # @ecopages/radiant
 
+## 0.16.0
+
+### Minor Changes
+
+- [#933](https://github.com/ecopages/radiant/pull/933) [`6426e05`](https://github.com/ecopages/radiant/commit/6426e05683559031db6d4f3a4bbf0ce6e22dbaf6) Thanks [@andeeplus](https://github.com/andeeplus)! - Upgrade `@ecopages/jsx`, `@ecopages/radiant` and `@ecopages/radiant-ui` together.
+
+    `@onEvent` with `selector` or `ref`, and `subscribeEvent`, now decide which part an event happened on in the capture phase, before any listener below the host runs. A view's `on:click` that removes or moves the element no longer makes the host's handler skip.
+
+    The handler still runs in the phase it did before. A listener below the host that changes what a selector matches, for example by adding a class or a `data-ref`, no longer changes which host handlers run for that event.
+
+### Patch Changes
+
+- [#933](https://github.com/ecopages/radiant/pull/933) [`858c804`](https://github.com/ecopages/radiant/commit/858c80456606c73168192b0751d379852709103e) Thanks [@andeeplus](https://github.com/andeeplus)! - - `@onEvent` and `subscribeEvent` handlers removed by `options.signal` or `options.once` no longer leave the host matching every later event for them.
+    - A `RadiantController` that is disconnected and connected again bridges its `@prop` and `createReactiveProp` host properties again, and takes a value written to the host meanwhile.
+    - `@onEvent` and `createEventListener` no longer keep a map of cleanups per registration, and a delegated handler creates its match map at its first event.
+- Updated dependencies [[`858c804`](https://github.com/ecopages/radiant/commit/858c80456606c73168192b0751d379852709103e), [`6426e05`](https://github.com/ecopages/radiant/commit/6426e05683559031db6d4f3a4bbf0ce6e22dbaf6), [`858c804`](https://github.com/ecopages/radiant/commit/858c80456606c73168192b0751d379852709103e)]:
+    - @ecopages/signals@0.16.0
+    - @ecopages/jsx@0.16.0
+
 ## 0.15.4
 
 ### Patch Changes
