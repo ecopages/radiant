@@ -1,5 +1,29 @@
 # @ecopages/radiant-ui
 
+## 0.9.0
+
+### Minor Changes
+
+- [#933](https://github.com/ecopages/radiant/pull/933) [`6426e05`](https://github.com/ecopages/radiant/commit/6426e05683559031db6d4f3a4bbf0ce6e22dbaf6) Thanks [@andeeplus](https://github.com/andeeplus)! - App handlers inside components now run, and component hosts hear only their own value events. Upgrade `@ecopages/jsx`, `@ecopages/radiant` and `@ecopages/radiant-ui` together. This needs the `on:*` listeners on the element that `@ecopages/jsx` adds in the same release.
+
+    - `on:click`, `on:input` and `on:change` work on your own elements inside a select or combobox popup, portaled or not, and `on:click` works on `RuiSelectClear`, `RuiComboboxClear` and `RuiTagRemove`.
+    - `onClick` on a `RuiButton` toggle inside `RuiToolbar` now runs, and sees the new `aria-pressed`. The toolbar writes the pressed state after the button's listeners, so `stopPropagation()` in that handler leaves other exclusive toggles pressed. Toggle clicks now also reach listeners above the toolbar, which the toolbar used to stop.
+    - `input` and `change` from parts inside a select, combobox, date field or date range picker no longer reach listeners on its host, apart from those of a search text box. Listen for the host's own events and read `event.target.value`.
+    - A dialog still closes, and a menu button or menubar still chooses an item, when your `onClick` removes the element it was clicked on.
+
+    Check in your app: your `onClick` now runs before the component reacts, so a select trigger still reads `aria-expanded="false"`, `stopPropagation()` there stops the component, and disabling a menu item there stops it from being chosen.
+
+### Patch Changes
+
+- [#933](https://github.com/ecopages/radiant/pull/933) [`660110c`](https://github.com/ecopages/radiant/commit/660110c730ceda3b5310b683f7778f5be85bd81b) Thanks [@andeeplus](https://github.com/andeeplus)! - In the built-in form store, the error of a validated path now follows its control's native validity when the control registers or finishes loading. An error from a fact the app reported no longer stays after the control loads as valid, and a control that loads as invalid now shows its error. The resolver is not called for this.
+
+    A fact reported during a submission whose resolver rejects is still shown.
+
+- Updated dependencies [[`858c804`](https://github.com/ecopages/radiant/commit/858c80456606c73168192b0751d379852709103e), [`6426e05`](https://github.com/ecopages/radiant/commit/6426e05683559031db6d4f3a4bbf0ce6e22dbaf6), [`858c804`](https://github.com/ecopages/radiant/commit/858c80456606c73168192b0751d379852709103e), [`6426e05`](https://github.com/ecopages/radiant/commit/6426e05683559031db6d4f3a4bbf0ce6e22dbaf6), [`858c804`](https://github.com/ecopages/radiant/commit/858c80456606c73168192b0751d379852709103e)]:
+    - @ecopages/signals@0.16.0
+    - @ecopages/radiant@0.16.0
+    - @ecopages/jsx@0.16.0
+
 ## 0.8.13
 
 ### Patch Changes

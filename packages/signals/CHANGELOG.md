@@ -1,5 +1,12 @@
 # @ecopages/signals
 
+## 0.16.0
+
+### Patch Changes
+
+- [#933](https://github.com/ecopages/radiant/pull/933) [`858c804`](https://github.com/ecopages/radiant/commit/858c80456606c73168192b0751d379852709103e) Thanks [@andeeplus](https://github.com/andeeplus)! - - `State.set()` and `fromExternalStore` rethrow a watcher error that is falsy, such as `0` or `undefined`, instead of swallowing it.
+    - A computed signal allocates less on each recompute.
+
 ## 0.15.4
 
 ## 0.15.3
