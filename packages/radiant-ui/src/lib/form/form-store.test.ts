@@ -621,6 +621,106 @@ describe('FormStore', () => {
 			expect(resolver).toHaveBeenCalledTimes(2);
 		});
 
+		describe('a submission whose older whole-form answer comes last', () => {
+			async function submitAfter(
+				steps: (
+					type: (next: string) => Promise<void>,
+					store: FormStore,
+					answers: Array<() => void>,
+				) => Promise<void>,
+				options: { reValidateMode?: 'onBlur'; validity?: { current: NativeValidity | null } } = {},
+			) {
+				const { resolver, answers } = heldResolver();
+				const store = new FormStore({
+					defaultValues: { code: '' },
+					resolver,
+					reValidateMode: options.reValidateMode,
+				});
+				let value = '';
+				store.register({
+					element: document.createElement('div'),
+					name: 'code',
+					getValue: () => value,
+					setValue: (next) => (value = next as string),
+					getValidity: options.validity && (() => options.validity?.current ?? null),
+				});
+				const type = (next: string) => {
+					value = next;
+					return store.handleFieldChange('code');
+				};
+				const onValid = vi.fn();
+				const onInvalid = vi.fn();
+				const submission = store.handleSubmit(onValid, onInvalid);
+				await steps(type, store, answers);
+				answers[0]();
+				await submission;
+				return { onValid, onInvalid, store };
+			}
+
+			async function typePassing(type: (next: string) => Promise<void>, answers: Array<() => void>) {
+				const run = type('abc');
+				answers[1]();
+				await run;
+			}
+
+			it('submits a value a later run of its path passed with nothing written since', async () => {
+				const { onValid } = await submitAfter((type, _store, answers) => typePassing(type, answers));
+
+				expect(onValid).toHaveBeenCalledWith({ code: 'abc' });
+			});
+
+			it('rejects the submission when the form was reset after that run passed', async () => {
+				const { onValid, onInvalid } = await submitAfter(async (type, store, answers) => {
+					await typePassing(type, answers);
+					store.reset();
+				});
+
+				expect(onValid).not.toHaveBeenCalled();
+				expect(onInvalid).toHaveBeenCalledTimes(1);
+			});
+
+			it('rejects the submission when a value typed after that run still waits for its own', async () => {
+				const { onValid, onInvalid } = await submitAfter(async (type, _store, answers) => {
+					await typePassing(type, answers);
+					void type('a');
+				});
+
+				expect(onValid).not.toHaveBeenCalled();
+				expect(onInvalid).toHaveBeenCalledTimes(1);
+			});
+
+			it('rejects the submission when a value typed after that run is not validated', async () => {
+				const { onValid, onInvalid } = await submitAfter(
+					async (type, store, answers) => {
+						await type('abc');
+						const blur = store.handleFieldBlur('code');
+						answers[1]();
+						await blur;
+						await type('a');
+					},
+					{ reValidateMode: 'onBlur' },
+				);
+
+				expect(onValid).not.toHaveBeenCalled();
+				expect(onInvalid).toHaveBeenCalledTimes(1);
+			});
+
+			it('rejects the submission when the control turned invalid after that run passed', async () => {
+				const validity: { current: NativeValidity | null } = { current: null };
+				const { onValid, onInvalid, store } = await submitAfter(
+					async (type, _store, answers) => {
+						await typePassing(type, answers);
+						validity.current = { type: 'tooShort', message: 'Enter all 6 characters' };
+					},
+					{ validity },
+				);
+
+				expect(onValid).not.toHaveBeenCalled();
+				expect(onInvalid).toHaveBeenCalledTimes(1);
+				expect(store.getFieldError('code')).toBe('Enter all 6 characters');
+			});
+		});
+
 		it('rejects a submission whose resolver answers while a value typed during it waits for its own', async () => {
 			const { resolver, answers } = heldResolver();
 			const store = new FormStore({ defaultValues: { code: '' }, resolver });

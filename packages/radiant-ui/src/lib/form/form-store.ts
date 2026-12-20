@@ -88,8 +88,17 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		{ id: number; promise: Promise<FormStateValidateResult>; answered?: boolean }
 	>();
 	private lastValidationId = 0;
-	/** The id of the run that last wrote each path's error. */
-	private readonly writtenRunIds = new Map<string, number>();
+	/** What the resolver last answered for each path validated on its own, and what it was given. */
+	private readonly pathAnswers = new Map<
+		string,
+		{
+			id: number;
+			values: FieldValues;
+			disabled: ReadonlySet<string>;
+			resolver: Resolver;
+			error: FieldError | undefined;
+		}
+	>();
 	/** How many whole-form validations wait for their resolver. */
 	private pendingWholeRuns = 0;
 	/** The native fact type, or `null` for none, that the last validation of each path read. */
@@ -609,10 +618,14 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	/** @remarks When the resolver rejects, the error still follows the control's validity. */
 	private async runFieldValidation(name: string, id: number): Promise<FormStateValidateResult> {
 		this.validatedPaths.add(name);
-		const values = this.getValues();
+		const given = { values: this.values, disabled: this.disabledNames(), resolver: this.resolver };
 		let result: Awaited<ReturnType<Resolver>>;
 		try {
-			result = await this.resolver(values, { fields: this.buildResolverFields() }, { names: [name] });
+			result = await given.resolver(
+				this.readValues(given.disabled),
+				{ fields: this.buildResolverFields(given.disabled) },
+				{ names: [name] },
+			);
 		} catch (error) {
 			if (this.answer(name, id)) {
 				this.followValidity(name);
@@ -622,7 +635,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		if (!this.answer(name, id)) {
 			return { outcome: 'overtaken' };
 		}
-		this.writtenRunIds.set(name, id);
+		this.pathAnswers.set(name, { id, ...given, error: this.ownRead(result.errors, name) });
 		const error = this.composeError(name, this.isDisabled(name) ? undefined : this.ownRead(result.errors, name));
 		this.recordValidatedNative(name, error);
 		this.setOwnErrors(withKey(this.ownErrors, name, error));
@@ -646,9 +659,10 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 
 	/**
 	 * @remarks `disabled` is read once by the caller, so the fields validated are the fields the caller then submits.
-	 * A path that a run started after this one has already written keeps that newer verdict; a run still pending
-	 * writes its own when it answers. When the resolver rejects, each
-	 * path's error still follows its control's validity.
+	 * A run of one path that started after this one and has answered replaces this run's resolver error for that
+	 * path, only when it was given what this run's caller submits: the same stored values, disabled fields and
+	 * resolver. Native validity is composed over it as usual. When the resolver rejects, each path's error still
+	 * follows its control's validity.
 	 */
 	private async validateFields(disabled: ReadonlySet<string>): Promise<boolean> {
 		const names = new Set([...this.fields.keys(), ...Object.keys(this.reportedNative)]);
@@ -659,10 +673,11 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		}
 		const values = this.readValues(disabled);
 		const since = this.lastValidationId;
+		const resolver = this.resolver;
 		let result: Awaited<ReturnType<Resolver>>;
 		this.pendingWholeRuns += 1;
 		try {
-			result = await this.resolver(values, { fields: this.buildResolverFields(disabled) }, {});
+			result = await resolver(values, { fields: this.buildResolverFields(disabled) }, {});
 		} catch (error) {
 			this.pendingWholeRuns -= 1;
 			for (const name of names) {
@@ -671,27 +686,51 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			throw error;
 		}
 		this.pendingWholeRuns -= 1;
-		const newer = (path: string) => (this.writtenRunIds.get(path) ?? 0) > since;
 		const found = new Map<string, FieldError>();
 		for (const [path, error] of Object.entries(result.errors)) {
-			if (error && !disabled.has(path) && !newer(path)) {
+			if (error && !disabled.has(path)) {
 				found.set(path, error);
 			}
 		}
+		this.takeNewerAnswers(found, { since, disabled, resolver });
 		for (const name of names) {
-			if (newer(name)) {
-				continue;
-			}
 			const error = this.composeError(name, found.get(name), disabled);
 			this.recordValidatedNative(name, error);
 			if (error) {
 				found.set(name, error);
 			}
 		}
-		const kept = Object.entries(this.ownErrors).filter(([path]) => newer(path));
-		this.setOwnErrors(Object.fromEntries([...found, ...kept]));
+		this.setOwnErrors(Object.fromEntries(found));
 		this.notify();
 		return !this.hasEnabledErrors(undefined, disabled);
+	}
+
+	/**
+	 * Replace a whole-form run's resolver errors with the answers of runs of one path that started after it, each
+	 * only when it was given what the whole run's caller submits now.
+	 */
+	private takeNewerAnswers(
+		found: Map<string, FieldError>,
+		run: { since: number; disabled: ReadonlySet<string>; resolver: Resolver },
+	): void {
+		for (const [path, answer] of this.pathAnswers) {
+			const sameDisabled =
+				answer.disabled.size === run.disabled.size &&
+				[...run.disabled].every((name) => answer.disabled.has(name));
+			if (
+				answer.id <= run.since ||
+				answer.values !== this.values ||
+				answer.resolver !== run.resolver ||
+				!sameDisabled
+			) {
+				continue;
+			}
+			if (answer.error) {
+				found.set(path, answer.error);
+			} else {
+				found.delete(path);
+			}
+		}
 	}
 
 	/**
