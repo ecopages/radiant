@@ -394,6 +394,21 @@ describe('FormStore', () => {
 			expect(resolver).toHaveBeenCalledTimes(1);
 		});
 
+		it('does not start validation at a new name just because a refresh added an error', async () => {
+			const resolver = asyncResolver();
+			const store = new FormStore({ defaultValues: { a: '' }, resolver });
+			const validity: { current: Fact } = { current: null };
+			const handle = control(store, 'a', validity);
+			await store.validate(['a']);
+			validity.current = tooShort;
+			handle.refresh();
+			handle.rename('b');
+
+			store.reportNative({ b: null });
+			expect(store.errors.b).toEqual(tooShort);
+			expect(resolver).toHaveBeenCalledTimes(1);
+		});
+
 		it('carries the resolver error under a native error to the new name', async () => {
 			const resolver = asyncResolver((values) => (values.a === '' ? { a: { type: 'taken' } } : {}));
 			const store = new FormStore({ defaultValues: { a: '' }, resolver });
@@ -469,7 +484,7 @@ describe('FormStore', () => {
 			expect(resolver).toHaveBeenCalledTimes(1);
 		});
 
-		it('follows the control on a change event that keeps the value', async () => {
+		it('keeps the last validation as the baseline for an unchanged change event', async () => {
 			const resolver = asyncResolver();
 			const store = new FormStore({ defaultValues: { code: '' }, mode: 'onChange', resolver });
 			const validity: { current: Fact } = { current: tooShort };
@@ -482,7 +497,58 @@ describe('FormStore', () => {
 			validity.current = { ...tooShort, message: 'Enter 2 more' };
 			await store.handleFieldChange('code');
 
+			expect(store.getFieldError('code')).toBeUndefined();
+			handle.refresh();
 			expect(store.getFieldError('code')).toBe('Enter 2 more');
+			expect(resolver).toHaveBeenCalledTimes(1);
+		});
+
+		it('keeps a failed validation invalid when a subscriber clears the error', async () => {
+			const store = new FormStore({ resolver: asyncResolver(() => ({ code: { type: 'taken' } })) });
+			const stop = store.subscribe(() => {
+				stop();
+				store.clearErrors();
+			});
+			await expect(store.validate(['code'])).resolves.toEqual({ outcome: 'invalid' });
+		});
+
+		it('leaves a cleared error alone on an unchanged change event', async () => {
+			const resolver = asyncResolver();
+			const store = new FormStore({ defaultValues: { code: '' }, resolver, mode: 'onChange' });
+			control(store, 'code', { current: tooShort });
+			await store.validate(['code']);
+			store.clearErrors('code');
+			await store.handleFieldChange('code');
+			expect(store.errors).toEqual({});
+			expect(resolver).toHaveBeenCalledTimes(1);
+		});
+
+		it('follows a validated control that remounts during whole-form validation', async () => {
+			const resolver = asyncResolver();
+			const store = new FormStore({ defaultValues: { code: '' }, resolver });
+			const handle = control(store, 'code', { current: null });
+			await store.validate(['code']);
+			handle.unregister();
+			const whole = store.validate();
+			control(store, 'code', { current: tooShort });
+			await expect(whole).resolves.toEqual({ outcome: 'invalid' });
+			expect(store.errors.code).toEqual(tooShort);
+			expect(resolver).toHaveBeenCalledTimes(2);
+		});
+
+		it.each([false, true])('on path rejection applies only an actual refresh (refreshed = %s)', async (refresh) => {
+			const resolver = asyncResolver();
+			resolver.mockRejectedValueOnce(new Error('down'));
+			const store = new FormStore({ defaultValues: { code: '' }, resolver });
+			const validity: { current: Fact } = { current: null };
+			const handle = control(store, 'code', validity);
+			const validation = store.validate(['code']);
+			validity.current = tooShort;
+			if (refresh) {
+				handle.refresh();
+			}
+			await expect(validation).rejects.toThrow('down');
+			expect(store.errors.code).toEqual(refresh ? tooShort : undefined);
 			expect(resolver).toHaveBeenCalledTimes(1);
 		});
 
@@ -538,14 +604,12 @@ describe('FormStore', () => {
 
 		/** A resolver whose calls each wait until the test answers them, in any order, or rejects them. */
 		function heldResolver() {
-			const answers: Array<(reject?: boolean) => void> = [];
+			const answers: Array<(reject?: boolean, errors?: Partial<Record<string, FieldError>>) => void> = [];
 			const resolver = vi.fn<Resolver>(
 				(values) =>
 					new Promise((resolve, fail) =>
-						answers.push((reject) =>
-							reject
-								? fail(new Error('resolver down'))
-								: resolve({ values: {}, errors: required(values) }),
+						answers.push((reject, errors = required(values)) =>
+							reject ? fail(new Error('resolver down')) : resolve({ values: {}, errors }),
 						),
 					),
 			);
@@ -566,7 +630,7 @@ describe('FormStore', () => {
 			};
 		}
 
-		it('keeps the verdict on a value a control brought while an older submission was pending', async () => {
+		it('keeps the submit failure when a control brings an edit while the submit waits', async () => {
 			const { resolver, answers } = heldResolver();
 			const store = new FormStore({ defaultValues: { code: '' }, resolver });
 			let value = '';
@@ -589,9 +653,24 @@ describe('FormStore', () => {
 			answers[0]();
 			await submission;
 
-			expect(store.getFieldError('code')).toBeUndefined();
-			expect(onValid).toHaveBeenCalledWith({ code: '123456' });
+			expect(store.getFieldError('code')).toBe('Required');
+			expect(onValid).not.toHaveBeenCalled();
 			expect(resolver).toHaveBeenCalledTimes(2);
+		});
+
+		it('keeps a report for a stored value with no control when the submit rejects', async () => {
+			const { resolver, answers } = heldResolver();
+			const store = new FormStore({ defaultValues: { code: '' }, resolver });
+			const onInvalid = vi.fn();
+			const submission = store.handleSubmit(() => {}, onInvalid);
+			store.reportNative({ code: { type: 'tooShort' } });
+			answers[0](true);
+			await submission;
+
+			expect(onInvalid).toHaveBeenCalledWith({ code: { type: 'tooShort' } }, new Error('resolver down'));
+			store.reportNative({ code: null });
+			expect(store.errors).toEqual({});
+			expect(resolver).toHaveBeenCalledTimes(1);
 		});
 
 		it('shows a fact reported during a submission whose resolver rejects', async () => {
@@ -619,6 +698,185 @@ describe('FormStore', () => {
 
 			expect(store.getFieldError('code')).toBe('From the app');
 			expect(resolver).toHaveBeenCalledTimes(2);
+		});
+
+		describe('a path check cannot approve a whole submission', () => {
+			const denied = { code: { type: 'remote', message: 'Denied' } };
+
+			function start(initial: unknown = 'first') {
+				const { resolver, answers } = heldResolver();
+				const store = new FormStore({ defaultValues: { code: initial }, resolver });
+				let value = initial;
+				let disabled = false;
+				let validity: NativeValidity | null | undefined;
+				const register = () =>
+					store.register({
+						element: document.createElement('div'),
+						name: 'code',
+						getValue: () => value,
+						setValue: () => {},
+						getDisabled: () => disabled,
+						getValidity: () => validity,
+					});
+				const handle = register();
+				const onValid = vi.fn();
+				const onInvalid = vi.fn();
+				const submission = store.handleSubmit(onValid, onInvalid);
+				return {
+					store,
+					resolver,
+					answers,
+					handle,
+					register,
+					onValid,
+					onInvalid,
+					submission,
+					change(next: unknown) {
+						value = next;
+					},
+					disable: (next: boolean) => (disabled = next),
+					setValidity: (next: NativeValidity | null) => (validity = next),
+					async check(errors: Partial<Record<string, FieldError>> = {}) {
+						resolver.mockResolvedValueOnce({ values: {}, errors });
+						await store.validate(['code']);
+					},
+					async finish(errors: Partial<Record<string, FieldError>> = denied) {
+						answers[0](false, errors);
+						await submission;
+					},
+				};
+			}
+
+			const afterPass: Record<string, (run: ReturnType<typeof start>) => void | Promise<void>> = {
+				'a live edit': (run) => run.change('second'),
+				'a subscriber edit': (run) => {
+					run.store.subscribe(() => run.change('second'));
+				},
+				'a remount': (run) => {
+					run.handle.unregister();
+					run.register();
+				},
+				'a pending check': (run) => {
+					void run.store.validate(['code']);
+				},
+				'a rejected check': async (run) => {
+					run.resolver.mockRejectedValueOnce(new Error('down'));
+					await expect(run.store.validate(['code'])).rejects.toThrow('down');
+				},
+				'a disabled check': async (run) => {
+					run.disable(true);
+					await run.store.validate(['code']);
+					run.disable(false);
+				},
+				'a resolver replacement': (run) => run.store.updateOptions({ resolver: createRulesResolver() }),
+			};
+
+			it.each(Object.entries(afterPass))('keeps the whole-form failure after %s', async (_, act) => {
+				const run = start();
+				await run.check();
+				await act(run);
+				await run.finish();
+				expect(run.onValid).not.toHaveBeenCalled();
+				expect(run.onInvalid).toHaveBeenCalledWith(denied);
+			});
+
+			it('does not treat an error on another field as approval', async () => {
+				const run = start();
+				await run.check({ other: { type: 'required' } });
+				await run.finish();
+				expect(run.onValid).not.toHaveBeenCalled();
+				expect(run.onInvalid).toHaveBeenCalledWith(denied);
+			});
+
+			it('does not trust an object that changed in place after the path check', async () => {
+				const date = new Date(0);
+				const run = start(date);
+				await run.check();
+				date.setTime(3000);
+				await run.finish();
+				expect(run.onValid).not.toHaveBeenCalled();
+				expect(run.onInvalid).toHaveBeenCalledWith(denied);
+			});
+
+			it.each(['clearErrors', 'successful validation'])('never restores a path error after %s', async (step) => {
+				const run = start();
+				await run.check(denied);
+				if (step === 'clearErrors') {
+					run.store.clearErrors();
+				} else {
+					run.resolver.mockResolvedValueOnce({ values: {}, errors: {} });
+					await run.store.validate();
+				}
+				await run.finish({});
+				expect(run.store.errors).toEqual({});
+				expect(run.onValid).toHaveBeenCalledTimes(1);
+			});
+
+			it('records the native type the whole form saw for an unchanged change event', async () => {
+				const run = start();
+				run.setValidity({ type: 'tooShort' });
+				await run.check(denied);
+				await run.finish({});
+				run.resolver.mockResolvedValueOnce({ values: {}, errors: {} });
+				await run.store.handleFieldChange('code');
+				expect(run.resolver).toHaveBeenCalledTimes(2);
+			});
+
+			it('still rejects when a subscriber clears a native error and edits the control', async () => {
+				const run = start();
+				run.setValidity({ type: 'tooShort' });
+				const stop = run.store.subscribe(() => {
+					stop();
+					run.setValidity(null);
+					run.handle.refresh();
+					run.change('second');
+				});
+				await run.finish({});
+				expect(run.onValid).not.toHaveBeenCalled();
+				expect(run.onInvalid).toHaveBeenCalledTimes(1);
+				expect(run.store.errors).toEqual({});
+			});
+
+			it('includes a native report in onInvalid even while its own validation waits', async () => {
+				const run = start();
+				const fact = { type: 'customError', message: 'From the app' };
+				run.store.reportNative({ code: fact });
+				run.answers[0](true);
+				await run.submission;
+				expect(run.onInvalid).toHaveBeenCalledWith({ code: fact }, new Error('resolver down'));
+				expect(run.resolver).toHaveBeenCalledTimes(2);
+				run.answers[1]();
+				await settled();
+			});
+
+			it('does not invent a report when a submit rejects', async () => {
+				const run = start();
+				run.setValidity({ type: 'tooShort' });
+				run.answers[0](true);
+				await run.submission;
+				expect(run.store.errors).toEqual({});
+			});
+
+			it('discards a pending refresh when its error is cleared before rejection', async () => {
+				const run = start();
+				run.setValidity({ type: 'tooShort' });
+				run.handle.refresh();
+				run.store.clearErrors('code');
+				run.answers[0](true);
+				await run.submission;
+				expect(run.store.errors).toEqual({});
+			});
+
+			it('does not block a refresh in a reset form on the old submit', async () => {
+				const run = start();
+				run.store.reset();
+				await run.check();
+				run.setValidity({ type: 'tooShort' });
+				run.handle.refresh();
+				expect(run.store.errors.code?.type).toBe('tooShort');
+				run.answers[0](true);
+				await run.submission;
+			});
 		});
 
 		describe('a submission whose older whole-form answer comes last', () => {
@@ -663,10 +921,11 @@ describe('FormStore', () => {
 				await run;
 			}
 
-			it('submits a value a later run of its path passed with nothing written since', async () => {
-				const { onValid } = await submitAfter((type, _store, answers) => typePassing(type, answers));
+			it('requires whole-form approval even if the latest edit passed a path check', async () => {
+				const { onValid, onInvalid } = await submitAfter((type, _store, answers) => typePassing(type, answers));
 
-				expect(onValid).toHaveBeenCalledWith({ code: 'abc' });
+				expect(onValid).not.toHaveBeenCalled();
+				expect(onInvalid).toHaveBeenCalledTimes(1);
 			});
 
 			it('rejects the submission when the form was reset after that run passed', async () => {
@@ -717,7 +976,7 @@ describe('FormStore', () => {
 
 				expect(onValid).not.toHaveBeenCalled();
 				expect(onInvalid).toHaveBeenCalledTimes(1);
-				expect(store.getFieldError('code')).toBe('Enter all 6 characters');
+				expect(store.getFieldError('code')).toBe('Required');
 			});
 		});
 
