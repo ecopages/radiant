@@ -47,15 +47,7 @@ export function hasDefault(value: unknown): boolean {
 	return value !== undefined && value !== null;
 }
 
-type FieldState = { touched?: boolean; dirty?: boolean; error?: FieldError; verdict?: Verdict };
-
-/** What one resolver call was given. Equal inputs are taken to get an equal answer. */
-type ResolverInput = { resolver: Resolver; values: FieldValues; fields: Record<string, { rules?: FieldRules }> };
-
-/** What the resolver last answered for one path, kept so native validity can be combined with it again. */
-type Verdict = { input: ResolverInput; resolverError?: FieldError };
-
-type ValidationRun = { values: FieldValues; input?: ResolverInput; promise?: Promise<FormStateValidateResult> };
+type FieldState = { touched?: boolean; dirty?: boolean; error?: FieldError };
 
 function withKey<V>(record: Record<string, V>, key: string, value: V | undefined): Record<string, V> {
 	if (value === undefined) {
@@ -90,13 +82,25 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	private reportedNative: Record<string, NativeValidity> = {};
 	/** Paths whose validation has run since the last reset, whether it passed or failed. */
 	private readonly validatedPaths = new Set<string>();
-	/** The run that may still write each path's error; a newer one takes its place. */
-	private readonly validationRuns = new Map<string, ValidationRun>();
-	private readonly verdicts = new Map<string, Verdict>();
-	/** The whole-form validation whose resolver is pending, which reads the facts of `names` once it answers. */
-	private wholeRun?: { input: ResolverInput; names: ReadonlySet<string> };
+	/** The latest run for each path; `answered` once its resolver settled and it wrote or decided not to. */
+	private readonly validationRuns = new Map<
+		string,
+		{ id: number; promise: Promise<FormStateValidateResult>; answered?: boolean }
+	>();
+	private lastValidationId = 0;
+	/** The id of the run that last wrote each path's error. */
+	private readonly writtenRunIds = new Map<string, number>();
+	/** How many whole-form validations wait for their resolver. */
+	private pendingWholeRuns = 0;
 	/** The native fact type, or `null` for none, that the last validation of each path read. */
 	private readonly validatedNative = new Map<string, string | null>();
+	/**
+	 * Each native error the store shows, a copy of its own, mapped to the resolver's error it hides.
+	 *
+	 * @remarks Kept by error rather than by path, so it lasts as long as the error is shown and moves with it on a
+	 * rename.
+	 */
+	private readonly nativeCovers = new WeakMap<FieldError, FieldError | undefined>();
 	private snapshot:
 		{ values: FieldValues; errors: Record<string, FieldError>; value: FormStateStoreSnapshot } | undefined;
 	/**
@@ -181,10 +185,11 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	/**
 	 * Validate `paths`, or the whole tree when none are given.
 	 *
-	 * @remarks With `paths`, a run that a newer validation of the same path, or a write
-	 * of its value, superseded before it returned resolves `overtaken` instead of its
-	 * stale verdict, and a newer run resolves the real one. Without `paths` the whole tree is
+	 * @remarks With `paths`, a run that a newer validation of the same path superseded
+	 * while its resolver was pending resolves `overtaken` instead of its stale verdict,
+	 * and the newer run resolves the real one. Without `paths` the whole tree is
 	 * validated in one run that nothing supersedes, so it resolves `passed` or `invalid`.
+	 * Either way the result is read after the subscribers were told, so it matches the errors they left.
 	 */
 	async validate(paths?: string[]): Promise<FormStateValidateResult> {
 		const outcomes: Array<FormStateValidateResult['outcome']> = [];
@@ -274,7 +279,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		} else {
 			entry.setValue(getPath(this.values, registration.name));
 		}
-		this.recombine(registration.name);
+		this.followValidity(registration.name);
 
 		return {
 			rename: (name) => this.renameEntry(entry, name),
@@ -288,9 +293,62 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 						entry.setValue(value);
 					}
 				}
-				this.recombine(entry.name);
+				if (entry.live) {
+					this.followValidity(entry.name);
+				}
 			},
 		};
+	}
+
+	/**
+	 * Show a judged path's error again with the native validity its control has now, without calling the resolver.
+	 *
+	 * @remarks The resolver's error is the one shown, or the one the shown native error hides. A path never validated
+	 * and with no error, or a disabled one, is left as it is, and so is a path whose validation is waiting for its
+	 * resolver: that validation reads the control when it answers.
+	 */
+	private followValidity(name: string): void {
+		const run = this.validationRuns.get(name);
+		if (
+			!(this.validatedPaths.has(name) || Object.hasOwn(this.ownErrors, name)) ||
+			(run && !run.answered) ||
+			this.pendingWholeRuns > 0 ||
+			this.isDisabled(name)
+		) {
+			return;
+		}
+		const shown = this.ownRead(this.ownErrors, name);
+		const resolverError = shown && this.nativeCovers.has(shown) ? this.nativeCovers.get(shown) : shown;
+		const error = this.composeError(name, resolverError);
+		if (!isSameValue(error, shown)) {
+			this.setOwnErrors(withKey(this.ownErrors, name, error));
+			this.notify();
+		}
+	}
+
+	/**
+	 * The error to show for a path: the control's native error, unless the resolver's error has a message.
+	 *
+	 * @remarks Evaluated after the resolver, so a custom resolver cannot disable native validity and a rule or
+	 * resolver message wins.
+	 */
+	private composeError(
+		name: string,
+		resolverError: FieldError | undefined,
+		disabled?: ReadonlySet<string>,
+	): FieldError | undefined {
+		const native = resolverError?.message ? undefined : this.readNativeError(name, disabled);
+		if (!native) {
+			return resolverError;
+		}
+		const error = { ...native };
+		this.nativeCovers.set(error, resolverError);
+		return error;
+	}
+
+	/** Record the native fact type, or `null` for none, that a validation of `name` read to give `error`. */
+	private recordValidatedNative(name: string, error: FieldError | undefined): void {
+		this.validatedNative.set(name, error && this.nativeCovers.has(error) ? (error.type ?? null) : null);
 	}
 
 	private removeEntry(entry: InternalField): void {
@@ -309,42 +367,6 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			this.focusedEntry = undefined;
 		}
 		this.notify();
-	}
-
-	/**
-	 * Show the resolver's last answer for a path with the native validity its control has now, without calling the
-	 * resolver.
-	 *
-	 * @remarks A path the resolver has not answered for is left as it is.
-	 */
-	private recombine(path: string): void {
-		const verdict = this.verdicts.get(path);
-		if (!verdict) {
-			return;
-		}
-		const nativeError = verdict.resolverError?.message ? undefined : this.readNativeError(path);
-		const error = this.isDisabled(path) ? undefined : (nativeError ?? verdict.resolverError);
-		if (!isSameValue(error, this.ownRead(this.ownErrors, path))) {
-			this.setOwnErrors(withKey(this.ownErrors, path, error));
-			this.notify();
-		}
-	}
-
-	/**
-	 * Let a path's error follow a fact reported for it, calling the resolver only if it would be given something
-	 * it has neither answered for nor been asked about.
-	 */
-	private followFact(path: string): void {
-		const input = this.resolverInput();
-		const whole = this.wholeRun?.names.has(path) ? this.wholeRun.input : undefined;
-		if (isSameValue(this.validationRuns.get(path)?.input, input) || isSameValue(whole, input)) {
-			return;
-		}
-		if (isSameValue(this.verdicts.get(path)?.input, input)) {
-			this.recombine(path);
-		} else {
-			this.validatePath(path).catch((error: unknown) => reportError(error));
-		}
 	}
 
 	/**
@@ -406,16 +428,10 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			touched: this.ownRead(this.touched, name),
 			dirty: this.ownRead(this.dirty, name),
 			error: this.ownRead(this.ownErrors, name),
-			verdict: this.verdicts.get(name),
 		};
 	}
 
 	private writeFieldState(name: string, state: FieldState): void {
-		if (state.verdict) {
-			this.verdicts.set(name, state.verdict);
-		} else {
-			this.verdicts.delete(name);
-		}
 		this.touched = withKey(this.touched, name, state.touched);
 		this.dirty = withKey(this.dirty, name, state.dirty);
 		this.setOwnErrors(withKey(this.ownErrors, name, state.error));
@@ -528,7 +544,6 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		if (name) {
 			const next = { ...this.ownErrors };
 			delete next[name];
-			this.verdicts.delete(name);
 			for (const [source, errors] of this.sourceErrors) {
 				this.sourceErrors.set(
 					source,
@@ -540,7 +555,6 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			return;
 		}
 		this.sourceErrors.clear();
-		this.verdicts.clear();
 		this.setOwnErrors({});
 		this.notify();
 	}
@@ -564,26 +578,27 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	}
 
 	/**
-	 * Validate one path and write its error. Resolves `overtaken` for a run that the store moved past.
+	 * Validate one path and write its error. Resolves `overtaken` for a run that a newer
+	 * run for the same path superseded.
 	 *
-	 * @remarks A run writes no error and notifies nobody when, while its resolver was pending, another run for the
-	 * path started or the path's value was written, so neither an out-of-order result nor one for an old value shows.
-	 * The run is in `validationRuns` before the resolver is called, so one the resolver itself starts supersedes it,
-	 * and stays there until it settles, which lets a caller wait for it instead of starting another.
+	 * @remarks The latest run for a path wins: a run that another run for the same path
+	 * superseded while its resolver was pending writes no error and notifies nobody, so an
+	 * out-of-order resolver result never leaves a stale error. The run in flight stays
+	 * reachable in `validationRuns` until it settles, which lets a caller wait for it
+	 * instead of starting another.
 	 */
 	private validatePath(name: string): Promise<FormStateValidateResult> {
 		if (this.isDisabled(name)) {
 			this.validationRuns.delete(name);
 			this.setOwnErrors(withKey(this.ownErrors, name, undefined));
 			this.notify();
-			return Promise.resolve(this.publishedResult(name));
+			return Promise.resolve({ outcome: 'passed' });
 		}
-		const run: ValidationRun = { values: this.values };
-		this.validationRuns.set(name, run);
-		const promise = this.runFieldValidation(name, run);
-		run.promise = promise;
+		const id = ++this.lastValidationId;
+		const promise = this.runFieldValidation(name, id);
+		this.validationRuns.set(name, { id, promise });
 		const clear = () => {
-			if (this.validationRuns.get(name) === run) {
+			if (this.validationRuns.get(name)?.id === id) {
 				this.validationRuns.delete(name);
 			}
 		};
@@ -591,38 +606,50 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		return promise;
 	}
 
-	private async runFieldValidation(name: string, run: ValidationRun): Promise<FormStateValidateResult> {
+	/** @remarks When the resolver rejects, the error still follows the control's validity. */
+	private async runFieldValidation(name: string, id: number): Promise<FormStateValidateResult> {
 		this.validatedPaths.add(name);
-		run.input = this.resolverInput();
-		const { resolver, values, fields } = run.input;
-		const result = await resolver(values, { fields }, { names: [name] });
-		const written = !isSameValue(getPath(run.values, name), getPath(this.values, name));
-		if (this.validationRuns.get(name) !== run || written) {
+		const values = this.getValues();
+		let result: Awaited<ReturnType<Resolver>>;
+		try {
+			result = await this.resolver(values, { fields: this.buildResolverFields() }, { names: [name] });
+		} catch (error) {
+			if (this.answer(name, id)) {
+				this.followValidity(name);
+			}
+			throw error;
+		}
+		if (!this.answer(name, id)) {
 			return { outcome: 'overtaken' };
 		}
-		const resolverError = this.isDisabled(name) ? undefined : this.ownRead(result.errors, name);
-		const nativeError = resolverError?.message ? undefined : this.readNativeError(name);
-		const error = nativeError ?? resolverError;
-		this.validatedNative.set(name, nativeError?.type ?? null);
-		this.verdicts.set(name, { input: run.input, resolverError });
-		this.setOwnErrors(withKey(this.ownErrors, name, error ? (nativeError ?? resolverError ?? {}) : undefined));
+		this.writtenRunIds.set(name, id);
+		const error = this.composeError(name, this.isDisabled(name) ? undefined : this.ownRead(result.errors, name));
+		this.recordValidatedNative(name, error);
+		this.setOwnErrors(withKey(this.ownErrors, name, error));
 		this.notify();
-		return this.publishedResult(name, run);
+		return { outcome: this.ownRead(this.ownErrors, name) ? 'invalid' : 'passed' };
 	}
 
-	/** What a validation that has published its error resolves, read after its subscribers ran. */
-	private publishedResult(name: string, run?: ValidationRun): FormStateValidateResult {
-		if (this.validationRuns.get(name) !== run) {
-			return { outcome: 'overtaken' };
+	/** Mark run `id` of `name` as answered, or return `false` when a newer run took its place. */
+	private answer(name: string, id: number): boolean {
+		const run = this.validationRuns.get(name);
+		if (run?.id !== id) {
+			return false;
 		}
-		return { outcome: this.ownRead(this.ownErrors, name) ? 'invalid' : 'passed' };
+		run.answered = true;
+		return true;
 	}
 
 	async validateAll(): Promise<boolean> {
 		return this.validateFields(this.disabledNames());
 	}
 
-	/** @remarks `disabled` is read once by the caller, so the fields validated are the fields the caller then submits. */
+	/**
+	 * @remarks `disabled` is read once by the caller, so the fields validated are the fields the caller then submits.
+	 * A path that a run started after this one has already written keeps that newer verdict; a run still pending
+	 * writes its own when it answers. When the resolver rejects, each
+	 * path's error still follows its control's validity.
+	 */
 	private async validateFields(disabled: ReadonlySet<string>): Promise<boolean> {
 		const names = new Set([...this.fields.keys(), ...Object.keys(this.reportedNative)]);
 		for (const name of names) {
@@ -630,35 +657,39 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 				this.validatedPaths.add(name);
 			}
 		}
-		const input = this.resolverInput(disabled);
-		const { resolver, values, fields } = input;
+		const values = this.readValues(disabled);
+		const since = this.lastValidationId;
 		let result: Awaited<ReturnType<Resolver>>;
-		this.wholeRun = { input, names };
+		this.pendingWholeRuns += 1;
 		try {
-			result = await resolver(values, { fields }, {});
-		} finally {
-			this.wholeRun = undefined;
+			result = await this.resolver(values, { fields: this.buildResolverFields(disabled) }, {});
+		} catch (error) {
+			this.pendingWholeRuns -= 1;
+			for (const name of names) {
+				this.followValidity(name);
+			}
+			throw error;
 		}
+		this.pendingWholeRuns -= 1;
+		const newer = (path: string) => (this.writtenRunIds.get(path) ?? 0) > since;
 		const found = new Map<string, FieldError>();
 		for (const [path, error] of Object.entries(result.errors)) {
-			if (error && !disabled.has(path)) {
+			if (error && !disabled.has(path) && !newer(path)) {
 				found.set(path, error);
 			}
 		}
 		for (const name of names) {
-			const resolverError = found.get(name);
-			const native = resolverError?.message ? undefined : this.readNativeError(name, disabled);
-			this.validatedNative.set(name, native?.type ?? null);
-			if (native) {
-				found.set(name, native);
+			if (newer(name)) {
+				continue;
 			}
-			if (disabled.has(name)) {
-				this.verdicts.delete(name);
-			} else {
-				this.verdicts.set(name, { input, resolverError });
+			const error = this.composeError(name, found.get(name), disabled);
+			this.recordValidatedNative(name, error);
+			if (error) {
+				found.set(name, error);
 			}
 		}
-		this.setOwnErrors(Object.fromEntries(found));
+		const kept = Object.entries(this.ownErrors).filter(([path]) => newer(path));
+		this.setOwnErrors(Object.fromEntries([...found, ...kept]));
 		this.notify();
 		return !this.hasEnabledErrors(undefined, disabled);
 	}
@@ -668,11 +699,9 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	 *
 	 * @remarks Never a user change: nothing is marked dirty and no validation runs
 	 * unless the path was already validated, whether it passed or failed, or is in a
-	 * failed scope. Such a path is validated again when the resolver would be given
-	 * something new: other values, rules or resolver than it answered for. Otherwise
-	 * the fact is combined with that answer, or left to the run still pending. A fact
-	 * for a path the store does not hold is ignored; `null` is always recorded, so a
-	 * removed row leaves no fact behind.
+	 * failed scope, in which case it is validated again so its error follows the
+	 * fact. A fact for a path the store does not hold is ignored; `null` is always
+	 * recorded, so a removed row leaves no fact behind.
 	 */
 	reportNative(facts: Record<string, NativeValidity | null>): void {
 		for (const [path, native] of Object.entries(facts)) {
@@ -681,7 +710,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			}
 			this.recordNative(path, native);
 			if (this.validatedPaths.has(path) || this.ownRead(this.errors, path)) {
-				this.followFact(path);
+				this.validatePath(path).catch((error: unknown) => reportError(error));
 			}
 		}
 	}
@@ -702,11 +731,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		}
 	}
 
-	/**
-	 * @remarks Evaluated after the resolver, so a custom resolver cannot disable it
-	 * and a rule or resolver message wins. Reads `validity` data only; it never
-	 * calls `checkValidity()`, which fires an `invalid` event.
-	 */
+	/** @remarks Reads `validity` data only; it never calls `checkValidity()`, which fires an `invalid` event. */
 	private readNativeError(name: string, disabled?: ReadonlySet<string>): FieldError | undefined {
 		if (disabled ? disabled.has(name) : this.isDisabled(name)) {
 			return undefined;
@@ -760,8 +785,7 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 	 * A change event whose value the store already holds writes nothing and marks nothing dirty. A control
 	 * can still turn valid or invalid without its value moving, so the field is validated again when the
 	 * mode asks for validation on change and the control's native fact differs from the one the last
-	 * validation of the path read, unless the resolver would be given what it last answered for.
-	 * Otherwise the control's fact, message and params included, is combined with that answer.
+	 * validation of the path read. Otherwise the error follows the control's validity, as on a refresh.
 	 *
 	 * @remarks The comparison is with what validation saw, not with the error shown: a shown rule or
 	 * resolver error would never match a control with no native problem, and every change would validate
@@ -777,11 +801,11 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			await running.promise;
 			return;
 		}
-		const answered = isSameValue(this.verdicts.get(name)?.input, this.resolverInput());
-		if (!answered && (this.readNativeError(name)?.type ?? null) !== (this.validatedNative.get(name) ?? null)) {
+		const current = this.readNativeError(name)?.type ?? null;
+		if (current !== (this.validatedNative.get(name) ?? null)) {
 			await this.validatePath(name);
 		} else {
-			this.recombine(name);
+			this.followValidity(name);
 		}
 	}
 
@@ -912,7 +936,6 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 		this.reportedNative = {};
 		this.validatedPaths.clear();
 		this.validatedNative.clear();
-		this.verdicts.clear();
 		this.setOwnErrors({});
 		this.touched = {};
 		this.dirty = {};
@@ -939,14 +962,6 @@ export class FormStore<T extends FieldValues = FieldValues> implements FormState
 			}
 		}
 		return next;
-	}
-
-	private resolverInput(disabled: ReadonlySet<string> = this.disabledNames()): ResolverInput {
-		return {
-			resolver: this.resolver,
-			values: this.readValues(disabled),
-			fields: this.buildResolverFields(disabled),
-		};
 	}
 
 	private buildResolverFields(
