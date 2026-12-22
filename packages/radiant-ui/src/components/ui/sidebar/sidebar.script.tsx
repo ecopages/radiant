@@ -122,7 +122,8 @@ function isMediaQuerySupported(): boolean {
  *
  * Host-owned on `<rui-sidebar>`: `role="complementary"` (kept when authored, and in server output),
  * `aria-label`, `data-state`,
- * `data-collapsible`, `data-variant`, `data-side`, `data-mobile`, `data-pane-width`.
+ * `data-collapsible`, `data-variant`, `data-side`, `data-mobile`, `data-pane-width`,
+ * and `data-connected` once it has resolved its mode in the browser.
  *
  * Do not set `inert` on the pane or `aria-expanded` on the handle — the host owns those.
  *
@@ -271,14 +272,15 @@ export class RuiSidebar extends RadiantElement {
 	 */
 	private mobileReady = false;
 
+	/** Mobile or not when the host last left the page, so a move that keeps the mode keeps the open state. */
+	private modeAtDisconnect: boolean | undefined;
+
 	protected override onConnected(): void {
 		this.ensureWidthInitialized();
 		this.syncNavigationListeners();
-		const firstConnect = this.openControlled === undefined;
 		this.openControlled ??= this.open !== undefined;
-		const wasMobile = this.isMobile;
 		this.bindMobileMediaQuery();
-		if (!this.openControlled && (firstConnect || this.isMobile !== wasMobile)) {
+		if (!this.openControlled && this.isMobile !== this.modeAtDisconnect) {
 			this.open = this.isMobile ? this.mobileDefaultOpen : this.defaultOpen;
 		}
 
@@ -286,6 +288,7 @@ export class RuiSidebar extends RadiantElement {
 		this.syncPresentation();
 		this.syncPaneWidthVar();
 		this.resumeMotion();
+		this.setAttribute('data-connected', '');
 		this.syncShortcut();
 	}
 
@@ -328,6 +331,7 @@ export class RuiSidebar extends RadiantElement {
 
 	override disconnectedCallback(): void {
 		this.mobileReady = false;
+		this.modeAtDisconnect = this.isMobile;
 		cancelAnimationFrame(this.motionFrame);
 		super.disconnectedCallback();
 	}

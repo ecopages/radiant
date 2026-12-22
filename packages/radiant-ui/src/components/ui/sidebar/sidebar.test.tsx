@@ -989,6 +989,22 @@ describe('RuiSidebar mobile drawer', () => {
 		cleanup();
 	});
 
+	it('starts closed when it returns to the page in mobile mode', async () => {
+		const { host, cleanup } = mount(
+			<RuiSidebar id="moved" collapsible="icon" mobileBreakpoint={0} label="Moved" />,
+		);
+		await settled();
+		const sidebar = host.querySelector('rui-sidebar') as SidebarEl;
+		sidebar.remove();
+		sidebar.mobileBreakpoint = 100_000;
+		await settled();
+		host.append(sidebar);
+		await settled();
+
+		expect(sidebar.getAttribute('data-state')).toBe('collapsed');
+		cleanup();
+	});
+
 	it('still closes when entering mobile mode after it moved in the page', async () => {
 		const { host, cleanup } = mount(
 			<RuiSidebar id="moved" collapsible="icon" mobileBreakpoint={0} label="Moved" />,
