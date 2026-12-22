@@ -77,7 +77,8 @@ function runUnwatchedHook(hook: () => void): void {
 export abstract class SignalNode<Value> implements Signal<Value>, DependencyNode {
 	protected readonly subscribers = new Set<SignalSubscriber<Value>>();
 	protected version = 0;
-	private readonly watcherListeners = new Set<() => void>();
+	/** Created with the first watcher: most signals are only subscribed to. */
+	private watcherListeners: Set<() => void> | undefined;
 	private readonly onWatched: ((this: Signal<Value>) => void) | undefined;
 	private readonly onUnwatched: ((this: Signal<Value>) => void) | undefined;
 
@@ -103,16 +104,17 @@ export abstract class SignalNode<Value> implements Signal<Value>, DependencyNode
 	 * rethrows an error from a dependency's or this node's `unwatched` hook.
 	 */
 	public addWatcher(notify: () => void): () => void {
-		const wasEmpty = this.watcherListeners.size === 0;
-		this.watcherListeners.add(notify);
+		const listeners = (this.watcherListeners ??= new Set());
+		const wasEmpty = listeners.size === 0;
+		listeners.add(notify);
 
 		if (wasEmpty) {
 			try {
 				this.handleFirstWatcherAdded();
 				this.onWatched?.call(this);
 			} catch (error) {
-				this.watcherListeners.delete(notify);
-				if (this.watcherListeners.size === 0) {
+				listeners.delete(notify);
+				if (listeners.size === 0) {
 					collectErrors([() => this.rollbackFirstWatcher()]);
 				}
 				throw error;
@@ -120,11 +122,11 @@ export abstract class SignalNode<Value> implements Signal<Value>, DependencyNode
 		}
 
 		return () => {
-			if (!this.watcherListeners.delete(notify)) {
+			if (!listeners.delete(notify)) {
 				return;
 			}
 
-			if (this.watcherListeners.size === 0) {
+			if (listeners.size === 0) {
 				throwCollected(
 					collectErrors([
 						() => this.handleLastWatcherRemoved(),
@@ -140,7 +142,7 @@ export abstract class SignalNode<Value> implements Signal<Value>, DependencyNode
 	}
 
 	public getWatcherCount(): number {
-		return this.watcherListeners.size;
+		return this.watcherListeners?.size ?? 0;
 	}
 
 	protected connectToActiveComputed(): void {
@@ -167,7 +169,9 @@ export abstract class SignalNode<Value> implements Signal<Value>, DependencyNode
 	}
 
 	protected notifyWatchers(): void {
-		throwCollected(collectErrors(this.watcherListeners), 'Multiple watcher notifications failed.');
+		if (this.watcherListeners) {
+			throwCollected(collectErrors(this.watcherListeners), 'Multiple watcher notifications failed.');
+		}
 	}
 }
 

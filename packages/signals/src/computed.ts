@@ -10,6 +10,9 @@ import {
 import { collectErrors, SignalNode, throwCollected } from './signal-node';
 import type { ComputedCallback, DependencyNode, SignalEquals, SignalOptions, SignalSubscriber } from './types';
 
+/** The dependencies of a computed that has not run yet. */
+const NO_DEPENDENCIES: ReadonlyMap<DependencyNode, number> = new Map();
+
 const COMPUTED_NO_ERROR = Symbol.for('@ecopages/signals.computed-no-error');
 
 /**
@@ -22,14 +25,16 @@ const COMPUTED_NO_ERROR = Symbol.for('@ecopages/signals.computed-no-error');
 export class Computed<Value> extends SignalNode<Value> {
 	private readonly compute: ComputedCallback<Value>;
 	private readonly dependencyUnsubscribers = new Map<DependencyNode, () => void>();
-	private readonly dependencyWatcherUnsubscribers = new Map<DependencyNode, () => void>();
+	/** Created with the first watcher. */
+	private dependencyWatcherUnsubscribers: Map<DependencyNode, () => void> | undefined;
 	private readonly equals: SignalEquals<Value>;
-	private dependencies = new Map<DependencyNode, number>();
+	private dependencies: ReadonlyMap<DependencyNode, number> = NO_DEPENDENCIES;
 	private computing = false;
 	private error: unknown = undefined;
 	private hasError = false;
 	private initialized = false;
-	private pendingDependencies = new Map<DependencyNode, number>();
+	/** The version subscribers last received or subscribed at. A read can refresh the value before they are told. */
+	private publishedVersion = 0;
 	private stale = true;
 	private value!: Value;
 
@@ -78,6 +83,7 @@ export class Computed<Value> extends SignalNode<Value> {
 		if (wasEmpty) {
 			try {
 				this.refreshIfNeeded();
+				this.publishedVersion = this.version;
 				this.syncDependencySubscriptions();
 			} catch (error) {
 				this.subscribers.delete(notify);
@@ -109,10 +115,10 @@ export class Computed<Value> extends SignalNode<Value> {
 			return;
 		}
 
-		const previousVersion = this.version;
 		this.refreshIfNeeded();
 
-		if (this.version !== previousVersion && !this.hasError) {
+		if (this.version !== this.publishedVersion && !this.hasError) {
+			this.publishedVersion = this.version;
 			this.publish(this.value);
 		}
 	};
@@ -145,22 +151,20 @@ export class Computed<Value> extends SignalNode<Value> {
 		const previousError = this.error;
 		const wasInitialized = this.initialized;
 		let nextValue!: Value;
-		let nextDependencies: Map<DependencyNode, number>;
+		const nextDependencies = new Map<DependencyNode, number>();
 		let nextError: typeof COMPUTED_NO_ERROR | unknown = COMPUTED_NO_ERROR;
 
 		this.computing = true;
-		this.pendingDependencies = new Map();
 
 		try {
 			setActiveComputedSignal(this);
 			setActiveDependencyRecorder((dependency) => {
-				this.trackDependency(dependency);
+				nextDependencies.set(dependency, dependency.getVersion());
 			});
 			nextValue = this.compute.call(this);
 		} catch (error) {
 			nextError = error;
 		} finally {
-			nextDependencies = this.pendingDependencies;
 			setActiveComputedSignal(previousActiveComputedSignal);
 			setActiveDependencyRecorder(previousActiveDependencyRecorder);
 			this.computing = false;
@@ -241,15 +245,16 @@ export class Computed<Value> extends SignalNode<Value> {
 	 * computed stale, so the next read recomputes and retries the sync.
 	 */
 	private syncDependencyWatcherSubscriptions(): void {
+		const unsubscribers = (this.dependencyWatcherUnsubscribers ??= new Map());
 		const dropped: (() => void)[] = [];
 
-		for (const [dependency, unsubscribe] of this.dependencyWatcherUnsubscribers) {
+		for (const [dependency, unsubscribe] of unsubscribers) {
 			if (this.dependencies.has(dependency)) {
 				continue;
 			}
 
 			dropped.push(unsubscribe);
-			this.dependencyWatcherUnsubscribers.delete(dependency);
+			unsubscribers.delete(dependency);
 		}
 
 		const droppedErrors = collectErrors(dropped);
@@ -257,15 +262,15 @@ export class Computed<Value> extends SignalNode<Value> {
 
 		try {
 			for (const dependency of this.dependencies.keys()) {
-				if (this.dependencyWatcherUnsubscribers.has(dependency)) {
+				if (unsubscribers.has(dependency)) {
 					continue;
 				}
 
 				const unsubscribe = dependency.addWatcher(this.handleDependencyWatcherChange);
 
-				this.dependencyWatcherUnsubscribers.set(dependency, unsubscribe);
+				unsubscribers.set(dependency, unsubscribe);
 				added.push(() => {
-					this.dependencyWatcherUnsubscribers.delete(dependency);
+					unsubscribers.delete(dependency);
 					unsubscribe();
 				});
 			}
@@ -277,19 +282,15 @@ export class Computed<Value> extends SignalNode<Value> {
 		throwCollected(droppedErrors);
 	}
 
-	private trackDependency(dependency: DependencyNode): void {
-		this.pendingDependencies.set(dependency, dependency.getVersion());
-	}
-
 	protected override handleFirstWatcherAdded(): void {
 		this.refreshIfNeeded();
 		this.syncDependencyWatcherSubscriptions();
 	}
 
 	private takeDependencyWatchers(): (() => void)[] {
-		const unsubscribers = [...this.dependencyWatcherUnsubscribers.values()];
+		const unsubscribers = [...(this.dependencyWatcherUnsubscribers?.values() ?? [])];
 
-		this.dependencyWatcherUnsubscribers.clear();
+		this.dependencyWatcherUnsubscribers?.clear();
 		return unsubscribers;
 	}
 

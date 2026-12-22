@@ -1,12 +1,10 @@
-import { batchStoreWrites, deferStoreNotification } from './runtime';
-import { State, STATE_NOTIFY } from './state';
+import { batchStoreWrites } from './runtime';
+import { State } from './state';
 import { peek } from './tracking';
 import type { SignalStore } from './types';
 
 class StoreState<Value> extends State<Value> {
-	protected override [STATE_NOTIFY](): void {
-		if (!deferStoreNotification(this, () => super[STATE_NOTIFY]())) super[STATE_NOTIFY]();
-	}
+	protected override readonly isStoreSignal = true;
 }
 
 const STORE_BRANCH_SYMBOL = Symbol.for('@ecopages/signals.store-branch');

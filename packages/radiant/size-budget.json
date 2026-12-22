@@ -11,7 +11,7 @@
 			"entrypoint": "./src/index.ts",
 			"external": ["@ecopages/jsx", "@ecopages/jsx/*"],
 			"maxBytes": 69090,
-			"maxGzipBytes": 19850,
+			"maxGzipBytes": 19930,
 			"mustInclude": "../signals/dist/index.js",
 			"mustExceedLabel": "root-client-surface"
 		},

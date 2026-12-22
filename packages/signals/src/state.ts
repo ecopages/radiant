@@ -1,9 +1,6 @@
-import { assertSignalAccessAllowed, defaultEquals } from './runtime';
+import { assertSignalAccessAllowed, defaultEquals, deferNotification, DELIVER } from './runtime';
 import { SignalNode } from './signal-node';
 import type { SignalEquals, SignalOptions, SignalSubscriber, WritableSignal } from './types';
-
-/** @remarks Internal symbol prevents store batching from changing ordinary State notifications. */
-export const STATE_NOTIFY = Symbol('store-state-notify');
 
 /**
  * Writable state signal.
@@ -12,6 +9,8 @@ export const STATE_NOTIFY = Symbol('store-state-notify');
  */
 export class State<Value> extends SignalNode<Value> implements WritableSignal<Value> {
 	private readonly equals: SignalEquals<Value>;
+	/** Whether a store owns this signal; see {@link deferNotification}. */
+	protected readonly isStoreSignal: boolean = false;
 	private value: Value;
 
 	/**
@@ -40,7 +39,7 @@ export class State<Value> extends SignalNode<Value> implements WritableSignal<Va
 	 * Replaces the current value.
 	 *
 	 * Watchers are notified before imperative subscribers so low-level invalidation
-	 * can observe the stale transition before push listeners run.
+	 * can observe the stale transition before push listeners run. Inside a `batch(...)` both wait for its end.
 	 */
 	public set(nextValue: Value): void {
 		assertSignalAccessAllowed();
@@ -52,10 +51,11 @@ export class State<Value> extends SignalNode<Value> implements WritableSignal<Va
 		this.value = nextValue;
 		this.version += 1;
 
-		this[STATE_NOTIFY]();
+		if (!deferNotification(this, this.isStoreSignal)) this[DELIVER]();
 	}
 
-	protected [STATE_NOTIFY](): void {
+	/** @internal */
+	public [DELIVER](): void {
 		try {
 			this.notifyWatchers();
 		} finally {
