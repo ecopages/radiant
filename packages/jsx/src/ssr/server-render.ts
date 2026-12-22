@@ -3,6 +3,7 @@ import { getJsxGlobalSymbol } from './global-symbol.ts';
 import {
 	collectAsyncHtml,
 	serializeAsyncContent,
+	serializeView,
 	type AsyncContentCollector,
 	type AsyncHtml,
 } from './async-content.ts';
@@ -224,7 +225,7 @@ function getHydrationBindingScope(
 }
 
 function renderChild(value: JsxRenderable, context: RenderContext): string {
-	return serializeRenderable(value, {
+	return serializeView(value, {
 		mode: context.ssr.hydrate ? 'hydrate' : 'plain',
 		hydrationBindingState: context.hydrationBindingState,
 		foreignContent: context.foreignContent,

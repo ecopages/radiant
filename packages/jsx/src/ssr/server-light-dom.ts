@@ -22,6 +22,7 @@ import {
 import { childForeignContent, type SerializeRenderableOptions } from './serialize-renderable.ts';
 import { getLoadingProps, isPromise } from '../loading.ts';
 import { serializeAsyncContent } from './async-content.ts';
+import { ignoreRejections } from './ignore-rejections.ts';
 import { renderIntrinsicCustomElementTemplate } from './server-render.ts';
 import type { JsxNodeLike, JsxRenderable, TemplatePartDescriptor, TemplateResultLike } from '../types/index.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
@@ -80,6 +81,15 @@ export function renderServerLightDom(
 	ownerDocument: Document,
 	foreignContent?: 'svg' | 'math',
 ): Node[] {
+	try {
+		return renderNodes(value, ownerDocument, foreignContent);
+	} catch (error) {
+		ignoreRejections(value, true);
+		throw error;
+	}
+}
+
+function renderNodes(value: unknown, ownerDocument: Document, foreignContent: ForeignContent): Node[] {
 	const nodes: Node[] = [];
 	appendRenderable(nodes, value, ownerDocument, foreignContent);
 	return nodes;
@@ -285,11 +295,7 @@ function instantiate(
 			case 'comment':
 				return [ownerDocument.createComment(node.data)];
 			case 'part':
-				return renderServerLightDom(
-					template.values[node.index] as JsxRenderable,
-					ownerDocument,
-					foreignContent,
-				);
+				return renderNodes(template.values[node.index], ownerDocument, foreignContent);
 			case 'element':
 				return [instantiateElement(node, template, ownerDocument, foreignContent)];
 		}
