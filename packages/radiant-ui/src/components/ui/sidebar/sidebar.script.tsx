@@ -6,9 +6,9 @@ import { parseCommaSeparated } from '@/lib/comma-separated';
 import { SIDEBAR_MOBILE_BREAKPOINT_PX } from '@/lib/viewport/breakpoints';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { ModalController } from '../../../controllers/modal-controller';
-import { createPointerDragController } from '../../../controllers/pointer-drag-controller';
-import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
-import { isRtl, logicalArrowKey } from '../../../controllers/direction';
+import { HotkeyController } from '../../../controllers/hotkey-controller';
+import { MENU_LINK_SELECTOR, markActiveLinks } from './sidebar-active-links';
+import { createSidebarDrag, widthForKey } from './sidebar-resize';
 
 export type RuiSidebarVariant = 'sidebar' | 'inset';
 export type RuiSidebarSide = 'left' | 'right';
@@ -44,8 +44,13 @@ export type RuiSidebarProps = {
 	minWidth?: number;
 	/** Maximum width in pixels when resizing. Default: `480`. */
 	maxWidth?: number;
-	/** Show a drag/keyboard resize handle on desktop. Default: `false`. */
+	/** Show a drag/keyboard resize handle while the pane is open on desktop. Default: `false`. */
 	resizable?: boolean;
+	/**
+	 * Key that opens and closes the sidebar, such as `mod+b`, where `mod` is Cmd or Ctrl; the format is the one of
+	 * `HotkeyController`. Ignored in text fields, and on desktop with `collapsible="off"`. Default: none.
+	 */
+	shortcut?: string;
 	/** Hide on viewports below this width. Default: `768`. */
 	mobileBreakpoint?: number;
 	/**
@@ -80,21 +85,9 @@ const DEFAULT_WIDTH = 256;
 const ICON_WIDTH = 48;
 const DEFAULT_MIN_WIDTH = 200;
 const DEFAULT_MAX_WIDTH = 480;
-const KEYBOARD_SHORTCUT = 'b';
-const KEYBOARD_STEP = 8;
-const KEYBOARD_STEP_LARGE = 32;
-const MENU_LINK_SELECTOR = '[data-ref="menu-button"]';
-
-function isModifierPressed(event: KeyboardEvent): boolean {
-	return event.metaKey || event.ctrlKey;
-}
 
 function isMediaQuerySupported(): boolean {
 	return typeof window !== 'undefined' && typeof window.matchMedia === 'function';
-}
-
-function isHorizontalSide(side: RuiSidebarSide): boolean {
-	return side === 'left' || side === 'right';
 }
 
 /**
@@ -104,8 +97,7 @@ function isHorizontalSide(side: RuiSidebarSide): boolean {
  * Import the script and place light-DOM children that match the contract below,
  * or use the `RuiSidebar*` view helpers which stamp the same targets.
  *
- * When `collapsible="off"` (the default), the pane stays open and exposes
- * a draggable resize handle. When `collapsible="icon"`, the pane collapses
+ * When `collapsible="off"` (the default), the pane stays open. When `collapsible="icon"`, the pane collapses
  * to a narrow rail. When `collapsible="full"`, the pane is hidden until
  * toggled, and shown as an overlay drawer below the mobile breakpoint.
  *
@@ -115,6 +107,7 @@ function isHorizontalSide(side: RuiSidebarSide): boolean {
  * - `[data-ref="root"]` — inner shell. Host mirrors `data-state`, `data-collapsible`,
  *   `data-variant`, `data-side`, and `data-mobile` on the shell and the host. While the mobile drawer is open it is a
  *   modal dialog: host sets `role="dialog"`, `aria-modal`, `aria-label` and `tabindex`, and removes them on close.
+ *   It has `data-dragging` while the handle is dragged.
  *   In the top layer (`topLayer`) it also has `popover`, until its exit has played.
  * - `[data-ref="pane"]` — pane container (no role; the landmark is the host). Host sets `inert`
  *   and `data-side` / `data-variant`.
@@ -129,7 +122,8 @@ function isHorizontalSide(side: RuiSidebarSide): boolean {
  *
  * Host-owned on `<rui-sidebar>`: `role="complementary"` (kept when authored, and in server output),
  * `aria-label`, `data-state`,
- * `data-collapsible`, `data-variant`, `data-side`, `data-mobile`, `data-pane-width`.
+ * `data-collapsible`, `data-variant`, `data-side`, `data-mobile`, `data-pane-width`,
+ * and `data-connected` once it has resolved its mode in the browser.
  *
  * Do not set `inert` on the pane or `aria-expanded` on the handle — the host owns those.
  *
@@ -141,8 +135,7 @@ function isHorizontalSide(side: RuiSidebarSide): boolean {
  * @fires rui-sidebar-resize - Emitted on every width change; `detail` is `{ width }`.
  * @fires rui-drag-start - Emitted when a press on the resize handle starts a pointer drag, before the first move
  *   applies. A bubbling, composed `CustomEvent`; `detail` is `{ pointerId, value }` with the pane width in pixels
- *   before the drag, the unit `rui-sidebar-resize` reports (`RuiDragStartDetail<number>`). A press is refused, and
- *   nothing fires, unless `collapsible` is `off`. Keyboard resizes fire no drag event.
+ *   before the drag, the unit `rui-sidebar-resize` reports (`RuiDragStartDetail<number>`). Keyboard resizes fire no drag event.
  * @fires rui-drag-end - Emitted once per pointer drag from the drag controller. A bubbling, composed `CustomEvent`;
  *   `detail` is `{ pointerId, reason, before, value }` (`RuiDragEndDetail<number>`), where `reason` is `release`,
  *   `cancel` or `destroy` (the host disconnected mid-drag), `before` is the width at `rui-drag-start` and `value` the
@@ -170,6 +163,7 @@ export class RuiSidebar extends RadiantElement {
 	@prop({ type: Number, defaultValue: DEFAULT_MIN_WIDTH }) minWidth: number;
 	@prop({ type: Number, defaultValue: DEFAULT_MAX_WIDTH }) maxWidth: number;
 	@prop({ type: Boolean, defaultValue: false }) resizable: boolean;
+	@prop({ type: String, defaultValue: '' }) shortcut: string;
 	@prop({ type: Boolean, defaultValue: true }) defaultOpen: boolean;
 	@prop({ type: Boolean, defaultValue: false }) mobileDefaultOpen: boolean;
 	@prop({ type: Boolean, attribute: 'open' }) open: boolean | undefined;
@@ -207,7 +201,7 @@ export class RuiSidebar extends RadiantElement {
 		listener: (event) => this.setMobile(event.matches),
 	});
 
-	private dragStartSize = 0;
+	private hotkey: HotkeyController | null = null;
 
 	/**
 	 * Holds the page while the mobile drawer is open.
@@ -229,22 +223,16 @@ export class RuiSidebar extends RadiantElement {
 
 	constructor() {
 		super();
-		this.registerCleanupCallback(() => this.modal.destroy());
-		createPointerDragController(this, {
-			getTarget: (): HTMLElement => this,
+		this.registerCleanupCallback(() => {
+			this.modal.destroy();
+			this.hotkey?.destroy();
+		});
+		createSidebarDrag(this, {
 			getHandle: () => this.handleTarget,
-			canStart: () => this.collapsible === 'off',
-			onStart: ({ event, pointerId }) => {
-				event.preventDefault();
-				this.dragStartSize = this.paneWidth();
-				emitDragStart(this, { pointerId, value: this.dragStartSize });
-			},
-			onMove: ({ dx, dy }) => {
-				const travel = isHorizontalSide(this.side) ? dx : dy;
-				this.applyWidth(this.dragStartSize + (this.paneOnRightEdge() ? -travel : travel), true);
-			},
-			onEnd: ({ pointerId, reason }) =>
-				emitDragEnd(this, { pointerId, reason, before: this.dragStartSize, value: this.paneWidth() }),
+			canResize: () => this.canResize(),
+			getWidth: () => this.openWidth(),
+			onResize: (width) => this.applyWidth(width),
+			onDraggingChange: (dragging) => this.rootTarget?.toggleAttribute('data-dragging', dragging),
 		});
 	}
 
@@ -275,7 +263,7 @@ export class RuiSidebar extends RadiantElement {
 	 * @remarks Captured once before defaults are applied. `setOpen` later assigns
 	 * `open`, which must not be mistaken for a controlled binding.
 	 */
-	private openControlled = false;
+	private openControlled: boolean | undefined;
 
 	/**
 	 * @remarks Viewport policy must not run until connect has snapshotted
@@ -284,24 +272,15 @@ export class RuiSidebar extends RadiantElement {
 	 */
 	private mobileReady = false;
 
-	/**
-	 * @remarks Skip `syncPresentation` here — it runs in `onConnected` after
-	 * viewport and uncontrolled `open` defaults apply. An early sync used
-	 * `defaultOpen` while `isMobile` was still false, which flashed the mobile
-	 * drawer on docs-style layouts before the connect microtask closed it.
-	 */
-	override connectedCallback(): void {
-		super.connectedCallback();
-
-		this.ensureWidthInitialized();
-	}
+	/** Mobile or not when the host last left the page, so a move that keeps the mode keeps the open state. */
+	private modeAtDisconnect: boolean | undefined;
 
 	protected override onConnected(): void {
 		this.ensureWidthInitialized();
 		this.syncNavigationListeners();
-		this.openControlled = this.open !== undefined;
+		this.openControlled ??= this.open !== undefined;
 		this.bindMobileMediaQuery();
-		if (!this.openControlled) {
+		if (!this.openControlled && this.isMobile !== this.modeAtDisconnect) {
 			this.open = this.isMobile ? this.mobileDefaultOpen : this.defaultOpen;
 		}
 
@@ -309,6 +288,8 @@ export class RuiSidebar extends RadiantElement {
 		this.syncPresentation();
 		this.syncPaneWidthVar();
 		this.resumeMotion();
+		this.setAttribute('data-connected', '');
+		this.syncShortcut();
 	}
 
 	private motionFrame = 0;
@@ -350,6 +331,7 @@ export class RuiSidebar extends RadiantElement {
 
 	override disconnectedCallback(): void {
 		this.mobileReady = false;
+		this.modeAtDisconnect = this.isMobile;
 		cancelAnimationFrame(this.motionFrame);
 		super.disconnectedCallback();
 	}
@@ -361,7 +343,6 @@ export class RuiSidebar extends RadiantElement {
 	private syncPresentation(): void {
 		const open = this.isOpen();
 		const paneState: RuiSidebarState = open ? 'expanded' : 'collapsed';
-		const showHandle = this.resizable && this.collapsible === 'off' && open && !this.isMobile;
 		const paneInert = !(open || (!this.isMobile && this.collapsible === 'icon'));
 		const paneWidth = this.paneWidth();
 
@@ -382,7 +363,7 @@ export class RuiSidebar extends RadiantElement {
 			}
 		}
 
-		this.syncHandlePresentation(showHandle, paneWidth);
+		this.syncHandlePresentation(this.canResize(), paneWidth);
 		this.syncModal(open && this.isMobile);
 	}
 
@@ -418,11 +399,15 @@ export class RuiSidebar extends RadiantElement {
 			return;
 		}
 
-		handle.setAttribute('aria-orientation', isHorizontalSide(this.side) ? 'vertical' : 'horizontal');
+		handle.setAttribute('aria-orientation', 'vertical');
 		handle.setAttribute('aria-valuenow', String(paneWidth));
 		handle.setAttribute('aria-valuemin', String(this.minWidth));
 		handle.setAttribute('aria-valuemax', String(this.maxWidth));
 		handle.setAttribute('aria-label', `${this.label} resize handle`);
+	}
+
+	private canResize(): boolean {
+		return this.resizable && this.isOpen() && !this.isMobile;
 	}
 
 	private isOpen(): boolean {
@@ -464,6 +449,35 @@ export class RuiSidebar extends RadiantElement {
 		this.bindMobileMediaQuery();
 	}
 
+	@onUpdated('shortcut')
+	onShortcutUpdated(): void {
+		if (this.mobileReady) {
+			this.syncShortcut();
+		}
+	}
+
+	/** @remarks A `HotkeyController` reads its key once, so a changed `shortcut` needs a new one. */
+	private syncShortcut(): void {
+		this.hotkey?.destroy();
+		this.hotkey = null;
+		if (this.shortcut) {
+			this.hotkey = new HotkeyController({
+				getTarget: () => document,
+				hotkeys: [{ keys: this.shortcut, handler: () => this.onShortcut() }],
+			});
+			this.hotkey.attach();
+		}
+	}
+
+	/** Declines the key where the sidebar has no control to open it again. */
+	private onShortcut(): boolean {
+		if (this.collapsible === 'off' && !this.isMobile) {
+			return false;
+		}
+		this.toggle();
+		return true;
+	}
+
 	@onUpdated(['matchActive', 'matchMode', 'navigationEvents'])
 	onMatchSettingsUpdated(): void {
 		this.syncNavigationListeners();
@@ -474,32 +488,12 @@ export class RuiSidebar extends RadiantElement {
 		if (!this.matchActive || typeof window === 'undefined' || typeof window.location === 'undefined') {
 			return false;
 		}
-
-		const currentPath = window.location.pathname;
-		let didScrollActiveLink = false;
-		for (const link of this.querySelectorAll<HTMLAnchorElement>(MENU_LINK_SELECTOR)) {
-			const active = this.isLinkActive(link, currentPath);
-			link.classList.toggle('rui-sidebar__menu-button--active', active);
-			if (active) {
-				link.setAttribute('aria-current', 'page');
-				if (scrollActiveIntoView && !didScrollActiveLink) {
-					link.scrollIntoView({ block: 'nearest' });
-					didScrollActiveLink = true;
-				}
-			} else {
-				link.removeAttribute('aria-current');
-			}
+		const active = markActiveLinks(this, this.matchMode);
+		if (!active || !scrollActiveIntoView) {
+			return false;
 		}
-
-		return didScrollActiveLink;
-	}
-
-	private isLinkActive(link: HTMLAnchorElement, currentPath: string): boolean {
-		const linkPath = link.pathname;
-		if (this.matchMode === 'prefix') {
-			return currentPath === linkPath || currentPath.startsWith(`${linkPath}/`);
-		}
-		return linkPath === currentPath;
+		active.scrollIntoView({ block: 'nearest' });
+		return true;
 	}
 
 	/**
@@ -570,8 +564,11 @@ export class RuiSidebar extends RadiantElement {
 			if (this.isMobile) return 0;
 			return this.collapsible === 'icon' ? ICON_WIDTH : 0;
 		}
-		const configured = this.width && this.width > 0 ? this.width : this.defaultWidth;
-		return configured;
+		return this.openWidth();
+	}
+
+	private openWidth(): number {
+		return this.width && this.width > 0 ? this.width : this.defaultWidth;
 	}
 
 	/** Drive layout through the CSS variable only — never set inline pane width. */
@@ -587,13 +584,11 @@ export class RuiSidebar extends RadiantElement {
 		this.setAttribute('data-pane-width', String(width));
 	}
 
-	private applyWidth(next: number, emit: boolean): void {
-		const clamped = this.clampWidth(next);
-		this.width = clamped;
-		this.syncPaneWidthVar(clamped);
-		if (emit) {
-			this.resizeEvent.emit({ width: clamped });
-		}
+	private applyWidth(next: number): void {
+		const width = this.clampWidth(next);
+		this.width = width;
+		this.syncPaneWidthVar(width);
+		this.resizeEvent.emit({ width });
 	}
 
 	toggle(): void {
@@ -614,44 +609,13 @@ export class RuiSidebar extends RadiantElement {
 		this.toggleEvent.emit({ open: next, state: paneState });
 	}
 
-	/**
-	 * Whether the pane sits on the physical right edge, so a drag to the left widens it.
-	 *
-	 * @remarks `side` names the inline start (`left`) or end (`right`), which swap in a right-to-left layout.
-	 */
-	private paneOnRightEdge(): boolean {
-		return (this.side === 'right') !== isRtl(this);
-	}
-
-	/**
-	 * @remarks Left and Right move the separator, as in `RuiWindowSplitter`: read through `logicalArrowKey`, the key
-	 * toward the inline end widens a pane at the inline start (`side="left"`) and narrows one at the inline end
-	 * (`side="right"`). In a left-to-right layout ArrowLeft widens a right-side pane, and in a right-to-left one
-	 * ArrowLeft widens a left-side pane, so the keys agree with a drag of the handle.
-	 */
 	@onEvent({ ref: 'handle', type: 'keydown' })
 	onHandleKeydown(event: Event): void {
-		const keyboardEvent = event as KeyboardEvent;
-		const current = this.paneWidth();
-		const step = keyboardEvent.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP;
-		const widthTowardInlineEnd = this.side === 'right' ? -step : step;
-		const key = logicalArrowKey(keyboardEvent.key, this);
-		let next = current;
-
-		if (key === 'ArrowLeft') {
-			next = current - widthTowardInlineEnd;
-		} else if (key === 'ArrowRight') {
-			next = current + widthTowardInlineEnd;
-		} else if (keyboardEvent.key === 'Home') {
-			next = this.minWidth;
-		} else if (keyboardEvent.key === 'End') {
-			next = this.maxWidth;
-		} else {
-			return;
+		const width = widthForKey(event as KeyboardEvent, this, this.openWidth());
+		if (width !== null) {
+			event.preventDefault();
+			this.applyWidth(width);
 		}
-
-		event.preventDefault();
-		this.applyWidth(next, true);
 	}
 
 	@onEvent({ ref: 'scrim', type: 'click' })
@@ -665,15 +629,6 @@ export class RuiSidebar extends RadiantElement {
 	onMenuLinkClick(): void {
 		if (this.isMobile) {
 			this.setOpen(false);
-		}
-	}
-
-	@onEvent({ document: true, type: 'keydown' })
-	onHostKeydown(event: Event): void {
-		const keyboardEvent = event as KeyboardEvent;
-		if (isModifierPressed(keyboardEvent) && keyboardEvent.key.toLowerCase() === KEYBOARD_SHORTCUT) {
-			keyboardEvent.preventDefault();
-			this.toggle();
 		}
 	}
 }

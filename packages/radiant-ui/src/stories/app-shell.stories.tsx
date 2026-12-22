@@ -227,6 +227,8 @@ function renderShell({
 					variant={variant}
 					side={side}
 					collapsible={collapsible}
+					resizable
+					shortcut="mod+b"
 					label="Primary"
 				>
 					{renderShellBody(currentPath)}

@@ -74,6 +74,19 @@ describe('RuiSidebar SSR navigation listeners', () => {
 	});
 });
 
+describe('RuiSidebar SSR shortcut', () => {
+	it('listens for no key on the server', () => {
+		const documentAddSpy = vi.spyOn(document, 'addEventListener');
+		const sidebar = new RuiSidebarElement();
+		sidebar.shortcut = 'mod+b';
+		const html = renderRadiantElementHostToString(sidebar, { mode: 'hydrate' });
+
+		expect(html).toContain('shortcut="mod+b"');
+		expect(documentAddSpy.mock.calls.filter(([type]) => type === 'keydown')).toHaveLength(0);
+		documentAddSpy.mockRestore();
+	});
+});
+
 describe('RuiSidebar SSR landmark', () => {
 	it('names the complementary landmark before hydration', () => {
 		const html = withRadiantServerCustomElementRenderBridge(() =>
