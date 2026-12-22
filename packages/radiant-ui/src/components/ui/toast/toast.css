@@ -4,6 +4,7 @@
  * Fixed toaster host by default. When `container` is set, `data-contained`
  * switches the host to absolute positioning inside that root.
  * Stack transforms are written by JS onto `--rui-toast-y`.
+ * Over a top-layer modal the host is a `popover`; border, background, color and overflow undo the browser's styles for it.
  */
 rui-toaster {
 	--rui-toaster-width: 356px;
@@ -18,6 +19,10 @@ rui-toaster {
 	width: var(--rui-toaster-width);
 	margin: 0;
 	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	overflow: visible;
 }
 
 rui-toaster[data-contained='true'] {

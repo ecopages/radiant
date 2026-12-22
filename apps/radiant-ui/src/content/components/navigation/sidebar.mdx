@@ -136,6 +136,7 @@ The `layout="docs"` site header row and body row are capped at `--rui-sidebar-co
 | `mobile-default-open` (`mobileDefaultOpen`) | `boolean` | `false` | Open state on mobile when uncontrolled (mount and when the viewport crosses into mobile). |
 | `open` | `boolean` | | Controlled open state. Viewport crossings do not override this. |
 | `mobile-breakpoint` (`mobileBreakpoint`) | `number` | | Width below which the mobile rail applies. |
+| `top-layer` (`topLayer`) | `boolean` | `false` | Shows the open mobile drawer in the browser's top layer, so no ancestor confines or clips it. Popups that other libraries add to `document.body` are then painted behind it, as in [Drawer](/docs/overlays/drawer#escape-a-clipping-ancestor). |
 | `label` | `string` | `Sidebar` | Accessible name for the `complementary` landmark. |
 | `match-active` (`matchActive`) | `boolean` | `false` | Highlight the current route in the menu. |
 | `match-mode` (`matchMode`) | `pathname` · … | `pathname` | Route matching mode. |
@@ -146,13 +147,17 @@ The `layout="docs"` site header row and body row are capped at `--rui-sidebar-co
 
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
-| `[data-ref="root"]` | yes | `data-state`, `data-collapsible`, … | inner shell |
+| `[data-ref="root"]` | yes | `data-state`, `data-collapsible`, …; `role="dialog"`, `aria-modal`, `aria-label` and `tabindex` while the mobile drawer is open | inner shell |
 | `[data-ref="pane"]` | yes | `inert` | pane content |
 | `[data-ref="scrim"]` | no | nothing; CSS shows and fades it | mobile overlay button |
 | `[data-ref="handle"]` | no | `hidden`, `aria-valuenow`, … | resize handle |
 | `[data-ref="menu-button"]` | no | `aria-current`, active class | menu links |
 
 Host-owned on `<rui-sidebar>`: `role="complementary"`, `data-state`, `data-pane-width`, …
+
+### Mobile drawer
+
+While open below the breakpoint, the sidebar is a modal dialog: focus moves in and stays in, the page behind is `inert` and does not scroll, and focus returns to the trigger on close. Escape closes a tooltip or menu inside it first. When the viewport grows past the breakpoint the page is released and focus stays where it is.
 
 ### Mobile drawer motion
 

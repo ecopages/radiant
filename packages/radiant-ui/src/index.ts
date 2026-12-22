@@ -26,6 +26,7 @@ export * from './components/ui/date-input';
 export * from './components/ui/date-range-picker';
 export * from './components/ui/dialog';
 export * from './components/ui/disclosure';
+export * from './components/ui/drawer';
 export * from './components/ui/feed';
 export * from './components/ui/field';
 export * from './components/ui/form';

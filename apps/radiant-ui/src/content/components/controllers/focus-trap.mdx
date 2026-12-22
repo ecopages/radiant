@@ -86,7 +86,7 @@ export function mount(root: HTMLElement): () => void {
 
 ## Lifecycle
 
-`attach()` remembers the focused element, listens for Tab on `document` and, in a microtask, focuses the first focusable element of the surface (or the surface). `destroy()` stops listening and returns focus to `getReturnFocus()` when it names a connected element, otherwise to the remembered one. `focusFirst()` and `focusLast()` move focus to the first or last of the same list the Tab loop uses (or the surface when it is empty), for code that moves focus inside while attached. A Tab with focus outside the surface is left alone. Making the rest of the page `inert` is not part of it.
+`attach()` remembers the focused element, listens for Tab on `document` and, in a microtask, focuses the first focusable element of the surface (or the surface). `destroy()` stops listening and returns focus to `getReturnFocus()` when it names a connected element, otherwise to the remembered one. `focusFirst()` and `focusLast()` move focus to the first or last of the same list the Tab loop uses (or the surface when it is empty), for code that moves focus inside while attached. A Tab with focus outside the surface is left alone. Making the rest of the page `inert` is not part of it; [ModalController](/docs/controllers/modal) does both.
 
 ## Ways out
 
@@ -100,7 +100,7 @@ With a host, `createFocusTrapController(host, config)` does the same on connect 
 
 The controller loops Tab and Shift+Tab over the visible, non-inert focusable descendants of the surface: links, buttons, form controls except `input[type=hidden]`, `summary`, `[contenteditable]`, `audio` and `video` with `controls`, `iframe` and `[tabindex]` elements other than `-1`, skipping anything not rendered, disabled (a `<fieldset disabled>` ancestor included), inside `[hidden]` or inside `[inert]`. `getFocusable` replaces that list. It does not mark the surface as modal.
 
-You provide the modal pattern: `role="dialog"` (or `alertdialog`) and `aria-modal="true"` on the surface, an accessible name (`aria-labelledby` or `aria-label`), and an `inert` or `aria-hidden` background so assistive technology and find-in-page stay inside. Pair it with `DismissController` for Escape, and `ScrollLockController` to stop the page scrolling. Focus returns to the element that had it at `attach()`.
+You provide the modal pattern: `role="dialog"` (or `alertdialog`) and `aria-modal="true"` on the surface, an accessible name (`aria-labelledby` or `aria-label`), and an `inert` or `aria-hidden` background so assistive technology and find-in-page stay inside. [ModalController](/docs/controllers/modal) combines it with Escape, a scroll lock and an `inert` background. Focus returns to the element that had it at `attach()`.
 
 ## Protected hooks
 

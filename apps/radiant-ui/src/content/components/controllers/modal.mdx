@@ -1,0 +1,122 @@
+---
+title: ModalController
+description: 'Holds the page while a modal is open: focus, scrolling, Escape and an inert page behind.'
+order: 9
+---
+
+import { PrimitiveExample } from '@/components/primitive-example';
+
+export const config = {
+	dependencies: {
+		components: [PrimitiveExample],
+		scripts: ['./modal.script.ts'],
+	},
+};
+
+# ModalController
+
+<p class="docs-lede">Holds the page while a modal is open: focus, scrolling, Escape and an inert page behind.</p>
+
+Reach for it when you build a surface that takes over the page. `RuiDialog`, `RuiDrawer` and the Sidebar's mobile drawer use it.
+
+## Import
+
+```ts
+import { ModalController } from '@ecopages/radiant-ui/controllers';
+```
+
+## Try it
+
+Open the panel and press Tab: focus stays on its two buttons, and the rest of this page takes no press. Escape or Close gives the page back.
+
+<PrimitiveExample name="modal">
+	<button type="button" data-open>Open panel</button>
+	<div data-panel role="dialog" aria-modal="true" aria-label="Example panel" tabindex="-1" hidden>
+		<button type="button">Apply</button>
+		<button type="button" data-close>Close</button>
+	</div>
+</PrimitiveExample>
+
+```html
+<div data-example="modal">
+	<button type="button" data-open>Open panel</button>
+	<div data-panel role="dialog" aria-modal="true" aria-label="Example panel" tabindex="-1" hidden>
+		<button type="button">Apply</button>
+		<button type="button" data-close>Close</button>
+	</div>
+</div>
+```
+
+```ts
+import { ModalController } from '@ecopages/radiant-ui/controllers';
+
+export function mount(root: HTMLElement): () => void {
+	const panel = root.querySelector<HTMLElement>('[data-panel]')!;
+	const modal = new ModalController({ getSurface: () => panel, onEscape: () => close() });
+
+	function close(): void {
+		panel.hidden = true;
+		modal.destroy();
+	}
+
+	root.querySelector('[data-open]')!.addEventListener('click', () => {
+		panel.hidden = false;
+		modal.attach();
+	});
+	root.querySelector('[data-close]')!.addEventListener('click', close);
+	return close;
+}
+```
+
+`mount` runs once for each example element on the page, and the function it returns undoes it; see [how the examples run](/docs/controllers/overview#how-the-examples-run).
+
+## With a backdrop
+
+```ts
+const modal = new ModalController({
+	getSurface: () => panel,
+	getRoot: () => wrapper, // holds the panel and its backdrop
+	onEscape: () => close(),
+});
+
+function open() {
+	wrapper.hidden = false;
+	modal.attach();
+}
+
+function close() {
+	wrapper.hidden = true;
+	modal.destroy();
+}
+```
+
+In a `RadiantElement`, also call `destroy()` from `registerCleanupCallback`, so an element removed while open does not leave the page locked.
+
+## Config
+
+| Option                                        | Meaning                                                                                                                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `getSurface`                                  | The modal panel. Focus stays inside it.                                                                                                                      |
+| `onEscape`                                    | Escape reached this modal and no open layer inside it took the key. Close from here.                                                                         |
+| `getRoot`                                     | What stays active around the surface, such as the wrapper that also holds the backdrop: an inert backdrop takes no press. Defaults to the surface. Optional. |
+| `getTopLayer`                                 | Whether the modal is shown in the browser's top layer, read on `attach()`. Defaults to `false`. Optional. |
+| `getTopLayerElement`                          | The element that enters the top layer. Defaults to the root. Optional. |
+| `getFocusable`, `getStrict`, `getReturnFocus` | As in [FocusTrapController](/docs/controllers/focus-trap). Optional.                                                                                         |
+
+## Lifecycle
+
+`attach()` moves focus into the surface, stops the page from scrolling and makes everything outside `getRoot()` `inert`. `destroy()` undoes all of it and returns focus. There is no `createModalController`, because a modal attaches when it opens and not when its host connects.
+
+- **Several modals:** only the one on top decides what is inert, so a modal may open outside the one below it. They may close in any order, and focus goes back past the ones that are gone.
+- **Painting:** the root of each modal carries its level, from 0, as `--rui-modal-level`. Give the root `z-index: calc(var(--z-modal) + var(--rui-modal-level, 0))`, so the modal on top is painted there too. A modal with another open inside it takes the inner one's level.
+- **Top layer:** with `getTopLayer`, no ancestor confines or clips the root, and nothing on the page is painted above it except toasts and modals opened later. Popups added to `document.body` are behind it. The element that enters gets the `popover` attribute, so undo the browser's styles for it: position, size, margin, padding, border, background, color and overflow. A modal opened over one in the top layer goes there too, whatever its own `getTopLayer`, until nothing below it is there. A modal that closes leaves when the transitions on the root itself end. Safari plays no `display` transition on the element that enters, so when the root exits with one, pass a wrapper around it as `getTopLayerElement`.
+- **A modal inside a closed place:** a dialog in a closed drawer or a hidden tab panel holds nothing until that place opens again. Hide the outer wrapper before you call `destroy()`.
+- **What stays usable:** popups that open inside the surface or are added to `document.body`, and any element marked `data-modal-keep` with everything inside it. What you add to the page while the modal is open stays usable until another modal opens over it. A popup container that already exists outside the modal needs `data-modal-keep`. Live regions keep announcing, with the links and controls in them turned off.
+
+## Accessibility: what the controller does and what you must provide
+
+You provide `role="dialog"` (or `alertdialog`), `aria-modal="true"`, `tabindex="-1"` and an accessible name on the surface, the backdrop, and the open state.
+
+## Protected hooks
+
+None.

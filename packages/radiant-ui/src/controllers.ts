@@ -91,6 +91,7 @@ export {
 } from './controllers/event-listener-controller';
 export { isRtl, logicalArrowKey } from './controllers/direction';
 export { applyFloatingPosition, attachFloating, type AttachFloatingOptions } from './controllers/floating-position';
+export { ModalController, type ModalControllerConfig } from './controllers/modal-controller';
 export {
 	FocusTrapController,
 	createFocusTrapController,

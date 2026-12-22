@@ -21,6 +21,10 @@ A key resize fires `rui-sidebar-resize` only.
 
 `layout="docs"` caps the site header row and, from 1280px, the sidebar and inset row at `--rui-sidebar-container` (default `--container-7xl`, 80rem). Set it on the provider or an ancestor, for example `--rui-sidebar-container: 96rem`, instead of overriding Tailwind's global `--container-7xl`.
 
+## Mobile drawer
+
+While the drawer is open the shell is a modal dialog held by `ModalController`: focus moves in, stays in and returns to the trigger, the page behind is inert, and Escape goes to an open tooltip or menu first. The shell is the modal surface, not the pane, because it holds the scrim and because the pane would clip a popup mounted in it. Growing past the breakpoint releases the page and leaves focus in place. The inset trigger stays rendered under the scrim, since a hidden button cannot take focus back.
+
 ## Mobile drawer motion
 
 Below the breakpoint the pane keeps a fixed width (`w-72`, capped at `85vw`) and slides with `transform: translateX()` from its edge (`-100%` for `side="left"`, `100%` for `right`, flipped under RTL); width, `left` and `right` are never animated. The scrim fades with `opacity`. Enter takes `--duration-slow` with `--ease-out`; exit takes `--duration-normal` with `--ease-in`. The shell stays `visibility: visible` through the exit by a delayed `visibility` transition, with pointer events off and the pane `inert` from the moment it closes. Transitions are plain CSS transitions, so a toggle mid-flight reverses from the current position. Override `--rui-sidebar-enter` and `--rui-sidebar-exit` on `.rui-sidebar` for custom timing.

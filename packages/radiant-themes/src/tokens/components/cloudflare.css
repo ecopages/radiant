@@ -20,6 +20,10 @@
 	--size-control-lg: 2.5rem;
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--surface);
+}
+
 @layer components {
 	/**
 	 * @remarks Kumo draws the primary action with white text in both modes, a ring one tenth darker than the fill, and
@@ -133,19 +137,25 @@
 		@apply rounded-container border border-border bg-surface shadow-none;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__list {
+	:root rui-tabs[variant='boxed'] .rui-tabs__list:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply border-b bg-transparent px-2 pt-2;
 		border-color: var(--color-cloudflare-hairline);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab:hover:not([aria-selected='true']) {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab:hover:not([aria-selected='true']):where(
+			:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)
+		) {
 		background-color: var(--color-cloudflare-tint);
 		color: var(--color-cloudflare-fg);
 		opacity: 1;
 		transition: none;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab[aria-selected='true'] {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab[aria-selected='true']:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply text-on-surface;
 		border-bottom-color: var(--primary);
 	}

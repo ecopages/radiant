@@ -397,8 +397,11 @@
 	/* Alternate header (collapse) vs inset (open) triggers                       */
 	/* -------------------------------------------------------------------------- */
 
-	/* Attached: the trigger mirrors its sidebar's mode, so the viewport does not matter. */
-	rui-sidebar-trigger[data-sidebar-mobile][data-sidebar-state='expanded'][placement='inset'],
+	/*
+	 * Attached: the trigger mirrors its sidebar's mode, so the viewport does not matter. The inset trigger stays under the
+	 * scrim of an open mobile drawer, because focus returns to it on close and a hidden button takes none.
+	 */
+	rui-sidebar-trigger[data-sidebar-mobile='false'][data-sidebar-state='expanded'][placement='inset'],
 	rui-sidebar-trigger[data-sidebar-mobile][data-sidebar-state='collapsed'][placement='header'],
 	rui-sidebar-trigger[data-sidebar-mobile='false'][data-sidebar-collapsible='off'] {
 		@apply hidden;
@@ -491,13 +494,21 @@
 	 * withholds for a frame when the viewport crosses the breakpoint, so neither plays an animation.
 	 * `--rui-sidebar-slide` is -1 toward the inline start (`left`) and 1 toward the inline end (`right`), times
 	 * `--inline-sign` (1, or -1 under `:dir(rtl)`), because the pane sits on the inline start or end edge.
+	 * An open pane has no transform, which would confine a dialog opened inside it.
 	 */
 	.rui-sidebar[data-mobile='true'] {
-		@apply fixed inset-0 z-(--z-modal) flex min-w-0 bg-transparent;
+		@apply fixed inset-0 flex min-w-0 bg-transparent;
+		z-index: calc(var(--z-modal) + var(--rui-modal-level, 0));
 		--rui-sidebar-enter: var(--duration-slow);
 		--rui-sidebar-exit: var(--duration-normal);
 		--inline-sign: 1;
 		--rui-sidebar-slide: calc(-1 * var(--inline-sign));
+	}
+
+	/* Undoes the browser's `[popover]` styles in the top layer, below every rule above so those keep winning. */
+	:where(.rui-sidebar[popover]) {
+		@apply m-0 h-auto w-auto overflow-visible p-0;
+		border: none;
 	}
 
 	.rui-sidebar[data-mobile='true']:dir(rtl) {
@@ -537,7 +548,7 @@
 
 	.rui-sidebar[data-mobile='true'][data-state='expanded'] > .rui-sidebar__pane {
 		@apply w-72 max-w-[85vw] opacity-100;
-		transform: translateX(0);
+		transform: none;
 	}
 
 	.rui-sidebar[data-mobile='true'][data-motion][data-state='collapsed'] > .rui-sidebar__pane {

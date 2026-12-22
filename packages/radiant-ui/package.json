@@ -333,6 +333,13 @@
 		"./disclosure/disclosure-group.css": {
 			"default": "./dist/components/ui/disclosure/disclosure-group.css"
 		},
+		"./drawer": {
+			"types": "./dist/components/ui/drawer/index.d.ts",
+			"import": "./dist/components/ui/drawer/index.js"
+		},
+		"./drawer/styles.css": {
+			"default": "./dist/components/ui/drawer/drawer.css"
+		},
 		"./feed": {
 			"types": "./dist/components/ui/feed/index.d.ts",
 			"import": "./dist/components/ui/feed/index.js"

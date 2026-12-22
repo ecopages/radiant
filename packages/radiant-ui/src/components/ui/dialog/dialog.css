@@ -10,9 +10,15 @@ rui-dialog {
 	@apply contents;
 }
 
+/* In the top layer the host is an empty box around the fixed root, without the browser's `[popover]` styles. */
+rui-dialog[popover] {
+	@apply fixed inset-auto m-0 block size-0 overflow-visible border-0 bg-transparent p-0 text-inherit;
+}
+
 @layer components {
 	.rui-dialog {
-		@apply fixed inset-0 z-modal flex items-center justify-center;
+		@apply fixed inset-0 flex items-center justify-center;
+		z-index: calc(var(--z-modal) + var(--rui-modal-level, 0));
 	}
 
 	.rui-dialog[hidden] {

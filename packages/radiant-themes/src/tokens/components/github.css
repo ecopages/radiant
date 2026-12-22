@@ -24,6 +24,11 @@
 	--size-control-lg: 2.5rem;
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--color-github-overlay);
+	--rui-drawer-shadow: var(--shadow-lg);
+}
+
 @layer components {
 	:root rui-tabs {
 		--rui-tabs-indicator-color: light-dark(#fd8c73, #f78166);
@@ -192,6 +197,10 @@
 		display: none;
 	}
 
+	:root .rui-drawer__surface {
+		@apply border border-border;
+	}
+
 	:root .rui-dialog__surface,
 	:root .rui-hover-card__content,
 	:root .rui-calendar {
@@ -280,16 +289,18 @@
 	 * Primer's underline nav. A border would sit below the tabs and leave the underline floating above the line, and the
 	 * list's horizontal scrolling clips a negative margin that would pull the tabs onto it.
 	 */
-	:root rui-tabs[variant='boxed'] .rui-tabs__list {
+	:root rui-tabs[variant='boxed'] .rui-tabs__list:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply gap-2 border-b-0 bg-transparent px-0 pt-0;
 		box-shadow: inset 0 -1px 0 var(--color-border);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
+	:root rui-tabs[variant='boxed'] .rui-tabs__tab:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply rounded-none text-sm text-on-surface opacity-100;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab[aria-selected='true'] {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab[aria-selected='true']:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply text-on-surface font-semibold;
 		border-bottom-color: var(--rui-tabs-indicator-color);
 	}
@@ -298,7 +309,9 @@
 	 * @remarks Primer's underline nav has no panel, but Radiant tabs own one. A bordered box keeps the panel distinct
 	 * from the page and clips its content so square code blocks respect the rounded corners.
 	 */
-	:root rui-tabs[variant='boxed'] .rui-tabs__panel {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__panel:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply mt-3 overflow-hidden rounded-container border border-border bg-surface;
 	}
 

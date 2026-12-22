@@ -1,0 +1,173 @@
+@reference '../../../styles/radiant-ui.css';
+
+rui-drawer {
+	--rui-drawer-size: 24rem;
+	--rui-drawer-max-height: 85dvh;
+	--rui-drawer-padding: var(--space-inset);
+	--rui-drawer-radius: var(--radius-container);
+	--rui-drawer-surface: var(--background);
+	--rui-drawer-shadow: var(--shadow-modal);
+	/* The title is a dialog title, which some themes bleed to the edge by this padding. */
+	--rui-dialog-padding: var(--rui-drawer-padding);
+	@apply contents;
+}
+
+/* In the top layer the host is an empty box around the fixed root, without the browser's `[popover]` styles. */
+rui-drawer[popover] {
+	@apply fixed inset-auto m-0 block size-0 overflow-visible border-0 bg-transparent p-0 text-inherit;
+}
+
+@layer components {
+	/*
+	 * `--_x` and `--_y` point from the resting place to the drawer's edge. The panel moves along them by the distance
+	 * of a drag, and by its whole size while hidden. `hidden` keeps the root rendered through a discrete `display`
+	 * transition until the exit has played.
+	 */
+	.rui-drawer {
+		--_x: 1;
+		--_y: 0;
+		@apply fixed inset-0 flex overflow-clip;
+		z-index: calc(var(--z-modal) + var(--rui-modal-level, 0));
+		justify-content: flex-end;
+		transition: display var(--duration-slow, 300ms) allow-discrete;
+	}
+
+	.rui-drawer[data-side='left'] {
+		--_x: -1;
+		justify-content: flex-start;
+	}
+
+	.rui-drawer:dir(rtl) {
+		--_x: -1;
+	}
+
+	.rui-drawer[data-side='left']:dir(rtl) {
+		--_x: 1;
+	}
+
+	.rui-drawer[data-side='top'] {
+		--_x: 0;
+		--_y: -1;
+		align-items: flex-start;
+	}
+
+	.rui-drawer[data-side='bottom'] {
+		--_x: 0;
+		--_y: 1;
+		align-items: flex-end;
+	}
+
+	.rui-drawer[hidden] {
+		@apply hidden;
+		transition-duration: var(--duration-normal, 200ms);
+	}
+
+	.rui-drawer__backdrop {
+		@apply absolute inset-0 bg-overlay;
+		transition: opacity var(--duration-slow, 300ms) var(--ease-out-strong, cubic-bezier(0.23, 1, 0.32, 1));
+	}
+
+	.rui-drawer[hidden] > .rui-drawer__backdrop {
+		opacity: 0;
+		transition-duration: var(--duration-normal, 200ms);
+	}
+
+	.rui-drawer__surface {
+		@apply relative flex flex-col text-on-background outline-none;
+		block-size: 100%;
+		inline-size: min(var(--rui-drawer-size), 85vw);
+		padding: var(--rui-drawer-padding);
+		background-color: var(--rui-drawer-surface);
+		box-shadow: var(--rui-drawer-shadow);
+		border-start-start-radius: var(--rui-drawer-radius);
+		border-end-start-radius: var(--rui-drawer-radius);
+		overscroll-behavior: contain;
+		/* None at rest: a transformed panel would hold the fixed backdrop of a dialog opened inside it. */
+		transform: none;
+		transition: transform var(--duration-slow, 300ms) var(--ease-out-strong, cubic-bezier(0.23, 1, 0.32, 1));
+	}
+
+	.rui-drawer[data-side='left'] > .rui-drawer__surface {
+		border-radius: 0;
+		border-start-end-radius: var(--rui-drawer-radius);
+		border-end-end-radius: var(--rui-drawer-radius);
+	}
+
+	.rui-drawer:is([data-side='top'], [data-side='bottom']) > .rui-drawer__surface {
+		block-size: auto;
+		inline-size: 100%;
+		max-block-size: var(--rui-drawer-max-height);
+	}
+
+	.rui-drawer[data-side='top'] > .rui-drawer__surface {
+		border-radius: 0 0 var(--rui-drawer-radius) var(--rui-drawer-radius);
+	}
+
+	.rui-drawer[data-side='bottom'] > .rui-drawer__surface {
+		border-radius: var(--rui-drawer-radius) var(--rui-drawer-radius) 0 0;
+	}
+
+	.rui-drawer[hidden] > .rui-drawer__surface {
+		transform: translate(calc(var(--_x) * 100%), calc(var(--_y) * 100%));
+		transition-duration: var(--duration-normal, 200ms);
+	}
+
+	.rui-drawer[data-dragging] > .rui-drawer__surface {
+		@apply select-none;
+		transform: translate(
+			calc(var(--_x) * var(--rui-drawer-drag, 0px)),
+			calc(var(--_y) * var(--rui-drawer-drag, 0px))
+		);
+		transition: none;
+	}
+
+	@starting-style {
+		.rui-drawer__backdrop {
+			opacity: 0;
+		}
+
+		.rui-drawer__surface {
+			transform: translate(calc(var(--_x) * 100%), calc(var(--_y) * 100%));
+		}
+	}
+
+	.rui-drawer__body {
+		@apply min-h-0 flex-1 overflow-y-auto;
+	}
+
+	.rui-drawer__handle {
+		@apply absolute flex cursor-grab touch-none items-center justify-center;
+		inset-block: 0;
+		inset-inline-start: 0;
+		inline-size: 1.25rem;
+	}
+
+	.rui-drawer__handle::before {
+		@apply h-12 w-1 rounded-full;
+		background-color: color-mix(in oklab, currentColor 35%, transparent);
+		content: '';
+	}
+
+	.rui-drawer[data-side='left'] > .rui-drawer__surface > .rui-drawer__handle {
+		inset-inline: auto 0;
+	}
+
+	.rui-drawer:is([data-side='top'], [data-side='bottom']) > .rui-drawer__surface > .rui-drawer__handle {
+		inset-inline: 0;
+		inset-block: 0 auto;
+		block-size: 1.25rem;
+		inline-size: auto;
+	}
+
+	.rui-drawer[data-side='top'] > .rui-drawer__surface > .rui-drawer__handle {
+		inset-block: auto 0;
+	}
+
+	.rui-drawer:is([data-side='top'], [data-side='bottom']) > .rui-drawer__surface > .rui-drawer__handle::before {
+		@apply h-1 w-12;
+	}
+
+	.rui-drawer[data-dragging] > .rui-drawer__surface > .rui-drawer__handle {
+		@apply cursor-grabbing;
+	}
+}

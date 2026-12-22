@@ -48,6 +48,11 @@
 	--rui-tooltip-shadow: 0 0 0 1px var(--color-vscode-menu-border), 0 2px 8px var(--color-vscode-widget-shadow);
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--color-vscode-widget);
+	--rui-drawer-shadow: 0 0 8px 2px var(--color-vscode-widget-shadow);
+}
+
 @layer components {
 	:root .rui-button {
 		@apply rounded-control border border-transparent font-normal shadow-none;
@@ -175,6 +180,11 @@
 		@apply bg-primary-container text-on-primary-container;
 	}
 
+	:root .rui-drawer__surface {
+		@apply border text-on-surface;
+		border-color: var(--color-vscode-widget-border);
+	}
+
 	/**
 	 * @remarks Widgets (dialogs, hovers, pickers, suggest lists) share the editor widget fill, a hairline border, and
 	 * the soft 8px `widget.shadow`.
@@ -243,12 +253,12 @@
 		background-color: var(--color-vscode-canvas);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__list {
+	:root rui-tabs[variant='boxed'] .rui-tabs__list:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply gap-0 border-b border-border p-0;
 		background-color: var(--color-vscode-subtle);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
+	:root rui-tabs[variant='boxed'] .rui-tabs__tab:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply relative border-0 border-e border-border text-sm font-normal opacity-100;
 		height: 2.1875rem;
 		margin-bottom: -1px;
@@ -258,14 +268,18 @@
 		transition: none;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab[aria-selected='true'] {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab[aria-selected='true']:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply font-normal;
 		background-color: var(--color-vscode-canvas);
 		color: var(--color-vscode-fg);
 		box-shadow: inset 0 1px 0 var(--color-vscode-blue);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__panel {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__panel:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		background-color: var(--color-vscode-canvas);
 	}
 

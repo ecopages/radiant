@@ -1,6 +1,9 @@
 import type { WithoutChildren } from '../../../lib/without-children';
 import type { JSX_PROPS } from '@ecopages/jsx';
+import { MODAL_KEEP_ATTRIBUTE } from '../../../controllers/inert-outside';
+import { keepAboveModals } from '../../../controllers/top-layer';
 import { RadiantElement, bindTo, bound, customElement, onEvent, onUpdated, prop, state, ref } from '@ecopages/radiant';
+import { isServer } from '@ecopages/radiant/is-server';
 import {
 	DEFAULT_TOAST_POSITION,
 	RUI_TOAST_DISMISS_EVENT,
@@ -106,6 +109,7 @@ function isInsideToaster(node: EventTarget | null, root: Element): boolean {
  * @remarks
  * `container` switches the host from `position: fixed` to absolute inside a
  * matched root — used by docs canvas demos so toasts render inside the preview.
+ * Over a modal in the top layer the host enters it too, with a `popover` attribute it sets and removes itself.
  * Document-level events: `rui-toast-show`, `rui-toast-dismiss`.
  *
  * The stack sits in a region landmark named `Notifications`. A further toaster on the page takes the lowest free number
@@ -121,7 +125,7 @@ function isInsideToaster(node: EventTarget | null, root: Element): boolean {
  * `closeLabel` to rename its close button (default `Close toast`). Not yet verified with
  * screen readers: NVDA with Firefox, JAWS with Chrome, VoiceOver with Safari.
  */
-@customElement('rui-toaster')
+@customElement('rui-toaster', { hostAttributes: { [MODAL_KEEP_ATTRIBUTE]: '' } })
 export class RuiToaster extends RadiantElement {
 	declare readonly [JSX_PROPS]?: WithoutChildren<RuiToasterProps>;
 
@@ -196,6 +200,7 @@ export class RuiToaster extends RadiantElement {
 		super.connectedCallback();
 		this.syncHostPosition();
 		this.syncContainer();
+		this.syncLayer();
 		this.unsubscribe ??= toastState.subscribe((toasts) => {
 			this.toasts = toasts;
 			this.announceNewToasts(toasts);
@@ -213,6 +218,7 @@ export class RuiToaster extends RadiantElement {
 		if (this.layoutFrame != null) cancelAnimationFrame(this.layoutFrame);
 		this.resetLayoutState();
 		connectedToasters.delete(this);
+		keepAboveModals(this, false);
 		super.disconnectedCallback();
 	}
 
@@ -236,6 +242,7 @@ export class RuiToaster extends RadiantElement {
 	onConfigUpdated(): void {
 		this.syncHostPosition();
 		this.syncContainer();
+		this.syncLayer();
 		this.scheduleLayoutSync();
 	}
 
@@ -347,6 +354,18 @@ export class RuiToaster extends RadiantElement {
 
 		this.dataset.contained = 'true';
 		this.style.position = 'absolute';
+	}
+
+	/**
+	 * @remarks
+	 * A toaster bound to a container is placed by it, so it cannot follow a modal into the top layer. A host on the
+	 * server never disconnects, so nothing would let go of it there.
+	 */
+	private syncLayer(): void {
+		if (isServer) {
+			return;
+		}
+		keepAboveModals(this, !this.hasAttribute('data-contained'));
 	}
 
 	private isStackExpanded(): boolean {
