@@ -249,10 +249,10 @@ function updateKeyedChildren(
 			);
 		} else {
 			if (!keep[index]) placeRecordBefore(record, insertionPoint, parent);
-			updateKeyedRecord(record, child.value, rootTarget, deferredProperties);
+			updateKeyedRecord(record, child.value, parent, insertionPoint, rootTarget, deferredProperties);
 		}
 
-		insertionPoint = record.start;
+		insertionPoint = nextInsertionPoint(record, insertionPoint, parent);
 	}
 
 	for (const [key, record] of [...keyedState.records]) {
@@ -334,11 +334,13 @@ function mountRangeRecord(
 function updateKeyedRecord(
 	record: MountedRangeRecord,
 	value: unknown,
+	parent: ParentNode,
+	referenceNode: ChildNode | null,
 	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
 ): void {
 	if (record.value === value && value !== undefined) return;
-	updateRecordContent(record, value, rootTarget, deferredProperties);
+	updateRecordContent(record, value, parent, referenceNode, rootTarget, deferredProperties);
 	record.value = value;
 }
 
@@ -346,11 +348,14 @@ function updateKeyedRecord(
  * Renders `value` into a record.
  *
  * @remarks A record that is one element takes a value of the same shape in place. Any other value replaces the
- * element, so the record gets markers first.
+ * element, so the record gets markers first: around the element, or before `referenceNode` when other code moved the
+ * element out of `parent`.
  */
 function updateRecordContent(
 	record: MountedRangeRecord,
 	value: unknown,
+	parent: ParentNode,
+	referenceNode: ChildNode | null,
 	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
 ): void {
@@ -360,7 +365,7 @@ function updateRecordContent(
 		const template = unwrapKeyedValue(value);
 
 		if (isTemplateResultLike(template) && patchTemplate(mounted.instance, template, deferredProperties)) return;
-		Object.assign(record, bracketNodes(start.parentNode!, [start], null));
+		Object.assign(record, bracketNodes(parent, start.parentNode === parent ? [start] : [], referenceNode));
 	}
 
 	record.mounted = updateRangeContent(record, value, mounted, rootTarget, deferredProperties);
@@ -385,17 +390,26 @@ function patchTemplate(
 /**
  * Moves a record before `referenceNode`, or to the end of `parent` when it is `null`.
  *
- * @remarks A record that is one element goes back to its place in the list even when other code took it out of the
- * page: without markers, the element is all that holds that place.
+ * @remarks A record that is one element stays where it is when other code moved it out of `parent`, as an open popup
+ * or a dragged item is.
  */
 function placeRecordBefore(record: MountedRangeRecord, referenceNode: ChildNode | null, parent: ParentNode): void {
 	const { end, start } = record;
 
 	if (start !== end) {
 		moveRangeBefore(start, end, referenceNode, parent);
-	} else if (start.parentNode !== parent || start.nextSibling !== referenceNode) {
+	} else if (start.parentNode === parent && start.nextSibling !== referenceNode) {
 		parent.insertBefore(start, referenceNode);
 	}
+}
+
+/** The node the record before `record` goes in front of: `record`, or what follows it when `record` left `parent`. */
+function nextInsertionPoint(
+	record: MountedRangeRecord,
+	referenceNode: ChildNode | null,
+	parent: ParentNode,
+): ChildNode | null {
+	return record.start.parentNode === parent ? record.start : referenceNode;
 }
 
 /**
@@ -471,8 +485,8 @@ function markLongestIncreasingRun(values: readonly number[]): boolean[] {
  *
  * @remarks A keyed entry keeps its record whatever unkeyed siblings come and go around it. As in a keyed list, a
  * key that appears twice is rendered once, at its first position. A list with no keyed entry, now or before, takes
- * the positional path, which updates its records in place. There, an item that is one element is only placed again
- * when it left the list: moving it for a node other code put beside it would drop its focus.
+ * the positional path, which updates its records in place. There, an item that is one element is not placed
+ * again: moving it for a node other code put beside it would drop its focus.
  */
 function updateMixedChildren(
 	range: ChildRange,
@@ -506,11 +520,9 @@ function updateMixedChildren(
 
 		if (entry) {
 			const { record } = entry;
-			if (record.start !== record.end || record.start.parentNode !== parent) {
-				placeRecordBefore(record, insertionPoint, parent);
-			}
-			updateRecordContent(record, value, rootTarget, deferredProperties);
-			insertionPoint = record.start;
+			if (record.start !== record.end) placeRecordBefore(record, insertionPoint, parent);
+			updateRecordContent(record, value, parent, insertionPoint, rootTarget, deferredProperties);
+			insertionPoint = nextInsertionPoint(record, insertionPoint, parent);
 			continue;
 		}
 
@@ -600,10 +612,10 @@ function updateRecordBefore(
 	parent: ParentNode,
 	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
-): ChildNode {
+): ChildNode | null {
 	placeRecordBefore(record, insertionPoint, parent);
-	updateRecordContent(record, value, rootTarget, deferredProperties);
-	return record.start;
+	updateRecordContent(record, value, parent, insertionPoint, rootTarget, deferredProperties);
+	return nextInsertionPoint(record, insertionPoint, parent);
 }
 
 function removeRangeRecord(record: MountedRangeRecord): void {

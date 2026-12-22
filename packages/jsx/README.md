@@ -261,7 +261,7 @@ The factory runs on every render and produces plain objects. Everything after it
 
 A tree also keeps the plain attribute values and text of the template it was built from. A later mount writes only the values that differ, so constants of the markup, such as a class, cost nothing per row. A new list item enters the page in one insertion.
 
-A list item that is one plain element marks its own place in the list. Any other item, such as a custom element, a fragment or text, sits between two empty text nodes. When other code removes a plain item or moves it to another parent, the next update of the list puts it back. A node that other code inserts beside a plain item is not part of the item, so it stays when the item is removed.
+A list item that is one plain element marks its own place in the list. Any other item, such as a custom element, a fragment or text, sits between two empty text nodes. A plain item that other code moved out of the list, such as an open popup or a dragged item, stays where it is: later updates still patch it, and the list removes it when its item goes. A node that other code inserts beside a plain item is not part of the item, so it stays when the item is removed.
 
 ## Direct DOM Usage
 

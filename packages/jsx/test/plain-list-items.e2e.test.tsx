@@ -62,14 +62,53 @@ describe('list items that are one plain element', () => {
 		expect(order()).toBe('');
 	});
 
-	test('go back to their place after other code took one out of the page', () => {
+	test.each(['keyed', 'by position'])('stay where other code moved them, and return to their place, %s', (mode) => {
+		const view = (ids: string[], title: string, bold = '') => (
+			<ul>
+				{ids.map((id) => {
+					const key = mode === 'keyed' ? id : undefined;
+					return id === bold ? (
+						<b key={key}>{id}</b>
+					) : (
+						<li key={key} data-id={id} title={title}>
+							{id}
+						</li>
+					);
+				})}
+			</ul>
+		);
+		const { container, render } = mount(view(['a', 'b', 'c'], 'one'));
+		const list = container.querySelector('ul')!;
+		const moved = container.querySelector<HTMLElement>('[data-id=b]')!;
+		const placeholder = document.createComment('');
+		moved.replaceWith(placeholder);
+		document.body.append(moved);
+
+		render(view(['a', 'b', 'c', 'd'], 'two'));
+		expect(moved.parentNode).toBe(document.body);
+		expect(moved.title).toBe('two');
+		expect(list.textContent).toBe('acd');
+
+		placeholder.replaceWith(moved);
+		render(view(['a', 'b', 'c', 'd'], 'three'));
+		expect(list.textContent).toBe('abcd');
+
+		document.body.append(moved);
+		render(view(['a', 'b', 'c', 'd'], 'four', 'b'));
+		expect(list.textContent).toBe('abcd');
+		moved.remove();
+	});
+
+	test('leave the page with their item when other code moved them', () => {
 		const view = (ids: string[]) => <ul>{ids.map((id) => row(id))}</ul>;
 		const { container, render } = mount(view(['a', 'b', 'c']));
+		const moved = container.querySelector('[data-id=b]')!;
+		document.body.append(moved);
 
-		container.querySelector('[data-id=b]')!.remove();
-		render(view(['a', 'b', 'c', 'd']));
+		render(view(['c', 'a']));
 
-		expect(container.textContent).toBe('abcd');
+		expect(moved.isConnected).toBe(false);
+		expect(container.textContent).toBe('ca');
 	});
 
 	test('without keys, change shape and shrink by position', () => {

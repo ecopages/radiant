@@ -6,8 +6,8 @@ import {
 	collectHydratedChildRanges,
 	countHydratedRangeNodes,
 	getHydrationLayout,
-	isolateCollapsedAdjacentTextRuns,
 	isolateHydratedTextRange,
+	separateTemplateText,
 	type HydratedChildRange,
 	type HydrationLayout,
 } from './hydration-planning.ts';
@@ -69,11 +69,8 @@ export function hydrateTemplateInstance(
 	const resolveHostNode = createHostPathResolver(hostRoots);
 	const compiledTemplate = getCompiledTemplate(template);
 	const layout = getHydrationLayout(compiledTemplate);
+	separateTemplateText(layout, template.values, resolveHostNode);
 	const hydratedChildRanges = collectHydratedChildRanges(layout, template.values, resolveHostNode);
-
-	if (layout.hasSharedParent) {
-		isolateCollapsedAdjacentTextRuns(layout, template.values, hydratedChildRanges, resolveHostNode);
-	}
 
 	const parts = createHydratedLiveTemplateParts(
 		compiledTemplate.blueprint.content,
