@@ -136,6 +136,7 @@ The `layout="docs"` site header row and body row are capped at `--rui-sidebar-co
 | `mobile-default-open` (`mobileDefaultOpen`) | `boolean` | `false` | Open state on mobile when uncontrolled (mount and when the viewport crosses into mobile). |
 | `open` | `boolean` | | Controlled open state. Viewport crossings do not override this. |
 | `mobile-breakpoint` (`mobileBreakpoint`) | `number` | | Width below which the mobile rail applies. |
+| `top-layer` (`topLayer`) | `boolean` | `false` | Shows the open mobile drawer in the browser's top layer, so no ancestor confines or clips it. Popups that other libraries add to `document.body` are then painted behind it, as in [Drawer](/docs/overlays/drawer#escape-a-clipping-ancestor). |
 | `label` | `string` | `Sidebar` | Accessible name for the `complementary` landmark. |
 | `match-active` (`matchActive`) | `boolean` | `false` | Highlight the current route in the menu. |
 | `match-mode` (`matchMode`) | `pathname` · … | `pathname` | Route matching mode. |

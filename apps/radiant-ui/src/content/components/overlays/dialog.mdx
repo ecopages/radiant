@@ -98,8 +98,19 @@ Select, combobox, menu button, popover, hover card, tooltip, date field and date
 - Toasts: a toast shows above the dialog, takes no focus and is not closed by Escape; Escape closes the dialog.
 - Nesting: set `open` on a `rui-dialog` inside another to stack them. Escape, the backdrop and the close button act on the inner one first, and focus returns to the inner opener. `openDialog` and `data-dialog-open` keep one dialog open and close the current one.
 - Popups that portal into the dialog surface inherit its text color, font and alignment, can be reached by descendant selectors on the dialog (`.my-dialog button`), join the dialog's Tab order at the end of the surface, and are not under `document.body`.
-- The dialog stays where you write it in the page. An ancestor with `transform`, `filter` or `contain` confines it and its backdrop to that element, so write it outside such an element, near the end of the page.
 - The page behind the dialog is `inert` while it is open. An element marked `data-modal-keep` stays usable, with everything inside it; `rui-toaster` marks itself. Live regions keep announcing, with the links and controls in them turned off. What you add to the page while the dialog is open stays usable until another modal opens over it.
+
+## Escape a clipping ancestor
+
+The dialog stays where you write it in the page, so an ancestor with `transform`, `filter` or `contain` confines it and its backdrop to that element. Write it outside such an element, or set `topLayer` to show it in the browser's top layer, where no ancestor confines or clips it.
+
+```tsx
+<RuiDialog topLayer label="Details">
+  ...
+</RuiDialog>
+```
+
+It is off by default because no `z-index` reaches above the top layer. Popups that another library adds to `document.body`, such as address suggestions or a captcha, are painted behind the dialog, and so is a `portal-container` outside it. Popups from this package that open inside the dialog, toasts, and any dialog or drawer opened over it stay on top. A `rui-toaster` with a `container` stays in its container. `topLayer` is read when the dialog opens.
 
 ## Theming
 
@@ -138,6 +149,7 @@ rui-dialog {
 | `open` | `boolean` | `false` | Whether the dialog is open. |
 | `alert` | `boolean` | `false` | Uses `role="alertdialog"` for workflow-interrupting confirmations. |
 | `label` | `string` | `''` | Accessible name when there is no visible title. |
+| `top-layer` | `boolean` | `false` | Shows the open dialog in the browser's top layer. See [Escape a clipping ancestor](#escape-a-clipping-ancestor). |
 
 ### Light-DOM contract
 

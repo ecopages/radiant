@@ -4,6 +4,7 @@ import { FocusTrapController, type FocusTrapControllerConfig } from './focus-tra
 import { isWithin } from './portal-controller';
 import { elementsOutside, isClosedOff, setInert } from './inert-outside';
 import { ScrollLockController } from './scroll-lock-controller';
+import { hasExitInTopLayer, leaveTopLayer, showInTopLayer } from './top-layer';
 
 /** The surface a `ModalController` makes modal, and what it calls back. */
 export type ModalControllerConfig = Pick<
@@ -16,6 +17,22 @@ export type ModalControllerConfig = Pick<
 	 * @remarks An inert backdrop takes no press, so a backdrop beside the surface needs the wrapper here.
 	 */
 	getRoot?: () => HTMLElement | null;
+	/**
+	 * Whether the modal is shown in the browser's top layer, read when it opens. Defaults to `false`.
+	 *
+	 * @remarks
+	 * There, no ancestor confines or clips it and no `z-index` on the page reaches above it, which also puts popups
+	 * that other code adds to `document.body` behind it. It stays until the transitions on the root itself end.
+	 */
+	getTopLayer?: () => boolean;
+	/**
+	 * The element that enters the top layer. Defaults to the root.
+	 *
+	 * @remarks
+	 * It gets the `popover` attribute, so its styles have to undo the browser's own for popovers. Safari plays no
+	 * `display` transition on this element, only below it: a root that exits with one needs a wrapper here.
+	 */
+	getTopLayerElement?: () => HTMLElement | null;
 	/** Escape reached this modal and no layer above it took the key. The owner closes, which calls `destroy()`. */
 	onEscape: (event: Event) => void;
 };
@@ -62,6 +79,10 @@ function currentTurn(): number {
  * level, from 0, as `--rui-modal-level`; add it to the root's `z-index` so the one on top is also painted there. A modal with
  * another open inside it takes that one's level, because the inner one cannot be painted above its container.
  *
+ * A modal opened over one in the top layer goes there too, whatever its `getTopLayer`, or it would be painted below.
+ * It goes back to its place once nothing below it is there.
+ * One opened inside it is part of it and stays in place.
+ *
  * The backdrop, the open state and its events belong to the owner. It has no `createX` factory, because a modal
  * attaches when it opens and not when its host connects. Release it from the host's cleanup too, so an element
  * removed while open does not leave the page locked.
@@ -74,6 +95,9 @@ export class ModalController implements Controller {
 	private root: HTMLElement | null = null;
 	private turn = 0;
 	private holding = false;
+	private wantsTopLayer = false;
+	private inTopLayer = false;
+	private layerElement: HTMLElement | null = null;
 	private outside: readonly HTMLElement[] = [];
 	private opener: HTMLElement | null = null;
 
@@ -102,6 +126,8 @@ export class ModalController implements Controller {
 		const root = this.config.getRoot?.() ?? surface;
 		this.root = root;
 		this.turn = currentTurn();
+		this.layerElement = this.config.getTopLayerElement?.() ?? root;
+		this.wantsTopLayer = this.config.getTopLayer?.() ?? false;
 		const above = opened.findIndex((other) => this.isBelow(root, other));
 		opened.splice(above === -1 ? opened.length : above, 0, this);
 		ModalController.sync();
@@ -119,6 +145,10 @@ export class ModalController implements Controller {
 				other.opener = this.opener;
 			}
 		}
+		if (this.holding && this.inTopLayer && this.layerElement) {
+			leaveTopLayer(this.layerElement, root, () => ModalController.sync());
+		}
+		this.layerElement = null;
 		ModalController.sync({ modal: this, root });
 	}
 
@@ -139,14 +169,46 @@ export class ModalController implements Controller {
 	}
 
 	/**
+	 * What `shown` has in the top layer, in order.
+	 *
+	 * @remarks
+	 * A modal that did not ask for it is there only while it would be painted below otherwise: over another one, or
+	 * over the exit of one it was above or that was playing when it appeared.
+	 */
+	private static topLayerElements(shown: readonly ModalController[]): HTMLElement[] {
+		const elements: HTMLElement[] = [];
+		for (const modal of shown) {
+			const element = modal.layerElement;
+			if (!element) {
+				continue;
+			}
+			const below = elements.at(-1);
+			modal.inTopLayer =
+				modal.wantsTopLayer ||
+				(below !== undefined && !below.contains(element)) ||
+				((modal.inTopLayer || !modal.holding) && hasExitInTopLayer());
+			if (modal.inTopLayer) {
+				elements.push(element);
+			}
+		}
+		return elements;
+	}
+
+	/**
 	 * Brings what every modal holds in line with which are open and shown.
 	 *
-	 * @remarks The page is given back before focus is returned, because an inert element refuses focus.
+	 * @remarks The page is given back before focus is returned, because an inert element refuses focus. The focused
+	 * element is read first, because an `autofocus` inside a modal takes focus as the modal enters the top layer.
 	 */
 	private static sync(closed?: { modal: ModalController; root: HTMLElement }): void {
 		const shown = ModalController.shown();
+		const focused = document.activeElement as HTMLElement | null;
+		showInTopLayer(ModalController.topLayerElements(shown));
 		for (const modal of shown) {
-			modal.hold(shown.findLastIndex((other) => modal.root?.contains(other.root)));
+			modal.hold(
+				shown.findLastIndex((other) => modal.root?.contains(other.root)),
+				focused,
+			);
 		}
 		setInert(shown.at(-1)?.outside ?? []);
 		const leaving = opened.filter((modal) => modal.holding && !shown.includes(modal)).reverse();
@@ -191,7 +253,7 @@ export class ModalController implements Controller {
 		}
 	}
 
-	private hold(level: number): void {
+	private hold(level: number, focused: HTMLElement | null): void {
 		if (!this.root) {
 			return;
 		}
@@ -200,7 +262,7 @@ export class ModalController implements Controller {
 			return;
 		}
 		this.holding = true;
-		this.opener = document.activeElement as HTMLElement | null;
+		this.opener = focused;
 		this.outside = elementsOutside(this.root);
 		this.focusTrap.attach();
 		this.scrollLock.attach();

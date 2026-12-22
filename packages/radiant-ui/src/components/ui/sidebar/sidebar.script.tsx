@@ -48,6 +48,11 @@ export type RuiSidebarProps = {
 	resizable?: boolean;
 	/** Hide on viewports below this width. Default: `768`. */
 	mobileBreakpoint?: number;
+	/**
+	 * Shows the open mobile drawer in the browser's top layer, so no ancestor confines or clips it. Read when it opens.
+	 * Popups that other libraries add to `document.body` are then painted behind it. Default: `false`.
+	 */
+	topLayer?: boolean;
 	/** Accessible name of the `complementary` landmark (the host), also used by the resize handle label. Default: `Sidebar`. */
 	label?: string;
 	/**
@@ -110,6 +115,7 @@ function isHorizontalSide(side: RuiSidebarSide): boolean {
  * - `[data-ref="root"]` — inner shell. Host mirrors `data-state`, `data-collapsible`,
  *   `data-variant`, `data-side`, and `data-mobile` on the shell and the host. While the mobile drawer is open it is a
  *   modal dialog: host sets `role="dialog"`, `aria-modal`, `aria-label` and `tabindex`, and removes them on close.
+ *   In the top layer (`topLayer`) it also has `popover`, until its exit has played.
  * - `[data-ref="pane"]` — pane container (no role; the landmark is the host). Host sets `inert`
  *   and `data-side` / `data-variant`.
  *
@@ -168,6 +174,7 @@ export class RuiSidebar extends RadiantElement {
 	@prop({ type: Boolean, defaultValue: false }) mobileDefaultOpen: boolean;
 	@prop({ type: Boolean, attribute: 'open' }) open: boolean | undefined;
 	@prop({ type: Number, defaultValue: SIDEBAR_MOBILE_BREAKPOINT_PX }) mobileBreakpoint: number;
+	@prop({ type: Boolean, reflect: true, attribute: 'top-layer', defaultValue: false }) topLayer: boolean;
 	@prop({ type: String, defaultValue: 'Sidebar' })
 	@bindTo({ attr: 'aria-label' })
 	label: string;
@@ -212,6 +219,7 @@ export class RuiSidebar extends RadiantElement {
 	 */
 	private readonly modal = new ModalController({
 		getSurface: () => this.rootTarget,
+		getTopLayer: () => this.topLayer,
 		getReturnFocus: () => (this.isMobile ? null : (document.activeElement as HTMLElement | null)),
 		onEscape: (event) => {
 			event.preventDefault();

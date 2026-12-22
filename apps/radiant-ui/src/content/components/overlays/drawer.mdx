@@ -72,10 +72,21 @@ import '@ecopages/radiant-ui/drawer';
 
 Add `RuiDrawerHandle` to let the user drag the drawer toward its edge. It closes after a quick flick, or once dragged two fifths of its size. Dragging works from the handle only, so text stays selectable and content scrolls. It is off under reduced motion and has no keyboard equivalent, so always keep a close button.
 
+## Escape a clipping ancestor
+
+The drawer stays where you write it in the page, so an ancestor with `transform`, `filter` or `contain` confines it and its backdrop to that element. Write it outside such an element, or set `topLayer` to show it in the browser's top layer, where no ancestor confines or clips it.
+
+```tsx
+<RuiDrawer topLayer label="Details">
+  ...
+</RuiDrawer>
+```
+
+It is off by default because no `z-index` reaches above the top layer. Popups that another library adds to `document.body`, such as address suggestions or a captcha, are painted behind the drawer, and so is a `portal-container` outside it. Popups from this package that open inside the drawer, toasts, and any dialog or drawer opened over it stay on top. A `rui-toaster` with a `container` stays in its container. `topLayer` is read when the drawer opens.
+
 ## Accessibility
 
 - Give every drawer a name with `RuiDrawerTitle` or `label`.
-- The drawer stays where you write it in the page. An ancestor with `transform`, `filter` or `contain` confines it and its backdrop to that element, so write it outside such an element, near the end of the page.
 - Focus moves into the drawer, stays there and returns to where it was on close. The page behind is `inert` and does not scroll; what you add to it while the drawer is open stays usable until another modal opens.
 - Escape closes the innermost open layer, so a tooltip, menu or dialog inside the drawer closes first.
 - Toasts stay usable. Mark any other element that should with `data-modal-keep`. Live regions keep announcing, with the links and controls in them turned off.
@@ -106,6 +117,7 @@ rui-drawer {
 | `open` | `boolean` | `false` | Whether the drawer is open. |
 | `side` | `'left' \| 'right' \| 'top' \| 'bottom'` | `'right'` | The edge it opens from. |
 | `label` | `string` | `''` | Accessible name when there is no visible title. |
+| `top-layer` | `boolean` | `false` | Shows the open drawer in the browser's top layer. See [Escape a clipping ancestor](#escape-a-clipping-ancestor). |
 
 ### Events
 
