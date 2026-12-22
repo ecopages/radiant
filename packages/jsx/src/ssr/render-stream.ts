@@ -9,7 +9,12 @@ export type AsyncView = () => JsxRenderable | Promise<JsxRenderable>;
 export type AsyncRenderOptions = {
 	/** Output mode, as in `renderToString`. */
 	mode?: RenderToStringMode;
-	/** Stops the render, for example when the client disconnects. */
+	/**
+	 * Stops the render, for example at a time limit or when the client disconnects.
+	 *
+	 * @remarks An abort before the content outside every `Loading` element is ready rejects with the abort reason. After
+	 * that, each `Loading` element still waiting counts as failed, with that reason as its error.
+	 */
 	signal?: AbortSignal;
 	/**
 	 * Called for each error in a `Loading` element, with the element's id.
@@ -33,7 +38,8 @@ export type StreamResult = {
 	shell: Promise<string>;
 	/**
 	 * Late content, in the order it becomes ready. The content of a nested `Loading` always comes after the content
-	 * that holds it. Ends when all of it was sent, when the shell fails, or on abort. Can be read once.
+	 * that holds it. Ends when all of it was sent or when the shell fails. On abort it sends the `error` views of content
+	 * that is still pending, then ends. Can be read once.
 	 */
 	chunks: AsyncIterable<StreamChunk>;
 };
@@ -103,7 +109,9 @@ export function renderToStringAsync(view: AsyncView, options: AsyncRenderOptions
 	const settleBoundaries = async (settled: SettledHtml): Promise<void> => {
 		await Promise.all(
 			listBoundaries(settled).map(async (boundary) => {
-				const outcome = onError ? await resolveBoundary(boundary) : await resolveContent(boundary);
+				const outcome = onError
+					? await resolveBoundary(boundary, signal)
+					: await untilAborted(resolveContent(boundary), signal);
 				outcomes.set(boundary, outcome);
 				if (outcome.status === 'ready') await settleBoundaries(outcome.settled);
 			}),
@@ -121,12 +129,12 @@ export function renderToStringAsync(view: AsyncView, options: AsyncRenderOptions
 
 	const render = async (): Promise<string> => {
 		const settings = createCollectorSettings(onError !== undefined);
-		const settled = await settle(await renderAsyncView(view, options, settings));
+		const settled = await untilAborted(renderAsyncView(view, options, settings).then(settle), signal);
 		await settleBoundaries(settled);
 		return write(settled);
 	};
 
-	return untilAborted(render(), signal);
+	return render();
 }
 
 /**
@@ -160,7 +168,7 @@ export function renderToStream(view: AsyncView, options: StreamOptions = {}): St
 	const watch = (boundary: AsyncBoundary): Promise<BoundaryOutcome> => {
 		let outcome = watched.get(boundary);
 		if (!outcome) {
-			outcome = resolveBoundary(boundary).then((result) => {
+			outcome = resolveBoundary(boundary, signal).then((result) => {
 				outcomes.set(boundary, result);
 				return result;
 			});
@@ -191,7 +199,7 @@ export function renderToStream(view: AsyncView, options: StreamOptions = {}): St
 			void watch(boundary).then((result) => {
 				waiting -= 1;
 				try {
-					const html = signal?.aborted ? undefined : writeOutcome(result, id);
+					const html = writeOutcome(result, id);
 					if (html !== undefined) ready.push({ id, html });
 				} finally {
 					wake();
@@ -223,10 +231,9 @@ export function renderToStream(view: AsyncView, options: StreamOptions = {}): St
 		wake();
 	};
 	shell.then(finishShell, finishShell);
-	signal?.addEventListener('abort', () => wake(), { once: true });
 
 	async function* readChunks(): AsyncGenerator<StreamChunk> {
-		while (!signal?.aborted) {
+		while (true) {
 			const chunk = ready.shift();
 			if (chunk) {
 				yield chunk;
@@ -245,9 +252,10 @@ async function resolveContent(boundary: AsyncBoundary): Promise<BoundaryOutcome>
 	return { status: 'ready', settled: await settle(await boundary.content) };
 }
 
-async function resolveBoundary(boundary: AsyncBoundary): Promise<BoundaryOutcome> {
+/** Never rejects: content that fails, or is still pending when `signal` aborts, gives a failed outcome. */
+async function resolveBoundary(boundary: AsyncBoundary, signal: AbortSignal | undefined): Promise<BoundaryOutcome> {
 	try {
-		return await resolveContent(boundary);
+		return await untilAborted(resolveContent(boundary), signal);
 	} catch (error) {
 		try {
 			return { status: 'failed', errors: [error], errorHtml: await boundary.renderError() };

@@ -147,10 +147,59 @@ describe('renderToStringAsync', () => {
 		expect(onError).not.toHaveBeenCalled();
 	});
 
+	test('on abort with onError, counts pending content as failed and keeps the rest', async () => {
+		const never = deferred();
+		const reason = new Error('time limit');
+		const controller = new AbortController();
+		const onError = vi.fn();
+		const html = renderToStringAsync(
+			() => (
+				<main>
+					<Loading fallback="wait" error={<i>sorry</i>}>
+						<never.Content />
+					</Loading>
+					<Loading fallback="still waiting">
+						<never.Content />
+					</Loading>
+					<Loading fallback="wait">
+						<Now text="ok" />
+					</Loading>
+				</main>
+			),
+			{ onError, signal: controller.signal },
+		);
+		await new Promise((resolve) => setTimeout(resolve));
+		controller.abort(reason);
+
+		expect(await html).toBe('<main><i>sorry</i>still waiting<b>ok</b></main>');
+		expect(onError.mock.calls).toEqual([
+			[reason, 'b0'],
+			[reason, 'b1'],
+		]);
+	});
+
+	test.each([undefined, vi.fn()])(
+		'on abort, rejects while content outside a boundary is pending',
+		async (onError) => {
+			const never = deferred();
+			const controller = new AbortController();
+			const html = renderToStringAsync(() => <never.Content />, { onError, signal: controller.signal });
+			controller.abort(new Error('time limit'));
+
+			await expect(html).rejects.toThrow('time limit');
+		},
+	);
+
 	test('rejects with the abort reason', async () => {
 		const { Content } = deferred();
 		const controller = new AbortController();
-		const html = renderToStringAsync(() => <Content />, { signal: controller.signal });
+		const view = () => (
+			<Loading fallback="wait" error="sorry">
+				<Content />
+			</Loading>
+		);
+		const html = renderToStringAsync(view, { signal: controller.signal });
+		await new Promise((resolve) => setTimeout(resolve));
 		controller.abort(new Error('gone'));
 
 		await expect(html).rejects.toThrow('gone');
@@ -305,6 +354,86 @@ describe('renderToStream', () => {
 
 		await expect(shell).rejects.toBe(error);
 		expect(await readAll(chunks)).toEqual([]);
+	});
+
+	test('on abort, sends the error views of pending content, reports each, and ends', async () => {
+		const never = deferred();
+		const outer = deferred();
+		const reason = new Error('time limit');
+		const controller = new AbortController();
+		const onError = vi.fn();
+		const { shell, chunks } = renderToStream(
+			() => (
+				<main>
+					<Loading fallback="1" error={<i>sorry</i>}>
+						<never.Content />
+					</Loading>
+					<Loading fallback="2">
+						<never.Content />
+					</Loading>
+					<Loading fallback="3">
+						<outer.Content />
+					</Loading>
+				</main>
+			),
+			{ onError, signal: controller.signal },
+		);
+		await shell;
+		const all = readAll(chunks);
+		outer.resolve(
+			<Loading fallback="4" error="nested">
+				<never.Content />
+			</Loading>,
+		);
+		await new Promise((resolve) => setTimeout(resolve));
+		controller.abort(reason);
+
+		expect(await all).toEqual([
+			{ id: 'b2', html: pending('b3', '4') },
+			{ id: 'b0', html: '<i>sorry</i>' },
+			{ id: 'b3', html: 'nested' },
+		]);
+		expect(onError.mock.calls).toEqual([
+			[reason, 'b0'],
+			[reason, 'b1'],
+			[reason, 'b3'],
+		]);
+	});
+
+	test('rejects the shell on abort while content outside a boundary is pending, and sends nothing', async () => {
+		const never = deferred();
+		const controller = new AbortController();
+		const { shell, chunks } = renderToStream(() => <never.Content />, { signal: controller.signal });
+		controller.abort(new Error('time limit'));
+
+		await expect(shell).rejects.toThrow('time limit');
+		expect(await readAll(chunks)).toEqual([]);
+	});
+
+	test('watches the signal for many boundaries without a listener warning', async () => {
+		const warned = vi.fn();
+		process.on('warning', warned);
+		const never = deferred();
+		const controller = new AbortController();
+		const { shell, chunks } = renderToStream(
+			() => (
+				<ul>
+					{Array.from({ length: 50 }, () => (
+						<Loading fallback="wait">
+							<never.Content />
+						</Loading>
+					))}
+				</ul>
+			),
+			{ signal: controller.signal },
+		);
+		await shell;
+		controller.abort();
+		await readAll(chunks);
+		await new Promise((resolve) => setTimeout(resolve));
+		process.off('warning', warned);
+
+		expect(warned).not.toHaveBeenCalled();
 	});
 
 	test('ends the chunks on abort while content is pending', async () => {

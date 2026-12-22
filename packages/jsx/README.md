@@ -571,7 +571,7 @@ for await (const { id, html } of chunks) {
 - **`view` is a function.** Components run when their element is created, so a tree built before the call is outside the render scope.
 - **The shell** waits for async content outside a `<Loading>`, and rejects with its original error. Content that needs no I/O goes inline, with no fallback.
 - **Order.** The content of a nested `<Loading>` always comes after the content that holds it. Keep that order, and send `before`, `html` and `after` together. `html` may be a bare `<tr>` or `<option>`, so do not parse it as body content.
-- **Errors.** `onError(error, id)` runs for each failure in a `<Loading>`, before `chunks` ends. An aborted `signal` ends `chunks`, or rejects a shell that is not ready.
+- **Errors.** `onError(error, id)` runs for each failure in a `<Loading>`, before `chunks` ends. When `signal` aborts, each `<Loading>` still waiting counts as failed with the abort reason: its `error` view is sent, then `chunks` ends. A shell that is not ready rejects. `onError` also runs when the signal aborts because the client left, so abort with a distinct reason for a time limit if you log errors.
 - **`idPrefix`** keeps ids apart when one document holds several renders.
 - **Scope.** Late content renders in the scope where it was placed: context providers, `withActiveSsrScopeValue(...)` and the caller's own `AsyncLocalStorage`.
 - **Rejected, with an error that names the position:** attributes, the text of `title`, `textarea` and raw-text elements, `<Loading>` inside `svg` or `math`, a custom element's own `render()`, `renderToString(...)`, and the browser.
