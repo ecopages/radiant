@@ -33,6 +33,8 @@ export abstract class ModalHostElement<ExtraReason extends string = never> exten
 
 	@prop({ type: String, defaultValue: '' }) label: string;
 
+	@prop({ type: Boolean, reflect: true, attribute: 'top-layer', defaultValue: false }) topLayer: boolean;
+
 	@ref('root') rootTarget: HTMLElement | null;
 	@ref('dialog') dialogTarget: HTMLElement | null;
 
@@ -75,6 +77,8 @@ export abstract class ModalHostElement<ExtraReason extends string = never> exten
 	private readonly modal = new ModalController({
 		getSurface: () => this.dialogTarget,
 		getRoot: () => this.rootTarget,
+		getTopLayer: () => this.topLayer,
+		getTopLayerElement: () => this,
 		getFocusable: () => (this.dialogTarget ? this.getFocusable(this.dialogTarget) : []),
 		getStrict: () => this.isFocusStrict(),
 		onEscape: (event) => {

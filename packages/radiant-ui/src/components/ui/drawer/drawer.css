@@ -12,6 +12,11 @@ rui-drawer {
 	@apply contents;
 }
 
+/* In the top layer the host is an empty box around the fixed root, without the browser's `[popover]` styles. */
+rui-drawer[popover] {
+	@apply fixed inset-auto m-0 block size-0 overflow-visible border-0 bg-transparent p-0 text-inherit;
+}
+
 @layer components {
 	/*
 	 * `--_x` and `--_y` point from the resting place to the drawer's edge. The panel moves along them by the distance

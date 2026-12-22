@@ -21,6 +21,11 @@ export type RuiDrawerProps = {
 	side?: RuiDrawerSide;
 	/** Accessible name when there is no visible title. */
 	label?: string;
+	/**
+	 * Shows the open drawer in the browser's top layer, so no ancestor confines or clips it. Read when it opens.
+	 * Popups that other libraries add to `document.body` are then painted behind it. Default: `false`.
+	 */
+	topLayer?: boolean;
 };
 
 export type RuiDrawerCloseDetail = ModalCloseDetail<'drag'>;
@@ -53,6 +58,8 @@ const FLICK_SPEED = 0.5;
  *   and `--rui-drawer-drag`, the distance of a drag.
  *   The view seeds `role="dialog"`, `aria-modal="true"`, and `tabIndex="-1"`.
  *
+ * Host-owned on `<rui-drawer>`: `popover`, while `top-layer` or a modal below it puts the drawer in the top layer.
+ *
  * Optional:
  * - `[data-dialog-title]` — visible name. Host assigns `id` and wires `aria-labelledby` when text is present.
  * - `[data-dialog-body]` — supplementary description. Host assigns `id` and wires `aria-describedby`.
@@ -70,6 +77,7 @@ const FLICK_SPEED = 0.5;
  * @attr {boolean} open - Whether the drawer is open. Default: `false`.
  * @attr {('left'|'right'|'top'|'bottom')} side - The edge the drawer opens from. Default: `right`.
  * @attr {string} label - Accessible name when there is no visible title.
+ * @attr {boolean} top-layer - Shows the open drawer in the browser's top layer; read when it opens. Default: `false`.
  * @fires rui-close - Emitted when the user closes the drawer; `detail.reason` is `escape`, `backdrop`, `dismiss` or `drag`.
  *
  * @cssprop --rui-drawer-size - Width of a `left` or `right` drawer. Default: `24rem`, at most 85% of the viewport.
@@ -82,7 +90,8 @@ const FLICK_SPEED = 0.5;
  * @remarks
  * A drag is off when the user asks for reduced motion; the other ways to close stay.
  *
- * It renders in place, so an ancestor with `transform`, `filter` or `contain` confines it and its backdrop.
+ * It renders in place, so an ancestor with `transform`, `filter` or `contain` confines it and its backdrop unless
+ * `top-layer` is set.
  */
 @customElement('rui-drawer')
 export class RuiDrawer extends ModalHostElement<'drag'> {

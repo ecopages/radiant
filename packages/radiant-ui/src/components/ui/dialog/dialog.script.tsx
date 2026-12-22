@@ -13,6 +13,11 @@ export type RuiDialogProps = {
 	alert?: boolean;
 	/** Accessible name when there is no visible title. */
 	label?: string;
+	/**
+	 * Shows the open dialog in the browser's top layer, so no ancestor confines or clips it. Read when it opens.
+	 * Popups that other libraries add to `document.body` are then painted behind it. Default: `false`.
+	 */
+	topLayer?: boolean;
 };
 
 export type RuiDialogCloseDetail = ModalCloseDetail;
@@ -36,6 +41,8 @@ export type RuiDialogCloseDetail = ModalCloseDetail;
  *   `aria-label` (from `label` when there is no title), and `aria-describedby` (from body).
  *   The view seeds `role="dialog"` or `role="alertdialog"`, `aria-modal="true"`, and `tabIndex="-1"`.
  *
+ * Host-owned on `<rui-dialog>`: `popover`, while `top-layer` or a modal below it puts the dialog in the top layer.
+ *
  * Optional:
  * - `[data-dialog-title]` — visible name. Host assigns `id` and wires `aria-labelledby` when text is present.
  * - `[data-dialog-body]` — supplementary description. Host assigns `id` and wires `aria-describedby`.
@@ -56,6 +63,7 @@ export type RuiDialogCloseDetail = ModalCloseDetail;
  * @attr {boolean} open - Whether the dialog is open. Default: `false`.
  * @attr {boolean} alert - Uses `role="alertdialog"` for workflow-interrupting confirmations. Default: `false`.
  * @attr {string} label - Accessible name when there is no visible title.
+ * @attr {boolean} top-layer - Shows the open dialog in the browser's top layer; read when it opens. Default: `false`.
  * @fires rui-close - Emitted when the dialog is dismissed; `detail.reason` is `escape`, `backdrop`, or `dismiss`.
  *
  * @cssprop --rui-dialog-max-width - Surface max inline size. Default: `28rem`.
