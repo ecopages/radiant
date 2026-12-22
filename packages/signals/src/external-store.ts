@@ -108,18 +108,18 @@ class ExternalStoreSignal<Snapshot, Selected> extends SignalNode<Selected> imple
 	 * If subscribing throws, the subscriber is removed and the error rethrown.
 	 */
 	public subscribe(notify: SignalSubscriber<Selected>): () => void {
-		this.subscribers.add(notify);
+		this.addSubscriber(notify);
 
 		try {
 			this.attach();
 		} catch (error) {
-			this.subscribers.delete(notify);
+			this.removeSubscriber(notify);
 			this.detachIfIdle();
 			throw error;
 		}
 
 		return () => {
-			if (this.subscribers.delete(notify)) {
+			if (this.removeSubscriber(notify)) {
 				this.detachIfIdle();
 			}
 		};
@@ -153,7 +153,7 @@ class ExternalStoreSignal<Snapshot, Selected> extends SignalNode<Selected> imple
 	}
 
 	private detachIfIdle(): void {
-		if (!this.attached || this.subscribers.size > 0 || this.getWatcherCount() > 0) {
+		if (!this.attached || this.hasSubscribers() || this.getWatcherCount() > 0) {
 			return;
 		}
 
