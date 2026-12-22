@@ -44,7 +44,7 @@ const NAVIGATION_MENU_GAP = 8;
  * - `[data-navigation-item]` — top-level bar link or trigger. Host applies roving
  *   `tabIndex` across all items in the bar.
  * - `[data-navigation-trigger]` — button trigger with a flyout panel. Host sets
- *   `aria-expanded`, `aria-haspopup` (when a matching panel exists), `aria-controls`,
+ *   `aria-expanded`, `aria-controls`,
  *   and `id`.
  * - `[data-navigation-panel]` — panel region paired with a trigger by `data-value`.
  *   Host toggles `hidden`, `data-state`, `aria-hidden`, `role="region"`,
@@ -170,11 +170,11 @@ export class RuiNavigationMenu extends RadiantElement {
 	}
 
 	private getPanel(value: string): HTMLElement | null {
-		return this.querySelector<HTMLElement>(`[data-navigation-panel][data-value="${value}"]`);
+		return this.getPanels().find((panel) => panel.dataset.value === value) ?? null;
 	}
 
 	private getTrigger(value: string): HTMLElement | null {
-		return this.querySelector<HTMLElement>(`[data-navigation-trigger][data-value="${value}"]`);
+		return this.getTriggers().find((trigger) => trigger.dataset.value === value) ?? null;
 	}
 
 	private getPanels(): HTMLElement[] {
@@ -244,11 +244,6 @@ export class RuiNavigationMenu extends RadiantElement {
 			const value = trigger.getAttribute('data-value') ?? '';
 			const open = this.openValue === value;
 			trigger.setAttribute('aria-expanded', String(open));
-			if (this.getPanel(value)) {
-				trigger.setAttribute('aria-haspopup', 'true');
-			} else {
-				trigger.removeAttribute('aria-haspopup');
-			}
 		}
 	}
 
