@@ -35,6 +35,11 @@
 	--macos-default-button-sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0));
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--macos-canvas);
+	--rui-drawer-shadow: 0 0 0 0.5px var(--macos-elevated-edge), 0 20px 50px rgb(0 0 0 / 0.35);
+}
+
 @layer components {
 	:root .rui-button {
 		@apply rounded-control border border-transparent font-normal;
@@ -482,6 +487,10 @@
 			0 0 0 0.5px var(--macos-elevated-edge),
 			inset 0 0 0 0.5px var(--macos-elevated-highlight),
 			0 20px 50px rgb(0 0 0 / 0.35);
+	}
+
+	:root .rui-drawer__surface {
+		@apply text-on-surface;
 	}
 
 	:root .rui-dialog__title {

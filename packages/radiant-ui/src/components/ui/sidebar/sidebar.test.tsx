@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot, type JsxRenderable, type JsxRoot } from '@ecopages/jsx';
 import { userEvent } from 'storybook/test';
+import { RuiTooltip } from '../tooltip/tooltip';
 import {
 	RuiSidebar,
 	RuiSidebarTrigger,
@@ -758,6 +759,104 @@ describe('RuiSidebar mobile drawer', () => {
 
 		expect(sidebar.getAttribute('data-state')).toBe('collapsed');
 
+		cleanup();
+	});
+
+	it('takes focus and holds the page while the mobile drawer is open, and returns focus on Escape', async () => {
+		const { host, sidebar, cleanup } = mountMobileSidebar({
+			open: false,
+			children: <button id="item">Item</button>,
+		});
+		await settled();
+		const trigger = host.querySelector('rui-sidebar-trigger button') as HTMLButtonElement;
+		trigger.focus();
+		trigger.click();
+		await settled();
+
+		const shell = host.querySelector('[data-ref="root"]') as HTMLElement;
+		expect(document.activeElement).toBe(host.querySelector('#item'));
+		expect(shell.getAttribute('role')).toBe('dialog');
+		expect(shell.getAttribute('aria-modal')).toBe('true');
+		expect(trigger.closest('[inert]')).not.toBeNull();
+
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await settled();
+		expect(sidebar.getAttribute('data-state')).toBe('collapsed');
+		expect(document.activeElement).toBe(trigger);
+		expect(trigger.closest('[inert]')).toBeNull();
+		expect(shell.hasAttribute('role')).toBe(false);
+
+		cleanup();
+	});
+
+	it('gives Escape to a tooltip open inside the mobile drawer first', async () => {
+		const { host, sidebar, cleanup } = mountMobileSidebar({
+			open: true,
+			children: (
+				<RuiTooltip content="Tip" delay={0}>
+					<button id="tipped">T</button>
+				</RuiTooltip>
+			),
+		});
+		await settled();
+		(host.querySelector('#tipped') as HTMLElement).blur();
+		(host.querySelector('#tipped') as HTMLElement).focus();
+		const tip = host.querySelector('[role="tooltip"]') as HTMLElement;
+		await expect.poll(() => tip.hidden).toBe(false);
+
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await settled();
+		expect(tip.hidden).toBe(true);
+		expect(sidebar.getAttribute('data-state')).toBe('expanded');
+
+		cleanup();
+	});
+
+	it('releases the page and leaves focus in place when the viewport grows while open', async () => {
+		const { host, sidebar, cleanup } = mountMobileSidebar({
+			open: false,
+			children: <button id="item">Item</button>,
+		});
+		await settled();
+		const trigger = host.querySelector('rui-sidebar-trigger button') as HTMLButtonElement;
+		trigger.focus();
+		trigger.click();
+		await settled();
+		const item = host.querySelector('#item') as HTMLElement;
+		expect(document.activeElement).toBe(item);
+		expect(trigger.closest('[inert]')).not.toBeNull();
+		expect(document.documentElement.style.overflow).toBe('hidden');
+
+		sidebar.mobileBreakpoint = 1;
+		await settled();
+		expect(sidebar.isMobile).toBe(false);
+		expect(document.activeElement).toBe(item);
+		expect(trigger.closest('[inert]')).toBeNull();
+		expect(document.documentElement.style.overflow).toBe('');
+		expect(host.querySelector('[aria-modal]')).toBeNull();
+
+		cleanup();
+	});
+
+	it('takes focus itself when the pane holds nothing focusable', async () => {
+		const { host, cleanup } = mountMobileSidebar({ open: true, children: <span>Loading</span> });
+		await settled();
+		expect(document.activeElement).toBe(host.querySelector('[data-ref="root"]'));
+
+		cleanup();
+	});
+
+	it('releases the page when removed while the mobile drawer is open', async () => {
+		const outside = document.body.appendChild(document.createElement('button'));
+		const { sidebar, cleanup } = mountMobileSidebar({ open: true });
+		await settled();
+		expect(outside.inert).toBe(true);
+		sidebar.remove();
+		await settled();
+
+		expect(outside.inert).toBe(false);
+		expect(document.documentElement.style.overflow).toBe('');
+		outside.remove();
 		cleanup();
 	});
 

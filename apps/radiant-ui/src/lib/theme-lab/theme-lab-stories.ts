@@ -20,6 +20,7 @@ import { meta as dateInputMeta, Default as dateInputDefault } from '@/content/st
 import { meta as dateRangePickerMeta, Default as dateRangePickerDefault } from '@/content/stories/date-range-picker';
 import { meta as dialogMeta, Default as dialogDefault } from '@/content/stories/dialog';
 import { meta as disclosureMeta, Default as disclosureDefault } from '@/content/stories/disclosure';
+import { meta as drawerMeta, Default as drawerDefault } from '@/content/stories/drawer';
 import { meta as feedMeta, Default as feedDefault } from '@/content/stories/feed';
 import { meta as fieldMeta, Default as fieldDefault } from '@/content/stories/field';
 import { meta as formMeta, Default as formDefault } from '@/content/stories/form';
@@ -97,6 +98,7 @@ export const themeLabStories: ThemeLabStory[] = [
 	},
 	{ slug: 'dialog', meta: dialogMeta as DocsMetaAny, story: dialogDefault as DocsStoryAny },
 	{ slug: 'disclosure', meta: disclosureMeta as DocsMetaAny, story: disclosureDefault as DocsStoryAny },
+	{ slug: 'drawer', meta: drawerMeta as DocsMetaAny, story: drawerDefault as DocsStoryAny },
 	{ slug: 'feed', meta: feedMeta as DocsMetaAny, story: feedDefault as DocsStoryAny },
 	{ slug: 'field', meta: fieldMeta as DocsMetaAny, story: fieldDefault as DocsStoryAny },
 	{ slug: 'form', meta: formMeta as DocsMetaAny, story: formDefault as DocsStoryAny },

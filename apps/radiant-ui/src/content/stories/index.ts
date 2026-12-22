@@ -19,6 +19,7 @@ import './date-input';
 import './date-range-picker';
 import './command-palette';
 import './dialog';
+import './drawer';
 import './disclosure';
 import './feed';
 import './field';

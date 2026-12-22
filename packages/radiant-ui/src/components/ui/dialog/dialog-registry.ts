@@ -1,4 +1,5 @@
 import { RuiDialog } from './dialog.script';
+import { MODAL_HOSTS } from '../shared/modal-host';
 import { createRuiIconX } from '@/lib/icons/x';
 import {
 	RUI_DIALOG_ACTION_EVENT,
@@ -296,7 +297,7 @@ function onDocumentClick(event: Event): void {
 
 	const closeTrigger = target.closest('[data-dialog-close]');
 	if (closeTrigger) {
-		if (closeTrigger.closest('rui-dialog')) {
+		if (closeTrigger.closest(MODAL_HOSTS)) {
 			return;
 		}
 		event.preventDefault();
@@ -305,7 +306,7 @@ function onDocumentClick(event: Event): void {
 }
 
 function onRuiClose(event: Event): void {
-	const dialog = (event.target as Element | null)?.closest?.('rui-dialog');
+	const dialog = (event.target as Element | null)?.closest?.(MODAL_HOSTS);
 	if (!dialog) {
 		return;
 	}

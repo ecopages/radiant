@@ -53,6 +53,12 @@
 	--macos-classic-scrollbar-edge: light-dark(#555655, var(--macos-classic-shadow));
 }
 
+:root rui-drawer {
+	--rui-drawer-radius: 0px;
+	--rui-drawer-surface: var(--macos-classic-surface);
+	--rui-drawer-shadow: var(--macos-classic-bevel);
+}
+
 @layer components {
 	:root .rui-switch {
 		--rui-switch-width: 2rem;
@@ -385,6 +391,11 @@
 		--rui-popover-border-color: var(--macos-classic-dark);
 		--rui-popover-shadow:
 			var(--macos-classic-bevel), 1px 1px 0 var(--macos-classic-dark), 3px 3px 0 rgb(0 0 0 / 0.25);
+	}
+
+	:root .rui-drawer__surface {
+		@apply text-on-surface;
+		border: 1px solid var(--macos-classic-dark);
 	}
 
 	:root .rui-dialog__surface,

@@ -46,6 +46,12 @@
 	--windows95-sunken-thin: inset -1px -1px var(--windows95-light), inset 1px 1px var(--windows95-shadow);
 }
 
+:root rui-drawer {
+	--rui-drawer-radius: 0px;
+	--rui-drawer-surface: var(--windows95-face);
+	--rui-drawer-shadow: var(--windows95-raised);
+}
+
 @layer components {
 	:root .rui-switch {
 		--rui-switch-track: var(--windows95-field);

@@ -1,5 +1,6 @@
 import type { WithoutChildren } from '../../../lib/without-children';
 import type { JSX_PROPS } from '@ecopages/jsx';
+import { MODAL_KEEP_ATTRIBUTE } from '../../../controllers/inert-outside';
 import { RadiantElement, bindTo, bound, customElement, onEvent, onUpdated, prop, state, ref } from '@ecopages/radiant';
 import {
 	DEFAULT_TOAST_POSITION,
@@ -121,7 +122,7 @@ function isInsideToaster(node: EventTarget | null, root: Element): boolean {
  * `closeLabel` to rename its close button (default `Close toast`). Not yet verified with
  * screen readers: NVDA with Firefox, JAWS with Chrome, VoiceOver with Safari.
  */
-@customElement('rui-toaster')
+@customElement('rui-toaster', { hostAttributes: { [MODAL_KEEP_ATTRIBUTE]: '' } })
 export class RuiToaster extends RadiantElement {
 	declare readonly [JSX_PROPS]?: WithoutChildren<RuiToasterProps>;
 

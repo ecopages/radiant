@@ -76,6 +76,10 @@
 	--rui-slider-thumb-shadow: var(--shadow-control);
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--surface-container-high);
+}
+
 @layer components {
 	/**
 	 * @remarks The M3 handle grows from 16px off to 24px on (28px while pressed); the off track draws a 2px outline.

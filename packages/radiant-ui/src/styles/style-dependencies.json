@@ -178,6 +178,17 @@
 				"@ecopages/radiant-ui/disclosure/styles.css"
 			]
 		},
+		"drawer": {
+			"direct": [
+				"dialog"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/dialog/styles.css",
+				"@ecopages/radiant-ui/drawer/styles.css"
+			]
+		},
 		"feed": {
 			"direct": [],
 			"styles": [

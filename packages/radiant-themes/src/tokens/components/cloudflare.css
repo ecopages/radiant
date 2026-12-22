@@ -20,6 +20,10 @@
 	--size-control-lg: 2.5rem;
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--surface);
+}
+
 @layer components {
 	/**
 	 * @remarks Kumo draws the primary action with white text in both modes, a ring one tenth darker than the fill, and

@@ -42,11 +42,8 @@ export type FocusTrapControllerConfig = {
  * its `onDismiss` calls `destroy()`. `focusFirst()` and `focusLast()` move focus inside from code, over the same
  * candidates as the Tab loop.
  *
- * Making the rest of the page `inert` is not part of this controller. It would have to walk the surface's
- * ancestors, remember which siblings were already inert, and restore them in order across nested modals, which
- * is a separate state machine from the key loop. The trap plus `aria-modal` on the surface covers keyboard
- * focus and assistive technology; a modal that must also block the pointer or find-in-page sets `inert`
- * itself.
+ * Making the rest of the page `inert` is not part of this controller: `ModalController` combines the two, with a
+ * scroll lock and Escape. Use this one alone for a surface that holds focus while the page stays usable.
  *
  * @example
  * ```ts

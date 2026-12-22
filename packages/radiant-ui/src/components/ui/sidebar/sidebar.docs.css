@@ -89,7 +89,8 @@ rui-sidebar {
 
 	@media (max-width: 767px) {
 		.rui-sidebar[data-mobile='true'] {
-			@apply fixed inset-0 z-(--z-modal) flex min-w-0 bg-transparent;
+			@apply fixed inset-0 flex min-w-0 bg-transparent;
+			z-index: calc(var(--z-modal) + var(--rui-modal-level, 0));
 		}
 
 		.rui-sidebar[data-mobile='true'] > .rui-sidebar__scrim {
