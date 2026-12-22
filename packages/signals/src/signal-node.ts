@@ -75,7 +75,9 @@ function runUnwatchedHook(hook: () => void): void {
  * watcher hooks consumed by `subtle.Watcher`.
  */
 export abstract class SignalNode<Value> implements Signal<Value>, DependencyNode {
-	protected readonly subscribers = new Set<SignalSubscriber<Value>>();
+	/** The subscriber of a signal that has one, as most do; {@link SignalNode.subscribers} holds them once there are more. */
+	private onlySubscriber: SignalSubscriber<Value> | undefined;
+	private subscribers: Set<SignalSubscriber<Value>> | undefined;
 	protected version = 0;
 	/** Created with the first watcher: most signals are only subscribed to. */
 	private watcherListeners: Set<() => void> | undefined;
@@ -162,9 +164,44 @@ export abstract class SignalNode<Value> implements Signal<Value>, DependencyNode
 	 */
 	protected rollbackFirstWatcher(): void {}
 
+	protected hasSubscribers(): boolean {
+		return this.subscribers ? this.subscribers.size > 0 : this.onlySubscriber !== undefined;
+	}
+
+	protected addSubscriber(notify: SignalSubscriber<Value>): void {
+		if (this.subscribers) this.subscribers.add(notify);
+		else if (this.onlySubscriber === undefined) this.onlySubscriber = notify;
+		else if (this.onlySubscriber !== notify) {
+			this.subscribers = new Set([this.onlySubscriber, notify]);
+			this.onlySubscriber = undefined;
+		}
+	}
+
+	/** Returns whether `notify` was subscribed. */
+	protected removeSubscriber(notify: SignalSubscriber<Value>): boolean {
+		if (this.subscribers) return this.subscribers.delete(notify);
+		if (this.onlySubscriber !== notify) return false;
+		this.onlySubscriber = undefined;
+		return true;
+	}
+
+	/** @remarks A subscriber added while this runs is called too, as iterating a `Set` does. */
 	protected publish(nextValue: Value): void {
+		const only = this.onlySubscriber;
+
+		if (only) {
+			only(nextValue);
+			if (this.onlySubscriber === only) return;
+			if (this.onlySubscriber) {
+				this.publish(nextValue);
+				return;
+			}
+		}
+
+		if (!this.subscribers) return;
+
 		for (const subscriber of this.subscribers) {
-			subscriber(nextValue);
+			if (subscriber !== only) subscriber(nextValue);
 		}
 	}
 

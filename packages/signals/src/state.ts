@@ -78,10 +78,10 @@ export class State<Value> extends SignalNode<Value> implements WritableSignal<Va
 	 * automatic dependency tracking used by computed values and effects.
 	 */
 	public subscribe(notify: SignalSubscriber<Value>): () => void {
-		this.subscribers.add(notify);
+		this.addSubscriber(notify);
 
 		return () => {
-			this.subscribers.delete(notify);
+			this.removeSubscriber(notify);
 		};
 	}
 }
