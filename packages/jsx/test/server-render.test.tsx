@@ -21,6 +21,16 @@ describe('Radiant JSX server render', () => {
 		expect(renderToString(template)).toBe('<div class="counter">Hello &lt;Radiant&gt;</div>');
 	});
 
+	test('serializes comment nodes, except one whose data would end the comment early', async () => {
+		const [{ jsx }, { renderToString }] = await Promise.all([loadJsxRuntime(), loadServerRender()]);
+		const comment = (textContent: string) => ({ nodeType: 8, childNodes: [], textContent }) as unknown as Node;
+		const render = (data: string) => renderToString(jsx('p', { children: comment(data) }));
+
+		expect(render('layout-children')).toBe('<p><!--layout-children--></p>');
+		expect(render('<b>&')).toBe('<p><!--<b>&--></p>');
+		for (const data of ['>x', '->x', 'a-->x', 'a--!>x']) expect(render(data)).toBe('<p></p>');
+	});
+
 	test('serializes script text children as raw element content', async () => {
 		const [{ jsx }, { renderToString }] = await Promise.all([loadJsxRuntime(), loadServerRender()]);
 		const template = jsx('script', {

@@ -36,6 +36,7 @@ export type {
 	KeyedJsxValue,
 	JsxBindingObjectValue,
 	JsxBindingSourceValue,
+	JsxAsyncComponent,
 	JsxComponent,
 	JsxCustomElementAttributes,
 	JsxCustomIntrinsicElements,
@@ -64,3 +65,4 @@ export type {
 	TemplateResultLike,
 } from './types/index.ts';
 export { MapItems, type MapItemsProps, type MapItemsSource } from './map-items.ts';
+export { Loading, type LoadingProps } from './loading.ts';

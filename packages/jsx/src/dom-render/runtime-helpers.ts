@@ -1,3 +1,4 @@
+import { rejectAsyncContent } from '../loading.ts';
 import {
 	isIterableRenderable,
 	isJsxNodeLike,
@@ -217,6 +218,7 @@ export function createNodesFromValue(
 			return;
 		}
 
+		rejectAsyncContent(resolvedValue, 'the browser');
 		nodes.push(document.createTextNode(String(resolvedValue)));
 	};
 

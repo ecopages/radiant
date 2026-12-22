@@ -9,6 +9,7 @@ import {
 import { getElementNamespace, HTML_NAMESPACE_URI, SVG_NAMESPACE_URI } from '../dom-render/namespaces.ts';
 import { isClientOnlyBinding } from '../hydration/hydration-marker-policy.ts';
 import {
+	isCommentNode,
 	isIterableRenderable,
 	isJsxNodeLike,
 	isKeyedJsxValue,
@@ -19,6 +20,8 @@ import {
 	resolveReactiveSnapshot,
 } from '../types/renderable-guards.ts';
 import { childForeignContent, type SerializeRenderableOptions } from './serialize-renderable.ts';
+import { getLoadingProps, isPromise } from '../loading.ts';
+import { serializeAsyncContent } from './async-content.ts';
 import { renderIntrinsicCustomElementTemplate } from './server-render.ts';
 import type { JsxNodeLike, JsxRenderable, TemplatePartDescriptor, TemplateResultLike } from '../types/index.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
@@ -103,6 +106,17 @@ function appendRenderable(
 		return;
 	}
 
+	if (getLoadingProps(value) || isPromise(value)) {
+		const token = serializeAsyncContent(value as JsxRenderable, {
+			mode: 'plain',
+			foreignContent,
+			renderCustomElementTemplate: renderIntrinsicCustomElementTemplate,
+			serializeAsyncContent,
+		});
+		nodes.push(...parseHtml(token, ownerDocument, foreignContent));
+		return;
+	}
+
 	if (isJsxNodeLike(value)) {
 		nodes.push(...copyNodeLike(value, ownerDocument, foreignContent));
 		return;
@@ -134,6 +148,10 @@ function copyNodeLike(node: JsxNodeLike, ownerDocument: Document, foreignContent
 		return mayEmitOrParseRawOuterHtml(node)
 			? parseHtml(node.outerHTML, ownerDocument, foreignContent)
 			: [ownerDocument.createTextNode(node.outerHTML)];
+	}
+
+	if (isCommentNode(node)) {
+		return [ownerDocument.createComment(node.textContent ?? '')];
 	}
 
 	if (node.nodeType !== 3 && Array.isArray(node.childNodes)) {

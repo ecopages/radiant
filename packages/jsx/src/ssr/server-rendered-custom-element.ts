@@ -7,6 +7,7 @@ import {
 import { isCustomElementSubtreeRoot } from '../hydration/hydration-subtree-policy.ts';
 import { resolveReactiveSnapshot } from '../types/renderable-guards.ts';
 import { renderJsxRenderableToString } from './serialize-plain.ts';
+import { serializeAsyncContent } from './async-content.ts';
 import { serializeRenderable, type SerializeRenderableOptions } from './serialize-renderable.ts';
 import { getActiveSsrRenderContext } from './ssr-render-scope.ts';
 import { RADIANT_MARKUP_NODE_SYMBOL } from '../types/index.ts';
@@ -81,7 +82,7 @@ function renderFallbackCustomElementMarkup(
 			'multiple',
 			true,
 		),
-		{ mode: 'plain', foreignContent },
+		{ mode: 'plain', foreignContent, serializeAsyncContent },
 	);
 }
 

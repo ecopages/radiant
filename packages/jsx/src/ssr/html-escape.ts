@@ -76,3 +76,12 @@ export function escapeHtml(value: string): string {
 export function escapeAttribute(value: string): string {
 	return escapeString(value, true);
 }
+
+/**
+ * Serializes comment data as an HTML comment, or as nothing when the data would end the comment early.
+ *
+ * @remarks HTML has no escape inside a comment, so data that the parser would read past the comment cannot be written.
+ */
+export function serializeComment(data: string): string {
+	return /^-?>|--!?>/.test(data) ? '' : `<!--${data}-->`;
+}

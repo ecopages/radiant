@@ -1,4 +1,5 @@
 import {
+	isCommentNode,
 	isIterableRenderable,
 	isJsxNodeLike,
 	isKeyedJsxValue,
@@ -22,8 +23,9 @@ import { RAW_TEXT_ELEMENT_NAMES } from '../factory/raw-text-element-names.ts';
 import { TEXT_CONTENT_ELEMENT_NAMES, stringifyTextContentValue } from '../factory/text-content-value.ts';
 import { voidElementNames } from '../factory/jsx-factory.ts';
 import { REACTIVE_RANGE_END, REACTIVE_RANGE_START } from '../dom-render/constants.ts';
-import { escapeAttribute, escapeHtml } from './html-escape.ts';
+import { escapeAttribute, escapeHtml, serializeComment } from './html-escape.ts';
 import type { JsxNodeLike, JsxRenderable, TemplateResultLike } from '../types/index.ts';
+import { getLoadingProps, isPromise, rejectAsyncContent } from '../loading.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
 import { getCachedByShape } from './shape-cache.ts';
@@ -72,6 +74,13 @@ export type SerializeRenderableOptions = {
 		template: TemplateResultLike,
 		foreignContent: SerializeRenderableOptions['foreignContent'],
 	) => string | undefined;
+	/**
+	 * Writes a promise or a `Loading` element. Without it, async content throws.
+	 *
+	 * @remarks Passed in rather than imported, because the browser bundle contains this module and the implementation
+	 * needs `node:async_hooks`.
+	 */
+	serializeAsyncContent?: (value: JsxRenderable, options: SerializeRenderableOptions) => string;
 };
 
 /**
@@ -110,7 +119,7 @@ export function serializeRenderable(value: JsxRenderable | undefined, options: S
 	}
 
 	if (isJsxNodeLike(value)) {
-		return serializeNodeLike(value);
+		return serializeNodeLike(value, options);
 	}
 
 	if (isIterableRenderable(value)) {
@@ -129,6 +138,12 @@ export function serializeRenderable(value: JsxRenderable | undefined, options: S
 		return html;
 	}
 
+	return serializeOther(value, options);
+}
+
+function serializeOther(value: JsxRenderable, options: SerializeRenderableOptions): string {
+	if (isPromise(value) && options.serializeAsyncContent) return options.serializeAsyncContent(value, options);
+	rejectAsyncContent(value, 'a synchronous render');
 	return escapeHtml(String(value));
 }
 
@@ -447,7 +462,15 @@ function serializeTemplatePart(
 		: `${hydrationMarker} ${part.name}="${escapeAttribute(text)}"`;
 }
 
-function serializeNodeLike(node: JsxNodeLike): string {
+function serializeNodeLike(node: JsxNodeLike, options: SerializeRenderableOptions): string {
+	if (options.serializeAsyncContent && getLoadingProps(node)) {
+		return options.serializeAsyncContent(node, options);
+	}
+
+	if (isCommentNode(node)) {
+		return serializeComment(node.textContent ?? '');
+	}
+
 	const outerHTML = node.outerHTML;
 
 	if (typeof outerHTML === 'string') {
@@ -459,7 +482,7 @@ function serializeNodeLike(node: JsxNodeLike): string {
 	}
 
 	if (Array.isArray(node.childNodes)) {
-		return node.childNodes.map((child) => serializeNodeLike(child)).join('');
+		return node.childNodes.map((child) => serializeNodeLike(child, options)).join('');
 	}
 
 	return escapeHtml(node.textContent ?? '');

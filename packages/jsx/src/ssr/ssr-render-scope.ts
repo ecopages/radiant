@@ -1,4 +1,5 @@
 import type { JsxRenderable, ServerCustomElementRenderHook } from '../types/index.ts';
+import type { AsyncContentCollector } from './async-content.ts';
 import { createLazyNodeAsyncLocalStorage } from './lazy-async-local-storage.ts';
 
 /**
@@ -16,6 +17,8 @@ export type SsrRenderContext = {
 	 */
 	renderChild?: (value: JsxRenderable, foreignContent?: 'svg' | 'math') => string;
 	scopeValues?: Map<symbol, unknown>;
+	/** Collects async content. Absent in a synchronous render, which rejects it. */
+	asyncContent?: AsyncContentCollector;
 };
 
 const getAsyncLocalStorage = createLazyNodeAsyncLocalStorage<SsrRenderContext>();

@@ -1,3 +1,4 @@
+import { rejectAsyncContent } from '../loading.ts';
 import { isSignalLikeValue, isSubscribableJsxValue } from '../types/renderable-guards.ts';
 import { SUBSCRIBABLE_JSX_VALUE_SYMBOL } from '../types/renderable-types.ts';
 import { isSkippedFunction, warnFunctionPosition } from '../warnings/dev-warnings.ts';
@@ -95,6 +96,7 @@ function appendStructuredAttributes(
  * `classes`, becomes a live class value (see {@link createLiveClassValue}).
  */
 function normalizeMergedClassValue(classValue: unknown, classesValue: unknown): unknown {
+	rejectAsyncContent(classValue, 'the "class" attribute');
 	if (classesValue === undefined && typeof classValue === 'string') {
 		return classValue === '' ? undefined : classValue;
 	}
@@ -228,6 +230,7 @@ export function serializeStyleSnapshot(value: unknown): string {
  */
 export function resolveAttributeText(name: string, value: unknown, presence = false): string | undefined {
 	if (isSkippedFunction(value, 'an attribute')) return undefined;
+	rejectAsyncContent(value, `the "${name}" attribute`);
 	if (presence && typeof value === 'string' && value !== '') return value;
 	if (presence || (typeof value === 'boolean' && shouldUseBooleanAttributeBinding(name)))
 		return value ? '' : undefined;
@@ -243,6 +246,7 @@ export function resolveAttributeText(name: string, value: unknown, presence = fa
  * Keep reactive sources intact — object-style normalization runs only on plain snapshots.
  */
 function normalizeStyleValue(value: unknown): unknown {
+	rejectAsyncContent(value, 'the "style" attribute');
 	if (isSubscribableJsxValue(value) || isSignalLikeValue(value) || !isPlainObject(value)) {
 		return value;
 	}
