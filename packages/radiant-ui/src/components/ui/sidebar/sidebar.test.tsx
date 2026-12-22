@@ -17,6 +17,7 @@ import {
 	RuiSidebarMenuItem,
 	RuiSidebarMenuButton,
 	RuiSidebarInset,
+	type RuiSidebarViewProps,
 } from './sidebar';
 
 type SidebarEl = HTMLElement & {
@@ -377,8 +378,8 @@ describe('RuiSidebar composition', () => {
 				<RuiSidebar
 					id="primary-sidebar"
 					side={side}
-					collapsible="off"
-					defaultWidth={220}
+					collapsible="icon"
+					defaultWidth={300}
 					resizable
 					mobileBreakpoint={0}
 					label="Primary"
@@ -417,8 +418,8 @@ describe('RuiSidebar composition', () => {
 				<RuiSidebar
 					id="primary-sidebar"
 					side={side}
-					collapsible="off"
-					defaultWidth={220}
+					collapsible="icon"
+					defaultWidth={300}
 					resizable
 					mobileBreakpoint={0}
 					label="Primary"
@@ -594,28 +595,112 @@ describe('RuiSidebar composition', () => {
 
 		cleanup();
 	});
+});
 
-	it('Cmd/Ctrl+B toggles open state', async () => {
+describe('RuiSidebar shortcut', () => {
+	const press = (target: EventTarget = document, key = 'b') => {
+		const event = new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true });
+		target.dispatchEvent(event);
+		return event;
+	};
+	const stateOf = (id: string) => document.getElementById(id)?.getAttribute('data-state');
+
+	async function mountSidebar(props: Partial<RuiSidebarViewProps>) {
 		const { host, cleanup } = mount(
-			<RuiSidebar id="primary-sidebar" collapsible="icon" mobileBreakpoint={0} label="Primary">
-				<span>content</span>
-			</RuiSidebar>,
+			<>
+				<textarea id="editor"></textarea>
+				<RuiSidebar id="one" collapsible="icon" mobileBreakpoint={0} label="One" {...props}>
+					<span>content</span>
+				</RuiSidebar>
+			</>,
 		);
+		await settled();
+		return { host, sidebar: host.querySelector('#one') as SidebarEl & { shortcut: string }, cleanup };
+	}
 
+	it('binds no key by default', async () => {
+		const { cleanup } = await mountSidebar({});
+
+		expect(press().defaultPrevented).toBe(false);
+		expect(stateOf('one')).toBe('expanded');
+		cleanup();
+	});
+
+	it('toggles on its key and takes the key', async () => {
+		const { cleanup } = await mountSidebar({ shortcut: 'mod+b' });
+
+		expect(press().defaultPrevented).toBe(true);
+		expect(stateOf('one')).toBe('collapsed');
+		press();
+		expect(stateOf('one')).toBe('expanded');
+		cleanup();
+	});
+
+	it('leaves alone a key pressed in a text field or already handled', async () => {
+		const { host, cleanup } = await mountSidebar({ shortcut: 'mod+b' });
+
+		press(host.querySelector('#editor')!);
+		expect(stateOf('one')).toBe('expanded');
+
+		host.addEventListener('keydown', (event) => event.preventDefault());
+		press(host);
+		expect(stateOf('one')).toBe('expanded');
+		cleanup();
+	});
+
+	it('never hides a pane with collapsible off on desktop, and leaves the key to the page', async () => {
+		const { cleanup } = await mountSidebar({ shortcut: 'mod+b', collapsible: 'off' });
+
+		expect(press().defaultPrevented).toBe(false);
+		expect(stateOf('one')).toBe('expanded');
+		cleanup();
+	});
+
+	it('toggles the mobile drawer with collapsible off', async () => {
+		const { cleanup } = await mountSidebar({ shortcut: 'mod+b', collapsible: 'off', mobileBreakpoint: 100_000 });
+
+		press();
+		expect(stateOf('one')).toBe('expanded');
+		press();
+		expect(stateOf('one')).toBe('collapsed');
+		cleanup();
+	});
+
+	it('toggles once after the sidebar moves in the page', async () => {
+		const { host, sidebar, cleanup } = await mountSidebar({ shortcut: 'mod+b' });
+		host.append(sidebar);
 		await settled();
 
-		const sidebar = host.querySelector('rui-sidebar') as HTMLElement;
-		expect(sidebar.getAttribute('data-state')).toBe('expanded');
+		press();
+		expect(stateOf('one')).toBe('collapsed');
+		cleanup();
+	});
 
-		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, bubbles: true }));
+	it('gives each sidebar its own key', async () => {
+		const { cleanup } = await mountSidebar({ shortcut: 'mod+b' });
+		const second = mount(
+			<RuiSidebar id="two" collapsible="icon" mobileBreakpoint={0} shortcut="mod+j" label="Two" />,
+		);
 		await settled();
-		expect(sidebar.getAttribute('data-state')).toBe('collapsed');
 
-		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', metaKey: true, bubbles: true }));
+		press(document, 'j');
+		expect([stateOf('one'), stateOf('two')]).toEqual(['expanded', 'collapsed']);
+		second.cleanup();
+		cleanup();
+	});
+
+	it('follows a changed key and lets go of it when removed', async () => {
+		const { sidebar, cleanup } = await mountSidebar({ shortcut: 'mod+b' });
+		sidebar.shortcut = 'mod+j';
 		await settled();
-		expect(sidebar.getAttribute('data-state')).toBe('expanded');
+
+		press();
+		expect(stateOf('one')).toBe('expanded');
+		press(document, 'j');
+		expect(stateOf('one')).toBe('collapsed');
 
 		cleanup();
+		expect(press(document, 'j').defaultPrevented).toBe(false);
 	});
 });
 
@@ -887,6 +972,21 @@ describe('RuiSidebar mobile drawer', () => {
 		expect(sidebar.getAttribute('data-state')).toBe('expanded');
 		expect(trigger.getAttribute('aria-expanded')).toBe('true');
 
+		cleanup();
+	});
+
+	it('still closes when entering mobile mode after it moved in the page', async () => {
+		const { host, cleanup } = mount(
+			<RuiSidebar id="moved" collapsible="icon" mobileBreakpoint={0} label="Moved" />,
+		);
+		await settled();
+		const sidebar = host.querySelector('rui-sidebar') as SidebarEl;
+		host.append(sidebar);
+		await settled();
+
+		sidebar.mobileBreakpoint = 100_000;
+		await settled();
+		expect(sidebar.getAttribute('data-state')).toBe('collapsed');
 		cleanup();
 	});
 
@@ -1287,14 +1387,52 @@ describe('RuiSidebar resize drag events', () => {
 		cleanup();
 	});
 
-	it.each(['icon', 'full'] as const)('fires neither drag event for a press while collapsible is %s', async (mode) => {
-		const { handle, log, pointer, cleanup } = await mountResizable(mode);
+	it.each(['icon', 'full'] as const)('resizes by pointer and key while open with collapsible=%s', async (mode) => {
+		const { host, handle, log, pointer, start, cleanup } = await mountResizable(mode);
+		expect(handle.hidden).toBe(false);
 
 		pointer(handle, 'pointerdown', 100);
 		pointer(document, 'pointermove', 140);
 		pointer(document, 'pointerup', 140);
+		expect(log.map(({ type }) => type)).toEqual(['rui-drag-start', 'rui-sidebar-resize', 'rui-drag-end']);
+		expect(paneWidthVar(host)).toBe(`${start + 40}px`);
 
-		expect(log).toEqual([]);
+		handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+		expect(paneWidthVar(host)).toBe(`${start + 32}px`);
+		cleanup();
+	});
+
+	it('starts at defaultWidth', async () => {
+		const { start, cleanup } = await mountResizable('off');
+		expect(start).toBe(220);
+		cleanup();
+	});
+
+	it('hides the handle while collapsed and opens again at the resized width', async () => {
+		const { host, sidebar, handle, cleanup } = await mountResizable('icon');
+		handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+
+		sidebar.setOpen(false);
+		expect(handle.hidden).toBe(true);
+		expect(paneWidthVar(host)).toBe('48px');
+
+		sidebar.setOpen(true);
+		expect(handle.hidden).toBe(false);
+		expect(paneWidthVar(host)).toBe('480px');
+		cleanup();
+	});
+
+	it('stops resizing when the pane collapses during a drag', async () => {
+		const { host, sidebar, handle, log, pointer, start, cleanup } = await mountResizable('icon');
+
+		pointer(handle, 'pointerdown', 100);
+		pointer(document, 'pointermove', 140);
+		sidebar.setOpen(false);
+		pointer(document, 'pointermove', 200);
+		pointer(document, 'pointerup', 200);
+
+		expect(paneWidthVar(host)).toBe('48px');
+		expect(log.at(-1)?.detail).toMatchObject({ before: start, value: start + 40 });
 		cleanup();
 	});
 });

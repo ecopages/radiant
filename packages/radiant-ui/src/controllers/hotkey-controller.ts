@@ -101,7 +101,7 @@ export function matchesHotkey(event: KeyPress, keys: string): boolean {
  *
  * @remarks
  * A key string is modifiers and one key joined by `+`. The modifiers are `mod` and `shift`, in any order, each at
- * most once. `mod` is Meta or Ctrl on every platform, as the sidebar already treats it. The key is a single
+ * most once. `mod` is Meta or Ctrl on every platform. The key is a single
  * character or a `KeyboardEvent.key` name such as `ArrowLeft` or `Escape`, compared without case; the space bar is
  * written `Space` and the `+` key `Plus`, because whitespace is reserved for key sequences and an empty segment is
  * an error. A bare modifier, `alt`, `ctrl` and `meta` are errors, and a bad string throws a `SyntaxError` from the

@@ -89,6 +89,20 @@ Before a trigger attaches (the server-rendered paint), placement styles treat vi
 
 <p>`icon` collapses to icons only. `full` hides the sidebar entirely. `off` keeps it always visible.</p>
 
+## Keyboard shortcut
+
+No key is bound by default. Set `shortcut` to open and close the sidebar from the keyboard; `mod` is Cmd or Ctrl.
+
+```tsx
+<RuiSidebar id="app-sidebar" collapsible="icon" shortcut="mod+b" />
+```
+
+The key does nothing while the user types in a text field, when another handler already took it, or on desktop with `collapsible="off"`. Give each sidebar on a page its own key. [HotkeyController](/docs/controllers/hotkey) describes the format; a string it does not accept throws an error.
+
+## Resizing
+
+Set `resizable` to show a handle beside the open pane, in every `collapsible` mode. It is hidden while the pane is collapsed and in the mobile drawer, and the pane opens again at the width it had.
+
 ## Active route matching
 
 <p>Enable `matchActive` with `matchMode` to highlight the current page in the menu automatically.</p>
@@ -131,7 +145,8 @@ The `layout="docs"` site header row and body row are capped at `--rui-sidebar-co
 | `default-width` (`defaultWidth`) | `number` | | Initial width in px. |
 | `width` | `number` | | Controlled width. |
 | `min-width` (`minWidth`) / `max-width` (`maxWidth`) | `number` | | Width bounds. |
-| `resizable` | `boolean` | `false` | Draggable resize handle. Left and Right move the separator, as a drag does, so in a left-to-right layout ArrowLeft widens a `side="right"` pane; Shift takes larger steps, Home and End go to the minimum and maximum width. |
+| `shortcut` | `string` | `''` | Key that opens and closes the sidebar, such as `mod+b`. See [Keyboard shortcut](#keyboard-shortcut). |
+| `resizable` | `boolean` | `false` | Resize handle while the pane is open on desktop. Left and Right move the separator, as a drag does, so in a left-to-right layout ArrowLeft widens a `side="right"` pane; Shift takes larger steps, Home and End go to the minimum and maximum width. |
 | `default-open` (`defaultOpen`) | `boolean` | `true` | Initial open state (desktop). |
 | `mobile-default-open` (`mobileDefaultOpen`) | `boolean` | `false` | Open state on mobile when uncontrolled (mount and when the viewport crosses into mobile). |
 | `open` | `boolean` | | Controlled open state. Viewport crossings do not override this. |
@@ -147,7 +162,7 @@ The `layout="docs"` site header row and body row are capped at `--rui-sidebar-co
 
 | Target | Required | Host writes | Author owns |
 | --- | --- | --- | --- |
-| `[data-ref="root"]` | yes | `data-state`, `data-collapsible`, …; `role="dialog"`, `aria-modal`, `aria-label` and `tabindex` while the mobile drawer is open | inner shell |
+| `[data-ref="root"]` | yes | `data-state`, `data-collapsible`, …; `data-dragging` while the handle is dragged; `role="dialog"`, `aria-modal`, `aria-label` and `tabindex` while the mobile drawer is open | inner shell |
 | `[data-ref="pane"]` | yes | `inert` | pane content |
 | `[data-ref="scrim"]` | no | nothing; CSS shows and fades it | mobile overlay button |
 | `[data-ref="handle"]` | no | `hidden`, `aria-valuenow`, … | resize handle |
@@ -206,7 +221,7 @@ The host writes `data-sidebar-state`, `data-sidebar-mobile`, and `data-sidebar-c
 | Event | Detail | Description |
 | --- | --- | --- |
 | `rui-sidebar-toggle` | | Emitted on every open/closed transition. |
-| `rui-drag-start` | `{ pointerId: number; value: number }` | Emitted when a press on the resize handle starts a pointer drag, before the first move applies; `value` is the pane width in pixels before the drag, the unit `rui-sidebar-resize` reports. Nothing fires unless `collapsible` is `off`, and a key press fires nothing. |
+| `rui-drag-start` | `{ pointerId: number; value: number }` | Emitted when a press on the resize handle starts a pointer drag, before the first move applies; `value` is the pane width in pixels before the drag, the unit `rui-sidebar-resize` reports. A key press fires nothing. |
 | `rui-sidebar-resize` | `{ width }` | Emitted on every width change. |
 | `rui-drag-end` | `{ pointerId: number; reason: 'release' \| 'cancel' \| 'destroy'; before: number; value: number }` | Emitted once per pointer drag, however it ends. `before` is the width at `rui-drag-start`; `value` is the width as the drag ends. A `cancel` keeps the dragged width, and `destroy` means the host disconnected mid-drag. |
 | `rui-sidebar-mobile-change` | | Emitted when the host flips mobile rail state. |

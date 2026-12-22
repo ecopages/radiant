@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cdp } from 'vitest/browser';
+import { cdp, page } from 'vitest/browser';
 import type {} from '@vitest/browser-playwright';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import '../../../styles/radiant-ui.css';
@@ -305,4 +305,34 @@ describe('RuiSidebar mobile drawer focus with its styles', () => {
 		await frame();
 		expect(document.activeElement).toBe(trigger);
 	});
+});
+
+it('keeps the pane at the pointer during a resize drag', async () => {
+	const { innerWidth: windowWidth, innerHeight: windowHeight } = window;
+	await page.viewport(1200, 800);
+	cleanups.push(() => void page.viewport(windowWidth, windowHeight));
+	const host = mount(<RuiSidebar id="pane" collapsible="icon" resizable mobileBreakpoint={0} label="Pane" />);
+	const pane = host.querySelector('[data-ref="pane"]') as HTMLElement;
+	const handle = host.querySelector('[data-ref="handle"]') as HTMLElement;
+	await waitUntil(() => !handle.hidden);
+	await animationsFinished(pane);
+	const width = pane.getBoundingClientRect().width;
+	const pointer = (target: EventTarget, type: string, x: number) =>
+		target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX: x }));
+
+	pointer(handle, 'pointerdown', 100);
+	pointer(document, 'pointermove', 160);
+	expect(pane.getBoundingClientRect().width).toBe(width + 60);
+	pointer(document, 'pointerup', 160);
+	expect(host.querySelector('[data-dragging]')).toBeNull();
+});
+
+it('shows no resize handle on a narrow screen before the script has run', () => {
+	const host = mount(<RuiSidebar id="pane" collapsible="icon" resizable label="Pane" />);
+	const handle = host.querySelector('[data-ref="handle"]') as HTMLElement;
+	host.querySelector('rui-sidebar')!.removeAttribute('data-mobile');
+	handle.hidden = false;
+
+	expect(innerWidth).toBeLessThan(768);
+	expect(getComputedStyle(handle).display).toBe('none');
 });

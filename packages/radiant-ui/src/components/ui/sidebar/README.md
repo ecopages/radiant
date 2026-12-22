@@ -10,12 +10,16 @@ The provider's `layout="docs"` site header uses the `--surface` background role 
 
 ## Resize drag events
 
-The resize handle drags through `PointerDragController`, and only while `collapsible` is `off` (`canStart` refuses any other press). A drag fires `rui-drag-start`, `rui-sidebar-resize` for each move, then `rui-drag-end`, through `emitDragStart` and `emitDragEnd` in `@/lib/drag-events`:
+The resize handle drags through `PointerDragController` in `sidebar-resize.ts`, whenever the pane is open and not a mobile drawer. The shell has `data-dragging` during a drag, which stops the pane's width transition so it keeps up with the pointer. A pane that collapses during a drag stays collapsed. A drag fires `rui-drag-start`, `rui-sidebar-resize` for each move, then `rui-drag-end`, through `emitDragStart` and `emitDragEnd` in `@/lib/drag-events`:
 
 - `rui-drag-start`, detail `{ pointerId, value }`: `onStart`, before the first move applies. `value` is the pane width in pixels, the unit `rui-sidebar-resize` reports.
 - `rui-drag-end`, detail `{ pointerId, reason, before, value }`: `onEnd`, once per drag. `reason` is the controller's `PointerDragEndReason`; `destroy` means the host disconnected mid-drag. A `cancel` keeps the dragged width: the events add no restore.
 
 A key resize fires `rui-sidebar-resize` only.
+
+## Shortcut
+
+`shortcut` is empty by default. A key goes through a `HotkeyController`, so a text field or a handler that already took the key wins, and a string its grammar rejects throws. The sidebar makes a new controller when the prop changes. On desktop with `collapsible="off"` it declines the key, because the trigger is hidden there and nothing else would open the pane again.
 
 ## Docs layout width
 

@@ -154,6 +154,11 @@
 		flex: 0 0 auto;
 	}
 
+	/* The pane keeps up with the pointer during a drag. */
+	.rui-sidebar[data-dragging] > .rui-sidebar__pane {
+		transition: none;
+	}
+
 	.rui-sidebar[data-state='collapsed'][data-collapsible='full'] > .rui-sidebar__pane,
 	.rui-sidebar[data-state='collapsed'][data-collapsible='off'] > .rui-sidebar__pane {
 		@apply w-0 overflow-hidden;
@@ -472,9 +477,13 @@
 
 	@media (max-width: 767px) {
 		/*
-	 * Hide the pane until the host flips `data-mobile` during connect. SSR and
+	 * Hide the pane and its handle until the host flips `data-mobile` during connect. SSR and
 	 * the pre-microtask client paint still reflect desktop `defaultOpen`.
 	 */
+		rui-sidebar:not([data-mobile='true']) .rui-sidebar__handle {
+			@apply hidden;
+		}
+
 		rui-sidebar:not([data-mobile='true']) .rui-sidebar__pane {
 			@apply pointer-events-none w-0 min-w-0 overflow-hidden opacity-0;
 			width: 0;

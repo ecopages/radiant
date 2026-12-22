@@ -366,7 +366,7 @@ export const TriggerToggle: Story = {
 };
 
 export const KeyboardShortcut: Story = {
-	args: { collapsible: 'icon' },
+	args: { collapsible: 'icon', shortcut: 'mod+b' },
 	render: (args) => (
 		<RuiSidebarProvider
 			sidebar={
@@ -390,7 +390,7 @@ export const KeyboardShortcut: Story = {
 };
 
 export const ResizeHandle: Story = {
-	args: { collapsible: 'off', defaultWidth: 220, resizable: true },
+	args: { collapsible: 'icon', defaultWidth: 220, resizable: true },
 	render: (args) => (
 		<RuiSidebarProvider
 			sidebar={
