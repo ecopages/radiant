@@ -1,5 +1,9 @@
 import type { TemplateResultLike } from '../types/index.ts';
-import { planTemplateHydrationIndices, resolveHydrationMarkerAttributeName } from '../hydration/hydration-bindings.ts';
+import {
+	ATTRIBUTE_BINDING_PREFIX,
+	planTemplateHydrationIndices,
+	resolveHydrationMarkerAttributeName,
+} from '../hydration/hydration-bindings.ts';
 import { createBoundaryMarker } from './dom-operations.ts';
 import { hydrateMountedRangeContent } from './hydration-mounted-range.ts';
 import {
@@ -216,11 +220,31 @@ function hydrateElementBoundPart(
 
 	const globalIndex = indexPlan.attributeIndices.get(part.index);
 
-	targetNode.removeAttribute(
-		globalIndex === undefined ? part.markerName : resolveHydrationMarkerAttributeName(globalIndex),
-	);
+	const markerName = globalIndex === undefined ? part.markerName : resolveHydrationMarkerAttributeName(globalIndex);
+
+	if (part.index === 0 && hasShiftedMarkers(targetNode, markerName, globalIndex)) removeHydrationMarkers(targetNode);
+	targetNode.removeAttribute(markerName);
 
 	return createLiveAttributePart(part.binding, targetNode, part.index);
+}
+
+/**
+ * Whether the markers of `element` do not start at `firstMarker`.
+ *
+ * @remarks Markers are numbered over the whole view, so content the server rendered differently shifts the numbers of
+ * the elements after it. An element's markers count up without a gap, so the first one and the one before it tell.
+ */
+function hasShiftedMarkers(element: Element, firstMarker: string, firstIndex: number | undefined): boolean {
+	return (
+		!element.hasAttribute(firstMarker) ||
+		(!!firstIndex && element.hasAttribute(resolveHydrationMarkerAttributeName(firstIndex - 1)))
+	);
+}
+
+function removeHydrationMarkers(element: Element): void {
+	for (const name of element.getAttributeNames()) {
+		if (name.startsWith(ATTRIBUTE_BINDING_PREFIX)) element.removeAttribute(name);
+	}
 }
 
 /**

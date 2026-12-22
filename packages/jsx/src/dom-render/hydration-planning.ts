@@ -1,3 +1,4 @@
+import type { JsxNodeLike, TemplateResultLike } from '../types/index.ts';
 import { createNodesFromJsxNodeLike } from './dom-operations.ts';
 import { getNodeAtPath, getPathKey } from './path-utils.ts';
 import { canSlotsUseParentBounds, getCompiledTemplate } from './template-compiler.ts';
@@ -52,6 +53,8 @@ type HydrationParentGroup = {
 	/** True when an only-child slot can use the element as its range, by {@link canSlotsUseParentBounds}. */
 	owned: boolean;
 	slots: readonly HydrationSlot[];
+	/** True when the element's children are all slots, with no static node of the template between or around them. */
+	onlySlots: boolean;
 };
 
 /**
@@ -135,6 +138,7 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
 			onlyChild,
 			owned: onlyChild && canSlotsUseParentBounds(parentNode),
 			slots,
+			onlySlots: staticNodesBefore === 0 && slots.every((slot) => slot.staticNodesBefore === 0),
 		});
 
 		for (let index = slots.length - 1; index >= 0; index -= 1) {
@@ -185,28 +189,47 @@ export function collectHydratedChildRanges(
 			continue;
 		}
 
-		let actualIndex = 0;
-
-		for (const { blueprintStartIndex, part, staticNodesBefore } of slots) {
-			actualIndex += staticNodesBefore;
-			const value = values[part.index];
-			const end = canOwnReactiveRange(unwrapKeyedValue(value))
-				? findReactiveRangeEnd(hostNodes, actualIndex)
-				: -1;
-			const commented = end !== -1;
-			const nodeCount = commented ? end - actualIndex - 1 : measureHydratedNodes(value, hostNodes, actualIndex);
-			ranges.set(part.index, {
-				actualStartIndex: commented ? actualIndex + 1 : actualIndex,
-				blueprintStartIndex,
-				nodeCount,
-				parentPath,
-				commented,
-			});
-			actualIndex += commented ? nodeCount + 2 : nodeCount;
-		}
+		measureSlots(slots, values, hostNodes, parentPath, ranges);
 	}
 
 	return ranges;
+}
+
+function measureSlots(
+	slots: readonly HydrationSlot[],
+	values: readonly unknown[],
+	hostNodes: ArrayLike<Node>,
+	parentPath: number[],
+	ranges: Map<number, HydratedChildRange>,
+): void {
+	let actualIndex = 0;
+
+	for (const { blueprintStartIndex, part, staticNodesBefore } of slots) {
+		if (hostNodes.length === 0) {
+			ranges.set(part.index, {
+				actualStartIndex: 0,
+				blueprintStartIndex,
+				nodeCount: 0,
+				parentPath,
+				commented: false,
+			});
+			continue;
+		}
+
+		actualIndex += staticNodesBefore;
+		const value = values[part.index];
+		const end = canOwnReactiveRange(unwrapKeyedValue(value)) ? findReactiveRangeEnd(hostNodes, actualIndex) : -1;
+		const commented = end !== -1;
+		const nodeCount = commented ? end - actualIndex - 1 : measureHydratedNodes(value, hostNodes, actualIndex);
+		ranges.set(part.index, {
+			actualStartIndex: commented ? actualIndex + 1 : actualIndex,
+			blueprintStartIndex,
+			nodeCount,
+			parentPath,
+			commented,
+		});
+		actualIndex += commented ? nodeCount + 2 : nodeCount;
+	}
 }
 
 /**
@@ -247,8 +270,11 @@ function findReactiveRangeEnd(nodes: ArrayLike<Node>, startIndex: number): numbe
  * nothing cannot: the comment belongs to a later sibling. A list has no range of its own, only its items do.
  */
 function canOwnReactiveRange(value: unknown): boolean {
-	if (isReactiveChildSource(value)) return true;
-	return !isListRenderable(value) && value !== '' && !isEmptyChild(resolveHydratedRangeValue(value));
+	return isReactiveChildSource(value) || (!isListRenderable(value) && !rendersNothing(value));
+}
+
+function rendersNothing(value: unknown): boolean {
+	return !isReactiveChildSource(value) && (value === '' || isEmptyChild(resolveHydratedRangeValue(value)));
 }
 
 function isRangeComment(node: Node | undefined, data: string): node is Comment {
@@ -334,24 +360,28 @@ export function isolateHydratedTextRange(
  * Gives every text child of the template's shared parents a text node of its own, before their ranges are measured.
  *
  * @remarks See {@link separateMergedText}. A slot that is its element's only content is walked only when it holds a
- * list: any other value owns all the nodes of that element.
+ * list: any other value owns all the nodes of that element. An element whose nodes cannot be lined up with its
+ * children is emptied, so each slot renders the client's value.
  */
 export function separateTemplateText(
 	layout: HydrationLayout,
 	values: readonly unknown[],
 	resolveParentNode: (path: readonly number[]) => Node | undefined,
 ): void {
-	for (const { parentPath, slots } of layout.groups) {
+	for (const { onlySlots, parentPath, slots } of layout.groups) {
 		if (slots.length === 1 && !isListRenderable(unwrapKeyedValue(values[slots[0]!.part.index]))) continue;
 
 		const parentNode = resolveParentNode(parentPath);
 		if (!(parentNode instanceof Element)) continue;
 
-		separateMergedText(
+		const isReady = separateMergedText(
 			parentNode,
 			Array.from(parentNode.childNodes),
 			slots.map(({ part, staticNodesBefore }) => ({ staticNodesBefore, value: values[part.index] })),
+			onlySlots,
 		);
+
+		if (!isReady) parentNode.replaceChildren();
 	}
 }
 
@@ -362,32 +392,85 @@ export function separateTemplateText(
  *
  * @remarks The serializer writes text children without separators, so the browser parses a run of them into one text
  * node, and an empty one into none. Every later step counts one node per text child, so a merged run would shift the
- * position of all that follows it. A run can cross lists and empty children. It is split only when the server's text
- * is exactly the run's text; any other text is left to reconciliation.
+ * position of all that follows it. A run can cross lists and empty children.
+ *
+ * With `onlySlots`, a merged node holds nothing but the run, so it takes the client's text before the split. Beside
+ * static text of the template it is split only when the server's text is exactly the run's.
+ *
+ * Each child corrects its own nodes when they are not what its value renders. That only works while every child finds
+ * its nodes, so nodes that do not add up to the children are lined up with them first, see {@link alignServerNodes}.
+ *
+ * The server writes no range comments around a reactive child that is all its element holds, so none is missing there.
+ *
+ * @returns `false` when the nodes do not add up and cannot be lined up, or when a child is a script and the caller left
+ * the scripts out of `nodes`. They are left as they were.
  */
 export function separateMergedText(
 	parent: Node,
 	nodes: readonly ChildNode[],
 	slots: readonly { staticNodesBefore: number; value: unknown }[],
-): void {
+	onlySlots: boolean,
+): boolean {
+	const values = slots.map((slot) => slot.value);
+	const hidesScripts = nodes.length !== parent.childNodes.length;
+	if (hidesScripts && listExpectedChildren(values).some(isScript)) return false;
+
+	const plan = planTextSplits(parent, nodes, slots, onlySlots);
+	const addsUp = plan.nodeCount === nodes.length;
+
+	if (!onlySlots || (addsUp && plan.isInPlace)) {
+		plan.split();
+		return true;
+	}
+
+	const children = listExpectedChildren(values);
+
+	const hasRanges = nodes.some((node) => isRangeComment(node, REACTIVE_RANGE_START));
+
+	if (addsUp && !hasRanges && children.length === 1 && isReactiveValue(children[0]!)) {
+		plan.split();
+		return true;
+	}
+
+	if (!children.every(canAlign)) return false;
+
+	planTextSplits(parent, alignServerNodes(parent, nodes, children), slots, onlySlots).split();
+	return true;
+}
+
+/**
+ * Counts the server nodes that `slots` span, and prepares the split of the merged ones among them.
+ *
+ * @returns `isInPlace` is `false` when a reactive range is missing where a child has one or starts where a child has
+ * none, or when a text has no text node. The count alone can add up by chance then.
+ */
+function planTextSplits(
+	parent: Node,
+	nodes: readonly ChildNode[],
+	slots: readonly { staticNodesBefore: number; value: unknown }[],
+	onlySlots: boolean,
+): { isInPlace: boolean; nodeCount: number; split: () => void } {
+	let isInPlace = true;
 	let nodeIndex = 0;
 	let run: string[] = [];
+	const splits: (() => void)[] = [];
 
 	const endRun = (): void => {
 		if (run.length === 0) return;
 
 		const text = run.join('');
 		const node = nodes[nodeIndex];
-		const isMerged = text !== '' && node instanceof Text && node.data === text;
+		const isMerged =
+			node instanceof Text && (node.data === text || (onlySlots && !(nodes[nodeIndex + 1] instanceof Text)));
 
-		if (text === '') {
-			for (let count = 0; count < run.length; count += 1) parent.insertBefore(new Text(''), node ?? null);
-		} else if (isMerged) {
-			let rest = node;
-			for (const part of run.slice(0, -1)) rest = rest.splitText(part.length);
-			nodeIndex += 1;
-		} else {
-			nodeIndex += run.length;
+		if (text === '' || isMerged) {
+			const parts = run;
+			splits.push(() => splitText(parent, node, parts));
+		}
+
+		if (text !== '') {
+			if (!(node instanceof Text)) isInPlace = false;
+			nodeIndex += isMerged ? 1 : run.length;
 		}
 
 		run = [];
@@ -405,6 +488,8 @@ export function separateMergedText(
 				nodeIndex = end + 1;
 				return;
 			}
+
+			if (isReactiveChildSource(unwrapped)) isInPlace = false;
 		}
 
 		const resolved = resolveHydratedRangeValue(unwrapped);
@@ -417,6 +502,7 @@ export function separateMergedText(
 			run.push(String(resolved));
 		} else {
 			endRun();
+			if (isRangeComment(nodes[nodeIndex], REACTIVE_RANGE_START)) isInPlace = false;
 			nodeIndex += countHydratedRangeNodes(resolved);
 		}
 	};
@@ -428,6 +514,232 @@ export function separateMergedText(
 	}
 
 	endRun();
+
+	return {
+		isInPlace,
+		nodeCount: nodeIndex,
+		split: () => {
+			for (const split of splits) split();
+		},
+	};
+}
+
+/** Gives each of `parts` a text node: from `node`, which holds them all, or before it when they are all empty. */
+function splitText(parent: Node, node: ChildNode | undefined, parts: readonly string[]): void {
+	const text = parts.join('');
+
+	if (text === '') {
+		for (let count = 0; count < parts.length; count += 1) parent.insertBefore(new Text(''), node ?? null);
+		return;
+	}
+
+	let rest = node as Text;
+	if (rest.data !== text) rest.data = text;
+	for (const part of parts.slice(0, -1)) rest = rest.splitText(part.length);
+}
+
+/** Children that share one server node or range: a run of texts, or one value of any other kind. */
+type ExpectedChild = { text: string } | { value: unknown };
+
+function isReactiveValue(child: ExpectedChild): boolean {
+	return 'value' in child && isReactiveChildSource(child.value);
+}
+
+/**
+ * Whether `child` can be rendered over a stand-in: a text, a reactive source or an element template.
+ *
+ * @remarks Raw markup, a DOM node and a template that is not one element span nodes that cannot be told from their
+ * siblings'.
+ */
+function canAlign(child: ExpectedChild): boolean {
+	if ('text' in child || isReactiveValue(child)) return true;
+	return isTemplateResultLike(child.value) && child.value.rootLocalName !== undefined;
+}
+
+function isScript(child: ExpectedChild): boolean {
+	return 'value' in child && isTemplateResultLike(child.value) && child.value.rootLocalName === 'script';
+}
+
+/**
+ * Makes `nodes` add up to `children`: removes the ones no child matches, and puts a stand-in where a child has none.
+ *
+ * @returns The nodes that are left, stand-ins included.
+ *
+ * @remarks Runs only where the server rendered something else. The longest common sequence keeps as many server
+ * nodes as possible, so an element that is still there keeps its focus and state when a sibling before it came or
+ * went. A stand-in is a node the child then replaces as it would any other mismatched node.
+ */
+function alignServerNodes(parent: Node, nodes: readonly ChildNode[], children: readonly ExpectedChild[]): ChildNode[] {
+	const units = groupServerNodes(nodes);
+	const matches = matchInOrder(children, units);
+	const aligned: ChildNode[] = [];
+	let unitIndex = 0;
+
+	const dropUntil = (end: number): void => {
+		for (; unitIndex < end; unitIndex += 1) for (const node of units[unitIndex]!) node.remove();
+	};
+
+	children.forEach((child, index) => {
+		const match = matches[index]!;
+
+		if (match !== -1) {
+			dropUntil(match);
+			aligned.push(...units[match]!);
+			unitIndex = match + 1;
+			return;
+		}
+
+		const standIns = createStandIns(child);
+		for (const node of standIns) parent.insertBefore(node, units[unitIndex]?.[0] ?? null);
+		aligned.push(...standIns);
+	});
+
+	dropUntil(units.length);
+	return aligned;
+}
+
+function listExpectedChildren(values: readonly unknown[]): ExpectedChild[] {
+	const children: ExpectedChild[] = [];
+
+	const visit = (value: unknown): void => {
+		const unwrapped = unwrapKeyedValue(value);
+
+		if (isReactiveChildSource(unwrapped)) {
+			children.push({ value: unwrapped });
+			return;
+		}
+
+		if (rendersNothing(unwrapped)) return;
+
+		if (isListRenderable(unwrapped)) {
+			for (const child of materializeIterableChildren(unwrapped)) visit(child);
+			return;
+		}
+
+		const last = children.at(-1);
+		if (!canRenderAsTextNode(unwrapped)) children.push({ value: unwrapped });
+		else if (last && 'text' in last) last.text += String(unwrapped);
+		else children.push({ text: String(unwrapped) });
+	};
+
+	values.forEach(visit);
+	return children;
+}
+
+/** Splits `nodes` into reactive ranges, comments included, and single nodes. */
+function groupServerNodes(nodes: readonly ChildNode[]): ChildNode[][] {
+	const units: ChildNode[][] = [];
+
+	for (let index = 0; index < nodes.length; index += units.at(-1)!.length) {
+		const end = findReactiveRangeEnd(nodes, index);
+		units.push(nodes.slice(index, end === -1 ? index + 1 : end + 1));
+	}
+
+	return units;
+}
+
+function createStandIns(child: ExpectedChild): ChildNode[] {
+	if ('text' in child) return [new Text(child.text)];
+	if (isReactiveChildSource(child.value)) return [new Comment(REACTIVE_RANGE_START), new Comment(REACTIVE_RANGE_END)];
+	return Array.from({ length: countHydratedRangeNodes(child.value) }, () => new Comment());
+}
+
+/**
+ * How well `unit` fits `child`: 2 for the node or range its value renders, 1 for a reactive range that holds the
+ * element its value renders, and 0 for anything else.
+ */
+function rateMatch(child: ExpectedChild, unit: readonly ChildNode[]): number {
+	if ('text' in child) return unit[0] instanceof Text ? 2 : 0;
+
+	const { value } = child;
+	const isRange = isRangeComment(unit[0], REACTIVE_RANGE_START);
+	if (isReactiveChildSource(value)) return isRange ? 2 : 0;
+	if (!isTemplateResultLike(value) || !value.rootLocalName) return 0;
+	if (isRange) return isServerRenderingOf(value, unit.slice(1, -1)) ? 1 : 0;
+	return isServerRenderingOf(value, unit) ? 2 : 0;
+}
+
+/** Above this many comparisons, only the children at either end are matched. */
+const MAX_COMPARISONS = 250_000;
+
+/** The unit each child matches, or `-1`, in ascending order and with the best ratings in total. */
+function matchInOrder(children: readonly ExpectedChild[], units: readonly ChildNode[][]): number[] {
+	const matches = new Array<number>(children.length).fill(-1);
+	let start = 0;
+	let childEnd = children.length;
+	let unitEnd = units.length;
+
+	while (start < childEnd && start < unitEnd && rateMatch(children[start]!, units[start]!) === 2) {
+		matches[start] = start;
+		start += 1;
+	}
+
+	while (childEnd > start && unitEnd > start && rateMatch(children[childEnd - 1]!, units[unitEnd - 1]!) === 2) {
+		childEnd -= 1;
+		unitEnd -= 1;
+		matches[childEnd] = unitEnd;
+	}
+
+	const width = unitEnd - start + 1;
+	if ((childEnd - start) * width > MAX_COMPARISONS) return matches;
+
+	const best = new Uint32Array((childEnd - start + 1) * width);
+	const at = (child: number, unit: number): number => (child - start) * width + unit - start;
+
+	for (let child = childEnd - 1; child >= start; child -= 1) {
+		for (let unit = unitEnd - 1; unit >= start; unit -= 1) {
+			const rating = rateMatch(children[child]!, units[unit]!);
+			const matched = rating === 0 ? 0 : best[at(child + 1, unit + 1)]! + rating;
+			best[at(child, unit)] = Math.max(matched, best[at(child + 1, unit)]!, best[at(child, unit + 1)]!);
+		}
+	}
+
+	for (let child = start, unit = start; child < childEnd && unit < unitEnd;) {
+		const total = best[at(child, unit)]!;
+		if (total === best[at(child + 1, unit)]!) child += 1;
+		else if (total === best[at(child, unit + 1)]!) unit += 1;
+		else matches[child++] = unit++;
+	}
+
+	return matches;
+}
+
+/**
+ * Whether `nodes` can be the server's rendering of `template`: for an element template, one element of that name.
+ *
+ * @remarks Any other template is compared by the names of its static nodes. One with a slot between them is taken as
+ * a match, since the number of nodes in that slot is not known here.
+ */
+export function isServerRenderingOf(template: TemplateResultLike, nodes: readonly Node[]): boolean {
+	const { rootLocalName } = template;
+	const [node] = nodes;
+
+	if (rootLocalName) {
+		return (
+			nodes.length === 1 &&
+			node instanceof Element &&
+			node.localName.toLowerCase() === rootLocalName.toLowerCase()
+		);
+	}
+
+	const staticNodes = Array.from(getCompiledTemplate(template).blueprint.content.childNodes);
+	return staticNodes.some((node) => node instanceof Comment) || haveSameNames(staticNodes, nodes);
+}
+
+/** Whether each of `expected` has a node of the same name at its place in `nodes`. */
+function haveSameNames(expected: readonly Node[], nodes: readonly Node[]): boolean {
+	return expected.every((node, index) => nodes[index]?.nodeName.toLowerCase() === node.nodeName.toLowerCase());
+}
+
+/**
+ * Whether `nodes` can be the server's rendering of raw markup or a DOM node: each node it holds has one of the same
+ * name in its place.
+ *
+ * @remarks Their content is not compared. A script or a custom element may have changed the markup by the time the
+ * page hydrates, and it keeps that change.
+ */
+export function isServerRenderingOfMarkup(markup: JsxNodeLike, nodes: readonly Node[]): boolean {
+	return haveSameNames(createNodesFromJsxNodeLike(markup), nodes);
 }
 
 /**

@@ -9,7 +9,13 @@ import { CHILD_BINDING_END_PREFIX, CHILD_BINDING_START_PREFIX } from './constant
 import type { JsxKey, JsxRenderable, TemplateResultLike } from '../types/index.ts';
 import { hydrateReactiveChildSource, updateRangeContent } from './child-range-update.ts';
 import { getRangeParent } from './child-range.ts';
-import { countHydratedRangeNodes, isEmptyTextNode, takeHydratedChildNodes } from './hydration-planning.ts';
+import {
+	countHydratedRangeNodes,
+	isEmptyTextNode,
+	isServerRenderingOf,
+	isServerRenderingOfMarkup,
+	takeHydratedChildNodes,
+} from './hydration-planning.ts';
 import { disposeMountedRangeContent } from './mounted-disposal.ts';
 import { createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
 import {
@@ -18,6 +24,7 @@ import {
 	getIterableChildren,
 	getKeyedChildren,
 	isIterableRenderable,
+	isJsxNodeLike,
 	isReactiveChildSource,
 	isTemplateResultLike,
 	unwrapKeyedValue,
@@ -103,7 +110,7 @@ function hydrateMountedRangeContentSnapshot(
 	// Anything still unresolved is reconciled against the SSR nodes as-is. Text-like
 	// values keep their existing node so hydration patches `data` instead of
 	// replacing it; every other shape rebuilds from the bootstrap snapshot.
-	if (!needsReconciliationAgainstSsrNodes(nextValue, bootstrapMounted)) {
+	if (!needsReconciliationAgainstSsrNodes(nextValue, existingNodes)) {
 		return bootstrapMounted;
 	}
 
@@ -116,16 +123,20 @@ function hydrateMountedRangeContentSnapshot(
  * Returns whether a hydrated range still needs a reconciliation pass, or whether the
  * SSR nodes already represent the value exactly.
  */
-function needsReconciliationAgainstSsrNodes(nextValue: unknown, bootstrapMounted: MountedRangeContent): boolean {
+function needsReconciliationAgainstSsrNodes(nextValue: unknown, existingNodes: readonly Node[]): boolean {
 	if (isTemplateResultLike(nextValue) || isIterableRenderable(nextValue)) {
 		return true;
 	}
 
-	if (nextValue === undefined || nextValue === null || nextValue === false || isEmptyTextNode(nextValue)) {
+	if (isEmptyChild(nextValue) || isEmptyTextNode(nextValue)) {
 		return true;
 	}
 
-	return bootstrapMounted.kind === 'text' && canRenderAsTextNode(nextValue);
+	if (isJsxNodeLike(nextValue)) {
+		return !isServerRenderingOfMarkup(nextValue, existingNodes);
+	}
+
+	return canRenderAsTextNode(nextValue);
 }
 
 /**
@@ -144,7 +155,7 @@ function hydrateTemplateRange(
 	rootTarget: HTMLElement,
 	bindingBaseIndex: number,
 ): TemplateInstance | undefined {
-	if (existingNodes.length === 0) {
+	if (existingNodes.length === 0 || !isServerRenderingOf(template, existingNodes)) {
 		return undefined;
 	}
 

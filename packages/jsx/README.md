@@ -540,6 +540,14 @@ A reactive child (a signal, a binding or `MapItems`) can hold a different value 
 
 The child then reconnects its current snapshot to those server nodes, then subscribes. When the snapshot matches what the server rendered, its nodes are kept in place, with their focus and listeners. When it does not, the child renders its snapshot over the server nodes it owns, and leaves its siblings alone.
 
+Other content can differ too, such as `{condition && <Banner />}` with another condition on the client. Hydration then shows the client's content:
+
+- Another text is written into the server's text node, and another element replaces the server's element.
+- When an element's server nodes do not add up to its children, they are lined up first: nodes that no child matches are removed, and a child without nodes is rendered. Every other node stays, with its focus and state. Children are matched by kind and tag name, not by `key`, so an item added at the start of a list of equal tags updates the items in place. This applies to elements and fragments whose children are all dynamic, which is every element written in JSX.
+- Raw markup, DOM nodes and templates that are not one element cannot be told from their siblings. An element that holds one renders all its children again when its nodes do not add up, and a fragment at the root renders again as a whole. In a list, a signal or a fragment, markup whose elements have the server's names keeps them as they are, also when their content differs, because a script may have changed it.
+- An attribute that only the server set stays on an element that is kept, because finding it would slow down the hydration of every element.
+- An element that has no children on the client keeps the content it has in the page, because a script may have put it there.
+
 ### Async Content And Streaming
 
 An async function component awaits its own data. Render it with one of two functions from `@ecopages/jsx/server`:
@@ -598,7 +606,7 @@ An async component whose element is created but never rendered fails silently.
 
 Iterable fragment hydration supports lists of intrinsic template children (for example `<> <button/> <span/> </>`), including subscribable child bindings inside those templates and nested lists such as `<>{items.map(renderItem)}<footer/></>`. Each recovered child template stays in the root's ownership tree, so `unmount()` and later replacement renders dispose subscriptions and stop the handlers.
 
-Keyed identity is retained for keyed entries even when a list also has unkeyed entries. A mixed keyed/unkeyed list hydrates with keyed and positional ownership, so a later update does not rebuild keyed nodes when an unkeyed sibling changes. A reactive child at the fragment root reconnects like any other reactive child. DOM/script child-count mismatches fall back to a full client render. If an earlier sibling had already subscribed when that fallback happens, that sibling is disposed first. Incomplete recovery inside a single template disposes parts that already subscribed before falling back.
+Keyed identity is retained for keyed entries even when a list also has unkeyed entries. A mixed keyed/unkeyed list hydrates with keyed and positional ownership, so a later update does not rebuild keyed nodes when an unkeyed sibling changes. A reactive child at the fragment root reconnects like any other reactive child. A root whose nodes still cannot be reconnected falls back to a full client render. If an earlier sibling had already subscribed when that fallback happens, that sibling is disposed first. Incomplete recovery inside a single template disposes parts that already subscribed before falling back.
 
 Global SSR marker indexes are shared across both recovery paths via `planTemplateHydrationIndices(...)` in `hydration-bindings.ts`, so fragment children resolve `data-radiant-jsx-bind-*` attributes against the same namespace used by `renderToString(..., { mode: 'hydrate' })`.
 

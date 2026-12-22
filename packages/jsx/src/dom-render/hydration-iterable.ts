@@ -1,7 +1,13 @@
 import { countHydrationMarkers, hasHydrationMarkers } from '../hydration/hydration-bindings.ts';
-import { isIterableRenderable, isTemplateResultLike } from '../types/renderable-guards.ts';
+import { isIterableRenderable, isJsxNodeLike, isTemplateResultLike } from '../types/renderable-guards.ts';
 import type { JsxRenderable, KeyedJsxValue } from '../types/index.ts';
-import { isEmptyTextNode, separateMergedText, takeHydratedChildNodes } from './hydration-planning.ts';
+import {
+	isEmptyTextNode,
+	isServerRenderingOf,
+	isServerRenderingOfMarkup,
+	separateMergedText,
+	takeHydratedChildNodes,
+} from './hydration-planning.ts';
 import { hydrateTemplateInstance, type HydrateTemplateInstanceOptions } from './hydration.ts';
 import { createBoundaryMarker } from './dom-operations.ts';
 import { isCustomElementSubtreeRoot } from '../hydration/hydration-subtree-policy.ts';
@@ -9,7 +15,7 @@ import { hydrateMountedRangeContent } from './hydration-mounted-range.ts';
 import { disposeMountedRangeContent, disposeTemplateInstance } from './mounted-disposal.ts';
 import { bracketNodes, createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
-import { getKeyedChildren, isReactiveChildSource, unwrapKeyedValue } from './runtime-helpers.ts';
+import { canRenderAsTextNode, getKeyedChildren, isReactiveChildSource, unwrapKeyedValue } from './runtime-helpers.ts';
 import { isKeyedJsxValue } from '../types/renderable-guards.ts';
 import type { DeferredPropertyBinding, MountedRangeContent, MountedRangeRecord, TemplateInstance } from './types.ts';
 
@@ -19,7 +25,7 @@ type HydratedIterableChild = {
 	nodes: readonly Node[];
 };
 
-function getHydratableChildNodes(target: HTMLElement): readonly ChildNode[] {
+function getHydratableChildNodes(target: HTMLElement): ChildNode[] {
 	return Array.from(target.childNodes).filter((node) => !(node instanceof HTMLScriptElement));
 }
 
@@ -37,7 +43,7 @@ function getHydratableChildNodes(target: HTMLElement): readonly ChildNode[] {
  * - reactive children, which reconnect their snapshot and then subscribe
  *
  * Unsupported shapes fall back to a full client render:
- * - DOM/script child counts that no longer match the JSX child list
+ * - raw markup, DOM nodes, scripts or templates without a root element, when the DOM does not match the list
  *
  * Success requires every expected hydration marker to be removed from `target`.
  * Recovered template instances stay in the returned ownership tree so later
@@ -55,12 +61,16 @@ export function hydrateIterableRoot(
 ): MountedRangeContent | undefined {
 	const jsxChildren = materializeIterableChildren(value);
 	const keyedChildren = getKeyedChildren(jsxChildren);
-	separateMergedText(
+	const isReady = separateMergedText(
 		target,
 		getHydratableChildNodes(target),
 		jsxChildren.map((value) => ({ staticNodesBefore: 0, value })),
+		true,
 	);
+	if (!isReady) return undefined;
+
 	const domChildren = getHydratableChildNodes(target);
+
 	const hydratedChildren: HydratedIterableChild[] = [];
 	let domOffset = 0;
 	let nextBindingIndex = 0;
@@ -69,12 +79,7 @@ export function hydrateIterableRoot(
 		const childValue = unwrapKeyedValue(child);
 		const { nodes: slice, span } = takeHydratedChildNodes(childValue, domChildren, domOffset);
 
-		if (domOffset + span > domChildren.length) {
-			disposeHydratedIterableChildren(hydratedChildren);
-			return undefined;
-		}
-
-		if (isRangedChild(childValue)) {
+		if (isRangedChild(childValue, slice)) {
 			hydratedChildren.push(
 				reconcileRangedChild(
 					childValue,
@@ -100,6 +105,8 @@ export function hydrateIterableRoot(
 
 			hydratedChildren.push({ instance, nodes: instance.rootNodes });
 		} else {
+			const [node] = slice;
+			if (node instanceof Text && canRenderAsTextNode(childValue)) node.data = String(childValue);
 			hydratedChildren.push({ nodes: slice });
 		}
 
@@ -120,12 +127,15 @@ export function hydrateIterableRoot(
 	return adoptHydratedIterableRoot(hydratedChildren, target, jsxChildren, keyedChildren);
 }
 
-function isRangedChild(value: unknown): boolean {
+function isRangedChild(value: unknown, nodes: readonly Node[]): boolean {
 	return (
+		(canRenderAsTextNode(value) && !(nodes.length === 1 && nodes[0] instanceof Text)) ||
 		isReactiveChildSource(value) ||
 		isIterableRenderable(value) ||
 		isEmptyTextNode(value) ||
-		(isTemplateResultLike(value) && isCustomElementSubtreeRoot(value.rootLocalName ?? ''))
+		(isJsxNodeLike(value) && !isServerRenderingOfMarkup(value, nodes)) ||
+		(isTemplateResultLike(value) &&
+			(isCustomElementSubtreeRoot(value.rootLocalName ?? '') || !isServerRenderingOf(value, nodes)))
 	);
 }
 
@@ -134,7 +144,7 @@ function isRangedChild(value: unknown): boolean {
  * child is hydrated, so both root shapes treat it alike.
  *
  * @remarks The parent binds only a custom element's own parts and never hydrates into it; an element it cannot
- * adopt is rebuilt. An empty text node has no server node and is inserted. A nested list keeps
+ * adopt is rebuilt. An empty text node, or a text where the server rendered an empty signal, has no server node and is inserted. A nested list keeps
  * the boundary markers of its own records inside the returned nodes. The outer boundary markers give the range
  * hydration the start and end it works between; they are removed once the range holds its final nodes, except
  * around a reactive child, whose subscription keeps updating between them, so they are returned with its nodes. A nested
