@@ -158,7 +158,7 @@ export class HotkeyController implements Controller {
 			!(event instanceof KeyboardEvent) ||
 			event.isComposing ||
 			event.defaultPrevented ||
-			isTextEntry(event.target)
+			isTextEntry(event.composedPath()[0] ?? null)
 		) {
 			return;
 		}

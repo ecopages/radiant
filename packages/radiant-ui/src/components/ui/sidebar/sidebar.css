@@ -477,14 +477,14 @@
 
 	@media (max-width: 767px) {
 		/*
-	 * Hide the pane and its handle until the host flips `data-mobile` during connect. SSR and
-	 * the pre-microtask client paint still reflect desktop `defaultOpen`.
+	 * Hide the pane and its handle until the script defines the host. Server markup reflects the
+	 * desktop `defaultOpen`, and the host resolves its own mode before the paint after that.
 	 */
-		rui-sidebar:not([data-mobile='true']) .rui-sidebar__handle {
+		rui-sidebar:not(:defined) .rui-sidebar__handle {
 			@apply hidden;
 		}
 
-		rui-sidebar:not([data-mobile='true']) .rui-sidebar__pane {
+		rui-sidebar:not(:defined) .rui-sidebar__pane {
 			@apply pointer-events-none w-0 min-w-0 overflow-hidden opacity-0;
 			width: 0;
 			flex: 0 0 auto;

@@ -327,12 +327,31 @@ it('keeps the pane at the pointer during a resize drag', async () => {
 	expect(host.querySelector('[data-dragging]')).toBeNull();
 });
 
-it('shows no resize handle on a narrow screen before the script has run', () => {
-	const host = mount(<RuiSidebar id="pane" collapsible="icon" resizable label="Pane" />);
-	const handle = host.querySelector('[data-ref="handle"]') as HTMLElement;
-	host.querySelector('rui-sidebar')!.removeAttribute('data-mobile');
+/** @remarks A frame has its own element registry, so `rui-sidebar` stays undefined in it, as before its script loads. */
+it('shows no pane or handle on a narrow screen before the script has run', async () => {
+	const frameElement = document.createElement('iframe');
+	frameElement.style.width = '600px';
+	document.body.append(frameElement);
+	cleanups.push(() => frameElement.remove());
+	const inside = frameElement.contentDocument!;
+	inside.head.append(...Array.from(document.querySelectorAll('style'), (style) => style.cloneNode(true)));
+	inside.body.innerHTML = mount(<RuiSidebar id="pane" collapsible="icon" resizable label="Pane" />).innerHTML;
+	const handle = inside.querySelector('[data-ref="handle"]') as HTMLElement;
 	handle.hidden = false;
 
+	const { getComputedStyle: styleOf } = frameElement.contentWindow!;
+	expect(styleOf(handle).display).toBe('none');
+	expect(inside.querySelector('[data-ref="pane"]')!.getBoundingClientRect().width).toBe(0);
+});
+
+it('shows its pane and handle on a narrow screen that its breakpoint makes desktop', async () => {
 	expect(innerWidth).toBeLessThan(768);
-	expect(getComputedStyle(handle).display).toBe('none');
+	const host = mount(<RuiSidebar id="pane" collapsible="icon" resizable mobileBreakpoint={0} label="Pane" />);
+	const pane = host.querySelector('[data-ref="pane"]') as HTMLElement;
+	const handle = host.querySelector('[data-ref="handle"]') as HTMLElement;
+	await waitUntil(() => !handle.hidden);
+	await animationsFinished(pane);
+
+	expect(pane.getBoundingClientRect().width).toBe(256);
+	expect(handle.getBoundingClientRect().width).toBeGreaterThan(0);
 });

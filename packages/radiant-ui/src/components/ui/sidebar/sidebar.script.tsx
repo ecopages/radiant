@@ -274,9 +274,11 @@ export class RuiSidebar extends RadiantElement {
 	protected override onConnected(): void {
 		this.ensureWidthInitialized();
 		this.syncNavigationListeners();
+		const firstConnect = this.openControlled === undefined;
 		this.openControlled ??= this.open !== undefined;
+		const wasMobile = this.isMobile;
 		this.bindMobileMediaQuery();
-		if (!this.openControlled) {
+		if (!this.openControlled && (firstConnect || this.isMobile !== wasMobile)) {
 			this.open = this.isMobile ? this.mobileDefaultOpen : this.defaultOpen;
 		}
 

@@ -467,3 +467,19 @@ describe('HotkeyController', () => {
 		expect(handler).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe('HotkeyController and shadow roots', () => {
+	it('leaves alone a key pressed in a text field inside an open shadow root', () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const input = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('input'));
+		const handler = vi.fn();
+		const controller = new HotkeyController({ getTarget: () => document, hotkeys: [{ keys: 'mod+b', handler }] });
+		controller.attach();
+
+		const event = keydown(input, 'b', { ctrlKey: true, composed: true });
+		expect(handler).not.toHaveBeenCalled();
+		expect(event.defaultPrevented).toBe(false);
+		controller.destroy();
+		host.remove();
+	});
+});
