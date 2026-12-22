@@ -166,22 +166,26 @@
 		@apply rounded-control;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__list {
+	:root rui-tabs[variant='boxed'] .rui-tabs__list:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply border-b border-border bg-transparent px-1.5 pt-1.5;
 		gap: 0;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
+	:root rui-tabs[variant='boxed'] .rui-tabs__tab:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply rounded-none text-on-surface-container-low;
 		margin-bottom: -1px;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab[aria-selected='true'] {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab[aria-selected='true']:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply bg-transparent text-on-surface font-medium;
 		border-bottom-color: var(--primary);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__panel {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__panel:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply bg-surface;
 		padding: var(--rui-tabs-panel-padding);
 	}

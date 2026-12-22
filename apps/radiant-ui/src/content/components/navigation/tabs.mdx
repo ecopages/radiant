@@ -135,7 +135,7 @@ Do not set `aria-selected`, `tabIndex`, or `hidden` after connect — the host o
 
 ### Nested tabs
 
-A panel may hold another `RuiTabs`; each works only with its own tabs and panels. Give every tab an id that is unique in the page. `rui-change` bubbles, so compare `event.target` when you listen on the outer one. Give nested tabs the same `variant` as the outer ones, because the outer variant also styles the tabs inside it.
+A panel may hold another `RuiTabs`; each works only with its own tabs and panels. Give every tab an id that is unique in the page. `rui-change` bubbles, so compare `event.target` when you listen on the outer one. The two may use different variants.
 
 ### Events
 

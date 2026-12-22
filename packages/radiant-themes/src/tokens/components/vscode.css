@@ -243,12 +243,12 @@
 		background-color: var(--color-vscode-canvas);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__list {
+	:root rui-tabs[variant='boxed'] .rui-tabs__list:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply gap-0 border-b border-border p-0;
 		background-color: var(--color-vscode-subtle);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
+	:root rui-tabs[variant='boxed'] .rui-tabs__tab:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply relative border-0 border-e border-border text-sm font-normal opacity-100;
 		height: 2.1875rem;
 		margin-bottom: -1px;
@@ -258,14 +258,18 @@
 		transition: none;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab[aria-selected='true'] {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab[aria-selected='true']:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply font-normal;
 		background-color: var(--color-vscode-canvas);
 		color: var(--color-vscode-fg);
 		box-shadow: inset 0 1px 0 var(--color-vscode-blue);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__panel {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__panel:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		background-color: var(--color-vscode-canvas);
 	}
 

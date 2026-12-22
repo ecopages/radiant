@@ -368,11 +368,15 @@
 	}
 
 	:root .rui-tabs__tab[aria-selected='true'],
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab[aria-selected='true'] {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab[aria-selected='true']:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		color: var(--primary);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab:not([aria-selected='true']) {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab:not([aria-selected='true']):where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		opacity: 1;
 		color: var(--material-on-surface-variant);
 	}

@@ -40,32 +40,38 @@ rui-tabs {
 		@apply w-full min-w-0 text-sm text-on-background;
 	}
 
+	/*
+	 * A part takes the variant of its nearest host, so the rules of one variant leave out tabs of the other nested in
+	 * it. `:where()` keeps their weight, and a theme's variant rules carry the same condition.
+	 */
 	rui-tabs[variant='boxed'] {
 		@apply overflow-hidden border border-border bg-background shadow-sm;
 		border-radius: var(--rui-tabs-radius);
 	}
 
-	rui-tabs[variant='boxed'] .rui-tabs__list {
+	rui-tabs[variant='boxed'] .rui-tabs__list:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply border-b border-border/50 bg-surface-container-low px-2 pt-2;
 	}
 
-	rui-tabs[variant='boxed'] .rui-tabs__tab {
+	rui-tabs[variant='boxed'] .rui-tabs__tab:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply text-center text-xs text-on-surface-container-low;
 		@apply hover:opacity-100;
 		padding-inline: var(--rui-tabs-tab-padding-x);
 		padding-block: var(--rui-tabs-tab-padding-y);
 	}
 
-	rui-tabs[variant='boxed'] .rui-tabs__tab:not([aria-selected='true']) {
+	rui-tabs[variant='boxed']
+		.rui-tabs__tab:not([aria-selected='true']):where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply opacity-70;
 	}
 
-	rui-tabs[variant='boxed'] .rui-tabs__tab[aria-selected='true'] {
+	rui-tabs[variant='boxed']
+		.rui-tabs__tab[aria-selected='true']:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply font-medium text-on-surface-container-low opacity-100;
 		border-bottom-color: var(--rui-tabs-indicator-color);
 	}
 
-	rui-tabs[variant='boxed'] .rui-tabs__panel {
+	rui-tabs[variant='boxed'] .rui-tabs__panel:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply bg-background;
 		padding: var(--rui-tabs-panel-padding);
 	}
@@ -74,17 +80,17 @@ rui-tabs {
 		@apply gap-0;
 	}
 
-	rui-tabs[variant='ghost'] .rui-tabs__list {
+	rui-tabs[variant='ghost'] .rui-tabs__list:where(:not(rui-tabs[variant='ghost'] rui-tabs[variant='boxed'] *)) {
 		@apply gap-1 border-b border-border;
 	}
 
-	rui-tabs[variant='ghost'] .rui-tabs__tab {
+	rui-tabs[variant='ghost'] .rui-tabs__tab:where(:not(rui-tabs[variant='ghost'] rui-tabs[variant='boxed'] *)) {
 		@apply rounded-t-control text-sm;
 		padding-inline: var(--rui-tabs-tab-padding-x);
 		padding-block: var(--rui-tabs-tab-padding-y);
 	}
 
-	rui-tabs[variant='ghost'] .rui-tabs__panel {
+	rui-tabs[variant='ghost'] .rui-tabs__panel:where(:not(rui-tabs[variant='ghost'] rui-tabs[variant='boxed'] *)) {
 		padding-inline: var(--space-1);
 		padding-block: var(--rui-tabs-panel-padding);
 	}

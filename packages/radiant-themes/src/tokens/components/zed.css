@@ -200,12 +200,12 @@
 	 * @remarks Boxed tabs follow Zed's editor tabs: a panel-colored strip, a flat inactive tab, and an active tab on the
 	 * editor background.
 	 */
-	:root rui-tabs[variant='boxed'] .rui-tabs__list {
+	:root rui-tabs[variant='boxed'] .rui-tabs__list:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply gap-0 border-b border-border p-0;
 		background-color: var(--color-zed-panel);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
+	:root rui-tabs[variant='boxed'] .rui-tabs__tab:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply relative rounded-none border-0 border-e border-border font-normal;
 		margin-bottom: -1px;
 		background-color: transparent;
@@ -213,12 +213,16 @@
 		transition: none;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab[aria-selected='true'] {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab[aria-selected='true']:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		background-color: var(--color-zed-background);
 		color: var(--color-zed-text);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__panel {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__panel:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		background-color: var(--color-zed-background);
 	}
 
@@ -321,7 +325,7 @@
 		font-size: var(--text-control);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
+	:root rui-tabs[variant='boxed'] .rui-tabs__tab:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply py-0;
 		height: var(--size-control-md);
 		font-size: var(--text-control);
