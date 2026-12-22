@@ -113,6 +113,12 @@ before calling the render helper, then inject resolved values through
 `initialize`, `prepareHost`, or explicit host attributes. Do not perform async
 work inside `render()`.
 
+A host's JSX children may be async when the page is rendered with
+`renderToStringAsync(...)` or `renderToStream(...)` from `@ecopages/jsx/server`
+inside `withRadiantServerCustomElementRenderBridge(...)`. They read the host's
+context as synchronous children do. Async content in a host's own `render()`
+throws, because the client renders that view again and has no value for it.
+
 `createResource(...)` starts only from the Element Host's client connect pass,
 after authored attributes synchronize. Server serialization never starts
 resource fetches, regardless of the active package export condition.

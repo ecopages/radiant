@@ -1,5 +1,11 @@
 import { isCustomElementSubtreeRoot } from '../hydration/hydration-subtree-policy.ts';
 import { getJsxGlobalSymbol } from './global-symbol.ts';
+import {
+	collectAsyncHtml,
+	serializeAsyncContent,
+	type AsyncContentCollector,
+	type AsyncHtml,
+} from './async-content.ts';
 import { serializeRenderable } from './serialize-renderable.ts';
 import { createServerRenderedCustomElement as createServerRenderedIntrinsicCustomElement } from './server-rendered-custom-element.ts';
 import {
@@ -80,6 +86,27 @@ const ACTIVE_HYDRATION_BINDING_STATE_KEY = getJsxGlobalSymbol('hydration-binding
  * @returns HTML string representation of the provided JSX value.
  */
 export function renderToString(value: JsxRenderable, options: RenderToStringOptions = {}): string {
+	return withRenderContext(options, (context) => renderChild(value, context));
+}
+
+/**
+ * Renders `view` in the scope of {@link renderToString}, collecting async content in it instead of rejecting it.
+ *
+ * @remarks `view` is called inside the scope, because JSX components run when their element is created.
+ */
+export function renderAsyncView(
+	view: () => JsxRenderable | Promise<JsxRenderable>,
+	options: RenderToStringOptions,
+	settings: Omit<AsyncContentCollector, 'holes'>,
+): Promise<AsyncHtml> {
+	return withRenderContext(options, async (context) => {
+		const value = await view();
+		return collectAsyncHtml(settings, () => renderChild(value, context));
+	});
+}
+
+/** @remarks The scope holds no async collector, so a render nested in an async one rejects async content too. */
+function withRenderContext<T>(options: RenderToStringOptions, render: (context: RenderContext) => T): T {
 	const hydrate = options.mode === 'hydrate' || (options.mode === undefined && options.hydrate === true);
 	const activeSsrContext = getActiveSsrRenderContext();
 	const hydrationBindingScope = getHydrationBindingScope(activeSsrContext, hydrate);
@@ -96,7 +123,7 @@ export function renderToString(value: JsxRenderable, options: RenderToStringOpti
 		foreignContent: options.foreignContent,
 	};
 
-	return withActiveSsrRenderContext(ssr, () => renderChild(value, context));
+	return withActiveSsrRenderContext(ssr, () => render(context));
 }
 
 /** Returns whether the active SSR render scope is currently emitting hydration markers. */
@@ -202,6 +229,7 @@ function renderChild(value: JsxRenderable, context: RenderContext): string {
 		hydrationBindingState: context.hydrationBindingState,
 		foreignContent: context.foreignContent,
 		renderCustomElementTemplate: renderIntrinsicCustomElementTemplate,
+		serializeAsyncContent,
 	});
 }
 
@@ -224,6 +252,7 @@ function renderCustomElementLightDom(
 		mode: 'plain',
 		foreignContent,
 		renderCustomElementTemplate: renderIntrinsicCustomElementTemplate,
+		serializeAsyncContent,
 	});
 }
 

@@ -36,7 +36,7 @@ The package surface is intentionally split by use case:
 - boolean, `data`, `aria`, `class`, `classes`, and `style` normalization (`className` is a type error and is skipped on native elements; use `class`)
 - a function in a child (of a native element or a Fragment), `attr`, `bool`, `class`, `classes` or `style` position, a `style` object value, or one that a signal or subscribable resolves to, is skipped, never written out as its source; `prop:`, event handlers and a custom element's properties keep a function as a value
 - direct DOM mounting with `createRoot(...)`
-- HTML string rendering with `renderToString(...)`
+- HTML string rendering with `renderToString(...)`, and async components with `renderToStringAsync(...)` and `renderToStream(...)`
 - hydration markers and DOM hydration helpers
 - direct signal-like child bindings through `get()` and `subscribe(...)`
 - subscribable child adapters through `createSubscribableJsxValue(...)`
@@ -60,13 +60,13 @@ Signal-like values that expose `get()` and `subscribe(...)` can be passed direct
 
 Choose the narrowest entrypoint that matches the environment you are writing for.
 
-| Entrypoint                      | Use it for                                                                | Includes                                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `@ecopages/jsx`                 | shared library code, examples, and app code that wants one import path    | JSX primitives, DOM mounting, hydration, framework-integration helpers, server render-hook types, and shared types |
-| `@ecopages/jsx/client`          | browser entry files and DOM-only helpers                                  | JSX primitives, DOM mounting, hydration, and shared renderable types                                               |
-| `@ecopages/jsx/server`          | SSR adapters, Node or Bun HTML rendering, and custom server-element hooks | `renderToString(...)`, custom-element render hooks, SSR render scope helpers, and hydration binding scope helpers  |
-| `@ecopages/jsx/jsx-runtime`     | automatic JSX runtime wiring                                              | `jsx`, `jsxs`, `Fragment`, and runtime JSX types; installs the DOM renderer that `getDomRenderer()` returns        |
-| `@ecopages/jsx/jsx-dev-runtime` | dev-mode automatic JSX runtime wiring                                     | `jsxDEV(...)` for development toolchains, plus development-only warnings such as `className` on a native element   |
+| Entrypoint                      | Use it for                                                                | Includes                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ecopages/jsx`                 | shared library code, examples, and app code that wants one import path    | JSX primitives, DOM mounting, hydration, framework-integration helpers, server render-hook types, and shared types                                                   |
+| `@ecopages/jsx/client`          | browser entry files and DOM-only helpers                                  | JSX primitives, DOM mounting, hydration, and shared renderable types                                                                                                 |
+| `@ecopages/jsx/server`          | SSR adapters, Node or Bun HTML rendering, and custom server-element hooks | `renderToString(...)`, `renderToStringAsync(...)`, `renderToStream(...)`, custom-element render hooks, SSR render scope helpers, and hydration binding scope helpers |
+| `@ecopages/jsx/jsx-runtime`     | automatic JSX runtime wiring                                              | `jsx`, `jsxs`, `Fragment`, and runtime JSX types; installs the DOM renderer that `getDomRenderer()` returns                                                          |
+| `@ecopages/jsx/jsx-dev-runtime` | dev-mode automatic JSX runtime wiring                                     | `jsxDEV(...)` for development toolchains, plus development-only warnings such as `className` on a native element                                                     |
 
 If a module is environment-specific, prefer the subpath import even when the root barrel would also work. That keeps browser-only and server-only code obvious at the import site.
 
@@ -536,6 +536,49 @@ A reactive child (a signal, a binding or `MapItems`) can hold a different value 
 
 The child then reconnects its current snapshot to those server nodes, then subscribes. When the snapshot matches what the server rendered, its nodes are kept in place, with their focus and listeners. When it does not, the child renders its snapshot over the server nodes it owns, and leaves its siblings alone.
 
+### Async Content And Streaming
+
+An async function component awaits its own data. Render it with one of two functions from `@ecopages/jsx/server`:
+
+- `renderToStringAsync(view, options)` waits for everything and returns one string, for a page cache, a static export or client navigation. It rejects with the first error.
+- `renderToStream(view, options)` returns `{ shell, chunks }`: the page at once, then the late content in the order it becomes ready.
+
+`<Loading>` marks content that may arrive late. Its `fallback` is sent with the shell, and its optional `error` view replaces the fallback when the content fails; without one, the fallback stays.
+
+```tsx
+import { Loading } from '@ecopages/jsx';
+import { renderReveal, renderToStream } from '@ecopages/jsx/server';
+
+const Reviews = async ({ id }: { id: string }) => <p>{(await db.review(id)).text}</p>;
+
+const Page = () => (
+	<main>
+		<Loading fallback={<p>Loading reviews…</p>} error={<p>Reviews are unavailable</p>}>
+			<Reviews id="42" />
+		</Loading>
+	</main>
+);
+
+const { shell, chunks } = renderToStream(() => <Page />, { signal: request.signal, onError });
+
+write(await shell);
+for await (const { id, html } of chunks) {
+	const { before, after } = renderReveal(id, { nonce });
+	write(`${before}${html}${after}`);
+}
+```
+
+- **`view` is a function.** Components run when their element is created, so a tree built before the call is outside the render scope.
+- **The shell** waits for async content outside a `<Loading>`, and rejects with its original error. Content that needs no I/O goes inline, with no fallback.
+- **Order.** The content of a nested `<Loading>` always comes after the content that holds it. Keep that order, and send `before`, `html` and `after` together. `html` may be a bare `<tr>` or `<option>`, so do not parse it as body content.
+- **Errors.** `onError(error, id)` runs for each failure in a `<Loading>`, before `chunks` ends. An aborted `signal` ends `chunks`, or rejects a shell that is not ready.
+- **`idPrefix`** keeps ids apart when one document holds several renders.
+- **Scope.** Late content renders in the scope where it was placed: context providers, `withActiveSsrScopeValue(...)` and the caller's own `AsyncLocalStorage`.
+- **Rejected, with an error that names the position:** attributes, the text of `title`, `textarea` and raw-text elements, `<Loading>` inside `svg` or `math`, a custom element's own `render()`, `renderToString(...)`, and the browser.
+- **Hydration.** Page-level `hydrate(...)` cannot run a view that holds async components. Custom elements in late content hydrate on their own. Load the scripts that define them deferred, as `type="module"` is by default: an element that hydrates before late content reaches its children can lose it on its next update.
+
+An async component whose element is created but never rendered fails silently.
+
 ### Hydration Root Shapes
 
 `hydrate(...)` reconnects a template or iterable root in place. A reactive wrapper hydrates its current snapshot, then subscribes. Any other shape falls back to a full client render.
@@ -965,6 +1008,7 @@ For user-generated HTML, sanitize at the application boundary (or avoid `unsafeH
 Main exports:
 
 - `Fragment`
+- `Loading`
 - `MapItems`
 - `unsafeHtml`
 - `jsx`
@@ -982,6 +1026,7 @@ Main exports:
 
 Key types:
 
+- `JsxAsyncComponent`
 - `JsxComponent`
 - `JsxFragment`
 - `JsxIntrinsicAttributes`
@@ -1003,6 +1048,8 @@ Server-only exports from `@ecopages/jsx/server` include:
 
 - `renderToString`
 - `RenderToStringOptions`
+- `renderToStringAsync`, `renderToStream` and `renderReveal`
+- `AsyncView`, `AsyncRenderOptions`, `StreamOptions`, `StreamResult` and `StreamChunk`
 - `withServerCustomElementRenderHook`
 - `isServerRenderHydrationActive`
 

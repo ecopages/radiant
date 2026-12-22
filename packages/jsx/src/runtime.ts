@@ -3,6 +3,7 @@ import { createJsxElement, createMarkupNodeLike, fragmentSymbol, type JsxFragmen
 import { isSubscribableJsxValue } from './types/renderable-guards.ts';
 import { SUBSCRIBABLE_JSX_VALUE_SYMBOL } from './types/index.ts';
 import type {
+	JsxAsyncComponent,
 	JsxBindingSourceValue,
 	JsxComponent,
 	JsxCustomElementAttributes,
@@ -38,6 +39,7 @@ export type {
 	JsxAriaAttributes,
 	JsxDataAttributes,
 	KeyedJsxValue,
+	JsxAsyncComponent,
 	JsxComponent,
 	JsxCustomElementAttributes,
 	JsxCustomIntrinsicElements,
@@ -75,7 +77,8 @@ export type {
  */
 type JsxClassElement = abstract new (...args: any[]) => Element;
 
-type JsxElementType<Props extends object> = string | JsxFragment | JsxComponent<Props> | JsxClassElement;
+type JsxElementType<Props extends object> =
+	string | JsxFragment | JsxComponent<Props> | JsxAsyncComponent<Props> | JsxClassElement;
 
 type JsxOpenIntrinsicAttributes<ElementType extends Element> = JsxIntrinsicAttributes<ElementType> & {
 	[key: string]: unknown;
@@ -155,7 +158,7 @@ export function jsxDEV<Props extends object>(
  */
 export namespace JSX {
 	export type Element = JsxRenderable;
-	export type ElementType = string | JsxFragment | JsxComponent<any> | JsxClassElement;
+	export type ElementType = string | JsxFragment | JsxComponent<any> | JsxAsyncComponent<any> | JsxClassElement;
 
 	/**
 	 * Props accepted for an automatic-runtime JSX element.

@@ -20,6 +20,8 @@ import {
 	resolveReactiveSnapshot,
 } from '../types/renderable-guards.ts';
 import { childForeignContent, type SerializeRenderableOptions } from './serialize-renderable.ts';
+import { getLoadingProps, isPromise } from '../loading.ts';
+import { serializeAsyncContent } from './async-content.ts';
 import { renderIntrinsicCustomElementTemplate } from './server-render.ts';
 import type { JsxNodeLike, JsxRenderable, TemplatePartDescriptor, TemplateResultLike } from '../types/index.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
@@ -101,6 +103,17 @@ function appendRenderable(
 
 	if (isTemplateResultLike(value)) {
 		nodes.push(...renderTemplate(value, ownerDocument, foreignContent));
+		return;
+	}
+
+	if (getLoadingProps(value) || isPromise(value)) {
+		const token = serializeAsyncContent(value as JsxRenderable, {
+			mode: 'plain',
+			foreignContent,
+			renderCustomElementTemplate: renderIntrinsicCustomElementTemplate,
+			serializeAsyncContent,
+		});
+		nodes.push(...parseHtml(token, ownerDocument, foreignContent));
 		return;
 	}
 
