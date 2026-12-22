@@ -14,7 +14,7 @@ import {
 import { disposeLiveTemplateParts } from './mounted-disposal.ts';
 import { bracketNodes } from './range-records.ts';
 import { getNodeAtPath } from './path-utils.ts';
-import { getCompiledTemplate } from './template-compiler.ts';
+import { createLiveAttributePart, getCompiledTemplate } from './template-compiler.ts';
 import { updateTemplateInstance } from './template-instance.ts';
 import type { TemplateHydrationIndexPlan } from '../hydration/hydration-bindings.ts';
 import type {
@@ -223,13 +223,7 @@ function hydrateElementBoundPart(
 		globalIndex === undefined ? part.markerName : resolveHydrationMarkerAttributeName(globalIndex),
 	);
 
-	return {
-		binding: part.binding,
-		element: targetNode,
-		index: part.index,
-		subscriptionSerial: 0,
-		type: 'attribute',
-	};
+	return createLiveAttributePart(part.binding, targetNode, part.index);
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { BindingKind } from '../factory/template-shape.ts';
 import type { JsxKey, SignalLike, SubscribableJsxValue } from '../types/index.ts';
+import type { TemplateTree } from './template-tree.ts';
 
 /**
  * Discriminated union that describes the kind and name of a single dynamic binding
@@ -205,6 +206,10 @@ export type CompiledTemplate = {
 	/** Part metadata located in {@link CompiledTemplate.clientContent}. */
 	clientParts: readonly ClientTemplatePart[];
 	parts: readonly TemplatePart[];
+	/** The tree this template last mounted from, tried before the tree cache is searched. */
+	recentTree?: TemplateTree;
+	/** The `shapeKey` of the template results this was compiled for. */
+	shapeKey: string;
 	/**
 	 * Identifies a factory template by its tag and child slots alone, so two shapes that differ only in which
 	 * attributes they bind share it. Absent for transported templates.

@@ -100,6 +100,8 @@ export function reportRefError(error: unknown): void {
 
 /** Ends the current reactive ownership epoch for a live attribute or text-content part. */
 export function releaseLiveAttributeSubscription(part: LiveAttributePart | LiveTextContentPart): void {
+	if (!part.source) return;
+
 	const unsubscribe = part.unsubscribe;
 	part.subscriptionSerial += 1;
 	part.unsubscribe = undefined;

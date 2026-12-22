@@ -6,6 +6,7 @@ import { moveRangeBefore } from './dom-operations.ts';
 import { disposeMountedRangeContent, releaseMountedSubscription } from './mounted-disposal.ts';
 import { createRangeRecord } from './range-records.ts';
 import { getCompiledTemplate } from './template-compiler.ts';
+import { getTemplateTree, mountBracketedTemplateTree } from './template-tree.ts';
 import { createTemplateInstance, retargetTemplateInstance, updateTemplateInstance } from './template-instance.ts';
 import {
 	canRenderAsTextNode,
@@ -252,13 +253,13 @@ function updateKeyedChildren(
 		let record = keyedState.records.get(child.key);
 
 		if (!record) {
-			record = createRangeRecord(parent, insertionPoint);
+			record = mountRangeRecord(child.value, parent, insertionPoint, rootTarget, deferredProperties);
 			keyedState.records.set(child.key, record);
-		} else if (!keep[index]) {
-			moveRangeBefore(record.start, record.end, insertionPoint, parent);
+		} else {
+			if (!keep[index]) moveRangeBefore(record.start, record.end, insertionPoint, parent);
+			updateKeyedRecord(record, child.value, rootTarget, deferredProperties);
 		}
 
-		updateKeyedRecord(record, child.value, rootTarget, deferredProperties);
 		insertionPoint = record.start;
 	}
 
@@ -275,6 +276,37 @@ function updateKeyedChildren(
 	}
 
 	return keyedState;
+}
+
+/**
+ * Creates a list record that holds `value` before `referenceNode`, or at the end of `parent` when it is `null`.
+ *
+ * @remarks A template is cloned together with the record's markers and inserted once.
+ */
+function mountRangeRecord(
+	value: unknown,
+	parent: ParentNode,
+	referenceNode: ChildNode | null,
+	rootTarget: HTMLElement,
+	deferredProperties: DeferredPropertyBinding[],
+): MountedRangeRecord {
+	const template = unwrapKeyedValue(value);
+
+	if (isTemplateResultLike(template)) {
+		const { end, fragment, instance, start } = mountBracketedTemplateTree(
+			getTemplateTree(template, parent),
+			template,
+			rootTarget,
+			deferredProperties,
+		);
+		parent.insertBefore(fragment, referenceNode);
+		return { end, mounted: { instance, kind: 'template' }, start, value };
+	}
+
+	const record = createRangeRecord(parent, referenceNode);
+	record.mounted = updateRangeContent(record, value, record.mounted, rootTarget, deferredProperties);
+	record.value = value;
+	return record;
 }
 
 /**
@@ -395,15 +427,24 @@ function updateMixedChildren(
 	}
 
 	for (let index = children.length - 1; index >= 0; index -= 1) {
-		const record = (entries[index] ??= { record: createRangeRecord(parent, insertionPoint) }).record;
-		insertionPoint = updateRecordBefore(
-			record,
-			children[index],
-			insertionPoint,
-			parent,
-			rootTarget,
-			deferredProperties,
-		);
+		const value = children[index];
+		const entry = entries[index];
+
+		if (entry) {
+			insertionPoint = updateRecordBefore(
+				entry.record,
+				value,
+				insertionPoint,
+				parent,
+				rootTarget,
+				deferredProperties,
+			);
+			continue;
+		}
+
+		const record = mountRangeRecord(value, parent, insertionPoint, rootTarget, deferredProperties);
+		entries[index] = { record };
+		insertionPoint = record.start;
 	}
 
 	while (entries.length > children.length) {

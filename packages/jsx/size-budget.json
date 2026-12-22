@@ -16,7 +16,7 @@
 			"label": "jsx-runtime",
 			"entrypoint": "./src/jsx-runtime.ts",
 			"maxBytes": 54490,
-			"maxGzipBytes": 18380
+			"maxGzipBytes": 18500
 		},
 		{
 			"label": "jsx-dev-runtime",

@@ -1,4 +1,4 @@
-import { computed, state, type State } from '@ecopages/signals';
+import { batch, computed, state, type State } from '@ecopages/signals';
 import { describe, expect, test } from 'vitest';
 import { createRoot } from '../src/index.ts';
 import { jsx, jsxs } from '../src/jsx-runtime.ts';
@@ -55,4 +55,24 @@ describe('a computed keyed list with per-row signals, rendered once', () => {
 		expect(items[0]).toBe(three);
 		expect(items[1]).toBe(one);
 	});
+});
+
+test('writes in a batch patch each bound text once, with the last value', async () => {
+	const value = state(0);
+	const container = document.createElement('div');
+	const label = computed(() => `value ${value.get()}`);
+	createRoot(container).render(
+		jsxs('p', { children: [jsx('b', { children: value }), jsx('i', { children: label })] }),
+	);
+	const observer = new MutationObserver(() => undefined);
+	observer.observe(container, { characterData: true, childList: true, subtree: true });
+
+	batch(() => {
+		for (let next = 1; next <= 10; next += 1) value.set(next);
+		expect(container.textContent).toBe('0value 0');
+	});
+
+	expect(container.textContent).toBe('10value 10');
+	expect(observer.takeRecords()).toHaveLength(2);
+	observer.disconnect();
 });

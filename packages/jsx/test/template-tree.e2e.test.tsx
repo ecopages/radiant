@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { createRoot } from '../src/index.ts';
+import { state } from '@ecopages/signals';
+import { createRoot, type JsxRenderable } from '../src/index.ts';
 import { jsx, jsxs } from '../src/jsx-runtime.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -126,5 +127,66 @@ describe('nested templates mounted from one tree', () => {
 		);
 
 		expect(Array.from(container.querySelectorAll('circle'), (circle) => circle.namespaceURI)).toEqual([SVG, SVG]);
+	});
+
+	describe('values the tree keeps from the first mount', () => {
+		const mount = (value: JsxRenderable) => {
+			const container = document.createElement('div');
+			createRoot(container).render(value);
+			return container.innerHTML;
+		};
+
+		test('a later mount shows its own attributes and text, not those of the first', () => {
+			const link = (title: string | null, text: JsxRenderable) =>
+				jsx('kept-link', { 'attr:title': title, children: jsx('a', { 'attr:title': title, children: text }) });
+
+			expect(mount(link('one', 'One'))).toContain('<a title="one">One</a>');
+			expect(mount(link('two', 'Two'))).toContain('<a title="two">Two</a>');
+			expect(mount(link(null, 2))).toContain('<a>2</a>');
+			expect(mount(link('one', null))).toContain('<a title="one"></a>');
+			expect(mount(link('one', ['a', 'b']))).toContain('<a title="one">ab</a>');
+		});
+
+		test('a boolean attribute kept as present is removed for a later false', () => {
+			const button = (disabled: boolean) => jsx('button', { class: 'kept-boolean', disabled });
+
+			expect(mount(button(true))).toBe('<button class="kept-boolean" disabled=""></button>');
+			expect(mount(button(false))).toBe('<button class="kept-boolean"></button>');
+		});
+
+		test('of two bindings of one attribute the last wins on every mount', () => {
+			const link = (first: string) => jsx('a', { 'attr:rel': first, rel: 'last' });
+
+			expect(mount(link('first'))).toBe('<a rel="last"></a>');
+			expect(mount(link('other'))).toBe('<a rel="last"></a>');
+		});
+
+		test('a signal child mounts whatever it holds and follows it', () => {
+			const cell = (child: JsxRenderable) => jsx('td', { class: 'kept-signal', children: child });
+			const content = state<JsxRenderable>('text');
+			const container = document.createElement('div');
+
+			createRoot(container).render(cell(content));
+			expect(container.textContent).toBe('text');
+			expect(mount(cell(state<JsxRenderable>(null)))).toBe('<td class="kept-signal"></td>');
+			expect(mount(cell(state<JsxRenderable>(jsx('b', { children: 'x' }))))).toBe(
+				'<td class="kept-signal"><b>x</b></td>',
+			);
+
+			content.set(jsx('i', { children: 'y' }));
+			expect(container.innerHTML).toBe('<td class="kept-signal"><i>y</i></td>');
+		});
+
+		test('changing one mount leaves the tree and later mounts alone', () => {
+			const item = (label: string) => jsx('li', { class: 'kept-item', children: label });
+			const container = document.createElement('div');
+			const root = createRoot(container);
+
+			root.render([item('a'), item('b')]);
+			container.querySelector('li')!.className = 'changed';
+			container.querySelector('li')!.textContent = 'changed';
+
+			expect(mount(item('a'))).toBe('<li class="kept-item">a</li>');
+		});
 	});
 });

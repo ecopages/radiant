@@ -251,13 +251,15 @@ flowchart TD
 	Result --> Compile["getCompiledTemplate<br/>(once per shape key)"]
 	Compile --> Blueprint["blueprint for hydration,<br/>clientContent and clientParts for mounts"]
 	Blueprint --> Tree["getTemplateTree<br/>(once per namespace and combination of nested shapes)"]
-	Tree --> Mount["instantiateTemplateTree:<br/>one clone, parts bound by tree-order position"]
+	Tree --> Mount["mountTemplateTree:<br/>one clone, parts bound and first values applied in one pass"]
 	Mount --> Update["updateTemplateInstance on later renders"]
 	Update --> Attr["attribute parts:<br/>attr, bool, prop, event"]
 	Update --> Range["child ranges:<br/>text, template, keyed list, signal subscription"]
 ```
 
 The factory runs on every render and produces plain objects. Everything after it is cached by shape, so a render that repeats a shape only clones and binds, and an update only walks the parts of the instances it reaches.
+
+A tree also keeps the plain attribute values and text of the template it was built from. A later mount writes only the values that differ, so constants of the markup, such as a class, cost nothing per row. A new list item is cloned together with its boundary markers and enters the page in one insertion.
 
 ## Direct DOM Usage
 

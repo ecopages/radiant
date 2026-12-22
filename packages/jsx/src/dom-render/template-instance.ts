@@ -1,6 +1,7 @@
 import type { TemplateResultLike } from '../types/index.ts';
 import { updateRangeContent } from './child-range-update.ts';
-import { getTemplateTree, instantiateTemplateTree } from './template-tree.ts';
+import { createLiveAttributePart } from './template-compiler.ts';
+import { getTemplateTree, mountTemplateTree } from './template-tree.ts';
 import { updateLiveAttributePart } from './live-attribute-update.ts';
 import { updateLiveTextContentParts } from './live-text-content-update.ts';
 import type {
@@ -27,9 +28,7 @@ export function createTemplateInstance(
 	deferredProperties: DeferredPropertyBinding[],
 	contextParent: Node | null = rootTarget,
 ): TemplateInstance {
-	const instance = instantiateTemplateTree(getTemplateTree(template, contextParent), rootTarget);
-	updateTemplateInstance(instance, template.values, deferredProperties);
-	return instance;
+	return mountTemplateTree(getTemplateTree(template, contextParent), template, rootTarget, deferredProperties);
 }
 
 /**
@@ -117,13 +116,7 @@ export function retargetTemplateInstance(
 		const key = part.type === 'attribute' ? `${part.binding.kind}:${part.binding.name}` : '';
 		const live: LiveTemplatePart | undefined =
 			part.type === 'attribute'
-				? (attributes.get(key)?.shift() ?? {
-						binding: part.binding,
-						element,
-						index: part.index,
-						subscriptionSerial: 0,
-						type: 'attribute',
-					})
+				? (attributes.get(key)?.shift() ?? createLiveAttributePart(part.binding, element, part.index))
 				: slots[slot++];
 
 		if (!live) return false;

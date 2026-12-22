@@ -542,4 +542,48 @@ describe('Radiant JSX runtime', () => {
 			expect(fromArg.key).toBe(fromProps.key);
 		}
 	});
+
+	test('an element created while another reads its props or lazy children keeps both sets of values', async () => {
+		const { jsx, jsxs } = await loadJsxRuntime();
+		const inner = () => jsx('b', { class: 'inner', id: 'inner', title: 'inner', children: 'x' });
+		const lazyProps = {
+			class: 'outer',
+			get title() {
+				inner();
+				return 'from getter';
+			},
+			id: 'outer',
+			children: null,
+		};
+		const fromGetter = jsx('p', lazyProps);
+		const fromIterable = jsxs('p', {
+			class: 'outer',
+			id: 'outer',
+			children: (function* () {
+				yield inner();
+				yield 'text';
+			})(),
+		});
+
+		expectTemplateResultLike(fromGetter);
+		expectTemplateResultLike(fromIterable);
+		expect(fromGetter.values).toEqual(['outer', 'from getter', 'outer', null]);
+		expect(fromIterable.values).toEqual(['outer', 'outer', inner(), 'text']);
+	});
+
+	test('an element created after a prop getter threw has only its own values', async () => {
+		const { jsx } = await loadJsxRuntime();
+		const failing = {
+			class: 'left over',
+			get title(): string {
+				throw new Error('no title');
+			},
+		};
+
+		expect(() => jsx('p', failing)).toThrow('no title');
+		const next = jsx('p', { id: 'next', children: null });
+
+		expectTemplateResultLike(next);
+		expect(next.values).toEqual(['next', null]);
+	});
 });
