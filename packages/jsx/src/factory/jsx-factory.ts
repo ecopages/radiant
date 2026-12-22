@@ -15,7 +15,9 @@ import {
 	RADIANT_TEMPLATE_RESULT,
 	RADIANT_TEMPLATE_RESULT_FIELD,
 } from '../types/index.ts';
+import { isPromise } from '../loading.ts';
 import type {
+	JsxAsyncComponent,
 	JsxComponent,
 	JsxNodeLike,
 	JsxPropsWithChildren,
@@ -113,7 +115,7 @@ function resolveCustomElementTagName(type: Function): string | undefined {
  * it in its props, so an element's props are never copied to carry it.
  */
 export function createJsxElement<Props extends object>(
-	type: string | JsxFragment | JsxComponent<Props> | JsxClassElement,
+	type: string | JsxFragment | JsxComponent<Props> | JsxAsyncComponent<Props> | JsxClassElement,
 	props: Props,
 	childSlotMode: ChildSlotMode,
 	childrenAsDom = false,
@@ -179,14 +181,22 @@ export function createJsxElement<Props extends object>(
 	);
 }
 
-/** Calls a function component with `key` in its props, as the automatic runtime passed it. */
+/**
+ * Calls a function component with `key` in its props, as the automatic runtime passed it.
+ *
+ * @remarks An async component's promise gets a rejection handler here, where it first exists: a view that awaits
+ * something else before it renders would otherwise end a server process with an unhandled rejection. The render that
+ * places the content still receives the error.
+ */
 function renderComponent<Props extends object>(
-	component: JsxComponent<Props>,
+	component: JsxComponent<Props> | JsxAsyncComponent<Props>,
 	props: Props,
 	key: unknown,
 ): JsxRenderable {
 	const componentProps = key === (props as { key?: unknown }).key ? props : { ...props, key };
-	return wrapKeyedValue(component(componentProps), key);
+	const value = component(componentProps);
+	if (isPromise(value)) value.catch(() => undefined);
+	return wrapKeyedValue(value as JsxRenderable, key);
 }
 
 export function createMarkupNodeLike(outerHTML: string): JsxNodeLike {

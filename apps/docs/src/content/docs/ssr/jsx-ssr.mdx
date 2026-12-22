@@ -96,7 +96,7 @@ See [Component SSR](/docs/ssr/component-ssr) for Radiant adapter helpers (`rende
 
 ## Async SSR Pattern
 
-Async work belongs before the render pass starts, not inside it.
+For `renderToString(...)` and for a host's own `render()`, async work belongs before the render pass starts, not inside it.
 
 - fetch data, resolve assets, or build view models before calling the SSR helper
 - pass resolved values into the component or controller before `renderToString(...)` runs
@@ -118,6 +118,49 @@ const rendered = await renderController(ProductController, {
 By contrast, fetching inside `render()` is not part of the current SSR model.
 
 Orchestration **around** SSR may still be async on Node. For example, a route handler can `await` data loading, then call `renderToString(...)` inside `withActiveSsrScopeValue(...)`. Keep component `render()` synchronous; treat SSR as a snapshot of resolved state.
+
+## Async Components And Streaming
+
+An async function component awaits its own data. Render it with one of two functions from `@ecopages/jsx/server`:
+
+- `renderToStringAsync(view, options)` waits for everything and returns one string, for a page cache, a static export or client navigation. It rejects with the first error. With `onError`, a failed `<Loading>` shows its `error` view or its fallback instead, as in a stream; do not cache a result for which `onError` ran. An error outside a `<Loading>` always rejects.
+- `renderToStream(view, options)` returns `{ shell, chunks }`: the page at once, then the late content in the order it becomes ready.
+
+`<Loading>` marks content that may arrive late. Its `fallback` is sent with the shell, and its optional `error` view replaces the fallback when the content fails; without one, the fallback stays.
+
+```tsx
+import { Loading } from '@ecopages/jsx';
+import { renderReveal, renderToStream } from '@ecopages/jsx/server';
+
+const Reviews = async ({ id }: { id: string }) => <p>{(await db.review(id)).text}</p>;
+
+const Page = () => (
+	<main>
+		<Loading fallback={<p>Loading reviews…</p>} error={<p>Reviews are unavailable</p>}>
+			<Reviews id="42" />
+		</Loading>
+	</main>
+);
+
+const { shell, chunks } = renderToStream(() => <Page />, { signal: request.signal, onError });
+
+write(await shell);
+for await (const { id, html } of chunks) {
+	const { before, after } = renderReveal(id, { nonce });
+	write(`${before}${html}${after}`);
+}
+```
+
+- **`view` is a function.** Components run when their element is created, so a tree built before the call is outside the render scope.
+- **The shell** waits for async content outside a `<Loading>`, and rejects with its original error. Content that needs no I/O goes inline, with no fallback.
+- **Order.** The content of a nested `<Loading>` always comes after the content that holds it. Keep that order, and send `before`, `html` and `after` together. `html` may be a bare `<tr>` or `<option>`, so do not parse it as body content.
+- **Errors.** `onError(error, id)` runs for each failure in a `<Loading>`, before `chunks` ends. When `signal` aborts, each `<Loading>` still waiting counts as failed with the abort reason: its `error` view is sent, then `chunks` ends. A shell that is not ready rejects. `onError` also runs when the signal aborts because the client left, so abort with a distinct reason for a time limit if you log errors.
+- **`idPrefix`** keeps ids apart when one document holds several renders.
+- **Scope.** Late content renders in the scope where it was placed: context providers, `withActiveSsrScopeValue(...)` and the caller's own `AsyncLocalStorage`.
+- **Rejected, with an error that names the position:** attributes, the text of `title`, `textarea` and raw-text elements, `<Loading>` inside `svg` or `math`, a custom element's own `render()`, `renderToString(...)`, and the browser.
+- **Hydration.** Page-level `hydrate(...)` cannot run a view that holds async components. Custom elements in late content hydrate on their own. Load the scripts that define them deferred, as `type="module"` is by default: an element that hydrates before late content reaches its children can lose it on its next update.
+
+An async component whose element is created but never rendered fails silently.
 
 ## SSR Render Scope
 

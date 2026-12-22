@@ -5,6 +5,7 @@ import {
 	isKeyedJsxValue,
 	resolveReactiveSnapshot,
 } from '../types/renderable-guards.ts';
+import { rejectAsyncContent } from '../loading.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
 
 const OPEN_TAG_NAME_PATTERN = /<([a-z][a-z0-9-]*)(?:\s[^>]*)?>$/i;
@@ -43,6 +44,8 @@ export function stringifyTextContentValue(value: unknown): string {
 	if (typeof resolved !== 'object') {
 		return String(resolved);
 	}
+
+	rejectAsyncContent(resolved, 'the text of an element such as <title>, <textarea>, <style> or <script>');
 
 	if (isJsxNodeLike(resolved)) {
 		return resolved.outerHTML ?? resolved.textContent ?? '';

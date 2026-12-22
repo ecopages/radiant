@@ -218,3 +218,10 @@ export interface JsxPropsWithChildren {
  * Function component supported by the Radiant JSX runtime.
  */
 export type JsxComponent<Props extends object = JsxPropsWithChildren> = (props: Props) => JsxRenderable;
+
+/**
+ * Function component that awaits its own data.
+ *
+ * @remarks Renders only on the server, with `renderToStream` or `renderToStringAsync`.
+ */
+export type JsxAsyncComponent<Props extends object = JsxPropsWithChildren> = (props: Props) => Promise<JsxRenderable>;
