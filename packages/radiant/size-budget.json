@@ -10,8 +10,8 @@
 			"label": "root-client-surface-with-signals",
 			"entrypoint": "./src/index.ts",
 			"external": ["@ecopages/jsx", "@ecopages/jsx/*"],
-			"maxBytes": 70050,
-			"maxGzipBytes": 20260,
+			"maxBytes": 70200,
+			"maxGzipBytes": 20310,
 			"mustInclude": "../signals/dist/index.js",
 			"mustExceedLabel": "root-client-surface"
 		},
@@ -33,8 +33,8 @@
 			"label": "element-without-jsx",
 			"entrypoint": "./scripts/size-fixtures/element-without-jsx.ts",
 			"external": [],
-			"maxBytes": 43400,
-			"maxGzipBytes": 13140
+			"maxBytes": 43550,
+			"maxGzipBytes": 13190
 		}
 	]
 }

@@ -103,7 +103,7 @@ function hydrateMountedRangeContentSnapshot(
 	// Anything still unresolved is reconciled against the SSR nodes as-is. Text-like
 	// values keep their existing node so hydration patches `data` instead of
 	// replacing it; every other shape rebuilds from the bootstrap snapshot.
-	if (!needsReconciliationAgainstSsrNodes(nextValue, bootstrapMounted)) {
+	if (!needsReconciliationAgainstSsrNodes(nextValue)) {
 		return bootstrapMounted;
 	}
 
@@ -116,7 +116,7 @@ function hydrateMountedRangeContentSnapshot(
  * Returns whether a hydrated range still needs a reconciliation pass, or whether the
  * SSR nodes already represent the value exactly.
  */
-function needsReconciliationAgainstSsrNodes(nextValue: unknown, bootstrapMounted: MountedRangeContent): boolean {
+function needsReconciliationAgainstSsrNodes(nextValue: unknown): boolean {
 	if (isTemplateResultLike(nextValue) || isIterableRenderable(nextValue)) {
 		return true;
 	}
@@ -125,7 +125,7 @@ function needsReconciliationAgainstSsrNodes(nextValue: unknown, bootstrapMounted
 		return true;
 	}
 
-	return bootstrapMounted.kind === 'text' && canRenderAsTextNode(nextValue);
+	return canRenderAsTextNode(nextValue);
 }
 
 /**

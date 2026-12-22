@@ -247,8 +247,11 @@ function findReactiveRangeEnd(nodes: ArrayLike<Node>, startIndex: number): numbe
  * nothing cannot: the comment belongs to a later sibling. A list has no range of its own, only its items do.
  */
 function canOwnReactiveRange(value: unknown): boolean {
-	if (isReactiveChildSource(value)) return true;
-	return !isListRenderable(value) && value !== '' && !isEmptyChild(resolveHydratedRangeValue(value));
+	return isReactiveChildSource(value) || (!isListRenderable(value) && !rendersNothing(value));
+}
+
+function rendersNothing(value: unknown): boolean {
+	return !isReactiveChildSource(value) && (value === '' || isEmptyChild(resolveHydratedRangeValue(value)));
 }
 
 function isRangeComment(node: Node | undefined, data: string): node is Comment {
@@ -364,12 +367,20 @@ export function separateTemplateText(
  * node, and an empty one into none. Every later step counts one node per text child, so a merged run would shift the
  * position of all that follows it. A run can cross lists and empty children. It is split only when the server's text
  * is exactly the run's text; any other text is left to reconciliation.
+ *
+ * A reactive range the server rendered where the client has nothing is removed first, see {@link ownsLeftoverRange}.
  */
 export function separateMergedText(
 	parent: Node,
-	nodes: readonly ChildNode[],
+	nodes: ChildNode[],
 	slots: readonly { staticNodesBefore: number; value: unknown }[],
 ): void {
+	const leaves = slots.flatMap(({ staticNodesBefore, value }) =>
+		listLeaves(value).map((leaf, index) => ({
+			staticNodesBefore: index === 0 ? staticNodesBefore : 0,
+			value: leaf,
+		})),
+	);
 	let nodeIndex = 0;
 	let run: string[] = [];
 
@@ -421,13 +432,68 @@ export function separateMergedText(
 		}
 	};
 
-	for (const { staticNodesBefore, value } of slots) {
+	const removeLeftoverRange = (leafIndex: number): void => {
+		const start = run.some((text) => text !== '') ? nodeIndex + 1 : nodeIndex;
+		const end = findReactiveRangeEnd(nodes, start);
+		if (end === -1) return;
+
+		const following = leaves.slice(leafIndex + 1).map((leaf) => leaf.value);
+		if (!ownsLeftoverRange(nodes, start, end, following)) return;
+
+		endRun();
+		for (const node of nodes.splice(nodeIndex, end - start + 1)) node.remove();
+	};
+
+	leaves.forEach(({ staticNodesBefore, value }, leafIndex) => {
 		if (staticNodesBefore > 0) endRun();
 		nodeIndex += staticNodesBefore;
+		if (rendersNothing(value)) removeLeftoverRange(leafIndex);
 		visit(value);
-	}
+	});
 
 	endRun();
+}
+
+/** The values of `value` that are not lists, in order; a list that is empty counts as one that renders nothing. */
+function listLeaves(value: unknown): unknown[] {
+	const unwrapped = unwrapKeyedValue(value);
+	if (!isListRenderable(unwrapped)) return [unwrapped];
+
+	const leaves = materializeIterableChildren(unwrapped).flatMap(listLeaves);
+	return leaves.length === 0 ? [null] : leaves;
+}
+
+/**
+ * Whether the range at `nodes[start]` was rendered for a value that is empty on the client, as in
+ * `{condition && signal}` when only the server's condition held.
+ *
+ * @param following The values after the empty one.
+ *
+ * @remarks The range usually belongs to the next reactive value. It is a leftover when the server rendered more
+ * ranges than there are reactive values to own them, unless the next value is a static one that shows the same
+ * content, which the server had as a reactive source.
+ */
+function ownsLeftoverRange(nodes: readonly Node[], start: number, end: number, following: unknown[]): boolean {
+	let ranges = 0;
+
+	for (let index = start; index < nodes.length; index += 1) {
+		const rangeEnd = findReactiveRangeEnd(nodes, index);
+		if (rangeEnd === -1) continue;
+		ranges += 1;
+		index = rangeEnd;
+	}
+
+	if (ranges <= following.filter(isReactiveChildSource).length) return false;
+
+	const next = following.find((value) => !rendersNothing(value));
+	return isReactiveChildSource(next) || !showsSameContent(next, nodes.slice(start + 1, end));
+}
+
+function showsSameContent(value: unknown, nodes: readonly Node[]): boolean {
+	const [node] = nodes;
+	if (nodes.length !== 1) return false;
+	if (node instanceof Text) return canRenderAsTextNode(value) && String(value) === node.data;
+	return isTemplateResultLike(value) && node instanceof Element && value.rootLocalName === node.localName;
 }
 
 /**

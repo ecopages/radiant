@@ -220,9 +220,24 @@ export class Computed<Value> extends SignalNode<Value> {
 		}
 	}
 
+	/**
+	 * Subscribes to the dependencies that are not subscribed to yet.
+	 *
+	 * @remarks Subscribing can run this computed again, as an external store does when it leaves its server snapshot.
+	 * That run subscribes to its own dependencies, so this one stops, and gives up a subscription nobody holds.
+	 */
 	private syncDependencySubscriptions(): void {
-		for (const [dependency, link] of this.dependencies) {
-			link.unsubscribe ??= dependency.subscribe(this.handleDependencyChange);
+		const { dependencies } = this;
+
+		for (const [dependency, link] of dependencies) {
+			if (link.unsubscribe) continue;
+
+			const unsubscribe = dependency.subscribe(this.handleDependencyChange);
+
+			if (this.hasSubscribers() && this.dependencies.get(dependency) === link) link.unsubscribe = unsubscribe;
+			else unsubscribe();
+
+			if (this.dependencies !== dependencies) return;
 		}
 	}
 

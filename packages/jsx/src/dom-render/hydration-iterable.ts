@@ -9,7 +9,7 @@ import { hydrateMountedRangeContent } from './hydration-mounted-range.ts';
 import { disposeMountedRangeContent, disposeTemplateInstance } from './mounted-disposal.ts';
 import { bracketNodes, createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
-import { getKeyedChildren, isReactiveChildSource, unwrapKeyedValue } from './runtime-helpers.ts';
+import { canRenderAsTextNode, getKeyedChildren, isReactiveChildSource, unwrapKeyedValue } from './runtime-helpers.ts';
 import { isKeyedJsxValue } from '../types/renderable-guards.ts';
 import type { DeferredPropertyBinding, MountedRangeContent, MountedRangeRecord, TemplateInstance } from './types.ts';
 
@@ -19,7 +19,7 @@ type HydratedIterableChild = {
 	nodes: readonly Node[];
 };
 
-function getHydratableChildNodes(target: HTMLElement): readonly ChildNode[] {
+function getHydratableChildNodes(target: HTMLElement): ChildNode[] {
 	return Array.from(target.childNodes).filter((node) => !(node instanceof HTMLScriptElement));
 }
 
@@ -100,6 +100,8 @@ export function hydrateIterableRoot(
 
 			hydratedChildren.push({ instance, nodes: instance.rootNodes });
 		} else {
+			const [node] = slice;
+			if (node instanceof Text && canRenderAsTextNode(childValue)) node.data = String(childValue);
 			hydratedChildren.push({ nodes: slice });
 		}
 
