@@ -1,5 +1,14 @@
 # @ecopages/radiant
 
+## 0.16.2
+
+### Patch Changes
+
+- [#937](https://github.com/ecopages/radiant/pull/937) [`0389460`](https://github.com/ecopages/radiant/commit/0389460775b27e129f4b84d391946a644228845f) Thanks [@andeeplus](https://github.com/andeeplus)! - `require.resolve('@ecopages/radiant/package.json')` works, as it does for `@ecopages/jsx` and `@ecopages/signals`.
+- Updated dependencies [[`1a67215`](https://github.com/ecopages/radiant/commit/1a67215e5a2605dbaf14a02f21cd5fd99d5b664b), [`feabd47`](https://github.com/ecopages/radiant/commit/feabd476b1c27df4ea3eedd1e0116a40f20bc1de), [`5ec31df`](https://github.com/ecopages/radiant/commit/5ec31dfb41c41027561aabdbc199032565d484ed), [`9a351ba`](https://github.com/ecopages/radiant/commit/9a351ba901bd29973126d1ea4d2a614318028cb5)]:
+    - @ecopages/jsx@0.16.2
+    - @ecopages/signals@0.16.2
+
 ## 0.16.1
 
 ### Patch Changes

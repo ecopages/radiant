@@ -1,5 +1,38 @@
 # @ecopages/jsx
 
+## 0.16.2
+
+### Patch Changes
+
+- [#937](https://github.com/ecopages/radiant/pull/937) [`1a67215`](https://github.com/ecopages/radiant/commit/1a67215e5a2605dbaf14a02f21cd5fd99d5b664b) Thanks [@andeeplus](https://github.com/andeeplus)! - Creating rows and updating signal text take about half the script time they did, or less.
+
+    - A new row is cloned with its constant attributes and text in place, and only the values that differ are written.
+    - A signal child that shows text and changes to other text writes the text node directly.
+    - A list item that is one plain element no longer has an empty text node before and after it. Check code that counts `childNodes` or steps through `nextSibling` in a list.
+    - A node other code inserted beside a plain list item stays when the item is removed.
+    - Hydration no longer loses, repeats or reorders content after two or more adjacent texts, as in `Hello {name}, {signal}`, or after an empty child before a signal.
+    - A signal whose value is another signal is followed after hydration.
+    - A signal written in the batch or notification that also disconnects a Radiant host is shown when the host connects again.
+
+- [#941](https://github.com/ecopages/radiant/pull/941) [`feabd47`](https://github.com/ecopages/radiant/commit/feabd476b1c27df4ea3eedd1e0116a40f20bc1de) Thanks [@andeeplus](https://github.com/andeeplus)! - Reactive values in list rows cost less.
+
+    - A computed and a signal with one subscriber keep about 30% less memory, and subscribe and unsubscribe faster.
+    - A signal used alone in `classes` binds as directly as one in `class`.
+    - A signal in `class` that holds `true` or `false` adds no class, as a plain boolean does. It used to write `class="true"` or `class="false"`.
+
+- [#942](https://github.com/ecopages/radiant/pull/942) [`9a351ba`](https://github.com/ecopages/radiant/commit/9a351ba901bd29973126d1ea4d2a614318028cb5) Thanks [@andeeplus](https://github.com/andeeplus)! - Hydration shows the client's content where the server rendered something else, as in `{condition && signal}` with another condition. Such content used to be lost, repeated or left behind.
+
+    - Server nodes that match none of an element's children are removed, and a child without nodes is rendered. Every other node stays, so an input keeps its focus and text when a sibling comes or goes.
+    - An element that is another element on the client is replaced, and its siblings stay.
+    - A signal that holds text on the client shows it when the server rendered nothing or an element there.
+    - Raw markup (`unsafeHtml`) and DOM nodes are rendered when the server had something else in their place.
+    - An element that has no children on the client keeps the content it has in the page, since a script may have put it there.
+
+    A computed that stops reading an external store while it subscribes no longer keeps a subscription to that store.
+
+- Updated dependencies [[`feabd47`](https://github.com/ecopages/radiant/commit/feabd476b1c27df4ea3eedd1e0116a40f20bc1de), [`5ec31df`](https://github.com/ecopages/radiant/commit/5ec31dfb41c41027561aabdbc199032565d484ed), [`9a351ba`](https://github.com/ecopages/radiant/commit/9a351ba901bd29973126d1ea4d2a614318028cb5)]:
+    - @ecopages/signals@0.16.2
+
 ## 0.16.1
 
 ### Patch Changes
