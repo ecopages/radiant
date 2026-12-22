@@ -76,3 +76,68 @@ test('a text beside elements at the root shows the client value', () => {
 	expect(container.textContent).toBe('zx');
 	expect([...container.querySelectorAll('*')]).toEqual(serverElements);
 });
+
+describe('an element whose server nodes are not those of its children', () => {
+	test.each<[string, JsxRenderable[], JsxRenderable[], string]>([
+		['an element where the client has nothing', [bold('1'), bold('2')], [null, bold('2')], '<b>2</b>'],
+		['nothing where the client has an element', [null, 'a'], [bold('1'), 'a'], '<b>1</b>a'],
+		['another element', ['a', jsx('i', { children: '1' })], ['a', bold('1')], 'a<b>1</b>'],
+		['a longer list', [[bold('1'), bold('2')], 'a'], [[bold('1')], 'a'], '<b>1</b>a'],
+		[
+			'a signal before a value and a list',
+			[signalOf('b'), 5, signalOf(['c', bold()])],
+			[null, 5, signalOf(['c', bold()])],
+			'5c<b>x</b>',
+		],
+	])('shows the client content when the server rendered %s', (_name, server, client, html) => {
+		const { container, root } = hydrate(paragraph(server), paragraph(client));
+		const shown = () => container.innerHTML.replace(/<!--.*?-->/g, '');
+
+		expect(shown()).toBe(`<p class="k">${html}</p>`);
+		root.render(paragraph(client));
+		expect(shown()).toBe(`<p class="k">${html}</p>`);
+	});
+
+	test('is the only one whose children are rendered again', () => {
+		const view = (first: JsxRenderable) => jsxs('div', { class: 'k', children: [paragraph([first, 'a']), bold()] });
+		const { container, serverElements } = hydrate(view(bold('1')), view(null));
+		const [box, changed, , kept] = serverElements;
+
+		expect(container.textContent).toBe('ax');
+		expect([...container.querySelectorAll('*')]).toEqual([box, changed, kept]);
+	});
+
+	test('keeps the siblings of an element that is another element on the client', () => {
+		for (const wrap of [paragraph, (children: JsxRenderable[]) => children]) {
+			const { container, serverElements } = hydrate(
+				wrap([jsx('i', { class: 'q', children: '1' }), bold()]),
+				wrap([jsx('u', { class: 'q', children: '2' }), bold()]),
+			);
+
+			expect(container.textContent).toBe('2x');
+			expect(container.querySelector('i')).toBeNull();
+			expect(container.querySelector('b')).toBe(serverElements.at(-1));
+		}
+	});
+
+	test('keeps its elements when only a text differs', () => {
+		const signal = signalOf('1');
+		const { container, serverElements } = hydrate(
+			paragraph(['Hi ', 'Ann', bold(), signalOf('1')]),
+			paragraph(['Hi ', 'Bo', bold(), signal]),
+		);
+
+		expect([...container.querySelectorAll('*')]).toEqual(serverElements);
+		signal.set('2');
+		expect(container.textContent).toBe('Hi Box2');
+	});
+});
+
+test('a signal that holds true shows nothing where the server rendered a text', () => {
+	expect(hydrate(paragraph(['a', signalOf('b')]), paragraph(['a', signalOf(true)])).container.textContent).toBe('a');
+});
+
+test('a root text is shown where the server rendered an empty signal', () => {
+	const { container } = hydrate([signalOf(null), 'a', bold()], ['c', 'a', bold()]);
+	expect(container.textContent).toBe('cax');
+});

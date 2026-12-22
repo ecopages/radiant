@@ -9,7 +9,12 @@ import { CHILD_BINDING_END_PREFIX, CHILD_BINDING_START_PREFIX } from './constant
 import type { JsxKey, JsxRenderable, TemplateResultLike } from '../types/index.ts';
 import { hydrateReactiveChildSource, updateRangeContent } from './child-range-update.ts';
 import { getRangeParent } from './child-range.ts';
-import { countHydratedRangeNodes, isEmptyTextNode, takeHydratedChildNodes } from './hydration-planning.ts';
+import {
+	countHydratedRangeNodes,
+	isEmptyTextNode,
+	isServerRenderingOf,
+	takeHydratedChildNodes,
+} from './hydration-planning.ts';
 import { disposeMountedRangeContent } from './mounted-disposal.ts';
 import { createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
 import {
@@ -121,7 +126,7 @@ function needsReconciliationAgainstSsrNodes(nextValue: unknown): boolean {
 		return true;
 	}
 
-	if (nextValue === undefined || nextValue === null || nextValue === false || isEmptyTextNode(nextValue)) {
+	if (isEmptyChild(nextValue) || isEmptyTextNode(nextValue)) {
 		return true;
 	}
 
@@ -144,7 +149,7 @@ function hydrateTemplateRange(
 	rootTarget: HTMLElement,
 	bindingBaseIndex: number,
 ): TemplateInstance | undefined {
-	if (existingNodes.length === 0) {
+	if (existingNodes.length === 0 || !isServerRenderingOf(template, existingNodes)) {
 		return undefined;
 	}
 

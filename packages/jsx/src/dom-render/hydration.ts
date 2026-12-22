@@ -1,5 +1,9 @@
 import type { TemplateResultLike } from '../types/index.ts';
-import { planTemplateHydrationIndices, resolveHydrationMarkerAttributeName } from '../hydration/hydration-bindings.ts';
+import {
+	ATTRIBUTE_BINDING_PREFIX,
+	planTemplateHydrationIndices,
+	resolveHydrationMarkerAttributeName,
+} from '../hydration/hydration-bindings.ts';
 import { createBoundaryMarker } from './dom-operations.ts';
 import { hydrateMountedRangeContent } from './hydration-mounted-range.ts';
 import {
@@ -216,11 +220,27 @@ function hydrateElementBoundPart(
 
 	const globalIndex = indexPlan.attributeIndices.get(part.index);
 
-	targetNode.removeAttribute(
+	removeHydrationMarker(
+		targetNode,
 		globalIndex === undefined ? part.markerName : resolveHydrationMarkerAttributeName(globalIndex),
 	);
 
 	return createLiveAttributePart(part.binding, targetNode, part.index);
+}
+
+/**
+ * @remarks Markers are numbered over the whole view, so content the server rendered differently shifts the numbers
+ * after it. An element without the marker it should have then drops the ones it does have.
+ */
+function removeHydrationMarker(element: Element, markerName: string): void {
+	if (element.hasAttribute(markerName)) {
+		element.removeAttribute(markerName);
+		return;
+	}
+
+	for (const name of element.getAttributeNames()) {
+		if (name.startsWith(ATTRIBUTE_BINDING_PREFIX)) element.removeAttribute(name);
+	}
 }
 
 /**

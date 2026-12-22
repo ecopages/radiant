@@ -1,7 +1,12 @@
 import { countHydrationMarkers, hasHydrationMarkers } from '../hydration/hydration-bindings.ts';
 import { isIterableRenderable, isTemplateResultLike } from '../types/renderable-guards.ts';
 import type { JsxRenderable, KeyedJsxValue } from '../types/index.ts';
-import { isEmptyTextNode, separateMergedText, takeHydratedChildNodes } from './hydration-planning.ts';
+import {
+	isEmptyTextNode,
+	isServerRenderingOf,
+	separateMergedText,
+	takeHydratedChildNodes,
+} from './hydration-planning.ts';
 import { hydrateTemplateInstance, type HydrateTemplateInstanceOptions } from './hydration.ts';
 import { createBoundaryMarker } from './dom-operations.ts';
 import { isCustomElementSubtreeRoot } from '../hydration/hydration-subtree-policy.ts';
@@ -59,8 +64,10 @@ export function hydrateIterableRoot(
 		target,
 		getHydratableChildNodes(target),
 		jsxChildren.map((value) => ({ staticNodesBefore: 0, value })),
+		true,
 	);
 	const domChildren = getHydratableChildNodes(target);
+
 	const hydratedChildren: HydratedIterableChild[] = [];
 	let domOffset = 0;
 	let nextBindingIndex = 0;
@@ -69,12 +76,7 @@ export function hydrateIterableRoot(
 		const childValue = unwrapKeyedValue(child);
 		const { nodes: slice, span } = takeHydratedChildNodes(childValue, domChildren, domOffset);
 
-		if (domOffset + span > domChildren.length) {
-			disposeHydratedIterableChildren(hydratedChildren);
-			return undefined;
-		}
-
-		if (isRangedChild(childValue)) {
+		if (isRangedChild(childValue, slice)) {
 			hydratedChildren.push(
 				reconcileRangedChild(
 					childValue,
@@ -122,12 +124,14 @@ export function hydrateIterableRoot(
 	return adoptHydratedIterableRoot(hydratedChildren, target, jsxChildren, keyedChildren);
 }
 
-function isRangedChild(value: unknown): boolean {
+function isRangedChild(value: unknown, nodes: readonly Node[]): boolean {
 	return (
+		(canRenderAsTextNode(value) && !(nodes[0] instanceof Text)) ||
 		isReactiveChildSource(value) ||
 		isIterableRenderable(value) ||
 		isEmptyTextNode(value) ||
-		(isTemplateResultLike(value) && isCustomElementSubtreeRoot(value.rootLocalName ?? ''))
+		(isTemplateResultLike(value) &&
+			(isCustomElementSubtreeRoot(value.rootLocalName ?? '') || !isServerRenderingOf(value, nodes)))
 	);
 }
 
@@ -136,7 +140,7 @@ function isRangedChild(value: unknown): boolean {
  * child is hydrated, so both root shapes treat it alike.
  *
  * @remarks The parent binds only a custom element's own parts and never hydrates into it; an element it cannot
- * adopt is rebuilt. An empty text node has no server node and is inserted. A nested list keeps
+ * adopt is rebuilt. An empty text node, or a text where the server rendered an empty signal, has no server node and is inserted. A nested list keeps
  * the boundary markers of its own records inside the returned nodes. The outer boundary markers give the range
  * hydration the start and end it works between; they are removed once the range holds its final nodes, except
  * around a reactive child, whose subscription keeps updating between them, so they are returned with its nodes. A nested

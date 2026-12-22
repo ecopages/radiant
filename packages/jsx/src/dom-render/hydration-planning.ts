@@ -1,3 +1,4 @@
+import type { TemplateResultLike } from '../types/index.ts';
 import { createNodesFromJsxNodeLike } from './dom-operations.ts';
 import { getNodeAtPath, getPathKey } from './path-utils.ts';
 import { canSlotsUseParentBounds, getCompiledTemplate } from './template-compiler.ts';
@@ -52,6 +53,8 @@ type HydrationParentGroup = {
 	/** True when an only-child slot can use the element as its range, by {@link canSlotsUseParentBounds}. */
 	owned: boolean;
 	slots: readonly HydrationSlot[];
+	/** True when the element's children are all slots, with no static node of the template between or around them. */
+	onlySlots: boolean;
 };
 
 /**
@@ -135,6 +138,7 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
 			onlyChild,
 			owned: onlyChild && canSlotsUseParentBounds(parentNode),
 			slots,
+			onlySlots: staticNodesBefore === 0 && slots.every((slot) => slot.staticNodesBefore === 0),
 		});
 
 		for (let index = slots.length - 1; index >= 0; index -= 1) {
@@ -160,6 +164,10 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
  * its element's only content owns every node of that element, and a slot at a range comment owns what the
  * server's range comments enclose. Any other slot is measured by {@link measureHydratedNodes}, which counts the
  * range comments of a list's reactive items.
+ *
+ * Each slot corrects its own nodes when they are not what its value renders. That only works while every slot finds
+ * its nodes, so an element that holds only slots is emptied when they do not add up to its nodes, and each slot
+ * renders the client's value into an empty range.
  */
 export function collectHydratedChildRanges(
 	layout: HydrationLayout,
@@ -168,8 +176,9 @@ export function collectHydratedChildRanges(
 ): Map<number, HydratedChildRange> {
 	const ranges = new Map<number, HydratedChildRange>();
 
-	for (const { onlyChild, owned, parentPath, slots } of layout.groups) {
-		const hostNodes = resolveParentNode(parentPath)?.childNodes ?? [];
+	for (const { onlyChild, onlySlots, owned, parentPath, slots } of layout.groups) {
+		const parentNode = resolveParentNode(parentPath);
+		const hostNodes = parentNode?.childNodes ?? [];
 
 		if (onlyChild) {
 			const end = findReactiveRangeEnd(hostNodes, 0);
@@ -185,28 +194,49 @@ export function collectHydratedChildRanges(
 			continue;
 		}
 
-		let actualIndex = 0;
+		const nodeCount = measureSlots(slots, values, hostNodes, parentPath, ranges);
 
-		for (const { blueprintStartIndex, part, staticNodesBefore } of slots) {
-			actualIndex += staticNodesBefore;
-			const value = values[part.index];
-			const end = canOwnReactiveRange(unwrapKeyedValue(value))
-				? findReactiveRangeEnd(hostNodes, actualIndex)
-				: -1;
-			const commented = end !== -1;
-			const nodeCount = commented ? end - actualIndex - 1 : measureHydratedNodes(value, hostNodes, actualIndex);
-			ranges.set(part.index, {
-				actualStartIndex: commented ? actualIndex + 1 : actualIndex,
-				blueprintStartIndex,
-				nodeCount,
-				parentPath,
-				commented,
-			});
-			actualIndex += commented ? nodeCount + 2 : nodeCount;
+		if (onlySlots && parentNode && nodeCount !== hostNodes.length) {
+			parentNode.textContent = '';
+			for (const { part } of slots) {
+				const range = ranges.get(part.index)!;
+				range.actualStartIndex = 0;
+				range.nodeCount = 0;
+				range.commented = false;
+			}
 		}
 	}
 
 	return ranges;
+}
+
+/** Sets the range of each slot, and returns how many nodes they span together. */
+function measureSlots(
+	slots: readonly HydrationSlot[],
+	values: readonly unknown[],
+	hostNodes: ArrayLike<Node>,
+	parentPath: number[],
+	ranges: Map<number, HydratedChildRange>,
+): number {
+	let actualIndex = 0;
+
+	for (const { blueprintStartIndex, part, staticNodesBefore } of slots) {
+		actualIndex += staticNodesBefore;
+		const value = values[part.index];
+		const end = canOwnReactiveRange(unwrapKeyedValue(value)) ? findReactiveRangeEnd(hostNodes, actualIndex) : -1;
+		const commented = end !== -1;
+		const nodeCount = commented ? end - actualIndex - 1 : measureHydratedNodes(value, hostNodes, actualIndex);
+		ranges.set(part.index, {
+			actualStartIndex: commented ? actualIndex + 1 : actualIndex,
+			blueprintStartIndex,
+			nodeCount,
+			parentPath,
+			commented,
+		});
+		actualIndex += commented ? nodeCount + 2 : nodeCount;
+	}
+
+	return actualIndex;
 }
 
 /**
@@ -344,7 +374,7 @@ export function separateTemplateText(
 	values: readonly unknown[],
 	resolveParentNode: (path: readonly number[]) => Node | undefined,
 ): void {
-	for (const { parentPath, slots } of layout.groups) {
+	for (const { onlySlots, parentPath, slots } of layout.groups) {
 		if (slots.length === 1 && !isListRenderable(unwrapKeyedValue(values[slots[0]!.part.index]))) continue;
 
 		const parentNode = resolveParentNode(parentPath);
@@ -354,6 +384,7 @@ export function separateTemplateText(
 			parentNode,
 			Array.from(parentNode.childNodes),
 			slots.map(({ part, staticNodesBefore }) => ({ staticNodesBefore, value: values[part.index] })),
+			onlySlots,
 		);
 	}
 }
@@ -365,22 +396,17 @@ export function separateTemplateText(
  *
  * @remarks The serializer writes text children without separators, so the browser parses a run of them into one text
  * node, and an empty one into none. Every later step counts one node per text child, so a merged run would shift the
- * position of all that follows it. A run can cross lists and empty children. It is split only when the server's text
- * is exactly the run's text; any other text is left to reconciliation.
+ * position of all that follows it. A run can cross lists and empty children.
  *
- * A reactive range the server rendered where the client has nothing is removed first, see {@link ownsLeftoverRange}.
+ * With `onlySlots`, a merged node holds nothing but the run, so it takes the client's text before the split. Beside
+ * static text of the template it is split only when the server's text is exactly the run's.
  */
 export function separateMergedText(
 	parent: Node,
-	nodes: ChildNode[],
+	nodes: readonly ChildNode[],
 	slots: readonly { staticNodesBefore: number; value: unknown }[],
+	onlySlots: boolean,
 ): void {
-	const leaves = slots.flatMap(({ staticNodesBefore, value }) =>
-		listLeaves(value).map((leaf, index) => ({
-			staticNodesBefore: index === 0 ? staticNodesBefore : 0,
-			value: leaf,
-		})),
-	);
 	let nodeIndex = 0;
 	let run: string[] = [];
 
@@ -389,11 +415,13 @@ export function separateMergedText(
 
 		const text = run.join('');
 		const node = nodes[nodeIndex];
-		const isMerged = text !== '' && node instanceof Text && node.data === text;
+		const isMerged =
+			node instanceof Text && (node.data === text || (onlySlots && !(nodes[nodeIndex + 1] instanceof Text)));
 
 		if (text === '') {
 			for (let count = 0; count < run.length; count += 1) parent.insertBefore(new Text(''), node ?? null);
 		} else if (isMerged) {
+			if (node.data !== text) node.data = text;
 			let rest = node;
 			for (const part of run.slice(0, -1)) rest = rest.splitText(part.length);
 			nodeIndex += 1;
@@ -432,68 +460,24 @@ export function separateMergedText(
 		}
 	};
 
-	const removeLeftoverRange = (leafIndex: number): void => {
-		const start = run.some((text) => text !== '') ? nodeIndex + 1 : nodeIndex;
-		const end = findReactiveRangeEnd(nodes, start);
-		if (end === -1) return;
-
-		const following = leaves.slice(leafIndex + 1).map((leaf) => leaf.value);
-		if (!ownsLeftoverRange(nodes, start, end, following)) return;
-
-		endRun();
-		for (const node of nodes.splice(nodeIndex, end - start + 1)) node.remove();
-	};
-
-	leaves.forEach(({ staticNodesBefore, value }, leafIndex) => {
+	for (const { staticNodesBefore, value } of slots) {
 		if (staticNodesBefore > 0) endRun();
 		nodeIndex += staticNodesBefore;
-		if (rendersNothing(value)) removeLeftoverRange(leafIndex);
 		visit(value);
-	});
+	}
 
 	endRun();
 }
 
-/** The values of `value` that are not lists, in order; a list that is empty counts as one that renders nothing. */
-function listLeaves(value: unknown): unknown[] {
-	const unwrapped = unwrapKeyedValue(value);
-	if (!isListRenderable(unwrapped)) return [unwrapped];
+/** Whether `nodes` can be the server's rendering of `template`: for an element template, one element of that name. */
+export function isServerRenderingOf(template: TemplateResultLike, nodes: readonly Node[]): boolean {
+	const { rootLocalName } = template;
+	if (!rootLocalName) return true;
 
-	const leaves = materializeIterableChildren(unwrapped).flatMap(listLeaves);
-	return leaves.length === 0 ? [null] : leaves;
-}
-
-/**
- * Whether the range at `nodes[start]` was rendered for a value that is empty on the client, as in
- * `{condition && signal}` when only the server's condition held.
- *
- * @param following The values after the empty one.
- *
- * @remarks The range usually belongs to the next reactive value. It is a leftover when the server rendered more
- * ranges than there are reactive values to own them, unless the next value is a static one that shows the same
- * content, which the server had as a reactive source.
- */
-function ownsLeftoverRange(nodes: readonly Node[], start: number, end: number, following: unknown[]): boolean {
-	let ranges = 0;
-
-	for (let index = start; index < nodes.length; index += 1) {
-		const rangeEnd = findReactiveRangeEnd(nodes, index);
-		if (rangeEnd === -1) continue;
-		ranges += 1;
-		index = rangeEnd;
-	}
-
-	if (ranges <= following.filter(isReactiveChildSource).length) return false;
-
-	const next = following.find((value) => !rendersNothing(value));
-	return isReactiveChildSource(next) || !showsSameContent(next, nodes.slice(start + 1, end));
-}
-
-function showsSameContent(value: unknown, nodes: readonly Node[]): boolean {
 	const [node] = nodes;
-	if (nodes.length !== 1) return false;
-	if (node instanceof Text) return canRenderAsTextNode(value) && String(value) === node.data;
-	return isTemplateResultLike(value) && node instanceof Element && value.rootLocalName === node.localName;
+	return (
+		nodes.length === 1 && node instanceof Element && node.localName.toLowerCase() === rootLocalName.toLowerCase()
+	);
 }
 
 /**
