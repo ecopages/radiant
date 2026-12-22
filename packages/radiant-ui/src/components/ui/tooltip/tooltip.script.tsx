@@ -4,6 +4,7 @@ import { createDismissController } from '../../../controllers/dismiss-controller
 import { findFirstFocusableCandidate } from '../../../controllers/focusable-elements';
 import { uniqueId } from '@/lib/unique-id';
 import { applyFloatingPosition, attachFloating } from '../../../controllers/floating-position';
+import { replaceDescribedByIds } from '../shared/described-by';
 import type { RuiPlacement } from '../../../controllers/placement';
 
 export type RuiTooltipProps = {
@@ -35,13 +36,14 @@ const TOOLTIP_GAP = 8;
  *   and positions the floating layer when open.
  *
  * Per trigger:
- * - First focusable descendant inside `[data-ref="trigger"]` (or the wrapper) receives `aria-describedby`.
+ * - First focusable descendant inside `[data-ref="trigger"]` (or the wrapper) receives
+ *   the surface's id in `aria-describedby`, beside the ids it already lists.
  *
  * Host writes:
  * - `content` attribute — replaces the `[data-ref="tooltip"]` text, including when omitted (empty).
  *   Set it on custom markup instead of hand-writing the surface text.
  *
- * Do not set `id`, `hidden`, or `aria-describedby` on the anchor — the host owns those.
+ * Do not set `id` or `hidden` on the surface — the host owns those.
  *
  * Nested hosts: none.
  *
@@ -74,6 +76,7 @@ export class RuiTooltip extends RadiantElement {
 	@prop({ type: String, defaultValue: 'top' }) placement: RuiPlacement;
 	@prop({ type: Number, defaultValue: 200 }) delay: number;
 
+	@ref('trigger') triggerTarget: HTMLElement | null;
 	@ref('tooltip') tooltipTarget: HTMLElement | null;
 
 	/**
@@ -108,15 +111,14 @@ export class RuiTooltip extends RadiantElement {
 		});
 	}
 
-	override connectedCallback(): void {
-		super.connectedCallback();
-		queueMicrotask(() => this.wireTrigger());
+	protected override onConnected(): void {
+		this.wireTrigger();
 	}
 
 	override disconnectedCallback(): void {
 		this.clearTimers();
 		this.teardownFloating();
-		this.describedEl?.removeAttribute('aria-describedby');
+		this.describeAnchor(null);
 		super.disconnectedCallback();
 	}
 
@@ -136,11 +138,26 @@ export class RuiTooltip extends RadiantElement {
 		return findFirstFocusableCandidate(this) ?? this;
 	}
 
+	/** @remarks Runs again on every show, because an app that changes the anchor's `aria-describedby` drops the id. */
 	private wireTrigger(): void {
-		this.describedEl?.removeAttribute('aria-describedby');
-		this.describedEl = this.getAnchor();
+		this.describeAnchor(this.getAnchor());
 		if (this.tooltipTarget) this.tooltipTarget.id = this.tooltipId;
-		this.describedEl.setAttribute('aria-describedby', this.tooltipId);
+	}
+
+	/**
+	 * Moves the tooltip's id to `next`, and leaves every other id the elements list.
+	 *
+	 * @remarks In server markup the anchor lists the id the server gave the surface, which this one replaces.
+	 */
+	private describeAnchor(next: HTMLElement | null): void {
+		const owns = (id: string) => id === this.tooltipId || id === this.tooltipTarget?.id;
+		if (this.describedEl && this.describedEl !== next) {
+			replaceDescribedByIds(this.describedEl, owns, []);
+		}
+		if (next) {
+			replaceDescribedByIds(next, owns, [this.tooltipId]);
+		}
+		this.describedEl = next;
 	}
 
 	private attachFloating(): void {
@@ -168,8 +185,12 @@ export class RuiTooltip extends RadiantElement {
 		if (!this.tooltipTarget) return;
 		this.tooltipTarget.hidden = !next;
 
-		if (next) this.attachFloating();
-		else this.teardownFloating();
+		if (next) {
+			this.wireTrigger();
+			this.attachFloating();
+		} else {
+			this.teardownFloating();
+		}
 	}
 
 	private scheduleShow(): void {
@@ -205,7 +226,9 @@ export class RuiTooltip extends RadiantElement {
 
 	@onEvent({ host: true, type: 'pointerleave' })
 	onPointerLeave(): void {
-		this.scheduleHide();
+		if (!this.triggerTarget?.matches(':focus-visible, :has(:focus-visible)')) {
+			this.scheduleHide();
+		}
 	}
 }
 

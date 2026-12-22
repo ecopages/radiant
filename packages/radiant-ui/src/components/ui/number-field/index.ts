@@ -10,4 +10,5 @@ export {
 	RuiNumberFieldIncrementButton,
 	RuiNumberFieldDecrementButton,
 	RuiNumberFieldSteppers,
+	type RuiNumberFieldViewProps,
 } from './number-field';

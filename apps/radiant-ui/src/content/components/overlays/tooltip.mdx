@@ -61,7 +61,7 @@ import '@ecopages/radiant-ui/tooltip';
 ```
 
 The host queries `[data-ref="trigger"]` for focus events and `[data-ref="tooltip"]` for the surface.
-Do not set `aria-describedby` on the trigger — the host wires it.
+The host adds the surface's id to the trigger's `aria-describedby` and keeps the ids you wrote there.
 
 ## Supplementary information only
 
@@ -86,7 +86,8 @@ rui-tooltip {
 
 ## Accessibility
 
-- Tooltips appear on keyboard focus as well as hover.
+- Tooltips appear on keyboard focus as well as hover, and stay while the trigger has keyboard focus, even when the pointer crosses it.
+- A tooltip around the input of a [Field](/docs/forms/field) keeps the field's description and error announced.
 - Do not put interactive content inside tooltips, use a popover instead.
 - Icon-only buttons should have `aria-label`; the tooltip provides redundant confirmation.
 
@@ -108,9 +109,9 @@ rui-tooltip {
 | --- | --- | --- | --- |
 | `[data-ref="trigger"]` | yes | — | trigger wrapper; focus bridge |
 | `[data-ref="tooltip"]` | yes | `id`, `hidden`, position, text from `content` | the surface element |
-| focusable anchor | per trigger | `aria-describedby` | the control inside `[data-ref="trigger"]` |
+| focusable anchor | per trigger | its id in `aria-describedby` | the control inside `[data-ref="trigger"]` |
 
-Do not set `id`, `hidden`, or `aria-describedby` on the anchor. Nested hosts: none.
+Do not set `id` or `hidden` on the surface. Nested hosts: none.
 
 ### View helpers
 
