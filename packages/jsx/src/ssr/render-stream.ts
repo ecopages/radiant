@@ -11,13 +11,18 @@ export type AsyncRenderOptions = {
 	mode?: RenderToStringMode;
 	/** Stops the render, for example when the client disconnects. */
 	signal?: AbortSignal;
+	/**
+	 * Called for each error in a `Loading` element, with the element's id.
+	 *
+	 * @remarks `renderToStream` calls it before `chunks` ends. `renderToStringAsync` rejects on such an error unless this
+	 * is given.
+	 */
+	onError?: (error: unknown, boundaryId: string) => void;
 };
 
 export type StreamOptions = AsyncRenderOptions & {
 	/** Prefix for boundary ids. Give each render in one document its own. */
 	idPrefix?: string;
-	/** Called for each error in a `Loading` element, before `chunks` ends. */
-	onError?: (error: unknown, boundaryId: string) => void;
 };
 
 /** Content of one `Loading` element that was not ready with the shell. */
@@ -85,29 +90,43 @@ function untilAborted<T>(work: Promise<T>, signal: AbortSignal | undefined): Pro
 /**
  * Renders a view and waits for all of its async content.
  *
- * @remarks The output has no fallbacks, ids or scripts, so it suits a page cache, a static export or client
- * navigation. It rejects with the first error, also when a `Loading` element has an `error` view, so a failure is not
- * cached as a page.
+ * @remarks The output has no ids or scripts, so it suits a page cache, a static export or client navigation. By default
+ * it rejects with the first error, also when a `Loading` element has an `error` view, so a failure is not cached as a
+ * page. With `onError`, a failed `Loading` element shows its `error` view, or its fallback when there is none, and the
+ * rest of the page renders: do not cache a result for which it ran. An error outside a `Loading` element always rejects.
  */
 export function renderToStringAsync(view: AsyncView, options: AsyncRenderOptions = {}): Promise<string> {
-	const render = async (): Promise<string> => {
-		const contents = new Map<AsyncBoundary, SettledHtml>();
-		const settleAll = async (content: AsyncHtml): Promise<SettledHtml> => {
-			const settled = await settle(content);
-			await Promise.all(
-				listBoundaries(settled).map(async (boundary) =>
-					contents.set(boundary, await settleAll(await boundary.content)),
-				),
-			);
-			return settled;
-		};
-		const write = (settled: SettledHtml): string =>
-			writeSettled(settled, (boundary) => write(contents.get(boundary) as SettledHtml));
+	const { onError, signal } = options;
+	const outcomes = new Map<AsyncBoundary, BoundaryOutcome>();
+	let nextId = 0;
 
-		return write(await settleAll(await renderAsyncView(view, options, createCollectorSettings(false))));
+	const settleBoundaries = async (settled: SettledHtml): Promise<void> => {
+		await Promise.all(
+			listBoundaries(settled).map(async (boundary) => {
+				const outcome = onError ? await resolveBoundary(boundary) : await resolveContent(boundary);
+				outcomes.set(boundary, outcome);
+				if (outcome.status === 'ready') await settleBoundaries(outcome.settled);
+			}),
+		);
 	};
 
-	return untilAborted(render(), options.signal);
+	const write = (settled: SettledHtml): string =>
+		writeSettled(settled, (boundary) => {
+			const id = `b${nextId++}`;
+			const outcome = outcomes.get(boundary) as BoundaryOutcome;
+			if (outcome.status === 'ready') return write(outcome.settled);
+			for (const error of outcome.errors) onError?.(error, id);
+			return outcome.errorHtml ?? (boundary.fallback as string);
+		});
+
+	const render = async (): Promise<string> => {
+		const settings = createCollectorSettings(onError !== undefined);
+		const settled = await settle(await renderAsyncView(view, options, settings));
+		await settleBoundaries(settled);
+		return write(settled);
+	};
+
+	return untilAborted(render(), signal);
 }
 
 /**
@@ -222,9 +241,13 @@ export function renderToStream(view: AsyncView, options: StreamOptions = {}): St
 	return { shell, chunks: readChunks() };
 }
 
+async function resolveContent(boundary: AsyncBoundary): Promise<BoundaryOutcome> {
+	return { status: 'ready', settled: await settle(await boundary.content) };
+}
+
 async function resolveBoundary(boundary: AsyncBoundary): Promise<BoundaryOutcome> {
 	try {
-		return { status: 'ready', settled: await settle(await boundary.content) };
+		return await resolveContent(boundary);
 	} catch (error) {
 		try {
 			return { status: 'failed', errors: [error], errorHtml: await boundary.renderError() };

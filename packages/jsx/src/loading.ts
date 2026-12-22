@@ -34,7 +34,7 @@ export function rejectAsyncContent(value: unknown, position: string): void {
  * Marks content that may arrive after the rest of the page.
  *
  * `renderToStream` sends `fallback` with the page and the content when it is ready. `renderToStringAsync` waits for
- * the content and never writes the fallback.
+ * the content, and writes the fallback only when the content fails and the caller handles errors with `onError`.
  *
  * @remarks Server only. Rendering it in the browser, in the synchronous `renderToString`, or in a custom element's own
  * view throws: the browser renders those views again and would have no value to hydrate with.

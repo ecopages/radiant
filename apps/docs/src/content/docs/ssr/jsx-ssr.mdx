@@ -123,7 +123,7 @@ Orchestration **around** SSR may still be async on Node. For example, a route ha
 
 An async function component awaits its own data. Render it with one of two functions from `@ecopages/jsx/server`:
 
-- `renderToStringAsync(view, options)` waits for everything and returns one string, for a page cache, a static export or client navigation. It rejects with the first error.
+- `renderToStringAsync(view, options)` waits for everything and returns one string, for a page cache, a static export or client navigation. It rejects with the first error. With `onError`, a failed `<Loading>` shows its `error` view or its fallback instead, as in a stream; do not cache a result for which `onError` ran. An error outside a `<Loading>` always rejects.
 - `renderToStream(view, options)` returns `{ shell, chunks }`: the page at once, then the late content in the order it becomes ready.
 
 `<Loading>` marks content that may arrive late. Its `fallback` is sent with the shell, and its optional `error` view replaces the fallback when the content fails; without one, the fallback stays.

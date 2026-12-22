@@ -102,6 +102,51 @@ describe('renderToStringAsync', () => {
 		await expect(renderToStringAsync(view)).rejects.toBe(error);
 	});
 
+	test('with onError, shows the error view or the fallback of failed content and renders the rest', async () => {
+		const [first, second] = [new Error('first'), new Error('second')];
+		const Broken = async ({ error }: { error: Error }): Promise<JsxRenderable> => {
+			throw error;
+		};
+		const onError = vi.fn();
+		const html = await renderToStringAsync(
+			() => (
+				<main>
+					<Loading fallback="wait" error={<i>sorry</i>}>
+						<Broken error={first} />
+					</Loading>
+					<Loading fallback="outer">
+						<section>
+							<Loading fallback={<i>inner</i>}>
+								<Broken error={second} />
+							</Loading>
+						</section>
+					</Loading>
+					<Loading fallback="wait">
+						<Now text="ok" />
+					</Loading>
+				</main>
+			),
+			{ onError },
+		);
+
+		expect(html).toBe('<main><i>sorry</i><section><i>inner</i></section><b>ok</b></main>');
+		expect(onError.mock.calls).toEqual([
+			[first, 'b0'],
+			[second, 'b2'],
+		]);
+	});
+
+	test('with onError, still rejects on an error outside a boundary', async () => {
+		const error = new Error('broken page');
+		const Broken = async (): Promise<JsxRenderable> => {
+			throw error;
+		};
+		const onError = vi.fn();
+
+		await expect(renderToStringAsync(() => <Broken />, { onError })).rejects.toBe(error);
+		expect(onError).not.toHaveBeenCalled();
+	});
+
 	test('rejects with the abort reason', async () => {
 		const { Content } = deferred();
 		const controller = new AbortController();
