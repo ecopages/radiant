@@ -104,7 +104,7 @@ With a host, `createScrollLockController(host, config?)` does the same on connec
 
 ## Accessibility: what the controller does and what you must provide
 
-The controller only stops scrolling. It sets no ARIA and moves no focus. A modal surface still needs `role="dialog"`, `aria-modal="true"`, an accessible name and an `inert` or `aria-hidden` background; see `FocusTrapController`.
+The controller only stops scrolling. It sets no ARIA and moves no focus. A modal surface still needs `role="dialog"`, `aria-modal="true"`, an accessible name and an `inert` or `aria-hidden` background; [ModalController](/docs/controllers/modal) handles the last, with focus and Escape.
 
 ## Protected hooks
 

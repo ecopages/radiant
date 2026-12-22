@@ -24,6 +24,11 @@
 	--size-control-lg: 2.5rem;
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--color-github-overlay);
+	--rui-drawer-shadow: var(--shadow-lg);
+}
+
 @layer components {
 	:root rui-tabs {
 		--rui-tabs-indicator-color: light-dark(#fd8c73, #f78166);
@@ -190,6 +195,10 @@
 
 	:root .rui-radio__input:checked + .rui-radio__control::after {
 		display: none;
+	}
+
+	:root .rui-drawer__surface {
+		@apply border border-border;
 	}
 
 	:root .rui-dialog__surface,

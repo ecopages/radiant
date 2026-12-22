@@ -189,6 +189,23 @@ describe('RuiDialog focus handling', () => {
 		expect(document.activeElement).toBe(opener);
 	});
 
+	it('makes the page behind inert while open', async () => {
+		const host = mount(
+			<>
+				<button id="behind">Behind</button>
+				<RuiDialog open label="A">
+					<button>In</button>
+				</RuiDialog>
+			</>,
+		);
+		await settled();
+		const behind = host.querySelector('#behind') as HTMLElement;
+		expect(behind.inert).toBe(true);
+		(host.querySelector('rui-dialog') as DialogEl).open = false;
+		await settled();
+		expect(behind.inert).toBe(false);
+	});
+
 	it('does not pull focus between two open dialogs', async () => {
 		const host = mount(
 			<>

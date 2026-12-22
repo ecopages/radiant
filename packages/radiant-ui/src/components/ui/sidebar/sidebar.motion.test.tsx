@@ -5,7 +5,7 @@ import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import '../../../styles/radiant-ui.css';
 import './sidebar.css';
 import { animationsFinished } from '../../../controllers/exit-transition.fixture';
-import { RuiSidebar, RuiSidebarInset, RuiSidebarProvider } from './sidebar';
+import { RuiSidebar, RuiSidebarInset, RuiSidebarProvider, RuiSidebarTrigger } from './sidebar';
 
 type SidebarEl = HTMLElement & {
 	setOpen: (next: boolean) => void;
@@ -277,5 +277,32 @@ describe('mobile drawer motion', () => {
 		expect(getComputedStyle(drawer.scrim).visibility).toBe('hidden');
 		drawer.scrim.focus();
 		expect(document.activeElement).not.toBe(drawer.scrim);
+	});
+});
+
+describe('RuiSidebar mobile drawer focus with its styles', () => {
+	it('returns focus to the inset trigger that opened it', async () => {
+		const host = mount(
+			<RuiSidebarProvider
+				sidebar={
+					<RuiSidebar id="focus-drawer" collapsible="full" mobileBreakpoint={10_000}>
+						<button id="focus-item">Item</button>
+					</RuiSidebar>
+				}
+			>
+				<RuiSidebarInset id="focus-main">
+					<RuiSidebarTrigger placement="inset" controls="focus-drawer" />
+				</RuiSidebarInset>
+			</RuiSidebarProvider>,
+		);
+		await frame();
+		const trigger = host.querySelector('rui-sidebar-trigger button') as HTMLButtonElement;
+		trigger.focus();
+		trigger.click();
+		await expect.poll(() => document.activeElement?.id).toBe('focus-item');
+
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await frame();
+		expect(document.activeElement).toBe(trigger);
 	});
 });

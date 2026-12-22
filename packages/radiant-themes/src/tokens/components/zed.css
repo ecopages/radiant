@@ -44,6 +44,11 @@
 	--rui-tooltip-shadow: 0 0 0 1px var(--color-zed-border);
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--surface-container);
+	--rui-drawer-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
 @layer components {
 	:root .rui-button {
 		@apply rounded-control border border-transparent font-medium shadow-none;
@@ -142,6 +147,10 @@
 
 	:root .rui-dialog__surface {
 		box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+	}
+
+	:root .rui-drawer__surface {
+		@apply border border-border text-on-surface;
 	}
 
 	:root .rui-popover {

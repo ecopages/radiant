@@ -46,7 +46,16 @@
 	--rui-slider-focus-ring-width: 3px;
 }
 
+:root rui-drawer {
+	--rui-drawer-radius: 0px;
+	--rui-drawer-shadow: none;
+}
+
 @layer components {
+	:root .rui-drawer__surface {
+		@apply border-2 border-on-background;
+	}
+
 	:root .rui-button {
 		@apply rounded-none border-2 font-semibold shadow-none;
 		transition: none;

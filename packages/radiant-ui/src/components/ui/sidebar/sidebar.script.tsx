@@ -5,6 +5,7 @@ import { isServer } from '@ecopages/radiant/is-server';
 import { parseCommaSeparated } from '@/lib/comma-separated';
 import { SIDEBAR_MOBILE_BREAKPOINT_PX } from '@/lib/viewport/breakpoints';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
+import { ModalController } from '../../../controllers/modal-controller';
 import { createPointerDragController } from '../../../controllers/pointer-drag-controller';
 import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
 import { isRtl, logicalArrowKey } from '../../../controllers/direction';
@@ -107,7 +108,8 @@ function isHorizontalSide(side: RuiSidebarSide): boolean {
  *
  * Required:
  * - `[data-ref="root"]` — inner shell. Host mirrors `data-state`, `data-collapsible`,
- *   `data-variant`, `data-side`, and `data-mobile` on the shell and the host.
+ *   `data-variant`, `data-side`, and `data-mobile` on the shell and the host. While the mobile drawer is open it is a
+ *   modal dialog: host sets `role="dialog"`, `aria-modal`, `aria-label` and `tabindex`, and removes them on close.
  * - `[data-ref="pane"]` — pane container (no role; the landmark is the host). Host sets `inert`
  *   and `data-side` / `data-variant`.
  *
@@ -200,8 +202,26 @@ export class RuiSidebar extends RadiantElement {
 
 	private dragStartSize = 0;
 
+	/**
+	 * Holds the page while the mobile drawer is open.
+	 *
+	 * @remarks
+	 * The shell is the modal surface, not the pane: it holds the scrim, and a popup opened from the pane is mounted
+	 * in it, where the pane would clip it. When the viewport grows past the breakpoint the pane stays on the page and
+	 * the trigger may be hidden, so focus stays where it is.
+	 */
+	private readonly modal = new ModalController({
+		getSurface: () => this.rootTarget,
+		getReturnFocus: () => (this.isMobile ? null : (document.activeElement as HTMLElement | null)),
+		onEscape: (event) => {
+			event.preventDefault();
+			this.setOpen(false);
+		},
+	});
+
 	constructor() {
 		super();
+		this.registerCleanupCallback(() => this.modal.destroy());
 		createPointerDragController(this, {
 			getTarget: (): HTMLElement => this,
 			getHandle: () => this.handleTarget,
@@ -277,9 +297,9 @@ export class RuiSidebar extends RadiantElement {
 			this.open = this.isMobile ? this.mobileDefaultOpen : this.defaultOpen;
 		}
 
+		this.mobileReady = true;
 		this.syncPresentation();
 		this.syncPaneWidthVar();
-		this.mobileReady = true;
 		this.resumeMotion();
 	}
 
@@ -355,6 +375,28 @@ export class RuiSidebar extends RadiantElement {
 		}
 
 		this.syncHandlePresentation(showHandle, paneWidth);
+		this.syncModal(open && this.isMobile);
+	}
+
+	/** Makes the shell a modal dialog while the mobile drawer is open, and only then. */
+	private syncModal(modal: boolean): void {
+		const root = this.rootTarget;
+		if (isServer || !this.mobileReady || !root) {
+			return;
+		}
+		if (modal) {
+			root.setAttribute('role', 'dialog');
+			root.setAttribute('aria-modal', 'true');
+			root.setAttribute('aria-label', this.label);
+			root.tabIndex = -1;
+			this.modal.attach();
+			return;
+		}
+		root.removeAttribute('role');
+		root.removeAttribute('aria-modal');
+		root.removeAttribute('aria-label');
+		root.removeAttribute('tabindex');
+		this.modal.destroy();
 	}
 
 	private syncHandlePresentation(showHandle: boolean, paneWidth: number): void {
@@ -621,12 +663,6 @@ export class RuiSidebar extends RadiantElement {
 	@onEvent({ document: true, type: 'keydown' })
 	onHostKeydown(event: Event): void {
 		const keyboardEvent = event as KeyboardEvent;
-		if (keyboardEvent.key === 'Escape' && this.isMobile && this.isOpen()) {
-			keyboardEvent.preventDefault();
-			this.setOpen(false);
-			return;
-		}
-
 		if (isModifierPressed(keyboardEvent) && keyboardEvent.key.toLowerCase() === KEYBOARD_SHORTCUT) {
 			keyboardEvent.preventDefault();
 			this.toggle();

@@ -48,6 +48,11 @@
 	--rui-tooltip-shadow: 0 0 0 1px var(--color-vscode-menu-border), 0 2px 8px var(--color-vscode-widget-shadow);
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--color-vscode-widget);
+	--rui-drawer-shadow: 0 0 8px 2px var(--color-vscode-widget-shadow);
+}
+
 @layer components {
 	:root .rui-button {
 		@apply rounded-control border border-transparent font-normal shadow-none;
@@ -173,6 +178,11 @@
 	:root .rui-sidebar__menu-button[aria-current='page'],
 	:root .rui-sidebar__menu-button--active {
 		@apply bg-primary-container text-on-primary-container;
+	}
+
+	:root .rui-drawer__surface {
+		@apply border text-on-surface;
+		border-color: var(--color-vscode-widget-border);
 	}
 
 	/**

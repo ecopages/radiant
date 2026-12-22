@@ -33,6 +33,10 @@
 	--space-inset: 0.875rem;
 }
 
+:root rui-drawer {
+	--rui-drawer-surface: var(--surface);
+}
+
 @layer components {
 	/**
 	 * @remarks Geist fills dark destructive buttons with a saturated red and white text; `--error` stays the lighter
@@ -126,6 +130,10 @@
 	:root .rui-calendar,
 	:root rui-tabs[variant='boxed'] {
 		@apply rounded-container border border-border bg-surface shadow-sm;
+	}
+
+	:root .rui-drawer__surface {
+		@apply border border-border;
 	}
 
 	:root .rui-popover {

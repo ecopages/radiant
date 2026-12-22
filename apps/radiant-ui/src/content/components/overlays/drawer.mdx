@@ -1,0 +1,149 @@
+---
+title: Drawer
+description: Drawers slide a modal panel in from an edge of the screen, for filters, details or navigation.
+---
+
+import { meta as DrawerMeta, Bottom, Default } from '@/content/stories/drawer';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+# Drawer
+
+<p class="docs-lede">Drawers slide a modal panel in from an edge of the screen, for filters, details or navigation.</p>
+
+## Try it
+
+<Demo of={Default} meta={DrawerMeta} />
+
+## Usage
+
+Set `open` on the element to show it. The drawer sets it back to `false` when the user closes it, and says why in `rui-close`.
+
+```tsx
+import { RuiDrawer, RuiDrawerBody, RuiDrawerClose, RuiDrawerHandle, RuiDrawerTitle } from '@ecopages/radiant-ui/drawer';
+
+<RuiDrawer id="filters" side="right">
+  <RuiDrawerHandle />
+  <RuiDrawerClose />
+  <RuiDrawerTitle>Filters</RuiDrawerTitle>
+  <RuiDrawerBody>...</RuiDrawerBody>
+</RuiDrawer>
+```
+
+```ts
+import type { RuiDrawerElement } from '@ecopages/radiant-ui/drawer';
+
+document.querySelector<RuiDrawerElement>('#filters')!.open = true;
+```
+
+`left` is the inline start and `right` the inline end, as in Sidebar, so they swap in a right-to-left layout.
+
+<Canvas of={Bottom} meta={DrawerMeta} />
+
+## Custom markup
+
+`<rui-drawer>` coordinates any light-DOM tree that matches its contract. The `Rui*` helpers stamp these targets; they are not required.
+
+```tsx
+import '@ecopages/radiant-ui/drawer';
+
+<rui-drawer label="Filters">
+  <div data-ref="root" class="rui-drawer" data-side="right" hidden>
+    <div data-ref="backdrop" class="rui-drawer__backdrop"></div>
+    <div data-ref="dialog" class="rui-drawer__surface" role="dialog" aria-modal="true" tabindex={-1}>
+      <button type="button" data-dialog-close>Close</button>
+    </div>
+  </div>
+</rui-drawer>;
+```
+
+## Drag to close
+
+Add `RuiDrawerHandle` to let the user drag the drawer toward its edge. It closes after a quick flick, or once dragged two fifths of its size. Dragging works from the handle only, so text stays selectable and content scrolls. It is off under reduced motion and has no keyboard equivalent, so always keep a close button.
+
+## Accessibility
+
+- Give every drawer a name with `RuiDrawerTitle` or `label`.
+- The drawer stays where you write it in the page. An ancestor with `transform`, `filter` or `contain` confines it and its backdrop to that element, so write it outside such an element, near the end of the page.
+- Focus moves into the drawer, stays there and returns to where it was on close. The page behind is `inert` and does not scroll; what you add to it while the drawer is open stays usable until another modal opens.
+- Escape closes the innermost open layer, so a tooltip, menu or dialog inside the drawer closes first.
+- Toasts stay usable. Mark any other element that should with `data-modal-keep`. Live regions keep announcing, with the links and controls in them turned off.
+
+## Theming
+
+```css
+rui-drawer {
+  --rui-drawer-size: 32rem;
+}
+```
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `--rui-drawer-size` | `24rem` | Width of a `left` or `right` drawer, at most 85% of the viewport. |
+| `--rui-drawer-max-height` | `85dvh` | Largest height of a `top` or `bottom` drawer. |
+| `--rui-drawer-padding` | `--space-inset` | Panel padding. |
+| `--rui-drawer-radius` | `--radius-container` | Radius of the corners away from the edge. |
+| `--rui-drawer-surface` | `--background` | Panel fill. |
+| `--rui-drawer-shadow` | `--shadow-modal` | Panel shadow. |
+
+## API
+
+### Attributes (`<rui-drawer>`)
+
+| Attribute | Type | Default | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` | `false` | Whether the drawer is open. |
+| `side` | `'left' \| 'right' \| 'top' \| 'bottom'` | `'right'` | The edge it opens from. |
+| `label` | `string` | `''` | Accessible name when there is no visible title. |
+
+### Events
+
+| Event | Detail | Description |
+| --- | --- | --- |
+| `rui-close` | `{ reason: 'escape' \| 'backdrop' \| 'dismiss' \| 'drag' }` | The user closed the drawer. |
+
+### Light-DOM contract
+
+| Target | Required | Host writes | Author owns |
+| --- | --- | --- | --- |
+| `[data-ref="root"]` | yes | `hidden`, `data-side`, `data-dragging` | the wrapper node |
+| `[data-ref="backdrop"]` | yes | nothing | the scrim; click dismisses |
+| `[data-ref="dialog"]` | yes | `aria-labelledby`, `aria-label`, `aria-describedby`, `--rui-drawer-drag` | `role`, `aria-modal`, `tabindex` (the view seeds these) |
+| `[data-ref="drag-handle"]` | no | nothing | the drag area |
+| `[data-dialog-title]` | no | `id` | visible title text |
+| `[data-dialog-body]` | no | `id` | content |
+| `[data-dialog-close]` | no | nothing | close control |
+
+### View helpers
+
+| Component | Target stamped | Notes |
+| --- | --- | --- |
+| `RuiDrawer` | root, backdrop and panel | Compose the helpers as children. |
+| `RuiDrawerHandle` | `[data-ref="drag-handle"]` | Bar on the free edge. Pointer only. Place it directly inside `RuiDrawer`. |
+| `RuiDrawerTitle` | `[data-dialog-title]` | Visible accessible name. |
+| `RuiDrawerBody` | `[data-dialog-body]` | Content; scrolls when it does not fit. |
+| `RuiDrawerActions` | `[data-dialog-actions]` | Row of buttons below the content. |
+| `RuiDrawerClose` | `[data-dialog-close]` | Corner icon button without children, ghost button with children. |
+
+### CSS classes
+
+| Class | Description |
+| --- | --- |
+| `.rui-drawer` | Fixed wrapper; hidden until `open`. |
+| `.rui-drawer__backdrop` | Scrim using the `overlay` role. |
+| `.rui-drawer__surface` | The panel. |
+| `.rui-drawer__handle` | Drag area with the visible bar. |
+| `.rui-drawer__title` | Title, with `.rui-dialog__title`. |
+| `.rui-drawer__body` | Scrolling content, with `.rui-dialog__body`. |
+| `.rui-drawer__actions` | Action row, with `.rui-dialog__actions`. |
