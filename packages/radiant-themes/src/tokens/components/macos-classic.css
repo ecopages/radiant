@@ -435,13 +435,13 @@
 		@apply overflow-visible rounded-none border-0 bg-transparent shadow-none;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__list {
+	:root rui-tabs[variant='boxed'] .rui-tabs__list:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply min-w-0 max-w-full items-end overflow-x-auto overflow-y-clip border-0 bg-transparent pt-0;
 		gap: 0.375rem;
 		padding-inline: 0.75rem;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab {
+	:root rui-tabs[variant='boxed'] .rui-tabs__tab:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply relative border-0 font-normal;
 		z-index: 0;
 		min-width: 5.25rem;
@@ -461,18 +461,26 @@
 		opacity: 1;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab:hover:not([aria-selected='true']) {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab:hover:not([aria-selected='true']):where(
+			:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)
+		) {
 		background-color: var(--macos-classic-container);
 		transition: none;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab[aria-selected='true'] {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab[aria-selected='true']:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		z-index: 2;
 		background-color: var(--macos-classic-surface);
 		font-weight: 600;
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__panel {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__panel:where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		@apply rounded-none text-on-surface;
 		position: relative;
 		z-index: 1;
