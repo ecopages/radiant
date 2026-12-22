@@ -1,5 +1,29 @@
 # @ecopages/signals
 
+## 0.16.2
+
+### Patch Changes
+
+- [#941](https://github.com/ecopages/radiant/pull/941) [`feabd47`](https://github.com/ecopages/radiant/commit/feabd476b1c27df4ea3eedd1e0116a40f20bc1de) Thanks [@andeeplus](https://github.com/andeeplus)! - Reactive values in list rows cost less.
+
+    - A computed and a signal with one subscriber keep about 30% less memory, and subscribe and unsubscribe faster.
+    - A signal used alone in `classes` binds as directly as one in `class`.
+    - A signal in `class` that holds `true` or `false` adds no class, as a plain boolean does. It used to write `class="true"` or `class="false"`.
+
+- [#937](https://github.com/ecopages/radiant/pull/937) [`5ec31df`](https://github.com/ecopages/radiant/commit/5ec31dfb41c41027561aabdbc199032565d484ed) Thanks [@andeeplus](https://github.com/andeeplus)! - - New `batch(write)`: signals changed inside `write` notify once each, with their last value, when it returns. A single `set()` still notifies before it returns, unless a batch is running or notifying.
+    - A computed signal no longer skips its subscribers when something else read it first during the same change.
+    - Signals use less memory until they are watched.
+
+- [#942](https://github.com/ecopages/radiant/pull/942) [`9a351ba`](https://github.com/ecopages/radiant/commit/9a351ba901bd29973126d1ea4d2a614318028cb5) Thanks [@andeeplus](https://github.com/andeeplus)! - Hydration shows the client's content where the server rendered something else, as in `{condition && signal}` with another condition. Such content used to be lost, repeated or left behind.
+
+    - Server nodes that match none of an element's children are removed, and a child without nodes is rendered. Every other node stays, so an input keeps its focus and text when a sibling comes or goes.
+    - An element that is another element on the client is replaced, and its siblings stay.
+    - A signal that holds text on the client shows it when the server rendered nothing or an element there.
+    - Raw markup (`unsafeHtml`) and DOM nodes are rendered when the server had something else in their place.
+    - An element that has no children on the client keeps the content it has in the page, since a script may have put it there.
+
+    A computed that stops reading an external store while it subscribes no longer keeps a subscription to that store.
+
 ## 0.16.1
 
 ## 0.16.0
