@@ -27,11 +27,17 @@ describe('slotted content helpers', () => {
 		);
 	});
 
-	test('serializes comment nodes as nothing so their data cannot become template markup', () => {
+	test('keeps comment nodes, except one whose data would end the comment early', () => {
 		const host = document.createElement('div');
-		host.append(document.createComment('<img src=x onerror=alert(1)>'), document.createTextNode('kept'));
+		host.append(
+			document.createComment('layout-children'),
+			document.createComment('<img src=x>'),
+			document.createComment('--><img src=x onerror=alert(1)>'),
+			document.createComment('><img src=x onerror=alert(1)>'),
+			document.createTextNode('kept'),
+		);
 
-		expect(serializeSlottedMarkup(captureSlottedNodes(host))).toBe('kept');
+		expect(serializeSlottedMarkup(captureSlottedNodes(host))).toBe('<!--layout-children--><!--<img src=x>-->kept');
 	});
 
 	test('wraps markup in an inert slotted template, and emits nothing for none', () => {

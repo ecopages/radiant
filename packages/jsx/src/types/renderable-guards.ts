@@ -52,6 +52,11 @@ export function isJsxNodeLike(value: unknown): value is JsxNodeLike {
 	return typeof value === 'object' && value !== null && 'nodeType' in value;
 }
 
+/** Whether `node` is a DOM comment, which reaches the server serializers as a live node of a host's light DOM. */
+export function isCommentNode(node: { readonly nodeType: number }): boolean {
+	return node.nodeType === 8;
+}
+
 /**
  * Branded markup node whose `outerHTML` may be emitted or parsed as raw HTML.
  */

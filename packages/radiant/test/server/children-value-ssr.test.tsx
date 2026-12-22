@@ -1,6 +1,6 @@
 // @vitest-environment node
 import '../../src/server/install-ssr-runtime';
-import type { JSX_PROPS, JsxRenderable } from '@ecopages/jsx';
+import { unsafeHtml, type JSX_PROPS, type JsxRenderable } from '@ecopages/jsx';
 import { renderToString } from '@ecopages/jsx/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { RadiantElement } from '../../src/core/radiant-element';
@@ -155,6 +155,18 @@ describe('a render-owning host outside any view, on the server', () => {
 		expect(html).toContain('<ssr-value-frame-test data-radiant-slotted data-radiant-ssr>');
 		expect(html).toContain('<main><!--radiant-slotted--><p>Body</p><!--/radiant-slotted--></main>');
 		expect(html).not.toContain('<template data-radiant-slotted>');
+	});
+
+	test('keeps comments among its children, such as the marker a framework looks for in the output', () => {
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(
+				<ssr-value-frame-test>{unsafeHtml('<!--layout-children--><p>Body</p>')}</ssr-value-frame-test>,
+			),
+		);
+
+		expect(html).toContain(
+			'<main><!--radiant-slotted--><!--layout-children--><p>Body</p><!--/radiant-slotted--></main>',
+		);
 	});
 
 	test('takes an empty string child without warning that the tag was defined late', () => {

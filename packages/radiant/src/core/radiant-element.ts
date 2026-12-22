@@ -30,6 +30,7 @@ import { SERVER_RENDERED_CHILDREN_STAMP, SERVER_RENDERED_HOST_ATTRIBUTE } from '
 import { RADIANT_ELEMENT_BRAND } from './radiant-element-brand';
 import { resolvePart, resolveParts } from './parts';
 import { getDomRenderer } from './dom-renderer';
+import { whenParsed } from './parser-completion';
 
 export type {
 	PropTransform,
@@ -325,9 +326,12 @@ export class RadiantElement<Bindings extends object = {}> extends HTMLElement im
 	 * is deferred one microtask so a subclass `connectedCallback` that runs after
 	 * `super()` has finished before any `@onUpdated` from catch-up can fire.
 	 *
+	 * A host that the HTML parser connects before it adds the children, because the tag is already defined, waits
+	 * until they are parsed ({@link whenParsed}).
+	 *
 	 * Each connect first writes the `hostAttributes` declared with `@customElement` that the host lacks.
 	 *
-	 * The update cycle stays blocked until that microtask: it runs the batched
+	 * The update cycle stays blocked until that work runs: it runs the batched
 	 * `@onUpdated` callbacks for everything adopted, renders or hydrates, flushes
 	 * `@bindTo`, calls `onConnected()`, and finishes with `updated(changed)`.
 	 */
@@ -364,7 +368,7 @@ export class RadiantElement<Bindings extends object = {}> extends HTMLElement im
 			if (this.isConnected) {
 				this.runConnectSync();
 			}
-		});
+		}, whenParsed(this));
 	}
 
 	/**
@@ -458,7 +462,8 @@ export class RadiantElement<Bindings extends object = {}> extends HTMLElement im
 	/**
 	 * Resolves after the pending update cycle (and, on connect, the first render) finishes.
 	 *
-	 * @remarks Stays pending while the host is disconnected with queued work, or while it waits for its children (it then never settles if the parent never renders on the client).
+	 * @remarks Stays pending while the host is disconnected with queued work, while the parser is still adding its
+	 * children, or while it waits for its children (it then never settles if the parent never renders on the client).
 	 */
 	public get updateComplete(): Promise<void> {
 		return this.updateCycle.updateComplete;

@@ -79,20 +79,27 @@ export class UpdateCycle {
 	}
 
 	/**
-	 * Runs `work` in a microtask, keeping {@link updateComplete} pending until it finishes.
+	 * Runs `work` in a microtask, once `ready` resolves when given, keeping {@link updateComplete} pending until it
+	 * finishes.
 	 *
 	 * @remarks Hosts defer their connect sync this way, so awaiting callers see the first render.
 	 */
-	public defer(work: () => void): void {
+	public defer(work: () => void, ready?: Promise<void>): void {
 		this.#deferred += 1;
-		queueMicrotask(() => {
+		const run = (): void => {
 			try {
 				this.#runReported(work);
 			} finally {
 				this.#deferred -= 1;
 				this.#resolveIfIdle();
 			}
-		});
+		};
+
+		if (ready) {
+			void ready.then(run);
+		} else {
+			queueMicrotask(run);
+		}
 	}
 
 	public markChanged(key: string): void {

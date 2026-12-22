@@ -1,4 +1,5 @@
 import {
+	isCommentNode,
 	isIterableRenderable,
 	isJsxNodeLike,
 	isKeyedJsxValue,
@@ -22,7 +23,7 @@ import { RAW_TEXT_ELEMENT_NAMES } from '../factory/raw-text-element-names.ts';
 import { TEXT_CONTENT_ELEMENT_NAMES, stringifyTextContentValue } from '../factory/text-content-value.ts';
 import { voidElementNames } from '../factory/jsx-factory.ts';
 import { REACTIVE_RANGE_END, REACTIVE_RANGE_START } from '../dom-render/constants.ts';
-import { escapeAttribute, escapeHtml } from './html-escape.ts';
+import { escapeAttribute, escapeHtml, serializeComment } from './html-escape.ts';
 import type { JsxNodeLike, JsxRenderable, TemplateResultLike } from '../types/index.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
@@ -448,6 +449,10 @@ function serializeTemplatePart(
 }
 
 function serializeNodeLike(node: JsxNodeLike): string {
+	if (isCommentNode(node)) {
+		return serializeComment(node.textContent ?? '');
+	}
+
 	const outerHTML = node.outerHTML;
 
 	if (typeof outerHTML === 'string') {

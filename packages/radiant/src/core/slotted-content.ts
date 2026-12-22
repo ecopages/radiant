@@ -195,12 +195,16 @@ function renderableToHtmlFragment(renderable: JsxRenderable): string | undefined
 }
 
 /**
- * @remarks Comment nodes render nothing: the template becomes trusted markup on the client, and comment data is not
- * escaped by serialization.
+ * @remarks Data that would end the comment early has no escaped form, and the markup is trusted on the client, so such
+ * a comment is left out. The jsx serializer applies the same rule to a comment that a view places.
  */
+function commentToHtml(data: string): string {
+	return /^-?>|--!?>/.test(data) ? '' : `<!--${data}-->`;
+}
+
 function nodeToHtmlFragment(node: Node): string | undefined {
 	if (node.nodeType === Node.TEXT_NODE) return escapeHtmlText(node.textContent ?? '');
-	if (node.nodeType === Node.COMMENT_NODE) return '';
+	if (node.nodeType === Node.COMMENT_NODE) return commentToHtml(node.textContent ?? '');
 	return (node as Element).outerHTML ?? node.textContent ?? undefined;
 }
 

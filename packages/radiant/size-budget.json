@@ -3,15 +3,15 @@
 		{
 			"label": "root-client-surface",
 			"entrypoint": "./src/index.ts",
-			"maxBytes": 58100,
-			"maxGzipBytes": 16650
+			"maxBytes": 58700,
+			"maxGzipBytes": 16850
 		},
 		{
 			"label": "root-client-surface-with-signals",
 			"entrypoint": "./src/index.ts",
 			"external": ["@ecopages/jsx", "@ecopages/jsx/*"],
-			"maxBytes": 69090,
-			"maxGzipBytes": 19850,
+			"maxBytes": 69650,
+			"maxGzipBytes": 19980,
 			"mustInclude": "../signals/dist/index.js",
 			"mustExceedLabel": "root-client-surface"
 		},
