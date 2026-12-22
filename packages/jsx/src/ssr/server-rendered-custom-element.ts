@@ -7,7 +7,7 @@ import {
 import { isCustomElementSubtreeRoot } from '../hydration/hydration-subtree-policy.ts';
 import { resolveReactiveSnapshot } from '../types/renderable-guards.ts';
 import { renderJsxRenderableToString } from './serialize-plain.ts';
-import { serializeAsyncContent } from './async-content.ts';
+import { serializeAsyncContent, serializeView } from './async-content.ts';
 import { serializeRenderable, type SerializeRenderableOptions } from './serialize-renderable.ts';
 import { getActiveSsrRenderContext } from './ssr-render-scope.ts';
 import { RADIANT_MARKUP_NODE_SYMBOL } from '../types/index.ts';
@@ -63,7 +63,7 @@ export function createServerRenderedCustomElement<Props extends object>(
 			);
 
 			return resolvedRender
-				? renderJsxRenderableToString(resolvedRender)
+				? serializeView(resolvedRender, { mode: 'plain' })
 				: renderFallbackCustomElementMarkup(type, rawAttributes, children, foreignContent);
 		},
 	};

@@ -1,5 +1,6 @@
 import { getLoadingProps } from '../loading.ts';
 import type { JsxRenderable } from '../types/index.ts';
+import { ignoreRejections } from './ignore-rejections.ts';
 import { serializeRenderable, type SerializeRenderableOptions } from './serialize-renderable.ts';
 import { getActiveSsrRenderContext, withActiveSsrRenderContext } from './ssr-render-scope.ts';
 
@@ -46,6 +47,16 @@ export function collectAsyncHtml(settings: Omit<AsyncContentCollector, 'holes'>,
 	return { html, holes };
 }
 
+/** Serializes a whole view. When that fails, the promises left in the view are ignored. */
+export function serializeView(value: JsxRenderable, options: SerializeRenderableOptions): string {
+	try {
+		return serializeRenderable(value, options);
+	} catch (error) {
+		ignoreRejections(value, true);
+		throw error;
+	}
+}
+
 /**
  * Writes a token for a promise or a `Loading` element, and records what replaces it.
  *
@@ -54,6 +65,7 @@ export function collectAsyncHtml(settings: Omit<AsyncContentCollector, 'holes'>,
  */
 export function serializeAsyncContent(value: JsxRenderable, options: SerializeRenderableOptions): string {
 	const collector = getActiveSsrRenderContext()?.asyncContent;
+	if (!collector || options.inTextContent) ignoreRejections(value, true);
 
 	if (!collector) {
 		throw new TypeError(
@@ -72,7 +84,7 @@ export function serializeAsyncContent(value: JsxRenderable, options: SerializeRe
 		hydrationBindingState: options.hydrationBindingState && { nextBindingIndex: 0 },
 	};
 	const render = (content: JsxRenderable): AsyncHtml =>
-		collectAsyncHtml(collector, () => serializeRenderable(content, contentOptions));
+		collectAsyncHtml(collector, () => serializeView(content, contentOptions));
 	const token = `${collector.tokenPrefix}${collector.nextToken.index++}`;
 	const loading = getLoadingProps(value);
 
@@ -84,6 +96,9 @@ export function serializeAsyncContent(value: JsxRenderable, options: SerializeRe
 	if (options.foreignContent) {
 		throw new TypeError(`<Loading> cannot be used inside <${options.foreignContent}>. Put it around that element.`);
 	}
+
+	ignoreRejections(loading.fallback, false);
+	ignoreRejections(loading.error, false);
 
 	const renderSync = (content: JsxRenderable): string => {
 		const scope = getActiveSsrRenderContext();

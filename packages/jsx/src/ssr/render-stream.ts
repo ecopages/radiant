@@ -13,7 +13,8 @@ export type AsyncRenderOptions = {
 	 * Stops the render, for example at a time limit or when the client disconnects.
 	 *
 	 * @remarks An abort before the content outside every `Loading` element is ready rejects with the abort reason. After
-	 * that, each `Loading` element still waiting counts as failed, with that reason as its error.
+	 * that, each `Loading` element still waiting counts as failed, with that reason as its error. When the signal has
+	 * aborted before the render, content that needs no I/O still renders.
 	 */
 	signal?: AbortSignal;
 	/**
@@ -81,14 +82,20 @@ function createCollectorSettings(rendersFallbacks: boolean) {
 	return { tokenPrefix: `${crypto.randomUUID()}-`, rendersFallbacks, nextToken: { index: 0 } };
 }
 
-/** Resolves like `work`, or rejects with the abort reason if `signal` aborts first. */
+/**
+ * Resolves like `work`, or rejects with the abort reason if `signal` aborts first.
+ *
+ * @remarks Under a signal that has already aborted, `work` has one task to finish, so content that needs no I/O still
+ * renders. An abort during `work` rejects at once: I/O that listens to the same signal would otherwise settle first and
+ * hide the abort reason.
+ */
 function untilAborted<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
 	if (!signal) return work;
 
 	return new Promise((resolve, reject) => {
 		const abort = () => reject(signal.reason);
-		if (signal.aborted) abort();
-		signal.addEventListener('abort', abort, { once: true });
+		if (signal.aborted) setTimeout(abort);
+		else signal.addEventListener('abort', abort, { once: true });
 		work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
 	});
 }
@@ -216,16 +223,18 @@ export function renderToStream(view: AsyncView, options: StreamOptions = {}): St
 	};
 
 	const renderShell = async (): Promise<string> => {
-		const settled = await settle(await renderAsyncView(view, options, createCollectorSettings(true)));
+		const settled = await untilAborted(
+			renderAsyncView(view, options, createCollectorSettings(true)).then(settle),
+			signal,
+		);
 		if (listBoundaries(settled).length > 0) {
 			watchReady(settled);
 			await new Promise((resolve) => setTimeout(resolve));
 		}
-		signal?.throwIfAborted();
 		return write(settled);
 	};
 
-	const shell = untilAborted(renderShell(), signal);
+	const shell = renderShell();
 	const finishShell = () => {
 		shellSettled = true;
 		wake();

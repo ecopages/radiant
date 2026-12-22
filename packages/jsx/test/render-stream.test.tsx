@@ -1,17 +1,20 @@
 /** @jsxImportSource @ecopages/jsx */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { describe, expect, test, vi } from 'vitest';
-import { Loading, unsafeHtml, type JsxRenderable } from '@ecopages/jsx';
+import { jsx, Loading, unsafeHtml, type JsxNodeLike, type JsxRenderable } from '@ecopages/jsx';
 import {
 	getActiveSsrScopeValue,
 	renderReveal,
+	renderServerLightDom,
 	renderToStream,
 	renderToString,
 	renderToStringAsync,
 	withActiveSsrScopeValue,
+	withServerCustomElementRenderHook,
 	type AsyncView,
 	type StreamChunk,
 } from '@ecopages/jsx/server';
+import { computed, state } from '@ecopages/signals';
 
 /** A value that a test resolves or rejects itself. */
 function deferred() {
@@ -489,6 +492,223 @@ describe('renderToStream', () => {
 		failing.reject(new Error('x'));
 
 		expect((await readAll(chunks)).map((chunk) => chunk.html)).toEqual(['request dark', 'request dark']);
+	});
+});
+
+describe('a signal that has aborted before the render', () => {
+	const signal = AbortSignal.abort(new Error('time limit'));
+	const never = deferred();
+	const Outer = async ({ children }: { children: JsxRenderable }) => <main>{children}</main>;
+
+	test('renders content that needs no I/O, at any depth', async () => {
+		const view = () => (
+			<Outer>
+				<Loading fallback="1">
+					<Outer>
+						<Loading fallback="2">
+							<Now text="in" />
+						</Loading>
+					</Outer>
+				</Loading>
+			</Outer>
+		);
+		const html = '<main><main><b>in</b></main></main>';
+		const { shell, chunks } = renderToStream(view, { signal });
+
+		expect(await shell).toBe(html);
+		expect(await readAll(chunks)).toEqual([]);
+		expect(await renderToStringAsync(view, { signal })).toBe(html);
+	});
+
+	test('counts only the content still pending as failed', async () => {
+		const view = () => (
+			<Loading fallback="1" error="outer">
+				<Outer>
+					<Loading fallback="2" error="inner">
+						<never.Content />
+					</Loading>
+				</Outer>
+			</Loading>
+		);
+		const onError = vi.fn();
+		const { shell, chunks } = renderToStream(view, { signal, onError });
+		const page = await shell;
+		const late = await readAll(chunks);
+
+		expect(page.startsWith('<main>')).toBe(true);
+		expect(`${page}${late.map((chunk) => chunk.html).join('')}`).toContain('inner');
+		expect(onError.mock.calls).toEqual([[signal.reason, 'b1']]);
+		expect(await renderToStringAsync(view, { signal, onError })).toBe('<main>inner</main>');
+	});
+
+	test('rejects while content outside a boundary is pending', async () => {
+		const view = () => <never.Content />;
+
+		await expect(renderToStream(view, { signal }).shell).rejects.toThrow('time limit');
+		await expect(renderToStringAsync(view, { signal, onError: vi.fn() })).rejects.toThrow('time limit');
+		await expect(
+			renderToStringAsync(
+				() => (
+					<Loading fallback="1">
+						<never.Content />
+					</Loading>
+				),
+				{ signal },
+			),
+		).rejects.toThrow('time limit');
+	});
+});
+
+test('an abort during the render wins over I/O that listens to the same signal', async () => {
+	const reason = new Error('time limit');
+	const Aware = async ({ signal }: { signal: AbortSignal }) =>
+		new Promise<string>((resolve) => signal.addEventListener('abort', () => resolve('no reviews')));
+	const abortSoon = () => {
+		const controller = new AbortController();
+		setTimeout(() => controller.abort(reason), 5);
+		return controller.signal;
+	};
+	const view = (signal: AbortSignal) => () => (
+		<Loading fallback="wait" error="sorry">
+			<Aware signal={signal} />
+		</Loading>
+	);
+	const first = abortSoon();
+	await expect(renderToStringAsync(view(first), { signal: first })).rejects.toBe(reason);
+
+	const second = abortSoon();
+	const onError = vi.fn();
+	const { shell, chunks } = renderToStream(view(second), { signal: second, onError });
+	await shell;
+	expect(await readAll(chunks)).toEqual([{ id: 'b0', html: 'sorry' }]);
+	expect(onError.mock.calls).toEqual([[reason, 'b0']]);
+});
+
+test('reads an error view only when it is shown', async () => {
+	let last = 'none';
+	const read = vi.fn(() => last);
+	const Failing = async () => {
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		last = 'db down';
+		throw new Error(last);
+	};
+	const view = (children: JsxRenderable) => (
+		<Loading fallback="wait" error={computed(read) as unknown as JsxRenderable}>
+			{children}
+		</Loading>
+	);
+	await readAll(renderToStream(() => view('x')).chunks);
+	expect(read).not.toHaveBeenCalled();
+
+	const error = (function* () {
+		yield `failed: ${last}`;
+	})() as unknown as JsxRenderable;
+	const { chunks } = renderToStream(() => (
+		<Loading fallback="wait" error={error}>
+			<Failing />
+		</Loading>
+	));
+	expect((await readAll(chunks)).map((chunk) => chunk.html)).toEqual(['failed: db down']);
+});
+
+describe('promises that are never rendered', () => {
+	const fail = () =>
+		new Promise<string>((_, reject) => setTimeout(() => reject(new Error('late')))) as unknown as string;
+	const broken = () => {
+		throw new Error('broken');
+	};
+	const boundary = (children: JsxRenderable, fallback: JsxRenderable = '', error: JsxRenderable = '') => (
+		<Loading fallback={fallback} error={error}>
+			{children}
+		</Loading>
+	);
+	const Holder = async () => <p>{fail()}</p>;
+	const sync = (view: () => JsxRenderable) => async () => renderToString(view());
+	const all = (view: AsyncView) => () => renderToStringAsync(view, { onError: () => undefined });
+	const stream = (view: AsyncView) => async () => {
+		const { shell, chunks } = renderToStream(view);
+		await shell;
+		await readAll(chunks);
+	};
+
+	test.each<[string, () => Promise<unknown>]>([
+		['a root', sync(() => fail())],
+		[
+			'several children',
+			sync(() => (
+				<div>
+					{fail()}
+					<p>{fail()}</p>
+				</div>
+			)),
+		],
+		['a keyed list', sync(() => [1, 2].map((key) => <p key={key}>{fail()}</p>))],
+		['a generator', sync(() => new Set([fail(), fail()]) as unknown as JsxRenderable)],
+		['signals', sync(() => [state(fail()), state(fail())] as unknown as JsxRenderable)],
+		[
+			'attributes',
+			sync(() => (
+				<div id={fail()}>
+					<p title={fail()} />
+				</div>
+			)),
+		],
+		['the content of a refused component', sync(() => <div>{<Holder />}</div>)],
+		['the content of a component in an unused error view', stream(() => boundary('x', '', <Holder />))],
+		[
+			'a signal that reads a new promise each time',
+			sync(() => ({ get: () => fail(), subscribe: () => () => undefined }) as unknown as JsxRenderable),
+		],
+		[
+			'the view of a render hook',
+			async () => {
+				vi.stubGlobal('customElements', { get: () => class {} });
+				const view = () =>
+					(
+						<p>
+							{fail()}
+							{fail()}
+						</p>
+					) as JsxNodeLike;
+				try {
+					return withServerCustomElementRenderHook(view, () => renderToString(jsx('x-host', {})));
+				} finally {
+					vi.unstubAllGlobals();
+				}
+			},
+		],
+		['light DOM', async () => renderServerLightDom([fail(), fail()], {} as Document)],
+		['a boundary', sync(() => boundary(fail(), fail(), fail()))],
+		['a sibling of a computed that throws', sync(() => [computed(broken), fail()] as unknown as JsxRenderable)],
+		[
+			'a title in an async render',
+			all(() => (
+				<div>
+					<title>{fail()}</title>
+					{fail()}
+				</div>
+			)),
+		],
+		['a fallback that holds a boundary', stream(() => boundary('x', boundary(fail())))],
+		['an unused error view', stream(() => boundary('x', '', <p>{fail()}</p>))],
+		['an unused fallback', all(() => boundary('x', <p>{fail()}</p>))],
+	])('do not end the process: %s', async (_, render) => {
+		const unhandled = vi.fn();
+		const listeners = process.listeners('unhandledRejection');
+		process.removeAllListeners('unhandledRejection');
+		process.on('unhandledRejection', unhandled);
+		await render().catch(() => undefined);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		process.off('unhandledRejection', unhandled);
+		for (const listener of listeners) process.on('unhandledRejection', listener);
+
+		expect(unhandled).not.toHaveBeenCalled();
+	});
+
+	test('do not start a lazy thenable', () => {
+		const then = vi.fn();
+		expect(() => renderToString([fail(), { then }] as unknown as JsxRenderable)).toThrow('Async content');
+		expect(then).not.toHaveBeenCalled();
 	});
 });
 

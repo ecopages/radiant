@@ -26,6 +26,7 @@ export function getLoadingProps(value: unknown): LoadingProps | undefined {
 /** Throws when `value` is async, naming the `position` that cannot wait for it. */
 export function rejectAsyncContent(value: unknown, position: string): void {
 	if (isPromise(value) || getLoadingProps(value)) {
+		if (value instanceof Promise) value.catch(() => undefined);
 		throw new TypeError(`Async content cannot be used in ${position}. Await it in an async component instead.`);
 	}
 }
