@@ -1,5 +1,23 @@
 # @ecopages/radiant-themes
 
+## 0.10.0
+
+### Minor Changes
+
+- [#958](https://github.com/ecopages/radiant/pull/958) [`dc4a715`](https://github.com/ecopages/radiant/commit/dc4a715fce6b86492bc77cbe2322a6b3ea3f2f55) Thanks [@andeeplus](https://github.com/andeeplus)! - Add a Drawer, and hold the page properly behind every modal.
+
+    - `RuiDrawer` opens from any edge, closes on Escape, the backdrop, a close button or a drag, and is styled in every theme.
+    - The Sidebar's mobile drawer takes focus, keeps Tab inside and returns focus on close. Escape closes a tooltip or menu open inside it first.
+    - **Behaviour change:** the page behind an open dialog, drawer or mobile Sidebar is now `inert`, and does not scroll. `rui-toaster` stays usable. When upgrading, add `data-modal-keep` to anything else that must stay usable, such as a `portal-container` outside the dialog.
+    - The dialog or drawer opened last is painted on top, wherever it sits in the page.
+    - `ModalController` in `@ecopages/radiant-ui/controllers` does the same for your own modals.
+
+### Patch Changes
+
+- [#961](https://github.com/ecopages/radiant/pull/961) [`8cc36bf`](https://github.com/ecopages/radiant/commit/8cc36bf4e6e379501468aa1c8d84f230675699df) Thanks [@andeeplus](https://github.com/andeeplus)! - Tabs now work inside the panel of other tabs. Selecting an inner tab no longer hides the content of both, and inner tabs keep the look of their own variant in every theme.
+- Updated dependencies [[`dc4a715`](https://github.com/ecopages/radiant/commit/dc4a715fce6b86492bc77cbe2322a6b3ea3f2f55), [`e1d3eb2`](https://github.com/ecopages/radiant/commit/e1d3eb2dc95f4d3685a96b11623243d7a186e539), [`ba666d6`](https://github.com/ecopages/radiant/commit/ba666d63c4b9c190836acec8a4f3da4cab16ebff), [`8cc36bf`](https://github.com/ecopages/radiant/commit/8cc36bf4e6e379501468aa1c8d84f230675699df), [`14cdfdf`](https://github.com/ecopages/radiant/commit/14cdfdf9da869dd3cd80039dd8237d35f68155bc)]:
+    - @ecopages/radiant-ui@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes

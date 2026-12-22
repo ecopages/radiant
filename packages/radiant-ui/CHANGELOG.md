@@ -1,5 +1,51 @@
 # @ecopages/radiant-ui
 
+## 0.10.0
+
+### Minor Changes
+
+- [#958](https://github.com/ecopages/radiant/pull/958) [`dc4a715`](https://github.com/ecopages/radiant/commit/dc4a715fce6b86492bc77cbe2322a6b3ea3f2f55) Thanks [@andeeplus](https://github.com/andeeplus)! - Add a Drawer, and hold the page properly behind every modal.
+
+    - `RuiDrawer` opens from any edge, closes on Escape, the backdrop, a close button or a drag, and is styled in every theme.
+    - The Sidebar's mobile drawer takes focus, keeps Tab inside and returns focus on close. Escape closes a tooltip or menu open inside it first.
+    - **Behaviour change:** the page behind an open dialog, drawer or mobile Sidebar is now `inert`, and does not scroll. `rui-toaster` stays usable. When upgrading, add `data-modal-keep` to anything else that must stay usable, such as a `portal-container` outside the dialog.
+    - The dialog or drawer opened last is painted on top, wherever it sits in the page.
+    - `ModalController` in `@ecopages/radiant-ui/controllers` does the same for your own modals.
+
+- [#965](https://github.com/ecopages/radiant/pull/965) [`e1d3eb2`](https://github.com/ecopages/radiant/commit/e1d3eb2dc95f4d3685a96b11623243d7a186e539) Thanks [@andeeplus](https://github.com/andeeplus)! - Give the Sidebar a configurable shortcut, and a resize handle in every open mode.
+
+    - **Behaviour change:** Cmd or Ctrl plus B no longer toggles the Sidebar by default. Set `shortcut="mod+b"` to keep it, or choose another key.
+    - The shortcut leaves text fields and keys that were already handled alone, and never hides a pane with `collapsible="off"` on desktop.
+    - `resizable` also works with `collapsible="icon"` and `"full"` while the pane is open, and the pane keeps up with the pointer during a drag.
+    - `defaultWidth` applies when the Sidebar is rendered in the browser. It started at 256 pixels before.
+    - An uncontrolled Sidebar that is moved in the page keeps its open state and follows `mobileDefaultOpen`.
+    - A Sidebar with a `mobileBreakpoint` below 768 pixels shows its pane in the widths between.
+    - `HotkeyController` leaves alone keys typed in a text field inside an open shadow root.
+
+### Patch Changes
+
+- [#962](https://github.com/ecopages/radiant/pull/962) [`ba666d6`](https://github.com/ecopages/radiant/commit/ba666d63c4b9c190836acec8a4f3da4cab16ebff) Thanks [@andeeplus](https://github.com/andeeplus)! - Add an opt-in `topLayer` prop to Dialog, Drawer and the Sidebar's mobile drawer.
+
+    - It shows the open modal in the browser's top layer, so an ancestor with `transform`, `filter` or `contain` no longer confines or clips it. Toasts and modals opened over it stay on top.
+    - Popups that other libraries add to `document.body` are painted behind such a modal, so it is off by default.
+    - `ModalController` takes the same choice as `getTopLayer`.
+    - A dialog opened inside the Sidebar's mobile drawer now covers the screen and not only the pane.
+
+- [#961](https://github.com/ecopages/radiant/pull/961) [`8cc36bf`](https://github.com/ecopages/radiant/commit/8cc36bf4e6e379501468aa1c8d84f230675699df) Thanks [@andeeplus](https://github.com/andeeplus)! - Tabs now work inside the panel of other tabs. Selecting an inner tab no longer hides the content of both, and inner tabs keep the look of their own variant in every theme.
+
+- [#966](https://github.com/ecopages/radiant/pull/966) [`14cdfdf`](https://github.com/ecopages/radiant/commit/14cdfdf9da869dd3cd80039dd8237d35f68155bc) Thanks [@andeeplus](https://github.com/andeeplus)! - Fix the navigation menu's values and semantics, and what a tooltip does to its trigger.
+
+    - A trigger and panel `value` that contains a quote works. It threw a `SyntaxError` before.
+    - Triggers no longer carry `aria-haspopup`: their panel holds links, not a menu. `aria-expanded` and `aria-controls` describe it.
+    - A tooltip keeps the ids its trigger lists in `aria-describedby`, so a tooltip around a field's input no longer silences the field's description and error.
+    - A tooltip stays while its trigger has keyboard focus, even when the pointer crosses it.
+    - `RuiNumberFieldViewProps` is exported from `@ecopages/radiant-ui/number-field`.
+
+- Updated dependencies [[`5c81430`](https://github.com/ecopages/radiant/commit/5c814301fe0c5fd71d41d3692b1949fdd53d2ee6)]:
+    - @ecopages/jsx@0.16.3
+    - @ecopages/radiant@0.16.3
+    - @ecopages/signals@0.16.3
+
 ## 0.9.0
 
 ### Minor Changes
