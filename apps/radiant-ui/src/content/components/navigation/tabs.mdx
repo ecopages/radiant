@@ -131,7 +131,11 @@ rui-tabs {
 | `[role="tab"]` | yes | `aria-selected`, `tabIndex` | `data-tab-value` or `id`, `aria-disabled` |
 | `[role="tabpanel"]` | yes | `hidden`, `tabIndex` when unset | `data-tab-value` or `id` |
 
-Do not set `aria-selected`, `tabIndex`, or `hidden` after connect — the host owns those via `resync()`. Nested hosts: none.
+Do not set `aria-selected`, `tabIndex`, or `hidden` after connect — the host owns those via `resync()`.
+
+### Nested tabs
+
+A panel may hold another `RuiTabs`; each works only with its own tabs and panels. Give every tab an id that is unique in the page. `rui-change` bubbles, so compare `event.target` when you listen on the outer one. The two may use different variants.
 
 ### Events
 

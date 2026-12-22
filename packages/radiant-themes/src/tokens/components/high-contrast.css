@@ -134,7 +134,9 @@
 		color: var(--primary);
 	}
 
-	:root rui-tabs[variant='boxed'] .rui-tabs__tab:not([aria-selected='true']) {
+	:root
+		rui-tabs[variant='boxed']
+		.rui-tabs__tab:not([aria-selected='true']):where(:not(rui-tabs[variant='boxed'] rui-tabs[variant='ghost'] *)) {
 		opacity: 1;
 	}
 
