@@ -9,6 +9,7 @@ import {
 import { getElementNamespace, HTML_NAMESPACE_URI, SVG_NAMESPACE_URI } from '../dom-render/namespaces.ts';
 import { isClientOnlyBinding } from '../hydration/hydration-marker-policy.ts';
 import {
+	isCommentNode,
 	isIterableRenderable,
 	isJsxNodeLike,
 	isKeyedJsxValue,
@@ -134,6 +135,10 @@ function copyNodeLike(node: JsxNodeLike, ownerDocument: Document, foreignContent
 		return mayEmitOrParseRawOuterHtml(node)
 			? parseHtml(node.outerHTML, ownerDocument, foreignContent)
 			: [ownerDocument.createTextNode(node.outerHTML)];
+	}
+
+	if (isCommentNode(node)) {
+		return [ownerDocument.createComment(node.textContent ?? '')];
 	}
 
 	if (node.nodeType !== 3 && Array.isArray(node.childNodes)) {
