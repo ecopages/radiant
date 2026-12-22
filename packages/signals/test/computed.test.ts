@@ -149,4 +149,17 @@ describe('Computed', () => {
 
 		expect(contexts).toEqual([doubled]);
 	});
+
+	test('subscribers hear a change that an earlier subscriber of its dependency already read', () => {
+		const count = new State(0);
+		const double = new Computed(() => count.get() * 2);
+		const seen: number[] = [];
+		count.subscribe(() => void double.get());
+		double.subscribe((value) => seen.push(value));
+
+		count.set(1);
+		count.set(2);
+
+		expect(seen).toEqual([2, 4]);
+	});
 });

@@ -6,15 +6,15 @@ import {
 	collectHydratedChildRanges,
 	countHydratedRangeNodes,
 	getHydrationLayout,
-	isolateCollapsedAdjacentTextRuns,
 	isolateHydratedTextRange,
+	separateTemplateText,
 	type HydratedChildRange,
 	type HydrationLayout,
 } from './hydration-planning.ts';
 import { disposeLiveTemplateParts } from './mounted-disposal.ts';
 import { bracketNodes } from './range-records.ts';
 import { getNodeAtPath } from './path-utils.ts';
-import { getCompiledTemplate } from './template-compiler.ts';
+import { createLiveAttributePart, getCompiledTemplate } from './template-compiler.ts';
 import { updateTemplateInstance } from './template-instance.ts';
 import type { TemplateHydrationIndexPlan } from '../hydration/hydration-bindings.ts';
 import type {
@@ -69,11 +69,8 @@ export function hydrateTemplateInstance(
 	const resolveHostNode = createHostPathResolver(hostRoots);
 	const compiledTemplate = getCompiledTemplate(template);
 	const layout = getHydrationLayout(compiledTemplate);
+	separateTemplateText(layout, template.values, resolveHostNode);
 	const hydratedChildRanges = collectHydratedChildRanges(layout, template.values, resolveHostNode);
-
-	if (layout.hasSharedParent) {
-		isolateCollapsedAdjacentTextRuns(layout, template.values, hydratedChildRanges, resolveHostNode);
-	}
 
 	const parts = createHydratedLiveTemplateParts(
 		compiledTemplate.blueprint.content,
@@ -223,13 +220,7 @@ function hydrateElementBoundPart(
 		globalIndex === undefined ? part.markerName : resolveHydrationMarkerAttributeName(globalIndex),
 	);
 
-	return {
-		binding: part.binding,
-		element: targetNode,
-		index: part.index,
-		subscriptionSerial: 0,
-		type: 'attribute',
-	};
+	return createLiveAttributePart(part.binding, targetNode, part.index);
 }
 
 /**

@@ -65,9 +65,7 @@
 		"./dist/server/**"
 	],
 	"exports": {
-		"./package.json": {
-			"import": "./package.json"
-		},
+		"./package.json": "./package.json",
 		".": {
 			"types": "./dist/index.d.ts",
 			"import": "./dist/index.js"

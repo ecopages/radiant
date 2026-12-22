@@ -57,52 +57,80 @@ export function runWatcherNotify(callback: () => void): void {
 	}
 }
 
+/** A signal whose notifications can wait for the end of a batch. */
+export type BatchedSignal = { [DELIVER](): void };
+
+/** Notifies a signal's watchers and subscribers of its current value. */
+export const DELIVER = Symbol('deliver');
+
+let batchDepth = 0;
 let storeBatchDepth = 0;
-let flushingStoreNotifications = false;
-const pendingStoreNotifications = new Map<object, () => void>();
+let flushing = false;
+const pendingSignals = new Set<BatchedSignal>();
 
 /**
- * @remarks During reconciliation, defer each state until all branch writes are visible.
- * A reentrant write to a state already queued replaces its pending notification.
+ * Queues `signal` for the end of the running batch, and returns `false` when it should notify now.
+ *
+ * @remarks A queued signal delivers the value it holds by then, so several writes notify once. A write to a signal
+ * that is still queued while the queue drains stays queued. The batch a store opens for its own branch write holds
+ * back store signals only, so another signal that a getter or a proxy writes meanwhile still notifies at once.
  */
-export function deferStoreNotification(key: object, notify: () => void): boolean {
-	if (storeBatchDepth === 0 && (!flushingStoreNotifications || !pendingStoreNotifications.has(key))) return false;
-	pendingStoreNotifications.set(key, notify);
+export function deferNotification(signal: BatchedSignal, isStoreSignal: boolean): boolean {
+	const batching = batchDepth > 0 || (isStoreSignal && storeBatchDepth > 0);
+	if (!batching && (!flushing || !pendingSignals.has(signal))) return false;
+	pendingSignals.add(signal);
 	return true;
 }
 
-/**
- * @remarks Drain every pending notification even if a write or subscriber throws,
- * so observers of other changed values are not left stale.
- */
+/** Runs `write` with the notifications of every signal held back until the outermost batch ends. */
+export function runBatch<Result>(write: () => Result): Result {
+	batchDepth += 1;
+	return settleBatch(write, () => {
+		batchDepth -= 1;
+	});
+}
+
+/** Runs `write` with the notifications of store signals held back until every branch write is visible. */
 export function batchStoreWrites(write: () => void): void {
 	storeBatchDepth += 1;
+	settleBatch(write, () => {
+		storeBatchDepth -= 1;
+	});
+}
+
+/**
+ * @remarks Drains every pending notification even if a write or subscriber throws, so observers of other changed
+ * values are not left stale. A batch that ends while the queue drains leaves its signals to that drain.
+ */
+function settleBatch<Result>(write: () => Result, close: () => void): Result {
 	const errors: unknown[] = [];
+	let result: Result | undefined;
+
 	try {
-		write();
+		result = write();
 	} catch (error) {
 		errors.push(error);
 	} finally {
-		storeBatchDepth -= 1;
+		close();
 	}
-	if (storeBatchDepth === 0 && !flushingStoreNotifications) {
-		flushingStoreNotifications = true;
+
+	if (batchDepth === 0 && storeBatchDepth === 0 && !flushing) {
+		flushing = true;
 		try {
-			while (pendingStoreNotifications.size > 0) {
-				const next = pendingStoreNotifications.entries().next();
-				if (next.done) break;
-				const [key, notify] = next.value;
-				pendingStoreNotifications.delete(key);
+			for (const signal of pendingSignals) {
+				pendingSignals.delete(signal);
 				try {
-					notify();
+					signal[DELIVER]();
 				} catch (error) {
 					errors.push(error);
 				}
 			}
 		} finally {
-			flushingStoreNotifications = false;
+			flushing = false;
 		}
 	}
+
 	if (errors.length === 1) throw errors[0];
-	if (errors.length > 1) throw new AggregateError(errors, 'Multiple store updates or notifications failed.');
+	if (errors.length > 1) throw new AggregateError(errors, 'Multiple batched writes or notifications failed.');
+	return result as Result;
 }

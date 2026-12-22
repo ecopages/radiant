@@ -10,10 +10,21 @@ import { shouldUseBooleanAttributeBinding } from './binding-defaults.ts';
  *
  * @param attributes Raw JSX props object; `key` and `children` are skipped, so a caller can pass the props as they are.
  * @param append Callback invoked once per normalized attribute name/value pair.
+ * @param target Passed to `append` as it is, so a caller on a hot path needs no closure per element.
  */
 export function forEachNormalizedAttribute(
 	attributes: Record<string, unknown>,
 	append: (name: string, value: unknown) => void,
+): void;
+export function forEachNormalizedAttribute<Target>(
+	attributes: Record<string, unknown>,
+	append: (name: string, value: unknown, target: Target) => void,
+	target: Target,
+): void;
+export function forEachNormalizedAttribute(
+	attributes: Record<string, unknown>,
+	append: (name: string, value: unknown, target: unknown) => void,
+	target?: unknown,
 ): void {
 	const classValue = normalizeMergedClassValue(attributes.class, attributes.classes);
 	const directAttributeNames =
@@ -22,7 +33,7 @@ export function forEachNormalizedAttribute(
 			: undefined;
 
 	if (classValue !== undefined) {
-		append('class', classValue);
+		append('class', classValue, target);
 	}
 
 	for (const name in attributes) {
@@ -34,18 +45,18 @@ export function forEachNormalizedAttribute(
 		if (name === 'data' || name === 'aria') {
 			appendStructuredAttributes(name, value, (attributeName, attributeValue) => {
 				if (!directAttributeNames?.has(attributeName)) {
-					append(attributeName, attributeValue);
+					append(attributeName, attributeValue, target);
 				}
 			});
 			continue;
 		}
 
 		if (name === 'style') {
-			append('style', normalizeStyleValue(value));
+			append('style', normalizeStyleValue(value), target);
 			continue;
 		}
 
-		append(name, value);
+		append(name, value, target);
 	}
 }
 

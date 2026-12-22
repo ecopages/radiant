@@ -1,7 +1,7 @@
 import { countHydrationMarkers, hasHydrationMarkers } from '../hydration/hydration-bindings.ts';
 import { isIterableRenderable, isTemplateResultLike } from '../types/renderable-guards.ts';
 import type { JsxRenderable, KeyedJsxValue } from '../types/index.ts';
-import { isEmptyTextNode, takeHydratedChildNodes } from './hydration-planning.ts';
+import { isEmptyTextNode, separateMergedText, takeHydratedChildNodes } from './hydration-planning.ts';
 import { hydrateTemplateInstance, type HydrateTemplateInstanceOptions } from './hydration.ts';
 import { createBoundaryMarker } from './dom-operations.ts';
 import { isCustomElementSubtreeRoot } from '../hydration/hydration-subtree-policy.ts';
@@ -55,6 +55,11 @@ export function hydrateIterableRoot(
 ): MountedRangeContent | undefined {
 	const jsxChildren = materializeIterableChildren(value);
 	const keyedChildren = getKeyedChildren(jsxChildren);
+	separateMergedText(
+		target,
+		getHydratableChildNodes(target),
+		jsxChildren.map((value) => ({ staticNodesBefore: 0, value })),
+	);
 	const domChildren = getHydratableChildNodes(target);
 	const hydratedChildren: HydratedIterableChild[] = [];
 	let domOffset = 0;

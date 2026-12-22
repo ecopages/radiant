@@ -98,13 +98,20 @@ export function reportRefError(error: unknown): void {
 	});
 }
 
-/** Ends the current reactive ownership epoch for a live attribute or text-content part. */
+/**
+ * Ends the current reactive ownership epoch for a live attribute or text-content part.
+ *
+ * @remarks A part can hold a subscription without a source: one whose source rendered the part again while it was being
+ * subscribed.
+ */
 export function releaseLiveAttributeSubscription(part: LiveAttributePart | LiveTextContentPart): void {
-	const unsubscribe = part.unsubscribe;
+	if (!part.source && !part.subscription) return;
+
+	const { subscription } = part;
 	part.subscriptionSerial += 1;
-	part.unsubscribe = undefined;
+	part.subscription = undefined;
 	part.source = undefined;
-	unsubscribe?.();
+	subscription?.release();
 }
 
 /**
@@ -114,10 +121,10 @@ export function releaseLiveAttributeSubscription(part: LiveAttributePart | LiveT
  * reconciled in place against the next value. Only the reactive source ownership is released.
  */
 export function releaseMountedSubscription(mounted: MountedSubscription): MountedRangeContent {
-	const unsubscribe = mounted.unsubscribe;
+	const { subscription } = mounted;
 	mounted.subscriptionSerial += 1;
-	mounted.unsubscribe = () => undefined;
-	unsubscribe();
+	mounted.subscription = undefined;
+	subscription?.release();
 	return mounted.mounted;
 }
 

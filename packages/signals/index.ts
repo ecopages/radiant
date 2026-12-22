@@ -6,6 +6,7 @@ export {
 	type AsyncStateSourcedConfig,
 	type AsyncStatus,
 } from './src/async-state';
+export { batch } from './src/batch';
 export { Computed, computed, currentComputed } from './src/computed';
 export { trackDependency } from './src/dependency';
 export { effect } from './src/effect';

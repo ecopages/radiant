@@ -293,16 +293,70 @@ export function readReactiveChildSourceValue(source: ReactiveChildSource): unkno
 	return isSubscribableJsxValue(source) ? source.getValue() : source.get();
 }
 
-type RootSubscription = {
-	readonly source: ReactiveChildSource;
-	readonly notify: (value: unknown) => void;
-	/** The value the binding showed when its root paused, kept until it resumes. */
-	delivered?: unknown;
-	release?: () => void;
-};
+/**
+ * A binding's hold on its source.
+ *
+ * @remarks One object with one bound method, since a list creates several per row.
+ */
+export class SourceSubscription {
+	/**
+	 * The value the binding last received.
+	 *
+	 * @remarks Not what the source holds when the root pauses: a source written in a batch that is still running has
+	 * a value the binding has not been told about.
+	 */
+	private delivered: unknown;
+	private closeSource: (() => void) | undefined;
+	private readonly notify: (value: unknown) => void;
+	private readonly root: RootSubscriptions;
+	private readonly source: ReactiveChildSource;
+
+	constructor(source: ReactiveChildSource, notify: (value: unknown) => void, root: RootSubscriptions) {
+		this.source = source;
+		this.notify = notify;
+		this.root = root;
+	}
+
+	/** Returns the source's value for the binding to apply. */
+	read(): unknown {
+		return (this.delivered = readReactiveChildSourceValue(this.source));
+	}
+
+	/** Releases the subscription and forgets it. */
+	release(): void {
+		this.root.subscriptions.delete(this);
+		this.pause();
+	}
+
+	open(): void {
+		const { source } = this;
+		const deliver = (value: unknown) => this.deliver(value);
+		this.closeSource = isSubscribableJsxValue(source) ? source.subscribe(deliver) : source.subscribe(deliver);
+	}
+
+	pause(): void {
+		const close = this.closeSource;
+		this.closeSource = undefined;
+		close?.();
+	}
+
+	/** Opens a paused subscription, and gives the binding the source's value if it changed meanwhile. */
+	resume(): void {
+		if (this.closeSource) return;
+
+		this.open();
+		const value = readReactiveChildSourceValue(this.source);
+		if (!Object.is(value, this.delivered)) this.deliver(value);
+	}
+
+	private deliver(value: unknown): void {
+		this.delivered = value;
+		this.notify(value);
+	}
+}
 
 /** The subscriptions of the bindings mounted into a target, and whether {@link pauseSubscriptions} paused them. */
-type RootSubscriptions = { paused: boolean; subscriptions: Set<RootSubscription> };
+type RootSubscriptions = { paused: boolean; subscriptions: Set<SourceSubscription> };
 
 const ROOT_SUBSCRIPTIONS = new WeakMap<HTMLElement, RootSubscriptions>();
 
@@ -317,37 +371,23 @@ function rootSubscriptionsOf(rootTarget: HTMLElement): RootSubscriptions {
 	return root;
 }
 
-function openSubscription(subscription: RootSubscription): void {
-	const { notify, source } = subscription;
-	subscription.release = isSubscribableJsxValue(source)
-		? source.subscribe((value) => notify(value))
-		: source.subscribe(notify);
-}
-
 /**
  * Subscribes a binding mounted into `rootTarget` to its source, unless {@link pauseSubscriptions} paused that target.
- *
- * @returns Releases the subscription and forgets it.
  */
 export function subscribeToReactiveChildSource(
 	source: ReactiveChildSource,
 	notify: (value: unknown) => void,
 	rootTarget: HTMLElement,
-): () => void {
+): SourceSubscription {
 	const root = rootSubscriptionsOf(rootTarget);
-	const subscription: RootSubscription = { notify, source };
+	const subscription = new SourceSubscription(source, notify, root);
 	root.subscriptions.add(subscription);
 
 	if (!root.paused) {
-		openSubscription(subscription);
+		subscription.open();
 	}
 
-	return () => {
-		root.subscriptions.delete(subscription);
-		const release = subscription.release;
-		subscription.release = undefined;
-		release?.();
-	};
+	return subscription;
 }
 
 /**
@@ -366,15 +406,7 @@ export function pauseSubscriptions(target: HTMLElement): void {
 
 	root.paused = true;
 
-	for (const subscription of root.subscriptions) {
-		const release = subscription.release;
-
-		if (release) {
-			subscription.delivered = readReactiveChildSourceValue(subscription.source);
-			subscription.release = undefined;
-			release();
-		}
-	}
+	for (const subscription of root.subscriptions) subscription.pause();
 }
 
 /**
@@ -395,18 +427,7 @@ export function resumeSubscriptions(target: HTMLElement): void {
 	root.paused = false;
 
 	for (const subscription of [...root.subscriptions]) {
-		if (root.paused || subscription.release || !root.subscriptions.has(subscription)) {
-			continue;
-		}
-
-		openSubscription(subscription);
-		const value = readReactiveChildSourceValue(subscription.source);
-		const delivered = subscription.delivered;
-		subscription.delivered = undefined;
-
-		if (!Object.is(value, delivered)) {
-			subscription.notify(value);
-		}
+		if (!root.paused && root.subscriptions.has(subscription)) subscription.resume();
 	}
 }
 

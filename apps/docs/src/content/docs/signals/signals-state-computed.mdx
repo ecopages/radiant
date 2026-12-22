@@ -21,6 +21,24 @@ count.set(1);
 count.update((value) => value + 1);
 ```
 
+### Batching Writes
+
+Every `set(...)` notifies before it returns, so a bound JSX child is up to date on the next line. When one event carries many writes, wrap them in `batch(...)`: each changed signal notifies once, with its last value.
+
+```ts
+import { batch, state } from '@ecopages/signals';
+
+const price = state(0);
+
+socket.addEventListener('message', (event) => {
+	batch(() => {
+		for (const tick of JSON.parse(event.data)) price.set(tick);
+	});
+});
+```
+
+Reads inside the batch already see the new values. Writes after an `await` are outside it.
+
 ## Computed
 
 Use `Computed<T>` when a value should derive from other signals.

@@ -15,6 +15,7 @@ This package currently provides:
 - `currentComputed()` for advanced derived helpers that need the active computed context
 - `effect(...)` for reactive side effects with scheduled re-execution
 - `watch(...)` for observing derived values with previous-value access
+- `batch(...)` for several writes that notify once
 - `untrack(...)` and `peek(...)` for non-tracking reads
 - `subtle.Watcher` plus `watched` and `unwatched` hooks for low-level invalidation workflows
 - `createStore(...)` for deep reactive object and array state
@@ -33,6 +34,7 @@ The package is organized around a stable public barrel and smaller implementatio
 - `src/types.ts` defines the public contracts, options, and low-level symbols
 - `src/state.ts` implements writable `State` signals
 - `src/computed.ts` implements lazy derived `Computed` signals and active-computation helpers
+- `src/batch.ts` holds notifications back until a group of writes ends
 - `src/effect.ts` and `src/watch.ts` implement effect scheduling and derived-value observation
 - `src/watcher.ts` implements proposal-shaped low-level watchers
 - `src/tracking.ts` contains non-tracking read helpers
@@ -80,6 +82,8 @@ It is best understood as proposal-aligned in its core semantics, but not yet ful
 ## API Notes
 
 - `subscribe(...)` is intended for adapter-style push integration. Application-level derived work is usually better expressed with `Computed`, `effect(...)`, or `watch(...)`.
+- `batch(write)` runs `write` and returns its result. Signals changed inside it notify once each, with their last value, after `write` returns; reads inside it already see the new values. Without it, every `set(...)` notifies before it returns. Only the synchronous part of `write` is batched, a nested batch joins the outer one, and a `fromExternalStore` signal still follows its store at once. If `write` throws, the changes it made are delivered and the error is rethrown.
+- A signal set back to the value it had before the batch still notifies. A subscriber that writes, or opens a batch, while a batch is notifying may see that write delivered later in the same round.
 - `watch(...)` is built on top of a computed signal plus an effect, so it inherits computed equality behavior and effect scheduling. It notifies on change, not per flush: a set followed by a set-back before the scheduler runs does not notify, and `previousValue` is the last value delivered.
 - `subtle.Watcher` reports staleness rather than recalculated values. Calling `watch(...)` is both registration and reset.
 - `subtle.Watcher.watch(...)` is atomic when a `watched` hook throws: what the call started watching is released, the original error is rethrown and the signals the call added are removed from the watcher and its pending set, and the notification latch returns to its value before the call unless a signal is still pending. A throwing `unwatched` hook never stops a release: every signal is released and every hook runs, then the error is rethrown (several as one flat `AggregateError`, with a dependency's failures merged in rather than nested). Each signal is released just before its own hook, so a hook that writes a signal listed after it still notifies the watcher, and one that writes a signal listed before it does not. `unwatch(...)` also resets the notification latch whenever it leaves nothing pending, so a later change to a signal that is still watched notifies again.
@@ -120,7 +124,7 @@ This implementation is still smaller than the current TC39 proposal draft.
 
 - no full TC39 `Watcher` and subtle semantics surface yet
 - no full proposal-style subtle introspection helpers yet
-- no public batching or transaction API
+- no transactions: `batch(...)` does not roll back when its callback throws
 - no framework-owned disposal tree or component ownership integration yet
 
 Those omissions are deliberate. The goal is to keep a small, useful standalone package while leaving room to align further as the proposal evolves.

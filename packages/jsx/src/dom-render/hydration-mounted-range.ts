@@ -40,6 +40,7 @@ import type {
  *
  * @remarks A reactive value reconnects its current snapshot to the server nodes, then subscribes. The server
  * rendered its snapshot in a marker namespace of its own, so the snapshot hydrates from index 0.
+ * The snapshot can be reactive too, and is then followed in the same way.
  */
 export function hydrateMountedRangeContent(
 	range: ChildRange,
@@ -56,7 +57,7 @@ export function hydrateMountedRangeContent(
 			nextValue,
 			mountedContentFromNodes(existingNodes),
 			rootTarget,
-			(value) => hydrateMountedRangeContentSnapshot(range, unwrapKeyedValue(value), existingNodes, rootTarget, 0),
+			(snapshot) => hydrateMountedRangeContent(range, snapshot, existingNodes, rootTarget, 0),
 		);
 	}
 

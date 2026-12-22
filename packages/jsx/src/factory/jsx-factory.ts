@@ -105,7 +105,9 @@ function resolveCustomElementTagName(type: Function): string | undefined {
  * @remarks An element gets child parts only when `props` has a `children` key, which
  * the JSX transform sets for every authored child expression (`<p>{x}</p>`) and omits
  * for `<p />`. The key, not the value, decides, so `undefined` still keeps its part
- * and the template shape follows the authored markup.
+ * and the template shape follows the authored markup. Children from `jsxs` (`multiple`) get one slot per sibling, so
+ * the renderer reconciles them by position; `single` children share one slot. A slot that renders nothing holds `null`:
+ * dropping it would change the shape key and make the renderer replace the element.
  *
  * A custom element whose class takes its children as a value
  * ({@link CUSTOM_ELEMENT_CHILDREN_SYMBOL}) gets one `children` binding instead of child
@@ -142,43 +144,61 @@ export function createJsxElement<Props extends object>(
 		throw new TypeError('Expected a JSX element type string.');
 	}
 
-	const strings = [`<${type}`];
-	const values: unknown[] = [];
-	const parts: TemplatePartDescriptor[] = [];
-	const children = (props as JsxPropsWithChildren).children;
-	forEachNormalizedAttribute(props as Record<string, unknown>, (name, value) => {
-		appendBinding(strings, values, parts, type, name, value);
-	});
-	const hasChildren = 'children' in props;
-	const childrenAsValue = hasChildren && !childrenAsDom && takesChildrenValue(type);
+	return wrapKeyedValue(createElementTemplate(type, props, childSlotMode, childrenAsDom), keyedValue);
+}
 
-	if (childrenAsValue) {
-		parts.push(CHILDREN_PART);
-		values.push(toChildSlot(children));
-		strings.push('');
-	}
+function createElementTemplate(
+	type: string,
+	props: object,
+	childSlotMode: ChildSlotMode,
+	childrenAsDom: boolean,
+): TemplateResultLike {
+	const builder: TemplateBuilder = { shape: getRootShape(type), type };
+	const firstValue = attributeValueCount;
+	let slots: readonly unknown[] = NO_SLOTS;
+	let attributeCount: number;
+	let values: unknown[];
 
-	strings[strings.length - 1] += '>';
+	try {
+		forEachNormalizedAttribute(props as Record<string, unknown>, appendBinding, builder);
+		const children = (props as JsxPropsWithChildren).children;
 
-	// Void elements take neither children nor a closing tag; everything else is
-	// otherwise assembled identically.
-	if (!voidElementNames.has(type)) {
-		if (hasChildren && !childrenAsValue) {
-			appendChildren(strings, values, parts, children, childSlotMode, type);
+		if ('children' in props) {
+			if (!childrenAsDom && takesChildrenValue(type)) {
+				appendAttribute(builder, CHILDREN_PART, toChildSlot(children));
+			} else if (!voidElementNames.has(type)) {
+				slots =
+					childSlotMode === 'multiple' && isIterableJsxChild(children) ? Array.from(children) : [children];
+			}
 		}
-		strings[strings.length - 1] += `</${type}>`;
+
+		attributeCount = attributeValueCount - firstValue;
+		values = new Array<unknown>(attributeCount + slots.length);
+
+		for (let index = 0; index < attributeCount; index += 1) {
+			values[index] = attributeValues[firstValue + index];
+			attributeValues[firstValue + index] = undefined;
+		}
+	} finally {
+		attributeValueCount = firstValue;
 	}
 
-	return wrapKeyedValue(
-		createTemplateResult(
-			strings,
-			values,
-			parts,
-			type,
-			type.includes('-') ? (props as Record<string, unknown>) : undefined,
-		),
-		keyedValue,
-	);
+	let shape = builder.shape;
+
+	for (let index = 0; index < slots.length; index += 1) {
+		values[attributeCount + index] = toChildSlot(slots[index] as JsxRenderable, type);
+		shape = stepShape(shape, CHILD_PART);
+	}
+
+	return {
+		[RADIANT_TEMPLATE_RESULT_FIELD]: RADIANT_TEMPLATE_RESULT,
+		parts: (shape.parts ??= readShapeParts(shape)),
+		rootLocalName: type,
+		shapeKey: shape.key,
+		ssrIntrinsicProps: type.includes('-') ? (props as Record<string, unknown>) : undefined,
+		strings: (shape.strings ??= createFactoryStrings(type, shape.parts)),
+		values,
+	};
 }
 
 /**
@@ -231,14 +251,9 @@ const FUNCTION_VALUE_NAMES = new Set<string>(['ref']);
  * element without its class. `jsxDEV` from `@ecopages/jsx/jsx-dev-runtime` warns about it. A custom element keeps it
  * as a property binding.
  */
-function appendBinding(
-	strings: string[],
-	values: unknown[],
-	parts: TemplatePartDescriptor[],
-	elementName: string,
-	name: string,
-	value: unknown,
-): void {
+function appendBinding(name: string, value: unknown, builder: TemplateBuilder): void {
+	const elementName = builder.type;
+
 	if (value === undefined) {
 		return;
 	}
@@ -258,9 +273,31 @@ function appendBinding(
 		return;
 	}
 
-	parts.push(part);
-	values.push(value);
-	strings.push('');
+	appendAttribute(builder, part, value);
+}
+
+/** An element being created, and the shape reached so far. */
+type TemplateBuilder = {
+	shape: ShapeNode;
+	readonly type: string;
+};
+
+/**
+ * Attribute values of the elements being created, copied into each one's `values` once their number is known.
+ *
+ * @remarks Growing an array with `push` reserves many more slots than an element uses, once per element. It is a stack:
+ * reading a prop getter or a lazy list of children can create another element, whose values sit above these and are
+ * gone when it returns.
+ */
+const attributeValues: unknown[] = [];
+let attributeValueCount = 0;
+
+const NO_SLOTS: readonly unknown[] = [];
+
+function appendAttribute(builder: TemplateBuilder, part: TemplatePartDescriptor, value: unknown): void {
+	attributeValues[attributeValueCount] = value;
+	attributeValueCount += 1;
+	builder.shape = stepShape(builder.shape, part);
 }
 
 type AttributePartDescriptor = Extract<TemplatePartDescriptor, { type: 'attribute' }>;
@@ -274,7 +311,7 @@ const BOOLEAN_SHAPES = ['other', 'boolean', 'reactive'] as const;
  *
  * @remarks A descriptor depends only on the authored name, whether the element is a custom element, and, for a
  * standard boolean attribute, whether the value is a boolean or reactive (see {@link resolveBindingPart}), so one
- * frozen object serves every render. Sharing them keeps {@link getFactoryShapeKey} on identity lookups. The map stops growing at {@link MAX_BINDING_PARTS}: names that come
+ * frozen object serves every render. Sharing them keeps {@link stepShape} on identity lookups. The map stops growing at {@link MAX_BINDING_PARTS}: names that come
  * from data, such as the keys of a `data` object, would otherwise grow it for as long as a server runs. Past the cap a
  * descriptor is created per use and the shape key is built as a string. Each name holds its six variants by index,
  * so a lookup builds no key string.
@@ -388,41 +425,6 @@ function resolveBindingPart(
 }
 
 /**
- * Emits `children` into the template's value slots.
- *
- * `multiple` mode (from `jsxs`) gives each sibling its own slot so the renderer can
- * reconcile them positionally; `single` mode collapses the whole subtree into one
- * slot.
- *
- * @remarks Every authored child expression keeps its slot, holding `null` while it
- * renders nothing, so the template shape depends on the markup and not on the values.
- * A dropped slot would change the shape key and make the renderer replace the element.
- */
-function appendChildren(
-	strings: string[],
-	values: unknown[],
-	parts: TemplatePartDescriptor[],
-	children: JsxRenderable | undefined,
-	childSlotMode: ChildSlotMode,
-	owner: string,
-): void {
-	if (childSlotMode === 'multiple' && isIterableJsxChild(children)) {
-		for (const child of children) {
-			appendChildSlot(strings, values, parts, toChildSlot(child as JsxRenderable, owner));
-		}
-		return;
-	}
-
-	appendChildSlot(strings, values, parts, toChildSlot(children, owner));
-}
-
-function appendChildSlot(strings: string[], values: unknown[], parts: TemplatePartDescriptor[], slot: unknown): void {
-	values.push(slot);
-	parts.push(CHILD_PART);
-	strings.push('');
-}
-
-/**
  * Resolves one child to its slot value, or `null` when it renders nothing.
  *
  * A fragment's value comes from here too: its children are a list, and a lone non-list
@@ -466,18 +468,43 @@ function toChildSlot(child: JsxRenderable | undefined, owner?: string): unknown 
 	return filledSlots.every(isKeyedJsxValue) ? filledSlots : slots;
 }
 
+/** A template shape, reached from its tag through one shared part descriptor at a time. */
 type ShapeNode = {
 	readonly key: string;
 	next?: Map<TemplatePartDescriptor, ShapeNode>;
+	readonly parent?: ShapeNode;
+	readonly part?: TemplatePartDescriptor;
+	/** Part descriptors shared by every template of this shape, built when the first one is created. */
+	parts?: readonly TemplatePartDescriptor[];
+	/** Static strings shared by every template of this shape, built when the first one is created. */
+	strings?: readonly string[];
+	/** Whether the node is in the tree, so its children may be too. */
+	readonly shared: boolean;
 };
 
-/** Shape keys of factory templates, as a tree from the tag through each shared part descriptor. */
+/** Shapes of factory templates, as a tree from the tag through each shared part descriptor. */
 const SHAPE_ROOTS = new Map<string, ShapeNode>();
 const MAX_SHAPE_NODES = 8192;
 let shapeNodeCount = 0;
 
+/** Returns the shape of `type` before any part is added. */
+function getRootShape(type: string): ShapeNode {
+	let root = SHAPE_ROOTS.get(type);
+
+	if (!root) {
+		const shared = shapeNodeCount < MAX_SHAPE_NODES;
+		root = { key: `\u0001${type}`, shared };
+		if (shared) {
+			SHAPE_ROOTS.set(type, root);
+			shapeNodeCount += 1;
+		}
+	}
+
+	return root;
+}
+
 /**
- * Returns the shape key of a template built by the factory.
+ * Returns the shape that adds `part` to `shape`.
  *
  * @remarks A factory template's static strings follow from its tag and its parts: one empty string per binding,
  * `>`, one per child, and the closing tag. So the tag and the part sequence identify the shape, and walking a tree
@@ -487,63 +514,53 @@ let shapeNodeCount = 0;
  *
  * The tree stops growing at {@link MAX_SHAPE_NODES} nodes, so shapes built from data cannot grow it without bound on
  * a server. Past the cap, or at a descriptor that is not shared (created past {@link MAX_BINDING_PARTS}), the rest
- * of the key is built as a string in the same format, so equal shapes still get equal keys and no node is added
- * that a later lookup could not match.
+ * of the shape is built for one use with a key in the same format, so equal shapes still get equal keys and no node is
+ * added that a later lookup could not match.
  */
-function getFactoryShapeKey(type: string, parts: readonly TemplatePartDescriptor[]): string {
-	let node: ShapeNode | undefined = SHAPE_ROOTS.get(type);
+function stepShape(shape: ShapeNode, part: TemplatePartDescriptor): ShapeNode {
+	const known = shape.next?.get(part);
+	if (known) return known;
 
-	if (!node) {
-		node = { key: `\u0001${type}` };
-		if (shapeNodeCount >= MAX_SHAPE_NODES) return appendShapeTokens(node.key, parts, 0);
-		SHAPE_ROOTS.set(type, node);
+	const shared = shape.shared && shapeNodeCount < MAX_SHAPE_NODES && isSharedPart(part);
+	const next: ShapeNode = { key: `${shape.key}\u0002${describeShapePart(part)}`, parent: shape, part, shared };
+
+	if (shared) {
+		(shape.next ??= new Map()).set(part, next);
 		shapeNodeCount += 1;
 	}
 
-	for (let index = 0; index < parts.length; index += 1) {
-		const part = parts[index]!;
-		let child: ShapeNode | undefined = node.next?.get(part);
+	return next;
+}
 
-		if (!child) {
-			if (shapeNodeCount >= MAX_SHAPE_NODES || !isSharedPart(part))
-				return appendShapeTokens(node.key, parts, index);
-			child = { key: `${node.key}\u0002${describeShapePart(part)}` };
-			(node.next ??= new Map()).set(part, child);
-			shapeNodeCount += 1;
+function readShapeParts(shape: ShapeNode): readonly TemplatePartDescriptor[] {
+	const parts: TemplatePartDescriptor[] = [];
+	for (let node: ShapeNode | undefined = shape; node?.part; node = node.parent) parts.push(node.part);
+	return parts.reverse();
+}
+
+/**
+ * Builds the static strings of a factory template: one empty string per binding, `>`, one per child, and the closing
+ * tag, which a void element does not have.
+ */
+function createFactoryStrings(type: string, parts: readonly TemplatePartDescriptor[]): readonly string[] {
+	const strings = [`<${type}`];
+	let open = true;
+
+	for (const part of parts) {
+		if (open && part.type === 'child') {
+			strings[strings.length - 1] += '>';
+			open = false;
 		}
-
-		node = child;
+		strings.push('');
 	}
 
-	return node.key;
+	if (open) strings[strings.length - 1] += '>';
+	if (!voidElementNames.has(type)) strings[strings.length - 1] += `</${type}>`;
+	return strings;
 }
 
 function describeShapePart(part: TemplatePartDescriptor): string {
 	return part.type === 'child' ? 'c' : `${part.kind}:${part.name}`;
-}
-
-function appendShapeTokens(prefix: string, parts: readonly TemplatePartDescriptor[], start: number): string {
-	let key = prefix;
-	for (let index = start; index < parts.length; index += 1) key += `\u0002${describeShapePart(parts[index]!)}`;
-	return key;
-}
-
-function createTemplateResult(
-	strings: string[],
-	values: unknown[],
-	parts: TemplatePartDescriptor[],
-	rootLocalName: string,
-	ssrIntrinsicProps?: Readonly<Record<string, unknown>>,
-): TemplateResultLike {
-	return {
-		[RADIANT_TEMPLATE_RESULT_FIELD]: RADIANT_TEMPLATE_RESULT,
-		parts,
-		rootLocalName,
-		shapeKey: getFactoryShapeKey(rootLocalName, parts),
-		ssrIntrinsicProps,
-		strings,
-		values,
-	};
 }
 
 function wrapKeyedValue(value: JsxRenderable, key: unknown): JsxRenderable {

@@ -5,6 +5,7 @@ import {
 	canRenderAsTextNode,
 	isIterableRenderable,
 	isJsxNodeLike,
+	isReactiveChildSource,
 	isTemplateResultLike,
 	resolveReactiveSnapshot,
 	unwrapKeyedValue,
@@ -63,8 +64,6 @@ export type HydrationLayout = {
 	/** Attribute and text-content parts, which resolve against the host before the child ranges. */
 	elementParts: readonly TemplatePart[];
 	groups: readonly HydrationParentGroup[];
-	/** Whether some parent holds more than one slot, the only case where adjacent text can collapse. */
-	hasSharedParent: boolean;
 	/**
 	 * Child parts in the order they hydrate: parents by path key, and within a parent the last slot first.
 	 *
@@ -146,7 +145,6 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
 	return {
 		elementParts: compiled.parts.filter((part) => part.type !== 'child'),
 		groups,
-		hasSharedParent: groups.some((group) => group.slots.length > 1),
 		hydrationOrder,
 	};
 }
@@ -192,7 +190,9 @@ export function collectHydratedChildRanges(
 		for (const { blueprintStartIndex, part, staticNodesBefore } of slots) {
 			actualIndex += staticNodesBefore;
 			const value = values[part.index];
-			const end = isListRenderable(unwrapKeyedValue(value)) ? -1 : findReactiveRangeEnd(hostNodes, actualIndex);
+			const end = canOwnReactiveRange(unwrapKeyedValue(value))
+				? findReactiveRangeEnd(hostNodes, actualIndex)
+				: -1;
 			const commented = end !== -1;
 			const nodeCount = commented ? end - actualIndex - 1 : measureHydratedNodes(value, hostNodes, actualIndex);
 			ranges.set(part.index, {
@@ -240,6 +240,17 @@ function findReactiveRangeEnd(nodes: ArrayLike<Node>, startIndex: number): numbe
 	return -1;
 }
 
+/**
+ * Whether a range comment where `value` starts can be the value's own.
+ *
+ * @remarks A static value can own one, when the server rendered a reactive source in its place. One that renders
+ * nothing cannot: the comment belongs to a later sibling. A list has no range of its own, only its items do.
+ */
+function canOwnReactiveRange(value: unknown): boolean {
+	if (isReactiveChildSource(value)) return true;
+	return !isListRenderable(value) && value !== '' && !isEmptyChild(resolveHydratedRangeValue(value));
+}
+
 function isRangeComment(node: Node | undefined, data: string): node is Comment {
 	return node?.nodeType === 8 && (node as Comment).data === data;
 }
@@ -264,7 +275,7 @@ function measureHydratedNodes(value: unknown, nodes: ArrayLike<Node>, startIndex
 		return total;
 	}
 
-	const end = findReactiveRangeEnd(nodes, startIndex);
+	const end = canOwnReactiveRange(unwrapped) ? findReactiveRangeEnd(nodes, startIndex) : -1;
 	return end === -1 ? countHydratedRangeNodes(unwrapped) : end - startIndex + 1;
 }
 
@@ -320,128 +331,103 @@ export function isolateHydratedTextRange(
 }
 
 /**
- * Splits SSR text nodes the browser collapsed across adjacent child bindings.
+ * Gives every text child of the template's shared parents a text node of its own, before their ranges are measured.
  *
- * @remarks
- * The SSR serializer emits each child value without separators, so a run of
- * adjacent text-like children serializes into a single text node. Hydration
- * planning assumes one node per text child, so every member of the run would
- * otherwise claim the whole merged node and scramble each other on update.
- * When the merged node's text is exactly the concatenation of the run's
- * serialized values, it is split once per member so each range owns its slice.
- * Runs may bridge empty children (`null`, `undefined`, booleans), which
- * contribute no nodes. Anything that does not match the expected
- * concatenation — merged static text, templates, markup nodes — is left for
- * {@link isolateHydratedTextRange} or the reconciliation fallback.
+ * @remarks See {@link separateMergedText}. A slot that is its element's only content is walked only when it holds a
+ * list: any other value owns all the nodes of that element.
  */
-export function isolateCollapsedAdjacentTextRuns(
+export function separateTemplateText(
 	layout: HydrationLayout,
 	values: readonly unknown[],
-	ranges: ReadonlyMap<number, HydratedChildRange>,
 	resolveParentNode: (path: readonly number[]) => Node | undefined,
 ): void {
-	type RunEntry = { part: ChildTemplatePart; range: HydratedChildRange };
+	for (const { parentPath, slots } of layout.groups) {
+		if (slots.length === 1 && !isListRenderable(unwrapKeyedValue(values[slots[0]!.part.index]))) continue;
 
-	for (const group of layout.groups) {
-		if (group.slots.length < 2) {
-			continue;
-		}
+		const parentNode = resolveParentNode(parentPath);
+		if (!(parentNode instanceof Element)) continue;
 
-		let run: RunEntry[] = [];
-
-		const flushRun = (): void => {
-			const members = run;
-			run = [];
-
-			if (members.length < 2) {
-				return;
-			}
-
-			const parentNode = resolveParentNode(group.parentPath);
-
-			if (parentNode instanceof Element) {
-				splitCollapsedTextRun(parentNode, members, values);
-			}
-		};
-
-		for (const { part } of group.slots) {
-			const range = ranges.get(part.index);
-
-			if (!range) {
-				continue;
-			}
-
-			const nodeCount = range.nodeCount;
-			const isSingleText = nodeCount === 1 && isTextRenderableValue(values[part.index]);
-			const isEmpty = nodeCount === 0 && isEmptyRenderableValue(values[part.index]);
-
-			if (!isSingleText && !isEmpty) {
-				flushRun();
-				continue;
-			}
-
-			const previous = run[run.length - 1];
-
-			if (previous && range.actualStartIndex !== previous.range.actualStartIndex + previous.range.nodeCount) {
-				flushRun();
-			}
-
-			run.push({ part, range });
-		}
-
-		flushRun();
+		separateMergedText(
+			parentNode,
+			Array.from(parentNode.childNodes),
+			slots.map(({ part, staticNodesBefore }) => ({ staticNodesBefore, value: values[part.index] })),
+		);
 	}
 }
 
 /**
- * Splits one collapsed text node so each member of the run owns exactly one node.
+ * Splits the text nodes that hold several adjacent text children, so the DOM has one node per text child.
  *
- * @remarks Runs only when the candidate node's text equals the concatenation of
- * the run's serialized text values, which makes the split lossless by
- * construction; the resulting node positions match the planned ranges.
+ * @param nodes The server nodes of `slots`, in order.
+ *
+ * @remarks The serializer writes text children without separators, so the browser parses a run of them into one text
+ * node, and an empty one into none. Every later step counts one node per text child, so a merged run would shift the
+ * position of all that follows it. A run can cross lists and empty children. It is split only when the server's text
+ * is exactly the run's text; any other text is left to reconciliation.
  */
-function splitCollapsedTextRun(
-	parentNode: Element,
-	run: { part: ChildTemplatePart; range: HydratedChildRange }[],
-	values: readonly unknown[],
+export function separateMergedText(
+	parent: Node,
+	nodes: readonly ChildNode[],
+	slots: readonly { staticNodesBefore: number; value: unknown }[],
 ): void {
-	const textEntries = run.filter((entry) => entry.range.nodeCount === 1);
-	const segments = textEntries.map((entry) => serializedChildText(values[entry.part.index]));
+	let nodeIndex = 0;
+	let run: string[] = [];
 
-	if (segments.some((segment) => segment === null)) {
-		return;
+	const endRun = (): void => {
+		if (run.length === 0) return;
+
+		const text = run.join('');
+		const node = nodes[nodeIndex];
+		const isMerged = text !== '' && node instanceof Text && node.data === text;
+
+		if (text === '') {
+			for (let count = 0; count < run.length; count += 1) parent.insertBefore(new Text(''), node ?? null);
+		} else if (isMerged) {
+			let rest = node;
+			for (const part of run.slice(0, -1)) rest = rest.splitText(part.length);
+			nodeIndex += 1;
+		} else {
+			nodeIndex += run.length;
+		}
+
+		run = [];
+	};
+
+	const visit = (value: unknown): void => {
+		const unwrapped = unwrapKeyedValue(value);
+
+		if (isReactiveChildSource(unwrapped) || (run.length === 0 && canOwnReactiveRange(unwrapped))) {
+			const hasRunNode = run.some((text) => text !== '');
+			const end = findReactiveRangeEnd(nodes, hasRunNode ? nodeIndex + 1 : nodeIndex);
+
+			if (end !== -1) {
+				endRun();
+				nodeIndex = end + 1;
+				return;
+			}
+		}
+
+		const resolved = resolveHydratedRangeValue(unwrapped);
+
+		if (isEmptyChild(resolved)) return;
+
+		if (isIterableRenderable(resolved)) {
+			for (const child of materializeIterableChildren(resolved)) visit(child);
+		} else if (canRenderAsTextNode(resolved)) {
+			run.push(String(resolved));
+		} else {
+			endRun();
+			nodeIndex += countHydratedRangeNodes(resolved);
+		}
+	};
+
+	for (const { staticNodesBefore, value } of slots) {
+		if (staticNodesBefore > 0) endRun();
+		nodeIndex += staticNodesBefore;
+		visit(value);
 	}
 
-	const first = textEntries[0];
-
-	if (!first) {
-		return;
-	}
-
-	const candidate = parentNode.childNodes[first.range.actualStartIndex];
-
-	if (!(candidate instanceof Text) || candidate.data !== segments.join('')) {
-		return;
-	}
-
-	let currentNode = candidate;
-
-	for (let index = 1; index < textEntries.length; index += 1) {
-		currentNode = currentNode.splitText((segments[index - 1] as string).length);
-	}
-}
-
-function serializedChildText(value: unknown): string | null {
-	const resolved = resolveHydratedRangeValue(value);
-	return canRenderAsTextNode(resolved) ? String(resolved) : null;
-}
-
-function isTextRenderableValue(value: unknown): boolean {
-	return canRenderAsTextNode(resolveHydratedRangeValue(value));
-}
-
-function isEmptyRenderableValue(value: unknown): boolean {
-	return isEmptyChild(resolveHydratedRangeValue(value));
+	endRun();
 }
 
 /**

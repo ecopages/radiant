@@ -10,6 +10,7 @@ import type {
 	ChildTemplatePart,
 	ClientTemplatePart,
 	CompiledTemplate,
+	LiveAttributePart,
 	LiveTemplatePart,
 	TemplatePart,
 	TextContentTemplatePart,
@@ -65,11 +66,12 @@ export function getCompiledTemplate(template: TemplateResultLike): CompiledTempl
 
 	const parts = collectTemplateParts(blueprint.content, bindings, textContentBindingIndices);
 	const client = createClientContent(blueprint.content, parts);
-	const compiledTemplate = {
+	const compiledTemplate: CompiledTemplate = {
 		blueprint,
 		clientContent: client.content,
 		clientParts: client.parts,
 		parts,
+		shapeKey: template.shapeKey,
 		structureKey: getFactoryStructureKey(template.shapeKey),
 	};
 
@@ -233,6 +235,28 @@ function readSlotOnlyChildren(
 	return ordered;
 }
 
+/**
+ * @remarks Every field a mounted part usually gains is set here, so all parts share one object layout and none grows
+ * after its creation.
+ */
+export function createLiveAttributePart(
+	binding: LiveAttributePart['binding'],
+	element: Element,
+	index: number,
+): LiveAttributePart {
+	return {
+		binding,
+		element,
+		handleEvent: undefined,
+		index,
+		previousValue: undefined,
+		source: undefined,
+		subscriptionSerial: 0,
+		type: 'attribute',
+		subscription: undefined,
+	};
+}
+
 /** Resolves {@link CompiledTemplate.clientParts} into live DOM references for a fresh clone of `clientContent`. */
 export function createLiveTemplateParts(
 	fragment: DocumentFragment,
@@ -264,13 +288,7 @@ export function createLiveTemplateParts(
 
 		liveParts.push(
 			part.type === 'attribute'
-				? {
-						binding: part.binding,
-						element,
-						index: part.index,
-						subscriptionSerial: 0,
-						type: 'attribute',
-					}
+				? createLiveAttributePart(part.binding, element, part.index)
 				: { committedText: '', element, index: part.index, subscriptionSerial: 0, type: 'text-content' },
 		);
 	}
