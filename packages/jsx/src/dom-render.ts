@@ -1,6 +1,7 @@
 import { mountReactiveChildSource, updateRangeContent } from './dom-render/child-range-update.ts';
 import { createBoundaryMarker } from './dom-render/dom-operations.ts';
 import { captureFocusSnapshot, restoreFocusSnapshot } from './dom-render/focus-snapshot.ts';
+import { isServerRenderingOf } from './dom-render/hydration-planning.ts';
 import { hydrateIterableRoot } from './dom-render/hydration-iterable.ts';
 import { hydrateTemplateInstance } from './dom-render/hydration.ts';
 import { canAdoptMarkerlessTemplate, fillsRenderedElement } from './dom-render/hydration-mounted-range.ts';
@@ -126,6 +127,10 @@ function reconnectSsrRoot(
 			!hasMarkers && canAdoptMarkerlessTemplate(nextValue, target, (root) => ROOT_RENDER_STATE.has(root));
 
 		if ((!hasMarkers && !canAdoptMarkerless) || fillsRenderedElement(nextValue)) {
+			return undefined;
+		}
+
+		if (nextValue.rootLocalName && target.firstChild && !isServerRenderingOf(nextValue, [target.firstChild])) {
 			return undefined;
 		}
 

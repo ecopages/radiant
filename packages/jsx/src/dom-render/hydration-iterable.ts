@@ -1,9 +1,10 @@
 import { countHydrationMarkers, hasHydrationMarkers } from '../hydration/hydration-bindings.ts';
-import { isIterableRenderable, isTemplateResultLike } from '../types/renderable-guards.ts';
+import { isIterableRenderable, isJsxNodeLike, isTemplateResultLike } from '../types/renderable-guards.ts';
 import type { JsxRenderable, KeyedJsxValue } from '../types/index.ts';
 import {
 	isEmptyTextNode,
 	isServerRenderingOf,
+	isServerRenderingOfMarkup,
 	separateMergedText,
 	takeHydratedChildNodes,
 } from './hydration-planning.ts';
@@ -42,7 +43,7 @@ function getHydratableChildNodes(target: HTMLElement): ChildNode[] {
  * - reactive children, which reconnect their snapshot and then subscribe
  *
  * Unsupported shapes fall back to a full client render:
- * - DOM/script child counts that no longer match the JSX child list
+ * - raw markup, DOM nodes, scripts or templates without a root element, when the DOM does not match the list
  *
  * Success requires every expected hydration marker to be removed from `target`.
  * Recovered template instances stay in the returned ownership tree so later
@@ -60,12 +61,14 @@ export function hydrateIterableRoot(
 ): MountedRangeContent | undefined {
 	const jsxChildren = materializeIterableChildren(value);
 	const keyedChildren = getKeyedChildren(jsxChildren);
-	separateMergedText(
+	const isReady = separateMergedText(
 		target,
 		getHydratableChildNodes(target),
 		jsxChildren.map((value) => ({ staticNodesBefore: 0, value })),
 		true,
 	);
+	if (!isReady) return undefined;
+
 	const domChildren = getHydratableChildNodes(target);
 
 	const hydratedChildren: HydratedIterableChild[] = [];
@@ -126,10 +129,11 @@ export function hydrateIterableRoot(
 
 function isRangedChild(value: unknown, nodes: readonly Node[]): boolean {
 	return (
-		(canRenderAsTextNode(value) && !(nodes[0] instanceof Text)) ||
+		(canRenderAsTextNode(value) && !(nodes.length === 1 && nodes[0] instanceof Text)) ||
 		isReactiveChildSource(value) ||
 		isIterableRenderable(value) ||
 		isEmptyTextNode(value) ||
+		(isJsxNodeLike(value) && !isServerRenderingOfMarkup(value, nodes)) ||
 		(isTemplateResultLike(value) &&
 			(isCustomElementSubtreeRoot(value.rootLocalName ?? '') || !isServerRenderingOf(value, nodes)))
 	);

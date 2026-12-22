@@ -220,24 +220,28 @@ function hydrateElementBoundPart(
 
 	const globalIndex = indexPlan.attributeIndices.get(part.index);
 
-	removeHydrationMarker(
-		targetNode,
-		globalIndex === undefined ? part.markerName : resolveHydrationMarkerAttributeName(globalIndex),
-	);
+	const markerName = globalIndex === undefined ? part.markerName : resolveHydrationMarkerAttributeName(globalIndex);
+
+	if (part.index === 0 && hasShiftedMarkers(targetNode, markerName, globalIndex)) removeHydrationMarkers(targetNode);
+	targetNode.removeAttribute(markerName);
 
 	return createLiveAttributePart(part.binding, targetNode, part.index);
 }
 
 /**
- * @remarks Markers are numbered over the whole view, so content the server rendered differently shifts the numbers
- * after it. An element without the marker it should have then drops the ones it does have.
+ * Whether the markers of `element` do not start at `firstMarker`.
+ *
+ * @remarks Markers are numbered over the whole view, so content the server rendered differently shifts the numbers of
+ * the elements after it. An element's markers count up without a gap, so the first one and the one before it tell.
  */
-function removeHydrationMarker(element: Element, markerName: string): void {
-	if (element.hasAttribute(markerName)) {
-		element.removeAttribute(markerName);
-		return;
-	}
+function hasShiftedMarkers(element: Element, firstMarker: string, firstIndex: number | undefined): boolean {
+	return (
+		!element.hasAttribute(firstMarker) ||
+		(!!firstIndex && element.hasAttribute(resolveHydrationMarkerAttributeName(firstIndex - 1)))
+	);
+}
 
+function removeHydrationMarkers(element: Element): void {
 	for (const name of element.getAttributeNames()) {
 		if (name.startsWith(ATTRIBUTE_BINDING_PREFIX)) element.removeAttribute(name);
 	}

@@ -13,6 +13,7 @@ import {
 	countHydratedRangeNodes,
 	isEmptyTextNode,
 	isServerRenderingOf,
+	isServerRenderingOfMarkup,
 	takeHydratedChildNodes,
 } from './hydration-planning.ts';
 import { disposeMountedRangeContent } from './mounted-disposal.ts';
@@ -23,6 +24,7 @@ import {
 	getIterableChildren,
 	getKeyedChildren,
 	isIterableRenderable,
+	isJsxNodeLike,
 	isReactiveChildSource,
 	isTemplateResultLike,
 	unwrapKeyedValue,
@@ -108,7 +110,7 @@ function hydrateMountedRangeContentSnapshot(
 	// Anything still unresolved is reconciled against the SSR nodes as-is. Text-like
 	// values keep their existing node so hydration patches `data` instead of
 	// replacing it; every other shape rebuilds from the bootstrap snapshot.
-	if (!needsReconciliationAgainstSsrNodes(nextValue)) {
+	if (!needsReconciliationAgainstSsrNodes(nextValue, existingNodes)) {
 		return bootstrapMounted;
 	}
 
@@ -121,13 +123,17 @@ function hydrateMountedRangeContentSnapshot(
  * Returns whether a hydrated range still needs a reconciliation pass, or whether the
  * SSR nodes already represent the value exactly.
  */
-function needsReconciliationAgainstSsrNodes(nextValue: unknown): boolean {
+function needsReconciliationAgainstSsrNodes(nextValue: unknown, existingNodes: readonly Node[]): boolean {
 	if (isTemplateResultLike(nextValue) || isIterableRenderable(nextValue)) {
 		return true;
 	}
 
 	if (isEmptyChild(nextValue) || isEmptyTextNode(nextValue)) {
 		return true;
+	}
+
+	if (isJsxNodeLike(nextValue)) {
+		return !isServerRenderingOfMarkup(nextValue, existingNodes);
 	}
 
 	return canRenderAsTextNode(nextValue);
