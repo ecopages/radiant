@@ -1,12 +1,12 @@
-import type { JsxKey, KeyedJsxValue } from '../types/index.ts';
+import type { JsxKey, KeyedJsxValue, TemplateResultLike } from '../types/index.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
 import { isKeyedJsxValue } from '../types/renderable-guards.ts';
 import { clearRange, getRangeFirstNode, getRangeParent, insertIntoRange } from './child-range.ts';
 import { moveRangeBefore } from './dom-operations.ts';
 import { disposeMountedRangeContent, releaseMountedSubscription } from './mounted-disposal.ts';
-import { createRangeRecord } from './range-records.ts';
+import { bracketNodes, createRangeRecord } from './range-records.ts';
 import { getCompiledTemplate } from './template-compiler.ts';
-import { getTemplateTree, mountBracketedTemplateTree } from './template-tree.ts';
+import { getTemplateTree, mountBracketedTemplateTree, mountPlainElementTree } from './template-tree.ts';
 import { createTemplateInstance, retargetTemplateInstance, updateTemplateInstance } from './template-instance.ts';
 import {
 	canRenderAsTextNode,
@@ -18,7 +18,6 @@ import {
 	isTemplateResultLike,
 	runPassOf,
 	runRangePass,
-	readReactiveChildSourceValue,
 	subscribeToReactiveChildSource,
 	unwrapKeyedValue,
 } from './runtime-helpers.ts';
@@ -102,15 +101,7 @@ function updateSingleChildContent(
 ): MountedRangeContent {
 	if (nextKind === 'template' && isTemplateResultLike(nextValue)) {
 		if (currentContent.kind === 'template') {
-			const compiled = getCompiledTemplate(nextValue);
-
-			if (
-				currentContent.instance.compiled === compiled ||
-				retargetTemplateInstance(currentContent.instance, compiled, deferredProperties)
-			) {
-				updateTemplateInstance(currentContent.instance, nextValue.values, deferredProperties);
-				return currentContent;
-			}
+			if (patchTemplate(currentContent.instance, nextValue, deferredProperties)) return currentContent;
 		}
 
 		const instance = createTemplateInstance(nextValue, rootTarget, deferredProperties, getRangeParent(range));
@@ -253,10 +244,11 @@ function updateKeyedChildren(
 		let record = keyedState.records.get(child.key);
 
 		if (!record) {
-			record = mountRangeRecord(child.value, parent, insertionPoint, rootTarget, deferredProperties);
-			keyedState.records.set(child.key, record);
+			record = mountRangeRecord(child.value, parent, insertionPoint, rootTarget, deferredProperties, (mounted) =>
+				keyedState.records.set(child.key, mounted),
+			);
 		} else {
-			if (!keep[index]) moveRangeBefore(record.start, record.end, insertionPoint, parent);
+			if (!keep[index]) placeRecordBefore(record, insertionPoint, parent);
 			updateKeyedRecord(record, child.value, rootTarget, deferredProperties);
 		}
 
@@ -268,10 +260,7 @@ function updateKeyedChildren(
 			continue;
 		}
 
-		disposeMountedRangeContent(record.mounted);
-		clearRange(record);
-		record.start.remove();
-		record.end.remove();
+		removeRangeRecord(record);
 		keyedState.records.delete(key);
 	}
 
@@ -281,7 +270,10 @@ function updateKeyedChildren(
 /**
  * Creates a list record that holds `value` before `referenceNode`, or at the end of `parent` when it is `null`.
  *
- * @remarks A template is cloned together with the record's markers and inserted once.
+ * @param register Adds the record to its list. Called before the record's content enters the page, because a custom
+ * element in it can render the same list again from its `connectedCallback`, which must find the record.
+ *
+ * @remarks A template is cloned and inserted once, together with the record's markers when it needs them.
  */
 function mountRangeRecord(
 	value: unknown,
@@ -289,21 +281,46 @@ function mountRangeRecord(
 	referenceNode: ChildNode | null,
 	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
+	register: (record: MountedRangeRecord) => void,
 ): MountedRangeRecord {
 	const template = unwrapKeyedValue(value);
 
 	if (isTemplateResultLike(template)) {
+		const tree = getTemplateTree(template, parent);
+
+		if (tree.plainElement) {
+			const { element, instance } = mountPlainElementTree(
+				tree,
+				tree.plainElement,
+				template,
+				rootTarget,
+				deferredProperties,
+			);
+			const record: MountedRangeRecord = {
+				end: element,
+				mounted: { instance, kind: 'template' },
+				start: element,
+				value,
+			};
+			register(record);
+			parent.insertBefore(element, referenceNode);
+			return record;
+		}
+
 		const { end, fragment, instance, start } = mountBracketedTemplateTree(
-			getTemplateTree(template, parent),
+			tree,
 			template,
 			rootTarget,
 			deferredProperties,
 		);
+		const record: MountedRangeRecord = { end, mounted: { instance, kind: 'template' }, start, value };
+		register(record);
 		parent.insertBefore(fragment, referenceNode);
-		return { end, mounted: { instance, kind: 'template' }, start, value };
+		return record;
 	}
 
 	const record = createRangeRecord(parent, referenceNode);
+	register(record);
 	record.mounted = updateRangeContent(record, value, record.mounted, rootTarget, deferredProperties);
 	record.value = value;
 	return record;
@@ -321,8 +338,64 @@ function updateKeyedRecord(
 	deferredProperties: DeferredPropertyBinding[],
 ): void {
 	if (record.value === value && value !== undefined) return;
-	record.mounted = updateRangeContent(record, value, record.mounted, rootTarget, deferredProperties);
+	updateRecordContent(record, value, rootTarget, deferredProperties);
 	record.value = value;
+}
+
+/**
+ * Renders `value` into a record.
+ *
+ * @remarks A record that is one element takes a value of the same shape in place. Any other value replaces the
+ * element, so the record gets markers first.
+ */
+function updateRecordContent(
+	record: MountedRangeRecord,
+	value: unknown,
+	rootTarget: HTMLElement,
+	deferredProperties: DeferredPropertyBinding[],
+): void {
+	const { mounted, start } = record;
+
+	if (start === record.end && mounted.kind === 'template') {
+		const template = unwrapKeyedValue(value);
+
+		if (isTemplateResultLike(template) && patchTemplate(mounted.instance, template, deferredProperties)) return;
+		Object.assign(record, bracketNodes(start.parentNode!, [start], null));
+	}
+
+	record.mounted = updateRangeContent(record, value, mounted, rootTarget, deferredProperties);
+}
+
+/** Applies `template` to `instance` and returns `true`, or returns `false` when their shapes differ. */
+function patchTemplate(
+	instance: TemplateInstance,
+	template: TemplateResultLike,
+	deferredProperties: DeferredPropertyBinding[],
+): boolean {
+	const compiled = getCompiledTemplate(template);
+
+	if (instance.compiled !== compiled && !retargetTemplateInstance(instance, compiled, deferredProperties)) {
+		return false;
+	}
+
+	updateTemplateInstance(instance, template.values, deferredProperties);
+	return true;
+}
+
+/**
+ * Moves a record before `referenceNode`, or to the end of `parent` when it is `null`.
+ *
+ * @remarks A record that is one element goes back to its place in the list even when other code took it out of the
+ * page: without markers, the element is all that holds that place.
+ */
+function placeRecordBefore(record: MountedRangeRecord, referenceNode: ChildNode | null, parent: ParentNode): void {
+	const { end, start } = record;
+
+	if (start !== end) {
+		moveRangeBefore(start, end, referenceNode, parent);
+	} else if (start.parentNode !== parent || start.nextSibling !== referenceNode) {
+		parent.insertBefore(start, referenceNode);
+	}
 }
 
 /**
@@ -398,7 +471,8 @@ function markLongestIncreasingRun(values: readonly number[]): boolean[] {
  *
  * @remarks A keyed entry keeps its record whatever unkeyed siblings come and go around it. As in a keyed list, a
  * key that appears twice is rendered once, at its first position. A list with no keyed entry, now or before, takes
- * the positional path, which updates its records in place.
+ * the positional path, which updates its records in place. There, an item that is one element is only placed again
+ * when it left the list: moving it for a node other code put beside it would drop its focus.
  */
 function updateMixedChildren(
 	range: ChildRange,
@@ -431,19 +505,18 @@ function updateMixedChildren(
 		const entry = entries[index];
 
 		if (entry) {
-			insertionPoint = updateRecordBefore(
-				entry.record,
-				value,
-				insertionPoint,
-				parent,
-				rootTarget,
-				deferredProperties,
-			);
+			const { record } = entry;
+			if (record.start !== record.end || record.start.parentNode !== parent) {
+				placeRecordBefore(record, insertionPoint, parent);
+			}
+			updateRecordContent(record, value, rootTarget, deferredProperties);
+			insertionPoint = record.start;
 			continue;
 		}
 
-		const record = mountRangeRecord(value, parent, insertionPoint, rootTarget, deferredProperties);
-		entries[index] = { record };
+		const record = mountRangeRecord(value, parent, insertionPoint, rootTarget, deferredProperties, (mounted) => {
+			entries[index] = { record: mounted };
+		});
 		insertionPoint = record.start;
 	}
 
@@ -528,16 +601,18 @@ function updateRecordBefore(
 	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
 ): ChildNode {
-	moveRangeBefore(record.start, record.end, insertionPoint, parent);
-	record.mounted = updateRangeContent(record, value, record.mounted, rootTarget, deferredProperties);
+	placeRecordBefore(record, insertionPoint, parent);
+	updateRecordContent(record, value, rootTarget, deferredProperties);
 	return record.start;
 }
 
 function removeRangeRecord(record: MountedRangeRecord): void {
 	disposeMountedRangeContent(record.mounted);
-	clearRange(record);
+	if (record.start !== record.end) {
+		clearRange(record);
+		record.end.remove();
+	}
 	record.start.remove();
-	record.end.remove();
 }
 
 /**
@@ -590,6 +665,9 @@ type RangeUpdate = (
  * or the read that follows, and any value the source emits while that first application runs; every later value
  * reconciles with {@link updateRangeContent}. The first application
  * joins the pass that is running, and later ones join only that pass's queue, flushing by themselves otherwise.
+ *
+ * Text that follows text is written straight to the node: it queues nothing, so it needs no pass. The last text
+ * written that way is remembered, which saves reading the node back.
  */
 function openReactiveChildSubscription(
 	range: ChildRange,
@@ -604,11 +682,11 @@ function openReactiveChildSubscription(
 		mounted: current,
 		source,
 		subscriptionSerial,
-		unsubscribe: () => undefined,
 	};
 
 	let mountQueue: DeferredPropertyBinding[] | undefined;
 	let nextUpdate: RangeUpdate = applyFirst;
+	let shownText: unknown;
 
 	const applyValue = (nextValue: unknown) => {
 		const queue = mountQueue;
@@ -616,6 +694,7 @@ function openReactiveChildSubscription(
 			? (mount: (deferredProperties: DeferredPropertyBinding[]) => void) => runPassOf(queue, mount)
 			: runRangePass;
 
+		shownText = undefined;
 		runPass((deferredProperties) => {
 			mountQueue ??= deferredProperties;
 			mountedSubscription.mounted = nextUpdate(nextValue, mountedSubscription.mounted, deferredProperties);
@@ -623,7 +702,7 @@ function openReactiveChildSubscription(
 		});
 	};
 
-	mountedSubscription.unsubscribe = subscribeToReactiveChildSource(
+	const subscription = subscribeToReactiveChildSource(
 		source,
 		(nextValue) => {
 			if (
@@ -633,12 +712,20 @@ function openReactiveChildSubscription(
 				return;
 			}
 
-			applyValue(nextValue);
+			const { mounted } = mountedSubscription;
+
+			if (mounted.kind !== 'text' || nextUpdate === applyFirst || !canRenderAsTextNode(nextValue)) {
+				applyValue(nextValue);
+			} else if (nextValue !== shownText) {
+				shownText = nextValue;
+				mounted.node.data = String(nextValue);
+			}
 		},
 		rootTarget,
 	);
 
-	applyValue(readReactiveChildSourceValue(source));
+	mountedSubscription.subscription = subscription;
+	applyValue(subscription.read());
 
 	return mountedSubscription;
 }

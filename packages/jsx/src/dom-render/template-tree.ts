@@ -68,6 +68,8 @@ type TemplateTreeNode = {
 export type TemplateTree = {
 	/** {@link TemplateTree.content} between two boundary markers, built when a list first mounts the tree. */
 	bracketed?: DocumentFragment;
+	/** The only root, when it is an element that is not a custom element. */
+	plainElement: Element | null;
 	content: DocumentFragment;
 	/** The namespace context the roots were normalized against. */
 	context: string;
@@ -147,6 +149,23 @@ export function mountTemplateTree(
 	const fragment = tree.content.cloneNode(true) as DocumentFragment;
 	const nodes = readNodes(fragment.firstChild!, tree.steps);
 	return mountTreeInstance(nodes, tree.root, template.values, rootTarget, deferredProperties);
+}
+
+/**
+ * Mounts `template` as {@link mountTemplateTree} does, into a clone of the tree's {@link TemplateTree.plainElement}.
+ *
+ * @returns The instance and its element, which the caller inserts.
+ */
+export function mountPlainElementTree(
+	tree: TemplateTree,
+	plainElement: Element,
+	template: TemplateResultLike,
+	rootTarget: HTMLElement,
+	deferredProperties: DeferredPropertyBinding[],
+): { element: Element; instance: TemplateInstance } {
+	const element = plainElement.cloneNode(true) as Element;
+	const nodes = readNodes(element, tree.steps);
+	return { element, instance: mountTreeInstance(nodes, tree.root, template.values, rootTarget, deferredProperties) };
 }
 
 /**
@@ -348,7 +367,20 @@ type BuiltTemplate = {
 function buildTemplateTree(template: TemplateResultLike, contextParent: Node | null, context: string): TemplateTree {
 	const built = buildTemplate(template, contextParent);
 	const { order, steps } = planNodeSteps(built.fragment);
-	return { content: built.fragment, context, root: toTreeNode(built, order), steps };
+	return {
+		content: built.fragment,
+		context,
+		plainElement: findPlainElement(built.fragment),
+		root: toTreeNode(built, order),
+		steps,
+	};
+}
+
+/** @remarks A custom element is left out: it can move itself in the page, as a popup does, and must leave its place marked. */
+function findPlainElement(content: DocumentFragment): Element | null {
+	const element = content.firstElementChild;
+	const isOnlyRoot = element !== null && content.childNodes.length === 1;
+	return isOnlyRoot && !element.localName.includes('-') && !element.hasAttribute('is') ? element : null;
 }
 
 function buildTemplate(template: TemplateResultLike, contextParent: Node | null): BuiltTemplate {

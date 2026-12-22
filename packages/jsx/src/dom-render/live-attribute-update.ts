@@ -3,7 +3,6 @@ import { releaseLiveAttributeSubscription } from './mounted-disposal.ts';
 import {
 	flushDeferredProperties,
 	isReactiveAttributeSource,
-	readReactiveChildSourceValue,
 	subscribeToReactiveChildSource,
 } from './runtime-helpers.ts';
 import type { DeferredPropertyBinding, LiveAttributePart } from './types.ts';
@@ -41,7 +40,7 @@ export function updateLiveAttributePart(
 	const subscriptionSerial = part.subscriptionSerial + 1;
 	part.subscriptionSerial = subscriptionSerial;
 	part.source = value;
-	part.unsubscribe = subscribeToReactiveChildSource(
+	const subscription = subscribeToReactiveChildSource(
 		value,
 		(nextValue) => {
 			if (part.subscriptionSerial !== subscriptionSerial || part.source !== value) {
@@ -54,5 +53,6 @@ export function updateLiveAttributePart(
 		},
 		rootTarget,
 	);
-	applyToPart(part, readReactiveChildSourceValue(value), deferredProperties);
+	part.subscription = subscription;
+	applyToPart(part, subscription.read(), deferredProperties);
 }

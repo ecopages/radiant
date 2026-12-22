@@ -160,14 +160,14 @@ export function insertNodesBefore(referenceNode: Node, nodes: readonly Node[]): 
  * immediately follows the range. The last case preserves custom-element lifecycle state
  * when reconciliation has already placed the range correctly.
  *
- * @param start Start boundary text node of the range to move.
- * @param end End boundary text node of the range to move.
+ * @param start First node of the range to move.
+ * @param end Last node of the range to move, which can be `start`.
  * @param referenceNode Target reference node, or `null` to move the range to the end of `parentNode`.
  * @param parentNode Parent that receives the range when `referenceNode` is `null`.
  */
 export function moveRangeBefore(
-	start: Text,
-	end: Text,
+	start: ChildNode,
+	end: ChildNode,
 	referenceNode: Node | null,
 	parentNode: ParentNode | null = referenceNode?.parentNode ?? null,
 ): void {
@@ -224,7 +224,7 @@ export function moveRangeBefore(
  * @param start Start boundary of the range.
  * @param end End boundary of the range.
  */
-function isNodeWithinRange(target: Node, start: Text, end: Text): boolean {
+function isNodeWithinRange(target: Node, start: ChildNode, end: ChildNode): boolean {
 	let currentNode: Node | null = start;
 
 	while (currentNode) {

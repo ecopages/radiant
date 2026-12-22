@@ -1,3 +1,4 @@
+import type { SourceSubscription } from './runtime-helpers.ts';
 import type { BindingKind } from '../factory/template-shape.ts';
 import type { JsxKey, SignalLike, SubscribableJsxValue } from '../types/index.ts';
 import type { TemplateTree } from './template-tree.ts';
@@ -138,7 +139,7 @@ export type LiveAttributePart = {
 	 */
 	subscriptionSerial: number;
 	type: 'attribute';
-	unsubscribe?: () => void;
+	subscription?: SourceSubscription;
 };
 
 /**
@@ -183,7 +184,7 @@ export type LiveTextContentPart = {
 	source?: ReactiveChildSource;
 	subscriptionSerial: number;
 	type: 'text-content';
-	unsubscribe?: () => void;
+	subscription?: SourceSubscription;
 };
 
 /** Union of all live template part state records attached to a mounted template instance. */
@@ -258,13 +259,15 @@ export type MountedText = {
 };
 
 /**
- * A self-contained range record that owns a slice of the DOM between two boundary text
- * nodes for use inside keyed and indexed list representations.
+ * A self-contained range record that owns a slice of the DOM for use inside keyed and indexed list representations.
+ *
+ * @remarks The slice sits between two boundary text nodes, or is one element that is both `start` and `end`: a list
+ * item rendered as a single plain element needs no markers until its content changes shape.
  */
 export type MountedRangeRecord = {
-	end: Text;
+	end: ChildNode;
 	mounted: MountedRangeContent;
-	start: Text;
+	start: ChildNode;
 	/**
 	 * The value a keyed list last rendered into this record.
 	 *
@@ -322,7 +325,7 @@ export type MountedTemplate = {
  * Mounted state for a child range driven by a subscribable wrapper or a plain
  * signal-like value.
  *
- * The `unsubscribe` callback is invoked when the subscription source is replaced or the
+ * The `subscription` is released when the subscription source is replaced or the
  * range is torn down. `mounted` holds the structural shape of the current child content
  * emitted by the subscription so range updates can reconcile efficiently.
  */
@@ -333,13 +336,13 @@ export type MountedSubscription = {
 	/**
 	 * Monotonic ownership epoch for the child-range subscription currently attached to this record.
 	 *
-	 * Child subscriptions can outlive the source that originally created them because unsubscribe is
+	 * Child subscriptions can outlive the source that originally created them because release is
 	 * asynchronous from the renderer's point of view: a stale callback may still fire after a rebind,
 	 * keyed move, or disposal. Incrementing this epoch lets the callback prove it still owns the range
 	 * before applying an update.
 	 */
 	subscriptionSerial: number;
-	unsubscribe: () => void;
+	subscription?: SourceSubscription;
 };
 
 export type ReactiveChildSource = SignalLike | SubscribableJsxValue;

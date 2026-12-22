@@ -259,7 +259,9 @@ flowchart TD
 
 The factory runs on every render and produces plain objects. Everything after it is cached by shape, so a render that repeats a shape only clones and binds, and an update only walks the parts of the instances it reaches.
 
-A tree also keeps the plain attribute values and text of the template it was built from. A later mount writes only the values that differ, so constants of the markup, such as a class, cost nothing per row. A new list item is cloned together with its boundary markers and enters the page in one insertion.
+A tree also keeps the plain attribute values and text of the template it was built from. A later mount writes only the values that differ, so constants of the markup, such as a class, cost nothing per row. A new list item enters the page in one insertion.
+
+A list item that is one plain element marks its own place in the list. Any other item, such as a custom element, a fragment or text, sits between two empty text nodes. When other code removes a plain item or moves it to another parent, the next update of the list puts it back. A node that other code inserts beside a plain item is not part of the item, so it stays when the item is removed.
 
 ## Direct DOM Usage
 

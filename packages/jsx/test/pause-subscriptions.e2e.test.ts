@@ -1,4 +1,4 @@
-import { computed, state } from '@ecopages/signals';
+import { batch, computed, state } from '@ecopages/signals';
 import { describe, expect, test } from 'vitest';
 import { createRoot, pauseSubscriptions, resumeSubscriptions } from '../src/index.ts';
 import { jsx } from '../src/jsx-runtime.ts';
@@ -105,4 +105,47 @@ describe('pauseSubscriptions and resumeSubscriptions', () => {
 		expect(live.textContent).toBe('b');
 		expect(shared.subscribers()).toBe(1);
 	});
+});
+
+test('a root paused in the batch that changed its sources shows the new values when it resumes', () => {
+	const value = state('old');
+	const container = document.createElement('div');
+	createRoot(container).render(
+		jsx('section', {
+			title: value,
+			children: [jsx('p', { children: value }), jsx('textarea', { children: value })],
+		}),
+	);
+
+	batch(() => {
+		value.set('new');
+		pauseSubscriptions(container);
+	});
+	resumeSubscriptions(container);
+
+	expect(container.querySelector('section')!.title).toBe('new');
+	expect(container.querySelector('p')!.textContent).toBe('new');
+	expect(container.querySelector('textarea')!.value).toBe('new');
+});
+
+test('a source that renders the root while it is being subscribed is released with the root', () => {
+	const container = document.createElement('div');
+	const root = createRoot(container);
+	let subscribers = 0;
+	const source = {
+		get: () => 'reactive',
+		subscribe() {
+			subscribers += 1;
+			root.render(jsx('p', { title: 'static' }));
+			return () => {
+				subscribers -= 1;
+			};
+		},
+	};
+	root.render(jsx('p', { title: 'first' }));
+	root.render(jsx('p', { title: source }));
+
+	root.unmount();
+
+	expect(subscribers).toBe(0);
 });

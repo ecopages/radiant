@@ -253,7 +253,7 @@ export function createLiveAttributePart(
 		source: undefined,
 		subscriptionSerial: 0,
 		type: 'attribute',
-		unsubscribe: undefined,
+		subscription: undefined,
 	};
 }
 

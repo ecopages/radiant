@@ -1,9 +1,5 @@
 import { releaseLiveAttributeSubscription } from './mounted-disposal.ts';
-import {
-	isReactiveChildSource,
-	readReactiveChildSourceValue,
-	subscribeToReactiveChildSource,
-} from './runtime-helpers.ts';
+import { isReactiveChildSource, subscribeToReactiveChildSource } from './runtime-helpers.ts';
 import { stringifyTextContentValue, writeTextContentElement } from './text-content.ts';
 import type { LiveTemplatePart, LiveTextContentPart } from './types.ts';
 
@@ -49,7 +45,7 @@ function bindTextContentPart(
 	const subscriptionSerial = part.subscriptionSerial + 1;
 	part.subscriptionSerial = subscriptionSerial;
 	part.source = value;
-	part.unsubscribe = subscribeToReactiveChildSource(
+	const subscription = subscribeToReactiveChildSource(
 		value,
 		(nextValue) => {
 			if (part.subscriptionSerial !== subscriptionSerial || part.source !== value) {
@@ -61,7 +57,8 @@ function bindTextContentPart(
 		},
 		rootTarget,
 	);
-	part.committedText = stringifyTextContentValue(readReactiveChildSourceValue(value));
+	part.subscription = subscription;
+	part.committedText = stringifyTextContentValue(subscription.read());
 }
 
 function writeGroupedTextContent(parts: readonly LiveTextContentPart[], element?: Element): void {
