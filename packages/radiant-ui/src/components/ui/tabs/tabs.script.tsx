@@ -52,7 +52,8 @@ export type RuiTabsChangeDetail = {
  * `aria-disabled="true"` on a tab to block activation. Do not set `aria-selected`,
  * `tabIndex`, or `hidden` on panels — the host owns those after `resync()`.
  *
- * Nested hosts: none.
+ * Nested hosts: another `rui-tabs` may sit in a panel; each host works only with its own tabs and panels. Its
+ * `rui-change` bubbles, so compare `event.target` when you listen on the outer one. Tab ids must be unique in the page.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
  * @element rui-tabs
@@ -118,11 +119,20 @@ export class RuiTabs extends RadiantElement {
 	}
 
 	private getTabs(): HTMLElement[] {
-		return Array.from(this.querySelectorAll<HTMLElement>('[role="tab"]'));
+		return this.ownElements('[role="tab"]');
 	}
 
 	private getPanels(): HTMLElement[] {
-		return Array.from(this.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+		return this.ownElements('[role="tabpanel"]');
+	}
+
+	/** The matches that belong to this host, not to other tabs nested in one of its panels. */
+	private ownElements(selector: string): HTMLElement[] {
+		return Array.from(this.querySelectorAll<HTMLElement>(selector)).filter((node) => this.owns(node));
+	}
+
+	private owns(node: Element): boolean {
+		return node.closest('rui-tabs') === this;
 	}
 
 	private getTabValue(tab: HTMLElement | undefined): string {
@@ -131,7 +141,7 @@ export class RuiTabs extends RadiantElement {
 	}
 
 	private syncTablistLabel(): void {
-		const tablist = this.querySelector<HTMLElement>('[role="tablist"]');
+		const [tablist] = this.ownElements('[role="tablist"]');
 		if (!tablist || tablist.hasAttribute('aria-label') || !this.label) return;
 		tablist.setAttribute('aria-label', this.label);
 	}
@@ -173,7 +183,7 @@ export class RuiTabs extends RadiantElement {
 	@onEvent({ selector: '[role="tab"]', type: 'click' })
 	onTabClick(event: Event): void {
 		const tab = (event.target as HTMLElement).closest('[role="tab"]') as HTMLElement | null;
-		if (!tab || !this.contains(tab)) return;
+		if (!tab || !this.owns(tab)) return;
 		this.activateTab(tab);
 	}
 
