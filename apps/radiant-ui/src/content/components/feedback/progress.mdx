@@ -1,0 +1,91 @@
+---
+title: Progress
+description: Shows how far a task has come, or that it is still going when nobody knows how far.
+---
+
+import { meta as ProgressMeta, Default, Indeterminate } from '@/content/stories/progress';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Progress
+
+<p class="docs-lede">Shows how far a task has come, or that it is still going when nobody knows how far.</p>
+
+## Try it
+
+<Demo of={Default} meta={ProgressMeta} />
+
+## Usage
+
+```tsx
+import { RuiProgress } from '@ecopages/radiant-ui/progress';
+
+<RuiProgress label="Uploading" value={3} max={8} valueText="3 of 8 files" />;
+```
+
+## When the amount is unknown
+
+Leave out `value`. Give it one as soon as you can tell how much is left.
+
+<Canvas of={Indeterminate} meta={ProgressMeta} />
+
+```tsx
+<RuiProgress label="Preparing" />
+<RuiProgress label="Preparing" shape="circular" />
+```
+
+## Progress, meter or spinner
+
+- **Progress** is a task that ends.
+- **[Meter](/docs/data-display/meter)** is a measurement in a range, such as disk space.
+- **[Spinner](/docs/feedback/spinner)** is a short wait inside a control.
+
+## Theming
+
+Override these on `.rui-progress`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Done | `--primary` | `--rui-progress-fill-color` |
+| Rest | 12% of `--on-background` | `--rui-progress-track-color` |
+| Bar radius | `--radius-pill` | `--rui-progress-radius` |
+| Bar height, ring width | by `size` and `shape` | `--rui-progress-thickness` |
+| Ring diameter | by `size` | `--rui-progress-size` |
+
+## Accessibility
+
+- It needs a name: pass `label`, or `aria-labelledby` when the text is on the page.
+- A percentage is read by default. Pass `valueText` when something else says more, such as `3 of 8 files`.
+- Changes are not announced while they happen. Say so in a live region when the task ends.
+- Without a `value`, the movement stops when the user prefers reduced motion.
+
+## API
+
+`RuiProgress` is a presentational view, no custom element and no script. Render it again to move it.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `number` · `null` | | How much is done. Indeterminate without it. |
+| `max` | `number` | `100` | The value that means done. |
+| `label` | `string` | | Accessible name. |
+| `valueText` | `string` | | Read instead of a percentage. |
+| `shape` | `linear` · `circular` | `linear` | Bar or ring. |
+| `size` | `sm` · `md` · `lg` | `md` | Height of the bar, or diameter of the ring. |
+
+| Class | Description |
+| --- | --- |
+| `.rui-progress` · `--linear` · `--circular` · `--sm` · `--md` · `--lg` · `--indeterminate` | Root and variants. |
+| `.rui-progress__fill` | The part that is done. |
+| `.rui-progress__ring` · `.rui-progress__track` | The ring and its full circle. |

@@ -366,6 +366,12 @@
 				"@ecopages/radiant-ui/popover/styles.css"
 			]
 		},
+		"progress": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/progress/styles.css"
+			]
+		},
 		"radio-group": {
 			"direct": [],
 			"styles": [

@@ -43,6 +43,7 @@ import { meta as navigationMenuMeta, Default as navigationMenuDefault } from '@/
 import { meta as numberFieldMeta, Default as numberFieldDefault } from '@/content/stories/number-field';
 import { meta as paginationMeta, Default as paginationDefault } from '@/content/stories/pagination';
 import { meta as popoverMeta, Default as popoverDefault } from '@/content/stories/popover';
+import { meta as progressMeta, Default as progressDefault } from '@/content/stories/progress';
 import { meta as radioGroupMeta, Default as radioGroupDefault } from '@/content/stories/radio-group';
 import { meta as selectMeta, Default as selectDefault } from '@/content/stories/select';
 import { meta as separatorMeta, Default as separatorDefault } from '@/content/stories/separator';
@@ -125,6 +126,7 @@ export const themeLabStories: ThemeLabStory[] = [
 	{ slug: 'number-field', meta: numberFieldMeta as DocsMetaAny, story: numberFieldDefault as DocsStoryAny },
 	{ slug: 'pagination', meta: paginationMeta as DocsMetaAny, story: paginationDefault as DocsStoryAny },
 	{ slug: 'popover', meta: popoverMeta as DocsMetaAny, story: popoverDefault as DocsStoryAny },
+	{ slug: 'progress', meta: progressMeta as DocsMetaAny, story: progressDefault as DocsStoryAny },
 	{ slug: 'radio-group', meta: radioGroupMeta as DocsMetaAny, story: radioGroupDefault as DocsStoryAny },
 	{ slug: 'select', meta: selectMeta as DocsMetaAny, story: selectDefault as DocsStoryAny },
 	{ slug: 'separator', meta: separatorMeta as DocsMetaAny, story: separatorDefault as DocsStoryAny },

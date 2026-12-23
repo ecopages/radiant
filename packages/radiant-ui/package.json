@@ -494,6 +494,13 @@
 		"./popover/styles.css": {
 			"default": "./dist/components/ui/popover/popover.css"
 		},
+		"./progress": {
+			"types": "./dist/components/ui/progress/index.d.ts",
+			"import": "./dist/components/ui/progress/index.js"
+		},
+		"./progress/styles.css": {
+			"default": "./dist/components/ui/progress/progress.css"
+		},
 		"./radio-group": {
 			"types": "./dist/components/ui/radio-group/index.d.ts",
 			"import": "./dist/components/ui/radio-group/index.js"

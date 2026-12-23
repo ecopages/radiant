@@ -61,3 +61,4 @@ import './card';
 import './empty-state';
 import './skeleton';
 import './kbd';
+import './progress';
