@@ -1,0 +1,75 @@
+---
+title: Points
+description: 'Short points with a title and a sentence: reasons, features, or the steps of how something works.'
+order: 2
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Points
+
+<p class="docs-lede">Short points with a title and a sentence: reasons, features, or the steps of how something works.</p>
+
+<BlockExample block="points" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="points" />
+
+## More examples
+
+### Steps in order
+
+`arrangement="numbered"` counts the points.
+
+<BlockExample block="points" example="steps-in-order" />
+
+### With icons
+
+<BlockExample block="points" example="with-icons" />
+
+## Accessibility
+
+- `numbered` is an ordered list, so a screen reader counts the points too.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-points-column` | Narrowest point. Default: `15rem`. |
+| `--rb-points-gap` | Space between points. Default: `--space-8`. |
+
+## API
+
+### `RbPoints`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `points` | `RbPoint[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `arrangement` | `plain` · `numbered` | `plain` | `numbered` counts them, for steps in order. |
+| `pointTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the point titles. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbPoint`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` | Required | The point, in a few words. |
+| `text` | `JsxRenderable` |  | A sentence about it. |
+| `media` | `JsxRenderable` |  | Icon. Say what it means in the title too. |

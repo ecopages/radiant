@@ -1,0 +1,49 @@
+---
+title: Figure
+description: 'One picture, with a caption.'
+order: 3
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Figure
+
+<p class="docs-lede">One picture, with a caption.</p>
+
+<BlockExample block="figure" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="figure" />
+
+## Accessibility
+
+- The caption does not replace the text alternative of the picture.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-figure-radius` | Corner radius of the picture. Default: `--radius-container`. |
+
+## API
+
+### `RbFigure`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `media` | `JsxRenderable` | Required | A picture, a video, a chart or a piece of code. |
+| `caption` | `JsxRenderable` |  | Text under the picture. |
+| `align` | `start` · `center` | `start` | Side the caption lines up on. |
+
+Other attributes go to the root element, and so does `class`.

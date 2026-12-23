@@ -1,0 +1,69 @@
+---
+title: Questions
+description: 'Questions that open to their answers. Native, so they need no script, and find in page opens the right one.'
+order: 5
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Questions
+
+<p class="docs-lede">Questions that open to their answers. Native, so they need no script, and find in page opens the right one.</p>
+
+<BlockExample block="questions" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="questions" />
+
+## More examples
+
+### One open at a time
+
+`exclusiveName` closes the open answer when another opens, and `id` gives a question an address.
+
+<BlockExample block="questions" example="one-open-at-a-time" />
+
+## Accessibility
+
+- Each question is a native `<summary>`: Enter and Space open it, and find in page opens the answer it finds.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-questions-measure` | Widest text. Default: `48rem`. |
+
+## API
+
+### `RbQuestions`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `questions` | `RbQuestion[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `exclusiveName` | `string` |  | Closes the open answer when another opens: a name no other group on the page has. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbQuestion`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `question` | `JsxRenderable` | Required | The question, always visible. |
+| `answer` | `JsxRenderable` | Required | Shown when the question is open. |
+| `open` | `boolean` |  | Starts open. |
+| `id` | `string` |  | Makes the question an address, such as `#refunds`. |

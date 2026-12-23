@@ -1,0 +1,59 @@
+---
+title: Notice
+description: 'A sentence and a link, above the page or in it.'
+order: 3
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Notice
+
+<p class="docs-lede">A sentence and a link, above the page or in it.</p>
+
+<BlockExample block="notice" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="notice" />
+
+## More examples
+
+### In the page
+
+`arrangement="inset"` makes it a rounded box between other blocks.
+
+<BlockExample block="notice" example="in-the-page" />
+
+## Accessibility
+
+- It is part of the page, not an alert: a screen reader reads it where it stands. For a message that appears later, use [Alert](/docs/feedback/alert).
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-notice-surface` | Background. Default: `--primary-container`. |
+| `--rb-notice-on-surface` | Text. Default: `--on-primary-container`. |
+
+## API
+
+### `RbNotice`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `text` | `JsxRenderable` | Required | One sentence. |
+| `action` | `JsxRenderable` |  | A link that says more. |
+| `arrangement` | `bar` · `inset` | `bar` | `bar` runs edge to edge above a page, `inset` is a rounded box in it. |
+| `align` | `start` · `center` | `start` | Side the text lines up on. |
+
+Other attributes go to the root element, and so does `class`.

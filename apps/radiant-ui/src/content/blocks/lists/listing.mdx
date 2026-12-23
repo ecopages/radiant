@@ -1,0 +1,92 @@
+---
+title: Listing
+description: 'A list of posts, projects, books, products, talks or events.'
+order: 1
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Listing
+
+<p class="docs-lede">A list of posts, projects, books, products, talks or events.</p>
+
+<BlockExample block="listing" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="listing" />
+
+## More examples
+
+### As cards
+
+`arrangement="cards"` is a grid, for items with a picture.
+
+<BlockExample block="listing" example="as-cards" />
+
+### Events
+
+`details` takes a date, a price or a place.
+
+<BlockExample block="listing" example="events" />
+
+## Accessibility
+
+- The title is the link, and its target covers the item, so a screen reader reads the title only.
+- Item titles are `h3`. Set `itemTitleAs` when the block has no title of its own.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-listing-gap` | Space between the heading and the items. Default: `--space-8`. |
+| `--rb-listing-card` | Narrowest card. Default: `16rem`. |
+| `--rb-listing-media` | Width of the picture in a list. Default: `12rem`. |
+
+## API
+
+### `RbListing`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `items` | `RbListingItem[]` |  | In the order they appear. Without any, here or in `groups`, the block renders nothing. |
+| `groups` | `RbListingGroup[]` |  | Items under a title each, after those of `items`. A group without items is left out. |
+| `arrangement` | `list` · `compact` · `cards` | `list` | `list` has room for a summary, `compact` is one line each, `cards` is a grid. |
+| `groupTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the group titles. |
+| `itemTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3`, or `h4` with groups | Level of the item titles. |
+| `more` | `JsxRenderable` |  | After the items, such as a link to all of them. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbListingItem`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` | Required | Title of the item. |
+| `href` | `string` |  | Where the item leads. The whole item is the link's target. |
+| `details` | `JsxRenderable` |  | A date, a price or a place, already written the way it should read. |
+| `summary` | `JsxRenderable` |  | A sentence or two about it. |
+| `media` | `JsxRenderable` |  | A picture, such as an `<img>`. The compact arrangement leaves it out. |
+| `labels` | `JsxRenderable[]` |  | Short words, drawn as badges. |
+
+### `RbListingGroup`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` | Required | What the items share, such as a year, a day or a kind. |
+| `items` | `RbListingItem[]` | Required | What is in the group. |

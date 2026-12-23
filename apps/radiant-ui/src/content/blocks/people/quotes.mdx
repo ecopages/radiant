@@ -1,0 +1,71 @@
+---
+title: Quotes
+description: 'What other people said, each with its source.'
+order: 3
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Quotes
+
+<p class="docs-lede">What other people said, each with its source.</p>
+
+<BlockExample block="quotes" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="quotes" />
+
+## More examples
+
+### Several quotes
+
+Several quotes sit side by side, and one stands large.
+
+<BlockExample block="quotes" example="several-quotes" />
+
+## Accessibility
+
+- `cite` is for machines. Link the source in `source` when readers should reach it.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-quotes-column` | Narrowest quote. Default: `17rem`. |
+| `--rb-quotes-gap` | Space between quotes. Default: `--space-8`. |
+
+## API
+
+### `RbQuotes`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `quotes` | `RbQuote[]` | Required | One quote stands large, several sit side by side. Without any, the block renders nothing. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbQuote`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `text` | `JsxRenderable` | Required | What was said. |
+| `source` | `JsxRenderable` | Required | Who said it. |
+| `role` | `JsxRenderable` |  | What they do, or where they said it. |
+| `media` | `JsxRenderable` |  | Portrait, such as an avatar. |
+| `cite` | `string` |  | Address of the original. |

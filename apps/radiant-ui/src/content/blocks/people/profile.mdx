@@ -1,0 +1,71 @@
+---
+title: Profile
+description: 'A person or a group: a portrait, who they are, and where to find them.'
+order: 1
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Profile
+
+<p class="docs-lede">A person or a group: a portrait, who they are, and where to find them.</p>
+
+<BlockExample block="profile" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="profile" />
+
+## More examples
+
+### Centered
+
+<BlockExample block="profile" example="centered" />
+
+## Accessibility
+
+- The portrait needs a text alternative, such as "Portrait of Ada Moretti".
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-profile-portrait` | Width of the portrait. Default: `10rem`. |
+| `--rb-profile-radius` | Its corner radius. Default: `50%`. |
+
+## API
+
+### `RbProfile`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` | Required | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `media` | `JsxRenderable` |  | Portrait. |
+| `children` | `JsxRenderable` |  | More about the person, usually an `RbProse`. |
+| `links` | `RbLink[]` |  | Where else to find them. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbLink`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `href` | `string` | Required | Where it leads. |
+| `label` | `JsxRenderable` | Required | Text of the link. |
+| `current` | `boolean` |  | The page the reader is on. |
+
+Other attributes, such as `rel`, go to the `<a>`.

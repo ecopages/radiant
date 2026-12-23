@@ -1,0 +1,73 @@
+---
+title: Plans
+description: 'One price told plainly, or a few side by side.'
+order: 4
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Plans
+
+<p class="docs-lede">One price told plainly, or a few side by side.</p>
+
+<BlockExample block="plans" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="plans" />
+
+## More examples
+
+### One price
+
+<BlockExample block="plans" example="one-price" />
+
+## Accessibility
+
+- Name the plan in its link, as in "Start with Studio".
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-plans-column` | Narrowest plan. Default: `15rem`. |
+| `--rb-plans-column-max` | Widest plan. Default: `24rem`. |
+
+## API
+
+### `RbPlans`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `plans` | `RbPlan[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `nameAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the plan names. |
+| `note` | `JsxRenderable` |  | A line under the plans, such as whether tax is included. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbPlan`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `JsxRenderable` | Required | Name of the plan. |
+| `price` | `JsxRenderable` | Required | The price, written the way it should read. |
+| `per` | `JsxRenderable` |  | What the price is for, such as "a month, per studio". |
+| `text` | `JsxRenderable` |  | Who it is for. |
+| `includes` | `JsxRenderable[]` |  | What it includes. |
+| `action` | `JsxRenderable` |  | Link or button. Name the plan in it, as in "Start with Studio". |
+| `badge` | `JsxRenderable` |  | Why to choose this one, such as "Most studios". Makes the plan stand out. |

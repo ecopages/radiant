@@ -4,6 +4,8 @@ import { withDocs } from '@ecopages/docs-kit/app';
 import { lightningCssProcessorPlugin } from '@ecopages/lightningcss-processor';
 import { suffixNesting } from '@ecopages/lightningcss-processor/plugins/suffix-nesting';
 import { tailwindV4Preset } from '@ecopages/lightningcss-processor/presets/tailwind-v4';
+import { docsFrontmatterSchema } from '@ecopages/docs-kit/config';
+import { BLOCKS_COLLECTION, compareBlockEntries } from './src/content/blocks';
 import { docs } from './src/docs.config';
 import { remarkUnwrapJsxText } from './src/mdx/remark-unwrap-jsx-text';
 
@@ -29,6 +31,15 @@ export default defineConfig(
 				}),
 			],
 		},
-		{ mdx: { presentationRemarkPlugins: [remarkUnwrapJsxText] } },
+		{
+			mdx: { presentationRemarkPlugins: [remarkUnwrapJsxText] },
+			collections: {
+				[BLOCKS_COLLECTION]: {
+					contentDir: 'content/blocks',
+					schema: docsFrontmatterSchema,
+					orderBy: compareBlockEntries,
+				},
+			},
+		},
 	),
 );

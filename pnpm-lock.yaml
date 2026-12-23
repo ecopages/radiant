@@ -178,6 +178,9 @@ importers:
       '@ecopages/radiant':
         specifier: workspace:*
         version: link:../../packages/radiant/dist
+      '@ecopages/radiant-blocks':
+        specifier: workspace:*
+        version: link:../../packages/radiant-blocks
       '@ecopages/radiant-themes':
         specifier: workspace:*
         version: link:../../packages/radiant-themes

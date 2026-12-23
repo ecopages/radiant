@@ -1,0 +1,66 @@
+---
+title: Numbers
+description: 'A few figures and what each one counts.'
+order: 3
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Numbers
+
+<p class="docs-lede">A few figures and what each one counts.</p>
+
+<BlockExample block="numbers" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="numbers" />
+
+## More examples
+
+### With a title
+
+<BlockExample block="numbers" example="with-a-title" />
+
+## Accessibility
+
+- It is a description list: each figure is read with what it counts.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-numbers-column` | Narrowest figure. Default: `9rem`. |
+| `--rb-numbers-size` | Size of the figures. Default: grows with the block, from `2rem` to `3rem`. |
+
+## API
+
+### `RbNumbers`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `numbers` | `RbNumber[]` | Required | In the order they appear. Without any, the block renders nothing. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbNumber`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `JsxRenderable` | Required | The figure, written the way it should read, such as `1,200`. |
+| `label` | `JsxRenderable` | Required | What it counts. |

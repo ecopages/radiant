@@ -1,0 +1,64 @@
+---
+title: Article
+description: 'One post, book, product, talk or event, in full.'
+order: 1
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Article
+
+<p class="docs-lede">One post, book, product, talk or event, in full.</p>
+
+<BlockExample block="article" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="article" />
+
+## More examples
+
+### A product
+
+The same block shows a product, a book, a talk or an event. `action` follows the text.
+
+<BlockExample block="article" example="a-product" />
+
+## Accessibility
+
+- The title is an `h1`. Set `titleAs` when the page has one already.
+- Write dates in a `<time>` element.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-article-gap` | Space between the parts. Default: `--space-8`. |
+| `--rb-article-measure` | Widest text. Default: `42rem`. |
+
+## API
+
+### `RbArticle`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` | Required | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h1` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `details` | `JsxRenderable[]` |  | Date, author, price or place, already written the way they should read. |
+| `media` | `JsxRenderable` |  | A picture or a video, between the heading and the body. |
+| `children` | `JsxRenderable` |  | Body, usually an `RbProse`. |
+| `action` | `JsxRenderable` |  | After the body, such as a link to buy or to book. |
+
+Other attributes go to the root element, and so does `class`.

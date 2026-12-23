@@ -1,0 +1,65 @@
+---
+title: Logos
+description: 'Clients, partners or press.'
+order: 4
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Logos
+
+<p class="docs-lede">Clients, partners or press.</p>
+
+<BlockExample block="logos" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="logos" />
+
+## More examples
+
+### Linked and centered
+
+<BlockExample block="logos" example="linked-and-centered" />
+
+## Accessibility
+
+- `name` is the text alternative. Leave that of the picture itself empty.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-logos-size` | Side of a square logo. The others get the same area. Default: `3rem`. |
+| `--rb-logos-gap` | Space between logos. Default: `--space-8`. |
+
+## API
+
+### `RbLogos`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `JsxRenderable` |  | A few words above them, such as "Written about in". |
+| `logos` | `RbLogo[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `align` | `start` · `center` | `start` | Side they line up on. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbLogo`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | Required | Whose logo it is. The text alternative of the picture, so leave that of the picture itself empty. |
+| `media` | `JsxRenderable` | Required | The logo: an inline SVG that uses `currentColor`, or a picture. |
+| `ratio` | `number` | `1` | Width divided by height, such as `4` for a long wordmark. Evens out how large the logos look. |
+| `href` | `string` |  | Where the logo leads. |

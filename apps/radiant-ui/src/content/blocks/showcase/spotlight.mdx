@@ -1,0 +1,66 @@
+---
+title: Spotlight
+description: 'One project, book, product or event, beside its picture.'
+order: 1
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Spotlight
+
+<p class="docs-lede">One project, book, product or event, beside its picture.</p>
+
+<BlockExample block="spotlight" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="spotlight" />
+
+## More examples
+
+### Picture at the end
+
+`mediaSide="end"` puts the picture after the text.
+
+<BlockExample block="spotlight" example="picture-at-the-end" />
+
+## Accessibility
+
+- The picture comes first in the page, on whichever side it shows.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-spotlight-gap` | Space between picture and text. Default: `--space-10`. |
+| `--rb-spotlight-media` | Share of the row the picture takes. Default: `1fr`, as much as the text. |
+
+## API
+
+### `RbSpotlight`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` | Required | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `media` | `JsxRenderable` | Required | Picture of it. |
+| `mediaSide` | `start` · `end` | `start` | Side the picture is on, once there is room beside it. |
+| `details` | `JsxRenderable[]` |  | Date, price or place, already written the way they should read. |
+| `children` | `JsxRenderable` |  | More about it, usually an `RbProse` or an `RbFacts`. |
+| `quote` | `{ text: JsxRenderable` |  | A few words someone said about it. |
+| `source` | `JsxRenderable` | Required | Who said it. |
+| `actions` | `JsxRenderable` |  | Links or buttons, such as one per shop. |
+
+Other attributes go to the root element, and so does `class`.

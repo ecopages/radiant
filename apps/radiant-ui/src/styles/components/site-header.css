@@ -52,4 +52,10 @@
 
 .docs-site-header .ui-logo {
 	white-space: nowrap;
+
+	/** On a phone the mark stands alone, so the links fit. The name is still read out. */
+	@media (width < 30rem) {
+		gap: 0;
+		font-size: 0;
+	}
 }

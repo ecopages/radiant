@@ -1,0 +1,78 @@
+import type { JsxRenderable } from '@ecopages/jsx';
+import { SiteHeaderExample } from './blocks/page/site-header.default';
+import { SiteHeaderWithActions } from './blocks/page/site-header.with-actions';
+import { HeroExample } from './blocks/page/hero.default';
+import { HeroBesideAPicture } from './blocks/page/hero.beside-a-picture';
+import { HeroCentered } from './blocks/page/hero.centered';
+import { NoticeExample } from './blocks/page/notice.default';
+import { NoticeInThePage } from './blocks/page/notice.in-the-page';
+import { InviteExample } from './blocks/page/invite.default';
+import { InviteWithAForm } from './blocks/page/invite.with-a-form';
+import { InviteClosingAPage } from './blocks/page/invite.closing-a-page';
+import { SiteFooterExample } from './blocks/page/site-footer.default';
+import { SiteFooterOneLine } from './blocks/page/site-footer.one-line';
+import { ArticleExample } from './blocks/writing/article.default';
+import { ArticleAProduct } from './blocks/writing/article.a-product';
+import { ProseExample } from './blocks/writing/prose.default';
+import { FigureExample } from './blocks/writing/figure.default';
+import { GalleryExample } from './blocks/writing/gallery.default';
+import { ListingExample } from './blocks/lists/listing.default';
+import { ListingAsCards } from './blocks/lists/listing.as-cards';
+import { ListingEvents } from './blocks/lists/listing.events';
+import { LinkListExample } from './blocks/lists/link-list.default';
+import { LinkListCentered } from './blocks/lists/link-list.centered';
+import { ChronicleExample } from './blocks/lists/chronicle.default';
+import { ChronicleAChangelog } from './blocks/lists/chronicle.a-changelog';
+import { FactsExample } from './blocks/lists/facts.default';
+import { FactsInGroups } from './blocks/lists/facts.in-groups';
+import { QuestionsExample } from './blocks/lists/questions.default';
+import { QuestionsOneOpenAtATime } from './blocks/lists/questions.one-open-at-a-time';
+import { ProfileExample } from './blocks/people/profile.default';
+import { ProfileCentered } from './blocks/people/profile.centered';
+import { PeopleExample } from './blocks/people/people.default';
+import { PeopleWithAvatars } from './blocks/people/people.with-avatars';
+import { QuotesExample } from './blocks/people/quotes.default';
+import { QuotesSeveralQuotes } from './blocks/people/quotes.several-quotes';
+import { LogosExample } from './blocks/people/logos.default';
+import { LogosLinkedAndCentered } from './blocks/people/logos.linked-and-centered';
+import { SpotlightExample } from './blocks/showcase/spotlight.default';
+import { SpotlightPictureAtTheEnd } from './blocks/showcase/spotlight.picture-at-the-end';
+import { PointsExample } from './blocks/showcase/points.default';
+import { PointsStepsInOrder } from './blocks/showcase/points.steps-in-order';
+import { PointsWithIcons } from './blocks/showcase/points.with-icons';
+import { NumbersExample } from './blocks/showcase/numbers.default';
+import { NumbersWithATitle } from './blocks/showcase/numbers.with-a-title';
+import { PlansExample } from './blocks/showcase/plans.default';
+import { PlansOnePrice } from './blocks/showcase/plans.one-price';
+
+/**
+ * The examples of each block, by the block's name and the example's. The first one is the block's preview.
+ *
+ * @remarks
+ * Each lives in `blocks/<section>/<block>.<example>.tsx`, and the page shows that file as its code, so the two cannot
+ * differ.
+ */
+export const BLOCK_EXAMPLES: Readonly<Record<string, Readonly<Record<string, () => JsxRenderable>>>> = {
+	'site-header': { default: SiteHeaderExample, 'with-actions': SiteHeaderWithActions },
+	hero: { default: HeroExample, 'beside-a-picture': HeroBesideAPicture, centered: HeroCentered },
+	notice: { default: NoticeExample, 'in-the-page': NoticeInThePage },
+	invite: { default: InviteExample, 'with-a-form': InviteWithAForm, 'closing-a-page': InviteClosingAPage },
+	'site-footer': { default: SiteFooterExample, 'one-line': SiteFooterOneLine },
+	article: { default: ArticleExample, 'a-product': ArticleAProduct },
+	prose: { default: ProseExample },
+	figure: { default: FigureExample },
+	gallery: { default: GalleryExample },
+	listing: { default: ListingExample, 'as-cards': ListingAsCards, events: ListingEvents },
+	'link-list': { default: LinkListExample, centered: LinkListCentered },
+	chronicle: { default: ChronicleExample, 'a-changelog': ChronicleAChangelog },
+	facts: { default: FactsExample, 'in-groups': FactsInGroups },
+	questions: { default: QuestionsExample, 'one-open-at-a-time': QuestionsOneOpenAtATime },
+	profile: { default: ProfileExample, centered: ProfileCentered },
+	people: { default: PeopleExample, 'with-avatars': PeopleWithAvatars },
+	quotes: { default: QuotesExample, 'several-quotes': QuotesSeveralQuotes },
+	logos: { default: LogosExample, 'linked-and-centered': LogosLinkedAndCentered },
+	spotlight: { default: SpotlightExample, 'picture-at-the-end': SpotlightPictureAtTheEnd },
+	points: { default: PointsExample, 'steps-in-order': PointsStepsInOrder, 'with-icons': PointsWithIcons },
+	numbers: { default: NumbersExample, 'with-a-title': NumbersWithATitle },
+	plans: { default: PlansExample, 'one-price': PlansOnePrice },
+};

@@ -1,0 +1,80 @@
+---
+title: People
+description: 'Speakers, makers or a team.'
+order: 2
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# People
+
+<p class="docs-lede">Speakers, makers or a team.</p>
+
+<BlockExample block="people" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="people" />
+
+## More examples
+
+### With avatars
+
+<BlockExample block="people" example="with-avatars" />
+
+## Accessibility
+
+- Leave the text alternative of a portrait empty: the name is beside it.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-people-column` | Narrowest person. Default: `13rem`. |
+| `--rb-people-portrait` | Width of a portrait that is not an avatar. Default: `6rem`. |
+
+## API
+
+### `RbPeople`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `people` | `RbPerson[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `nameAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the names. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbPerson`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `JsxRenderable` | Required | Name of the person. |
+| `role` | `JsxRenderable` |  | What they do. |
+| `text` | `JsxRenderable` |  | A sentence about them. |
+| `media` | `JsxRenderable` |  | Portrait, such as an avatar. Leave its text alternative empty: the name is beside it. |
+| `links` | `RbLink[]` |  | Where else to find them. |
+
+### `RbLink`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `href` | `string` | Required | Where it leads. |
+| `label` | `JsxRenderable` | Required | Text of the link. |
+| `current` | `boolean` |  | The page the reader is on. |
+
+Other attributes, such as `rel`, go to the `<a>`.
