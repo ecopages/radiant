@@ -25,16 +25,12 @@
 	"scripts": {
 		"build:framework": "pnpm --filter @ecopages/vite-plugin-radiant build:lib && pnpm --filter @ecopages/storybook-radiant-vite build",
 		"lint": "oxlint",
-		"storybook": "pnpm run build:storybook-deps && pnpm run build:framework && pnpm --filter @ecopages/storybook-radiant-vite exec storybook dev -p 6006 -c ../radiant-ui/.storybook",
-		"build-storybook": "pnpm run build:storybook-deps && pnpm run build:framework && pnpm --filter @ecopages/storybook-radiant-vite exec storybook build -c ../radiant-ui/.storybook",
 		"build:storybook-deps": "pnpm --filter @ecopages/radiant-ui build:lib && pnpm --filter @ecopages/radiant-themes build:lib",
 		"test": "vitest run",
 		"test:unit": "vitest run --project=unit --project=media --project=autoplay-policy",
 		"test:all": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && pnpm run test:prebuilt",
 		"test:prebuilt": "pnpm --workspace-root run test:declarations && vitest run",
-		"test:storybook": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && vitest run --project=storybook",
-		"test:ssr": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && vitest run --project=ssr && node --import tsx ./scripts/test-storybook-ssr.ts",
-		"test:ssr:smoke": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && node --import tsx ./scripts/test-storybook-ssr.ts --smoke",
+		"test:ssr": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && vitest run --project=ssr",
 		"clean": "rm -rf dist",
 		"generate:exports": "node --import tsx ./scripts/generate-exports.ts",
 		"build:files": "node --import tsx ./scripts/build.ts",
@@ -53,7 +49,6 @@
 		"@babel/core": "^7.28.0",
 		"@babel/plugin-proposal-decorators": "^7.28.0",
 		"@babel/plugin-syntax-typescript": "^7.28.0",
-		"@chromatic-com/storybook": "^5.2.1",
 		"@ecopages/jsx": "workspace:*",
 		"@ecopages/oxlint-config": "workspace:*",
 		"@ecopages/radiant": "workspace:*",
@@ -728,10 +723,5 @@
 		"./window-splitter/styles.css": {
 			"default": "./dist/components/ui/window-splitter/window-splitter.css"
 		}
-	},
-	"msw": {
-		"workerDirectory": [
-			"public"
-		]
 	}
 }

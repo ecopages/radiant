@@ -6,14 +6,14 @@ export type SsrRenderMode = (typeof SSR_RENDER_MODES)[number];
 
 /** Fixed PR smoke subset — one story per SSR pattern. */
 export const SSR_SMOKE_STORY_IDS = [
-	'components-button--variants',
-	'components-alert--default',
-	'components-tabs--default',
-	'components-dialog--default',
-	'components-combobox--default',
-	'components-toast--default',
-	'components-meter--default',
-	'components-select--with-tag-group',
+	'ui-components-button--variants',
+	'ui-components-alert--default',
+	'ui-components-tabs--default',
+	'ui-components-dialog--default',
+	'ui-components-combobox--default',
+	'ui-components-toast--default',
+	'ui-components-meter--default',
+	'ui-components-select--with-tag-group',
 ] as const;
 
 /**
@@ -52,7 +52,7 @@ export function resolveStoryIds(index: StoryIndex, smoke: boolean): string[] {
 	}
 
 	return Object.entries(index.entries)
-		.filter(([, entry]) => entry.type === 'story' && entry.title.startsWith('Components/'))
+		.filter(([, entry]) => entry.type === 'story' && entry.title.startsWith('UI/Components/'))
 		.map(([id]) => id);
 }
 

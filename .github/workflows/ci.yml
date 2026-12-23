@@ -201,6 +201,9 @@ jobs:
             - name: Run Radiant UI tests
               run: pnpm --filter @ecopages/radiant-ui test:all
 
+            - name: Run story tests
+              run: pnpm --filter @ecopages/storybook-app test:all
+
             # build:lib runs generate:exports, which rewrites tracked sources (exports, index.ts,
             # styles.css, the colour-alias block in semantic.css). The build then passes on a stale
             # checkout, so fail here when the regenerated output was not committed.
@@ -237,4 +240,4 @@ jobs:
               run: pnpm exec playwright install chromium --with-deps
 
             - name: Run Storybook SSR smoke tests
-              run: pnpm --filter @ecopages/radiant-ui test:ssr:smoke
+              run: pnpm --filter @ecopages/storybook-app test:ssr:smoke
