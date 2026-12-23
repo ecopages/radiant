@@ -1,0 +1,52 @@
+@layer components {
+	.rb-gallery {
+		--rb-gallery-gap: var(--space-4);
+		--rb-gallery-column: 14rem;
+		--rb-gallery-ratio: 4 / 3;
+		container: rb-gallery / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-gallery__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+	}
+
+	.rb-gallery__items {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--rb-gallery-column)), 1fr));
+		gap: var(--rb-gallery-gap);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rb-gallery__item {
+		margin: 0;
+	}
+
+	.rb-gallery__media {
+		overflow: hidden;
+		aspect-ratio: var(--rb-gallery-ratio);
+		border-radius: var(--radius-container);
+	}
+
+	.rb-gallery__media > *,
+	.rb-gallery__media img {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	.rb-gallery__caption {
+		margin-block-start: var(--space-2);
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+	}
+
+	.rb-gallery--center .rb-gallery__caption {
+		text-align: center;
+	}
+}

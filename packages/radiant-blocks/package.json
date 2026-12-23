@@ -63,12 +63,82 @@
 		"./style-dependencies": {
 			"default": "./dist/style-dependencies.json"
 		},
+		"./article": {
+			"types": "./dist/blocks/article/index.d.ts",
+			"import": "./dist/blocks/article/index.js"
+		},
+		"./article/styles.css": {
+			"default": "./dist/blocks/article/article.css"
+		},
+		"./figure": {
+			"types": "./dist/blocks/figure/index.d.ts",
+			"import": "./dist/blocks/figure/index.js"
+		},
+		"./figure/styles.css": {
+			"default": "./dist/blocks/figure/figure.css"
+		},
+		"./gallery": {
+			"types": "./dist/blocks/gallery/index.d.ts",
+			"import": "./dist/blocks/gallery/index.js"
+		},
+		"./gallery/styles.css": {
+			"default": "./dist/blocks/gallery/gallery.css"
+		},
 		"./hero": {
 			"types": "./dist/blocks/hero/index.d.ts",
 			"import": "./dist/blocks/hero/index.js"
 		},
 		"./hero/styles.css": {
 			"default": "./dist/blocks/hero/hero.css"
+		},
+		"./invite": {
+			"types": "./dist/blocks/invite/index.d.ts",
+			"import": "./dist/blocks/invite/index.js"
+		},
+		"./invite/styles.css": {
+			"default": "./dist/blocks/invite/invite.css"
+		},
+		"./link-list": {
+			"types": "./dist/blocks/link-list/index.d.ts",
+			"import": "./dist/blocks/link-list/index.js"
+		},
+		"./link-list/styles.css": {
+			"default": "./dist/blocks/link-list/link-list.css"
+		},
+		"./listing": {
+			"types": "./dist/blocks/listing/index.d.ts",
+			"import": "./dist/blocks/listing/index.js"
+		},
+		"./listing/styles.css": {
+			"default": "./dist/blocks/listing/listing.css"
+		},
+		"./profile": {
+			"types": "./dist/blocks/profile/index.d.ts",
+			"import": "./dist/blocks/profile/index.js"
+		},
+		"./profile/styles.css": {
+			"default": "./dist/blocks/profile/profile.css"
+		},
+		"./prose": {
+			"types": "./dist/blocks/prose/index.d.ts",
+			"import": "./dist/blocks/prose/index.js"
+		},
+		"./prose/styles.css": {
+			"default": "./dist/blocks/prose/prose.css"
+		},
+		"./site-footer": {
+			"types": "./dist/blocks/site-footer/index.d.ts",
+			"import": "./dist/blocks/site-footer/index.js"
+		},
+		"./site-footer/styles.css": {
+			"default": "./dist/blocks/site-footer/site-footer.css"
+		},
+		"./site-header": {
+			"types": "./dist/blocks/site-header/index.d.ts",
+			"import": "./dist/blocks/site-header/index.js"
+		},
+		"./site-header/styles.css": {
+			"default": "./dist/blocks/site-header/site-header.css"
 		}
 	}
 }

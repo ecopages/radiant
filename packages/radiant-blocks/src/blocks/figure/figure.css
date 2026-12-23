@@ -1,0 +1,33 @@
+@layer components {
+	.rb-figure {
+		--rb-figure-radius: var(--radius-container);
+		container: rb-figure / inline-size;
+	}
+
+	figure.rb-figure {
+		margin: 0;
+	}
+
+	.rb-figure__media {
+		overflow: hidden;
+		border-radius: var(--rb-figure-radius);
+	}
+
+	.rb-figure__media > *,
+	.rb-figure__media img {
+		display: block;
+		inline-size: 100%;
+	}
+
+	.rb-figure__caption {
+		margin-block-start: var(--space-3);
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+		line-height: var(--leading-body);
+		text-wrap: pretty;
+	}
+
+	.rb-figure--center .rb-figure__caption {
+		text-align: center;
+	}
+}

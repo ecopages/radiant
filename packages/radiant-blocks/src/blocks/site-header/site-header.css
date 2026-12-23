@@ -1,0 +1,73 @@
+@layer components {
+	.rb-site-header {
+		--rb-site-header-gap: var(--space-6);
+		container: rb-site-header / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-site-header__inner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: var(--rb-site-header-gap);
+		row-gap: var(--space-2);
+	}
+
+	.rb-site-header__brand {
+		font-weight: var(--weight-semibold);
+	}
+
+	.rb-site-header__brand a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.rb-site-header__nav {
+		order: 1;
+		inline-size: 100%;
+	}
+
+	.rb-site-header__links {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: var(--space-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rb-site-header__link {
+		display: inline-block;
+		padding-block: var(--space-2);
+		color: var(--on-surface);
+		font-size: var(--text-sm);
+		text-decoration: none;
+		text-underline-offset: 0.4em;
+	}
+
+	.rb-site-header__link:hover {
+		color: var(--on-background);
+		text-decoration: underline;
+	}
+
+	.rb-site-header__link[aria-current='page'] {
+		color: var(--on-background);
+		font-weight: var(--weight-medium);
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+	}
+
+	.rb-site-header__actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin-inline-start: auto;
+	}
+
+	@container rb-site-header (inline-size >= 40rem) {
+		.rb-site-header__nav {
+			order: 0;
+			inline-size: auto;
+		}
+	}
+}

@@ -1,0 +1,78 @@
+@layer components {
+	.rb-link-list {
+		--rb-link-list-gap: var(--space-5);
+		container: rb-link-list / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-link-list__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--rb-link-list-gap);
+	}
+
+	.rb-link-list__items {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rb-link-list__item {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding-block: var(--space-3);
+		border-block-start: 1px solid var(--border);
+	}
+
+	.rb-link-list__item:last-child {
+		border-block-end: 1px solid var(--border);
+	}
+
+	.rb-link-list__media {
+		display: flex;
+		flex: none;
+	}
+
+	.rb-link-list__text {
+		min-inline-size: 0;
+	}
+
+	.rb-link-list__link {
+		color: inherit;
+		font-weight: var(--weight-medium);
+		text-decoration: none;
+		text-underline-offset: 0.2em;
+	}
+
+	.rb-link-list__link::after {
+		position: absolute;
+		inset: 0;
+		border-radius: var(--radius-control);
+		content: '';
+	}
+
+	.rb-link-list__link:is(:hover, [aria-current='page']) {
+		text-decoration: underline;
+	}
+
+	.rb-link-list__link:focus-visible {
+		outline: none;
+	}
+
+	.rb-link-list__link:focus-visible::after {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+	}
+
+	.rb-link-list__note {
+		margin: var(--space-1) 0 0;
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+	}
+
+	.rb-link-list--center .rb-link-list__item {
+		flex-direction: column;
+		text-align: center;
+	}
+}
