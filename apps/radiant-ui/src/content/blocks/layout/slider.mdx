@@ -1,0 +1,65 @@
+---
+title: Slider
+description: 'Items of your own in one row that the reader moves through sideways.'
+order: 2
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Slider
+
+<p class="docs-lede">Items of your own in one row that the reader moves through sideways.</p>
+
+<BlockExample block="slider" example="default" />
+
+## Pictures
+
+Without `previousLabel` and `nextLabel` there are no buttons.
+
+<BlockExample block="slider" example="pictures" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="slider" />
+
+## Accessibility
+
+- The track is a named region that takes focus. The arrow keys move through it, and so do touch and the scrollbar.
+- What takes focus inside an item scrolls into view.
+- The buttons are drawn by the browser from CSS. Chrome and Edge have them; other browsers show the track without them.
+- Give `label` a name of its own when a page has several.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-slider-column` | Width of an item, at most 85% of the track. Default: `18rem`. |
+| `--rb-slider-gap` | Space between items. Default: `--space-5`. |
+
+## API
+
+### `RbSlider`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `items` | `JsxRenderable[]` | Required | Anything, in the order it appears. Without any, the block renders nothing. |
+| `label` | `string` | Required | What is in the track, read when focus reaches it. |
+| `previousLabel` | `string` |  | Name of the button that scrolls back. |
+| `nextLabel` | `string` |  | Name of the button that scrolls on. |
+
+Other attributes go to the root element, and so does `class`.

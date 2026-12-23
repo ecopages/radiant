@@ -98,6 +98,20 @@
 		"./gallery/styles.css": {
 			"default": "./dist/blocks/gallery/gallery.css"
 		},
+		"./grid": {
+			"types": "./dist/blocks/grid/index.d.ts",
+			"import": "./dist/blocks/grid/index.js"
+		},
+		"./grid/styles.css": {
+			"default": "./dist/blocks/grid/grid.css"
+		},
+		"./grid-slider": {
+			"types": "./dist/blocks/grid-slider/index.d.ts",
+			"import": "./dist/blocks/grid-slider/index.js"
+		},
+		"./grid-slider/styles.css": {
+			"default": "./dist/blocks/grid-slider/grid-slider.css"
+		},
 		"./hero": {
 			"types": "./dist/blocks/hero/index.d.ts",
 			"import": "./dist/blocks/hero/index.js"
@@ -209,6 +223,13 @@
 		},
 		"./site-header/styles.css": {
 			"default": "./dist/blocks/site-header/site-header.css"
+		},
+		"./slider": {
+			"types": "./dist/blocks/slider/index.d.ts",
+			"import": "./dist/blocks/slider/index.js"
+		},
+		"./slider/styles.css": {
+			"default": "./dist/blocks/slider/slider.css"
 		},
 		"./spotlight": {
 			"types": "./dist/blocks/spotlight/index.d.ts",

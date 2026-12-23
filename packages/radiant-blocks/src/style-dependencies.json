@@ -51,6 +51,28 @@
 				"@ecopages/radiant-blocks/gallery/styles.css"
 			]
 		},
+		"grid": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/grid/styles.css"
+			]
+		},
+		"grid-slider": {
+			"components": [
+				"heading",
+				"scroll-area"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-ui/scroll-area/styles.css",
+				"@ecopages/radiant-blocks/grid-slider/styles.css"
+			]
+		},
 		"hero": {
 			"components": [
 				"heading"
@@ -202,6 +224,18 @@
 			"components": [],
 			"styles": [
 				"@ecopages/radiant-blocks/site-header/styles.css"
+			]
+		},
+		"slider": {
+			"components": [
+				"heading",
+				"scroll-area"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-ui/scroll-area/styles.css",
+				"@ecopages/radiant-blocks/slider/styles.css"
 			]
 		},
 		"spotlight": {

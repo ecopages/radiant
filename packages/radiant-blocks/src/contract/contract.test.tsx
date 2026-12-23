@@ -5,7 +5,8 @@ import type { JsxRenderable } from '@ecopages/jsx';
 import './contract.css';
 import { blockCases } from './block-stories';
 
-type Box = { rect: DOMRect; item?: Element };
+/** `scrolled` marks a box in a track that scrolls sideways, where part of it is out of sight until scrolled to. */
+type Box = { rect: DOMRect; item?: Element; scrolled: boolean };
 
 const NARROW = 320;
 const WIDE = 1100;
@@ -31,8 +32,9 @@ describe('the contract every block follows, in a page', () => {
 		const boxes: Box[] = [];
 		const add = (part: Element, rects: Iterable<DOMRect>) => {
 			const item = part.closest('[class$="__item"], [class*="__item "]') ?? undefined;
+			const scrolled = isScrolled(part, root);
 			for (const rect of rects) {
-				if (rect.width > 0) boxes.push({ rect, item });
+				if (rect.width > 0) boxes.push({ rect, item, scrolled });
 			}
 		};
 		const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -70,9 +72,11 @@ describe('the contract every block follows, in a page', () => {
 			const { page, root } = mount(render(), { width: NARROW });
 			const { left, right } = page.getBoundingClientRect();
 			expect(root.scrollWidth, dir).toBeLessThanOrEqual(NARROW);
-			for (const { rect: box } of visibleBoxes(root)) {
-				expect(box.left, dir).toBeGreaterThanOrEqual(left - 1);
-				expect(box.right, dir).toBeLessThanOrEqual(right + 1);
+			for (const { rect: box, item, scrolled } of visibleBoxes(root)) {
+				const around = scrolled ? item!.getBoundingClientRect() : { left, right };
+				expect(box.left, dir).toBeGreaterThanOrEqual(around.left - 1);
+				expect(box.right, dir).toBeLessThanOrEqual(around.right + 1);
+				expect(around.right - around.left, dir).toBeLessThanOrEqual(NARROW);
 			}
 			page.remove();
 		}
@@ -83,7 +87,9 @@ describe('the contract every block follows, in a page', () => {
 			document.documentElement.dir = dir;
 			const { page, root } = mount(render());
 			const { left, right } = page.getBoundingClientRect();
-			const boxes = Array.from(root.querySelectorAll('[class*="rb-"]'), (part) => part.getBoundingClientRect());
+			const boxes = Array.from(root.querySelectorAll('[class*="rb-"]'))
+				.filter((part) => part.getClientRects().length > 0)
+				.map((part) => part.getBoundingClientRect());
 			const starts = boxes.map((box) => Math.round(dir === 'rtl' ? right - box.right : box.left - left));
 			page.remove();
 			return starts;
@@ -102,8 +108,9 @@ describe('the contract every block follows, in a page', () => {
 			const page = centered.page.getBoundingClientRect();
 			const boxes = visibleBoxes(centered.root);
 			const items = new Set(boxes.flatMap(({ item }) => item ?? []));
+			const still = new Set(boxes.flatMap(({ item, scrolled }) => (scrolled ? [] : (item ?? []))));
 			const loose = boxes.filter(({ item }) => !item).map(({ rect }) => rect);
-			expectCentered([...loose, ...Array.from(items, (item) => item.getBoundingClientRect())], page);
+			expectCentered([...loose, ...Array.from(still, (item) => item.getBoundingClientRect())], page);
 			for (const item of items) {
 				const inItem = boxes.filter((box) => box.item === item).map(({ rect }) => rect);
 				expectCentered(inItem, item.getBoundingClientRect());
@@ -116,6 +123,15 @@ describe('the contract every block follows, in a page', () => {
 		},
 	);
 });
+
+/** Whether something between a part and the root scrolls sideways. A row there starts at the start, however aligned. */
+function isScrolled(part: Element, root: Element): boolean {
+	for (let box: Element | null = part; box && box !== root; box = box.parentElement) {
+		if (box.scrollWidth > box.clientWidth && ['auto', 'scroll'].includes(getComputedStyle(box).overflowX))
+			return true;
+	}
+	return false;
+}
 
 /** Expects every line of boxes in the middle of `around`. Boxes side by side are centered as a whole, not each. */
 function expectCentered(boxes: DOMRect[], around: DOMRect): void {

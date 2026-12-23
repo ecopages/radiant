@@ -1,0 +1,60 @@
+---
+title: Grid
+description: 'Items of your own in as many columns as fit.'
+order: 1
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Grid
+
+<p class="docs-lede">Items of your own in as many columns as fit.</p>
+
+<BlockExample block="grid" example="default" />
+
+## Narrow columns
+
+Set the narrowest column and the space between items.
+
+<BlockExample block="grid" example="narrow-columns" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="grid" />
+
+## Accessibility
+
+- The items are a list, so a screen reader says how many there are.
+- Give every picture a text alternative. An empty one says it is decoration.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-grid-column` | Narrowest column. Default: `16rem`. |
+| `--rb-grid-gap` | Space between items. Default: `--space-5`. |
+
+## API
+
+### `RbGrid`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `items` | `JsxRenderable[]` | Required | Anything, in the order it appears. Without any, the block renders nothing. |
+
+Other attributes go to the root element, and so does `class`.

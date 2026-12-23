@@ -27,6 +27,12 @@ import { FactsExample } from './blocks/lists/facts.default';
 import { FactsInGroups } from './blocks/lists/facts.in-groups';
 import { QuestionsExample } from './blocks/lists/questions.default';
 import { QuestionsOneOpenAtATime } from './blocks/lists/questions.one-open-at-a-time';
+import { GridExample } from './blocks/layout/grid.default';
+import { GridNarrowColumns } from './blocks/layout/grid.narrow-columns';
+import { SliderExample } from './blocks/layout/slider.default';
+import { SliderPictures } from './blocks/layout/slider.pictures';
+import { GridSliderExample } from './blocks/layout/grid-slider.default';
+import { GridSliderCentered } from './blocks/layout/grid-slider.centered';
 import { ProfileExample } from './blocks/people/profile.default';
 import { ProfileCentered } from './blocks/people/profile.centered';
 import { PeopleExample } from './blocks/people/people.default';
@@ -67,6 +73,9 @@ export const BLOCK_EXAMPLES: Readonly<Record<string, Readonly<Record<string, () 
 	chronicle: { default: ChronicleExample, 'a-changelog': ChronicleAChangelog },
 	facts: { default: FactsExample, 'in-groups': FactsInGroups },
 	questions: { default: QuestionsExample, 'one-open-at-a-time': QuestionsOneOpenAtATime },
+	grid: { default: GridExample, 'narrow-columns': GridNarrowColumns },
+	slider: { default: SliderExample, pictures: SliderPictures },
+	'grid-slider': { default: GridSliderExample, centered: GridSliderCentered },
 	profile: { default: ProfileExample, centered: ProfileCentered },
 	people: { default: PeopleExample, 'with-avatars': PeopleWithAvatars },
 	quotes: { default: QuotesExample, 'several-quotes': QuotesSeveralQuotes },

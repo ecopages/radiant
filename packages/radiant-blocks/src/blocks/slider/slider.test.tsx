@@ -1,0 +1,101 @@
+import { createRoot } from '@ecopages/jsx/client';
+import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import '../../contract/contract.css';
+import '@ecopages/radiant-ui/scroll-area/styles.css';
+import './slider.css';
+import { RbSlider, type RbSliderProps } from './slider';
+
+const items = Array.from({ length: 6 }, (_, index) => <a href={`#${index}`}>Item {index + 1}</a>);
+
+/** The browser animates a scroll made with the keyboard, and a key pressed during one does not count in full. */
+async function settled(track: Element): Promise<void> {
+	let before = Number.NaN;
+	while (before !== track.scrollLeft) {
+		before = track.scrollLeft;
+		await new Promise((resolve) => setTimeout(resolve, 150));
+	}
+}
+
+describe('RbSlider', () => {
+	afterEach(() => document.body.replaceChildren());
+
+	function mount(props: Partial<RbSliderProps> = {}, dir = 'ltr') {
+		const container = document.createElement('div');
+		container.dir = dir;
+		container.style.inlineSize = '320px';
+		document.body.append(container);
+		createRoot(container).render(<RbSlider label="Talks" items={items} {...props} />);
+		return {
+			track: container.querySelector<HTMLElement>('[role="region"]')!,
+			parts: [...container.querySelectorAll<HTMLElement>('.rb-slider__item')],
+		};
+	}
+
+	/** Scrolls at once, as for a reader who asks for less motion, so a key press never lands in a moving track. */
+	function mountStill(props?: Partial<RbSliderProps>, dir?: string) {
+		const mounted = mount(props, dir);
+		mounted.track.style.scrollBehavior = 'auto';
+		return mounted;
+	}
+
+	const inView = (item: Element, track: Element) => {
+		const { left, right } = item.getBoundingClientRect();
+		const around = track.getBoundingClientRect();
+		return left >= around.left - 1 && right <= around.right + 1;
+	};
+
+	it('shows part of the next item', () => {
+		const { track, parts } = mount();
+		const edge = track.getBoundingClientRect().right;
+		expect(parts[1].getBoundingClientRect().left).toBeLessThan(edge);
+		expect(parts[1].getBoundingClientRect().right).toBeGreaterThan(edge);
+	});
+
+	it.each([
+		['ltr', '{ArrowRight}'],
+		['rtl', '{ArrowLeft}'],
+	])('is a named stop for the Tab key that the arrow keys move through, in %s', async (dir, onward) => {
+		const { track, parts } = mountStill({}, dir);
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).toBe(track);
+		expect(track.getAttribute('aria-label')).toBe('Talks');
+
+		for (const item of parts.slice(1)) {
+			await userEvent.keyboard(onward);
+			await settled(track);
+			expect(inView(item, track), item.textContent!).toBe(true);
+		}
+	});
+
+	it('brings every item into view as the Tab key reaches what is in it', async () => {
+		const { track, parts } = mountStill();
+		await userEvent.keyboard('{Tab}');
+		for (const [index, item] of parts.entries()) {
+			await userEvent.keyboard('{Tab}');
+			expect(document.activeElement?.textContent).toBe(`Item ${index + 1}`);
+			await expect.poll(() => inView(item, track), { message: `item ${index + 1}` }).toBe(true);
+		}
+	});
+
+	it('does not fade over an item that has focus', async () => {
+		const { track } = mountStill();
+		await userEvent.keyboard('{Tab}{Tab}{Tab}');
+		expect(document.activeElement?.textContent).toBe('Item 2');
+		expect(getComputedStyle(track).maskImage).toBe('none');
+	});
+
+	it.each([
+		[{}, false],
+		[{ previousLabel: 'Previous' }, false],
+		[{ previousLabel: 'Previous', nextLabel: 'Next' }, true],
+	])('asks for buttons only when both have a name: %o', (props, named) => {
+		const { track } = mount(props);
+		expect([track.hasAttribute('data-previous'), track.hasAttribute('data-next')]).toEqual([named, named]);
+	});
+
+	it('renders nothing without items', () => {
+		mount({ items: [] });
+		expect(document.querySelector('.rb-slider')).toBeNull();
+	});
+});

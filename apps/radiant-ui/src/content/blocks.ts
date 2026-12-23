@@ -12,6 +12,7 @@ export const BLOCK_SECTIONS = {
 	page: { title: 'Page' },
 	writing: { title: 'Writing' },
 	lists: { title: 'Lists' },
+	layout: { title: 'Layout' },
 	people: { title: 'People' },
 	showcase: { title: 'Showcase' },
 } as const satisfies Record<string, { title: string }>;

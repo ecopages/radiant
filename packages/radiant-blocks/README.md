@@ -65,9 +65,9 @@ Every block keeps these rules, and `src/contract` tests each of them on every st
 - One root that takes `id`, `class` and `data-*`, with no script and no custom element in the server's HTML
 - No outer margin, and the full width of its container
 - No accessibility violation, in light and in dark
-- Nothing wider than a 320px container, in either direction
+- Nothing wider than a 320px container, in either direction, except what a row of items scrolls to
 - The same layout mirrored from right to left
-- Text on the side `align` says
+- Text on the side `align` says. A row that scrolls starts at the start
 - Class and property names, documented properties, theme roles only, and no window width in the stylesheet
 
 Test the rest in the block's own test: anything that opens, counts or is left out.
