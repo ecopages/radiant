@@ -1,0 +1,91 @@
+---
+title: One-Time Code
+description: A one-time code field asks for the short code from a message or an authenticator app.
+---
+
+import { meta as OneTimeCodeMeta, Default, LettersAndDigits } from '@/content/stories/one-time-code';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# One-Time Code
+
+<p class="docs-lede">A one-time code field asks for the short code from a message or an authenticator app.</p>
+
+## Try it
+
+<Demo of={Default} meta={OneTimeCodeMeta} />
+
+## Usage
+
+```tsx
+import { RuiOneTimeCode } from '@ecopages/radiant-ui/one-time-code';
+
+<RuiField>
+	<RuiLabel>Code from your message</RuiLabel>
+	<RuiOneTimeCode name="code" required />
+</RuiField>;
+```
+
+It is one native input drawn as cells, not one input per character. So the browser can offer the code from a message, the user can paste a whole code, and a screen reader meets one field. It works before its script loads, and without it.
+
+The script drops characters a code cannot have. A pasted `123 456` becomes `123456`, where the browser alone would cut it to `123 45`.
+
+## Letters
+
+<Canvas of={LettersAndDigits} meta={OneTimeCodeMeta} />
+
+```tsx
+<RuiOneTimeCode name="code" length={8} characters="letters-and-digits" />
+```
+
+Letters keep the case the user typed. Compare codes without case on your server.
+
+## When the code is complete
+
+`<rui-one-time-code>` dispatches `rui-complete` each time the last cell is filled. Use it to send the form without another press.
+
+```ts
+form.addEventListener('rui-complete', () => form.requestSubmit());
+```
+
+## Theming
+
+Override `--rui-one-time-code-*` on `.rui-one-time-code`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Cell size | `2.75rem` | `--rui-one-time-code-size` |
+| Space between cells | `--space-2` | `--rui-one-time-code-gap` |
+| Border | `--border`, `--error` while invalid | `--rui-one-time-code-border` |
+
+## Accessibility
+
+- Give it a label: `RuiField`, a `<label for>` with the input's `id`, or `aria-label`.
+- An incomplete code fails native validation.
+- The cells are hidden from screen readers.
+
+## API
+
+`RuiOneTimeCode` passes other attributes to the `<input>`, and `class` to the root.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `length` | `number` | `6` | Number of characters. |
+| `characters` | `digits` · `letters-and-digits` | `digits` | What the code can have. |
+
+| Event | Detail | When |
+| --- | --- | --- |
+| `input`, `change` | - | From the input, as for any text field. |
+| `rui-complete` | `{ value }` | The last cell was filled. |

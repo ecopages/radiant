@@ -1,0 +1,44 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-rating {
+		--rui-rating-size: 1.25rem;
+		--rui-rating-color: var(--primary);
+		--rui-rating-empty-color: color-mix(in oklab, var(--on-background) 20%, transparent);
+		@apply inline-flex align-middle;
+	}
+
+	.rui-rating--sm {
+		--rui-rating-size: 1rem;
+	}
+
+	.rui-rating--lg {
+		--rui-rating-size: 1.75rem;
+	}
+
+	.rui-rating__stars {
+		--rui-rating-fill: calc(var(--rui-rating-value) / var(--rui-rating-max) * 100%);
+		--rui-rating-direction: to right;
+		inline-size: calc(var(--rui-rating-size) * var(--rui-rating-max));
+		block-size: var(--rui-rating-size);
+		background-image: linear-gradient(
+			var(--rui-rating-direction),
+			var(--rui-rating-color) var(--rui-rating-fill),
+			var(--rui-rating-empty-color) var(--rui-rating-fill)
+		);
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+			0 0 / var(--rui-rating-size) var(--rui-rating-size) repeat-x;
+	}
+
+	.rui-rating__stars:dir(rtl) {
+		--rui-rating-direction: to left;
+	}
+
+	@media (forced-colors: active) {
+		.rui-rating__stars {
+			--rui-rating-color: CanvasText;
+			--rui-rating-empty-color: GrayText;
+			forced-color-adjust: none;
+		}
+	}
+}

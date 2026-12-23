@@ -431,6 +431,13 @@
 		"./input-group/styles.css": {
 			"default": "./dist/components/ui/input-group/input-group.css"
 		},
+		"./item": {
+			"types": "./dist/components/ui/item/index.d.ts",
+			"import": "./dist/components/ui/item/index.js"
+		},
+		"./item/styles.css": {
+			"default": "./dist/components/ui/item/item.css"
+		},
 		"./kbd": {
 			"types": "./dist/components/ui/kbd/index.d.ts",
 			"import": "./dist/components/ui/kbd/index.js"
@@ -494,6 +501,13 @@
 		"./number-field/styles.css": {
 			"default": "./dist/components/ui/number-field/number-field.css"
 		},
+		"./one-time-code": {
+			"types": "./dist/components/ui/one-time-code/index.d.ts",
+			"import": "./dist/components/ui/one-time-code/index.js"
+		},
+		"./one-time-code/styles.css": {
+			"default": "./dist/components/ui/one-time-code/one-time-code.css"
+		},
 		"./pagination": {
 			"types": "./dist/components/ui/pagination/index.d.ts",
 			"import": "./dist/components/ui/pagination/index.js"
@@ -521,6 +535,27 @@
 		},
 		"./radio-group/styles.css": {
 			"default": "./dist/components/ui/radio-group/radio-group.css"
+		},
+		"./rating": {
+			"types": "./dist/components/ui/rating/index.d.ts",
+			"import": "./dist/components/ui/rating/index.js"
+		},
+		"./rating/styles.css": {
+			"default": "./dist/components/ui/rating/rating.css"
+		},
+		"./rating-input": {
+			"types": "./dist/components/ui/rating-input/index.d.ts",
+			"import": "./dist/components/ui/rating-input/index.js"
+		},
+		"./rating-input/styles.css": {
+			"default": "./dist/components/ui/rating-input/rating-input.css"
+		},
+		"./scroll-area": {
+			"types": "./dist/components/ui/scroll-area/index.d.ts",
+			"import": "./dist/components/ui/scroll-area/index.js"
+		},
+		"./scroll-area/styles.css": {
+			"default": "./dist/components/ui/scroll-area/scroll-area.css"
 		},
 		"./select": {
 			"types": "./dist/components/ui/select/index.d.ts",
@@ -567,6 +602,13 @@
 		"./spinner/styles.css": {
 			"default": "./dist/components/ui/spinner/spinner.css"
 		},
+		"./stepper": {
+			"types": "./dist/components/ui/stepper/index.d.ts",
+			"import": "./dist/components/ui/stepper/index.js"
+		},
+		"./stepper/styles.css": {
+			"default": "./dist/components/ui/stepper/stepper.css"
+		},
 		"./switch": {
 			"types": "./dist/components/ui/switch/index.d.ts",
 			"import": "./dist/components/ui/switch/index.js"
@@ -602,6 +644,13 @@
 		"./textarea/styles.css": {
 			"default": "./dist/components/ui/textarea/textarea.css"
 		},
+		"./timeline": {
+			"types": "./dist/components/ui/timeline/index.d.ts",
+			"import": "./dist/components/ui/timeline/index.js"
+		},
+		"./timeline/styles.css": {
+			"default": "./dist/components/ui/timeline/timeline.css"
+		},
 		"./toast": {
 			"types": "./dist/components/ui/toast/index.d.ts",
 			"import": "./dist/components/ui/toast/index.js"
@@ -615,6 +664,13 @@
 		},
 		"./toc/styles.css": {
 			"default": "./dist/components/ui/toc/toc.css"
+		},
+		"./toggle-group": {
+			"types": "./dist/components/ui/toggle-group/index.d.ts",
+			"import": "./dist/components/ui/toggle-group/index.js"
+		},
+		"./toggle-group/styles.css": {
+			"default": "./dist/components/ui/toggle-group/toggle-group.css"
 		},
 		"./toolbar": {
 			"types": "./dist/components/ui/toolbar/index.d.ts",

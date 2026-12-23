@@ -288,6 +288,12 @@
 				"@ecopages/radiant-ui/input-group/styles.css"
 			]
 		},
+		"item": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/item/styles.css"
+			]
+		},
 		"kbd": {
 			"direct": [],
 			"styles": [
@@ -365,6 +371,12 @@
 				"@ecopages/radiant-ui/number-field/styles.css"
 			]
 		},
+		"one-time-code": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/one-time-code/styles.css"
+			]
+		},
 		"pagination": {
 			"direct": [
 				"button",
@@ -395,6 +407,27 @@
 			"direct": [],
 			"styles": [
 				"@ecopages/radiant-ui/radio-group/styles.css"
+			]
+		},
+		"rating": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/rating/styles.css"
+			]
+		},
+		"rating-input": {
+			"direct": [
+				"radio-group"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/radio-group/styles.css",
+				"@ecopages/radiant-ui/rating-input/styles.css"
+			]
+		},
+		"scroll-area": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/scroll-area/styles.css"
 			]
 		},
 		"select": {
@@ -440,6 +473,12 @@
 				"@ecopages/radiant-ui/spinner/styles.css"
 			]
 		},
+		"stepper": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/stepper/styles.css"
+			]
+		},
 		"switch": {
 			"direct": [],
 			"styles": [
@@ -476,6 +515,15 @@
 				"@ecopages/radiant-ui/textarea/styles.css"
 			]
 		},
+		"timeline": {
+			"direct": [
+				"headline"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/timeline/styles.css"
+			]
+		},
 		"toast": {
 			"direct": [],
 			"styles": [
@@ -486,6 +534,12 @@
 			"direct": [],
 			"styles": [
 				"@ecopages/radiant-ui/toc/styles.css"
+			]
+		},
+		"toggle-group": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/toggle-group/styles.css"
 			]
 		},
 		"toolbar": {

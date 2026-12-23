@@ -1,0 +1,105 @@
+---
+title: Stepper
+description: A stepper shows the steps of a process and where the user is in it.
+---
+
+import { meta as StepperMeta, Default, Vertical } from '@/content/stories/stepper';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Stepper
+
+<p class="docs-lede">A stepper shows the steps of a process and where the user is in it.</p>
+
+## Try it
+
+<Demo of={Default} meta={StepperMeta} />
+
+## Usage
+
+Pass the `steps` and the position of the `current` one, from `0`. Render it again to move on.
+
+```tsx
+import { RuiStepper } from '@ecopages/radiant-ui/stepper';
+
+<RuiStepper
+	aria-label="Checkout"
+	current={1}
+	steps={[
+		{ label: 'Account', href: '/checkout/account' },
+		{ label: 'Address', description: 'Where we deliver' },
+		{ label: 'Payment' },
+	]}
+/>;
+```
+
+A step with an `href` is a link, such as back to a finished one. Set `current` to `steps.length` when all of them are done.
+
+## Layout
+
+A horizontal stepper turns vertical in a container narrower than 32rem. Use `orientation="vertical"` to keep it vertical everywhere.
+
+<Canvas of={Vertical} meta={StepperMeta} />
+
+## Composing the steps
+
+Leave `steps` out and pass `RuiStepperItem` children to decide each `status` yourself.
+
+```tsx
+<RuiStepper aria-label="Order">
+	<RuiStepperItem status="complete">Paid</RuiStepperItem>
+	<RuiStepperItem status="current" description="Arrives on Friday">On its way</RuiStepperItem>
+	<RuiStepperItem>Delivered</RuiStepperItem>
+</RuiStepper>
+```
+
+## Theming
+
+Override `--rui-stepper-*` on `.rui-stepper`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Complete and current steps | `--primary` | `--rui-stepper-color` |
+| Check mark | `--on-primary` | `--rui-stepper-on-color` |
+| Other steps | `--border` | `--rui-stepper-line-color` |
+| Marker diameter | `2rem` | `--rui-stepper-marker-size` |
+
+## Accessibility
+
+- The current step has `aria-current="step"`.
+- A complete step says so in hidden text. Translate it with `completeText`.
+- Name the list with `aria-label` when no heading does.
+
+## API
+
+Presentational views, no custom element and no script.
+
+### `RuiStepper`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `steps` | `{ label, description?, href? }[]` | - | The steps in order. |
+| `current` | `number` | `0` | Position of the current step. |
+| `orientation` | `horizontal` · `vertical` | `horizontal` | Direction of the row. |
+| `completeText` | `string` | `Completed` | Hidden text of a complete step. |
+
+### `RuiStepperItem`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `status` | `complete` · `current` · `upcoming` | `upcoming` | Where the step stands. |
+| `description` | renderable | - | A second line. |
+| `href` | `string` | - | Makes the label a link. |
+| `completeText` | `string` | `Completed` | Hidden text of a complete step. |

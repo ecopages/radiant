@@ -1,0 +1,70 @@
+@reference '../../../styles/radiant-ui.css';
+
+rui-one-time-code {
+	@apply block;
+}
+
+@layer components {
+	.rui-one-time-code {
+		--rui-one-time-code-size: 2.75rem;
+		--rui-one-time-code-gap: var(--space-2);
+		--rui-one-time-code-border: var(--border);
+		--rui-one-time-code-step: calc(var(--rui-one-time-code-size) + var(--rui-one-time-code-gap));
+		@apply relative block overflow-clip;
+		inline-size: calc(
+			var(--rui-one-time-code-step) * var(--rui-one-time-code-length) - var(--rui-one-time-code-gap)
+		);
+		block-size: var(--rui-one-time-code-size);
+		direction: ltr;
+	}
+
+	.rui-one-time-code__cells {
+		@apply absolute inset-0 flex;
+		gap: var(--rui-one-time-code-gap);
+	}
+
+	.rui-one-time-code__cell {
+		@apply shrink-0 bg-background;
+		inline-size: var(--rui-one-time-code-size);
+		block-size: var(--rui-one-time-code-size);
+		border: 1px solid var(--rui-one-time-code-border);
+		border-radius: var(--radius-control);
+	}
+
+	/**
+	 * The text is spaced so that each character sits in the middle of its cell. The input is wider than the cells by one
+	 * step, for the space after the last character, which would otherwise scroll the text.
+	 */
+	.rui-one-time-code__input {
+		@apply absolute m-0 border-0 bg-transparent p-0 text-on-background outline-none;
+		inset-block: 0;
+		inset-inline-start: 0;
+		inline-size: calc(100% + var(--rui-one-time-code-step));
+		padding-inline-start: calc((var(--rui-one-time-code-size) - 1ch) / 2);
+		font-family: var(--font-mono);
+		font-size: var(--text-xl);
+		font-variant-ligatures: none;
+		letter-spacing: calc(var(--rui-one-time-code-step) - 1ch);
+	}
+
+	.rui-one-time-code:has(:focus-visible) .rui-one-time-code__cell {
+		border-color: var(--focus-ring);
+	}
+
+	.rui-one-time-code:has(:focus-visible) .rui-one-time-code__cell[data-active] {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: -2px;
+	}
+
+	:root .rui-one-time-code:has([aria-invalid='true']) {
+		--rui-one-time-code-border: var(--error);
+	}
+
+	.rui-one-time-code:has(:disabled) {
+		@apply opacity-disabled;
+	}
+
+	.rui-one-time-code__input:disabled {
+		@apply cursor-not-allowed;
+	}
+}

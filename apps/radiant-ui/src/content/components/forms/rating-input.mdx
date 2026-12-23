@@ -1,0 +1,83 @@
+---
+title: Rating Input
+description: A rating input asks for a score with a row of stars.
+---
+
+import { meta as RatingInputMeta, Default } from '@/content/stories/rating-input';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Rating Input
+
+<p class="docs-lede">A rating input asks for a score with a row of stars.</p>
+
+## Try it
+
+<Demo of={Default} meta={RatingInputMeta} />
+
+## Usage
+
+```tsx
+import { RuiRatingInput } from '@ecopages/radiant-ui/rating-input';
+
+<RuiField rules={{ required: 'Pick a score' }}>
+	<RuiLabel>How was your stay?</RuiLabel>
+	<RuiRatingInput name="score" />
+</RuiField>;
+```
+
+It is a [radio group](/components/forms/radio-group): each star is one native radio, inside `<rui-radio-group>`. So the form value is a string, such as `'4'`, and the user cannot go back to no rating.
+
+To show a rating, use [Rating](/components/data-display/rating), which needs no script.
+
+## Names of the stars
+
+Pass `optionLabel` to translate them, or to say what each one means.
+
+```tsx
+<RuiRatingInput
+	name="score"
+	label="Voto"
+	optionLabel={(rating) => (rating === 1 ? '1 stella' : `${rating} stelle`)}
+/>
+```
+
+## Theming
+
+Override `--rui-rating-*` on `.rui-rating-input`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Filled stars | `--primary` | `--rui-rating-color` |
+| Empty stars | 20% of `--on-background` | `--rui-rating-empty-color` |
+| Star size | `2rem` (`sm`: `1.5rem`, `lg`: `2.5rem`) | `--rui-rating-size` |
+
+## Accessibility
+
+- The group is one tab stop, and the arrow keys change the rating.
+- Give it a `label`, or a visible one from `RuiField`.
+
+## API
+
+`RuiRatingInput` takes the props of `<rui-radio-group>` (`name`, `label`, `disabled`) and these:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `number` | - | The chosen rating, from `1`. |
+| `max` | `number` | `5` | Number of stars. |
+| `optionLabel` | `(rating: number) => string` | `1 star`, `2 stars` | Name of each star. |
+| `size` | `sm` · `md` · `lg` | `md` | Star size. |
+
+The checked radio's `input` and `change` events bubble through the element.

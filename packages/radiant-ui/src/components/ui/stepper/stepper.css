@@ -1,0 +1,139 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-stepper-root {
+		container: rui-stepper / inline-size;
+	}
+
+	.rui-stepper {
+		--rui-stepper-marker-size: 2rem;
+		--rui-stepper-color: var(--primary);
+		--rui-stepper-on-color: var(--on-primary);
+		--rui-stepper-line-color: var(--border);
+		@apply m-0 flex list-none flex-col p-0 text-on-background;
+		counter-reset: rui-step;
+	}
+
+	.rui-stepper__item {
+		@apply relative flex min-w-0;
+		gap: var(--space-3);
+		counter-increment: rui-step;
+	}
+
+	.rui-stepper__item:not(:last-child) {
+		padding-block-end: var(--space-6);
+	}
+
+	.rui-stepper__item:not(:last-child)::before {
+		@apply absolute;
+		content: '';
+		inset-block: calc(var(--rui-stepper-marker-size) + var(--space-1)) var(--space-1);
+		inset-inline-start: calc(var(--rui-stepper-marker-size) / 2 - 1px);
+		inline-size: 2px;
+		background-color: var(--rui-stepper-line-color);
+	}
+
+	.rui-stepper__item--complete:not(:last-child)::before {
+		background-color: var(--rui-stepper-color);
+	}
+
+	.rui-stepper__marker {
+		@apply grid shrink-0 place-items-center rounded-full font-medium;
+		inline-size: var(--rui-stepper-marker-size);
+		block-size: var(--rui-stepper-marker-size);
+		border: 2px solid var(--rui-stepper-line-color);
+		font-size: var(--text-sm);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.rui-stepper__marker::before {
+		content: counter(rui-step);
+	}
+
+	.rui-stepper__item--current > .rui-stepper__marker {
+		border-color: var(--rui-stepper-color);
+	}
+
+	.rui-stepper__item--complete > .rui-stepper__marker {
+		border-color: var(--rui-stepper-color);
+		background-color: var(--rui-stepper-color);
+		color: var(--rui-stepper-on-color);
+	}
+
+	.rui-stepper__item--complete > .rui-stepper__marker::before {
+		content: '';
+		inline-size: 1rem;
+		block-size: 1rem;
+		background-color: currentColor;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E")
+			center / contain no-repeat;
+	}
+
+	.rui-stepper__text {
+		@apply grid min-w-0 content-start;
+		padding-block-start: calc((var(--rui-stepper-marker-size) - 1lh) / 2);
+		font-size: var(--text-sm);
+		line-height: var(--leading-body);
+	}
+
+	.rui-stepper__label {
+		@apply font-medium text-inherit;
+	}
+
+	.rui-stepper__item--upcoming .rui-stepper__label {
+		@apply font-normal;
+	}
+
+	a.rui-stepper__label {
+		@apply justify-self-start underline-offset-2;
+	}
+
+	a.rui-stepper__label:focus-visible {
+		border-radius: var(--radius-xs);
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	.rui-stepper__status {
+		@apply sr-only;
+	}
+
+	.rui-stepper__description {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		text-wrap: pretty;
+	}
+
+	@container rui-stepper (inline-size >= 32rem) {
+		.rui-stepper--horizontal {
+			@apply flex-row;
+		}
+
+		.rui-stepper--horizontal > .rui-stepper__item {
+			@apply flex-1 flex-col;
+			gap: var(--space-2);
+			padding-block-end: 0;
+			padding-inline-end: var(--space-3);
+		}
+
+		.rui-stepper--horizontal > .rui-stepper__item:not(:last-child)::before {
+			inset-block: calc(var(--rui-stepper-marker-size) / 2 - 1px) auto;
+			inset-inline: calc(var(--rui-stepper-marker-size) + var(--space-2)) var(--space-2);
+			inline-size: auto;
+			block-size: 2px;
+		}
+
+		.rui-stepper--horizontal .rui-stepper__text {
+			padding-block-start: 0;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.rui-stepper__item:not(:last-child)::before {
+			background-color: CanvasText;
+		}
+
+		.rui-stepper__item--current > .rui-stepper__marker {
+			border-color: Highlight;
+		}
+	}
+}

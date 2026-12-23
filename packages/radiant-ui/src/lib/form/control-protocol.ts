@@ -202,6 +202,7 @@ const CATALOG = {
 	'rui-slider': { ariaParts: '[data-thumb]' },
 	'rui-switch': { aria: ['input'], native: CHECKED },
 	'rui-tag-group': { aria: ['[data-rui-managed-list]', '[data-tag-list]'], describesRequired: true },
+	'rui-toggle-group': { aria: ['[data-ref="root"]'], describesRequired: true },
 } satisfies Record<string, CatalogControl>;
 
 const CATALOG_CONTROLS: ReadonlyMap<string, CatalogControl> = new Map(Object.entries(CATALOG));

@@ -1,0 +1,117 @@
+---
+title: Item
+description: Items show one thing per row, such as a person, a file or a setting, with room for a picture and actions.
+---
+
+import { meta as ItemMeta, Default, Linked } from '@/content/stories/item';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Item
+
+<p class="docs-lede">Items show one thing per row, such as a person, a file or a setting, with room for a picture and actions.</p>
+
+## Try it
+
+<Demo of={Default} meta={ItemMeta} />
+
+## Usage
+
+Every part is optional. Put rows about the same kind of thing in `RuiItemGroup`, which is a list, and give each row `as="li"`.
+
+```tsx
+import {
+	RuiItem,
+	RuiItemActions,
+	RuiItemContent,
+	RuiItemDescription,
+	RuiItemGroup,
+	RuiItemMedia,
+	RuiItemTitle,
+} from '@ecopages/radiant-ui/item';
+
+<RuiItemGroup divided aria-label="Members">
+	<RuiItem as="li">
+		<RuiItemMedia>
+			<RuiAvatar alt="" src="/ada.jpg" fallback="A" />
+		</RuiItemMedia>
+		<RuiItemContent>
+			<RuiItemTitle>Ada Lovelace</RuiItemTitle>
+			<RuiItemDescription>Can edit and publish</RuiItemDescription>
+		</RuiItemContent>
+		<RuiItemActions>
+			<RuiButton size="sm" variant="outline" aria-label="Remove Ada Lovelace">Remove</RuiButton>
+		</RuiItemActions>
+	</RuiItem>
+</RuiItemGroup>;
+```
+
+The actions move under the text when the row is too narrow for both.
+
+## A row that is a link
+
+Set `interactive` and put one link in the title. The link covers the row, and the actions keep working on their own.
+
+<Canvas of={Linked} meta={ItemMeta} />
+
+## Item, card or listbox
+
+Use a [card](/components/layout/card) for something with a body or a large picture. Use a [listbox](/components/forms/listbox) when the user picks rows: an item has no selected state.
+
+## Theming
+
+Override `--rui-item-*` on `.rui-item`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Surface | transparent (`filled`: `--surface-container-low`) | `--rui-item-surface` |
+| Border | transparent (`outlined`: `--border`) | `--rui-item-border` |
+| Radius | `--radius-container` | `--rui-item-radius` |
+| Inner space | `--space-3` | `--rui-item-padding` |
+| Space between parts | `--space-3` | `--rui-item-gap` |
+
+## Accessibility
+
+- Name the list with `aria-label` when no heading does.
+- Rows often repeat an action. Say which row it is for in its `aria-label`, as in `Remove Ada Lovelace`.
+- Give a picture next to the name an empty `alt`.
+
+## API
+
+Presentational views, no custom element and no script.
+
+### `RuiItemGroup`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `divided` | `boolean` | `false` | A line between the rows. |
+
+### `RuiItem`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `as` | `div` · `li` · `article` | `div` | Root element. |
+| `variant` | `plain` · `outlined` · `filled` | `plain` | How the row separates from the page. |
+| `interactive` | `boolean` | `false` | The title's link covers the row. |
+
+### Parts
+
+| View | Element | Class |
+| --- | --- | --- |
+| `RuiItemMedia` | `div` | `.rui-item__media` |
+| `RuiItemContent` | `div` | `.rui-item__content` |
+| `RuiItemTitle` | `div` | `.rui-item__title` |
+| `RuiItemDescription` | `p` | `.rui-item__description` |
+| `RuiItemActions` | `div` | `.rui-item__actions` |

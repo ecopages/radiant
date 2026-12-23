@@ -1,0 +1,88 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-timeline {
+		--rui-timeline-marker-size: 0.75rem;
+		--rui-timeline-marker-color: var(--primary);
+		--rui-timeline-line-color: var(--border);
+		--rui-timeline-gap: var(--space-6);
+		@apply m-0 grid list-none p-0 text-on-background;
+	}
+
+	.rui-timeline:has(> .rui-timeline__item--marker) {
+		--rui-timeline-column: 2rem;
+	}
+
+	.rui-timeline__item {
+		@apply relative grid;
+		grid-template-columns: var(--rui-timeline-column, var(--rui-timeline-marker-size)) minmax(0, 1fr);
+		column-gap: var(--space-3);
+		font-size: var(--text-sm);
+		line-height: var(--leading-body);
+	}
+
+	.rui-timeline__item--marker {
+		--rui-timeline-marker-size: 2rem;
+	}
+
+	.rui-timeline__item:not(:last-child) {
+		padding-block-end: var(--rui-timeline-gap);
+	}
+
+	.rui-timeline__item:not(:last-child)::before {
+		@apply absolute;
+		content: '';
+		inset-block: calc(max(var(--rui-timeline-marker-size), 1lh) + var(--space-1)) 0;
+		inset-inline-start: calc(var(--rui-timeline-column, var(--rui-timeline-marker-size)) / 2 - 1px);
+		inline-size: 2px;
+		background-color: var(--rui-timeline-line-color);
+	}
+
+	.rui-timeline__marker {
+		@apply grid place-items-center justify-self-center rounded-full;
+		inline-size: var(--rui-timeline-marker-size);
+		block-size: var(--rui-timeline-marker-size);
+		margin-block-start: max(0px, calc((1lh - var(--rui-timeline-marker-size)) / 2));
+		border: 2px solid var(--rui-timeline-marker-color);
+	}
+
+	.rui-timeline__item--marker > .rui-timeline__marker {
+		@apply overflow-hidden;
+		border-color: var(--rui-timeline-line-color);
+	}
+
+	.rui-timeline__marker > svg {
+		inline-size: 1rem;
+		block-size: 1rem;
+	}
+
+	.rui-timeline__body {
+		@apply grid min-w-0 content-start;
+		gap: var(--space-1);
+	}
+
+	.rui-timeline__item--marker > .rui-timeline__body {
+		padding-block-start: calc((var(--rui-timeline-marker-size) - 1lh) / 2);
+	}
+
+	.rui-timeline__time {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.rui-timeline__title {
+		font-size: var(--text-body);
+		line-height: var(--leading-compact);
+		text-wrap: balance;
+	}
+
+	.rui-timeline__content {
+		text-wrap: pretty;
+	}
+
+	@media (forced-colors: active) {
+		.rui-timeline__item:not(:last-child)::before {
+			background-color: CanvasText;
+		}
+	}
+}
