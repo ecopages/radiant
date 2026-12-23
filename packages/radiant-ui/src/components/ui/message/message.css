@@ -134,6 +134,6 @@
 	.rui-message-marker--highlight {
 		--rui-message-marker-line: currentcolor;
 		@apply font-medium;
-		color: var(--primary);
+		color: var(--link);
 	}
 }
