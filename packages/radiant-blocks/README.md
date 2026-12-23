@@ -1,0 +1,81 @@
+# @ecopages/radiant-blocks
+
+Page sections built with [`@ecopages/radiant-ui`](../radiant-ui/README.md): a hero, a list of posts, a page footer. A block takes your content as props, follows your theme, fits the width it is given and works without a script.
+
+## Install
+
+```bash
+pnpm add @ecopages/radiant-blocks @ecopages/radiant-ui @ecopages/jsx
+```
+
+## Use
+
+Each block has its own entry and stylesheet. There is no root entry, because a page needs a few blocks, never all of them.
+
+```tsx
+import { RbHero } from '@ecopages/radiant-blocks/hero';
+import { RuiButton } from '@ecopages/radiant-ui/button';
+
+<RbHero
+	title="Clay, slowly"
+	description="Evening classes for people who have never touched a wheel."
+	actions={<RuiButton href="/classes">See the classes</RuiButton>}
+/>;
+```
+
+```css
+@import '@ecopages/radiant-ui/themes/default';
+@import '@ecopages/radiant-ui/styles.css';
+@import '@ecopages/radiant-blocks/hero/styles.css';
+```
+
+To load only what a page uses, read `@ecopages/radiant-blocks/style-dependencies`. It lists, for each block, the components it renders and the stylesheets it needs, in cascade order:
+
+```json
+{ "blocks": { "hero": { "components": ["heading"], "styles": ["…", "@ecopages/radiant-blocks/hero/styles.css"] } } }
+```
+
+## The contract
+
+Every block keeps these rules, and `src/contract` tests each of them on every story of every block.
+
+- It is a function of typed props. It returns one root element, or nothing when it has nothing to show.
+- Native props and `class` go to the root.
+- Media is content, such as an `<img>` or your framework's image component, not an address.
+- The page chooses the heading level. No text is built in, so nothing needs translating.
+- A part that is left out leaves no gap.
+- The root has no outer margin. The page sets the space between blocks and the width.
+- It responds to its own container, not to the window.
+- It reads theme roles only, never a color of its own, and uses logical properties, so it mirrors from right to left.
+- Every custom property it reads is `--rb-<block>-*` and is documented with `@cssprop`.
+- It uses only components without a custom element, so the page is complete without a script.
+
+## Add a block
+
+1. Check that a prop on an existing block is not enough. A block is a new arrangement of content, not a new subject: posts, books and events are all a listing.
+2. Write the stories first, in `src/blocks/<name>/<name>.stories.tsx`, for two different kinds of site. They are also the cases the contract is tested on, so describe them with `args` and not `render`, and list `align` in `argTypes` when the block takes it.
+3. Write `<name>.tsx` and `index.ts`. Start from `RbRootProps` and `RbIntroProps` in `src/lib/block-props.ts`, and open with `Intro` when the block has a heading.
+4. Write `<name>.css` as plain CSS, since nothing compiles it.
+5. Run `pnpm run generate:exports`, which writes the package's exports and the style manifest.
+6. Look at it in Storybook (`pnpm dev:ui` in the repository root), in two themes, light and dark, at a narrow and a wide width.
+7. Add a changeset.
+
+### What the shared tests check
+
+- One root that takes `id`, `class` and `data-*`, with no script and no custom element in the server's HTML
+- No outer margin, and the full width of its container
+- No accessibility violation, in light and in dark
+- Nothing wider than a 320px container, in either direction
+- The same layout mirrored from right to left
+- Text on the side `align` says
+- Class and property names, documented properties, theme roles only, and no window width in the stylesheet
+
+Test the rest in the block's own test: anything that opens, counts or is left out.
+
+## Scripts
+
+| Script               | What it does                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm run build:lib` | Generates the exports, builds `dist` and checks the package.                             |
+| `pnpm run test`      | The contract and the blocks' own tests. Needs `build:lib` of the packages it depends on. |
+| `pnpm run typecheck` | Checks the types.                                                                        |

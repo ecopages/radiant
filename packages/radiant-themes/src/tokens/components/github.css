@@ -352,6 +352,15 @@
 		@apply rounded-pill;
 	}
 
+	/** @remarks In dark mode the `#1f6feb` primary reads below 4.5:1 as text on the canvas, so text uses the link blue. */
+	:root .rui-breadcrumb__link,
+	:root .rui-heading__eyebrow,
+	:root .rui-toc__link--active,
+	:root .rui-calendar__today,
+	:root .rui-feed__rating-stars {
+		color: var(--link);
+	}
+
 	:root .rui-feed__article {
 		@apply rounded-container border border-border bg-surface shadow-none;
 	}

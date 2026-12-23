@@ -1,0 +1,14 @@
+{
+	"blocks": {
+		"hero": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/hero/styles.css"
+			]
+		}
+	}
+}

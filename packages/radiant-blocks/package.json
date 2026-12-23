@@ -1,0 +1,74 @@
+{
+	"name": "@ecopages/radiant-blocks",
+	"version": "0.10.0",
+	"description": "Page sections built with @ecopages/radiant-ui, complete without a script",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/ecopages/radiant.git",
+		"directory": "packages/radiant-blocks"
+	},
+	"license": "MIT",
+	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"dist"
+	],
+	"sideEffects": [
+		"**/*.css"
+	],
+	"scripts": {
+		"lint": "oxlint",
+		"generate:exports": "node --import tsx ./scripts/generate-exports.ts",
+		"clean": "rm -rf dist",
+		"build:files": "node --import tsx ./scripts/build.ts",
+		"build:types": "tsc -p tsconfig.build.json && node --import tsx ../../scripts/rewrite-dts-extensions.ts",
+		"build:lib": "pnpm run generate:exports && pnpm run clean && pnpm run build:files && pnpm run build:types && pnpm run test:package",
+		"test": "vitest run",
+		"test:package": "node --test scripts/package.test.mjs",
+		"test:all": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm --filter @ecopages/radiant-ui build:lib && pnpm --filter @ecopages/radiant-themes build:lib && pnpm run build:lib && pnpm run test",
+		"test:prebuilt": "vitest run",
+		"typecheck": "tsc --noEmit -p tsconfig.json"
+	},
+	"peerDependencies": {
+		"@ecopages/jsx": ">=0.16.3",
+		"@ecopages/radiant-ui": ">=0.10.0"
+	},
+	"devDependencies": {
+		"@ecopages/jsx": "workspace:*",
+		"@ecopages/oxlint-config": "workspace:*",
+		"@ecopages/radiant": "workspace:*",
+		"@ecopages/radiant-themes": "workspace:*",
+		"@ecopages/radiant-ui": "workspace:*",
+		"@ecopages/signals": "workspace:*",
+		"@ecopages/storybook-radiant-vite": "workspace:*",
+		"@ecopages/vite-plugin-radiant": "workspace:*",
+		"@tailwindcss/vite": "^4.1.11",
+		"@types/node": "^24.13.2",
+		"@vitest/browser": "^4.1.12",
+		"@vitest/browser-playwright": "^4.1.12",
+		"axe-core": "^4.11.0",
+		"esbuild": "^0.28.2",
+		"oxlint": "catalog:",
+		"playwright": "^1.61.1",
+		"tailwindcss": "^4.1.11",
+		"tsx": "^4.20.6",
+		"typescript": "catalog:",
+		"vite": "^8.3.6",
+		"vitest": "^4.1.12"
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		"./style-dependencies": {
+			"default": "./dist/style-dependencies.json"
+		},
+		"./hero": {
+			"types": "./dist/blocks/hero/index.d.ts",
+			"import": "./dist/blocks/hero/index.js"
+		},
+		"./hero/styles.css": {
+			"default": "./dist/blocks/hero/hero.css"
+		}
+	}
+}

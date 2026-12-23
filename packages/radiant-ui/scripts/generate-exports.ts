@@ -4,8 +4,9 @@
  *
  * Run with: bun run generate:exports
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { listEntryFolders, writeIfChanged, writePackageExports } from '../../../scripts/package-exports.ts';
 import {
 	componentCssDistPath,
 	componentCssExportKey,
@@ -25,28 +26,7 @@ const COMPONENT_IMPORT_PATTERN = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+'
 const PRIMITIVE_STYLE_PATTERN = /rui-(?:control-toggle|popover|floating|icon)|<RuiIcon[A-Z]/;
 const CLASS_STYLE_DEPENDENCIES = [{ pattern: /rui-button/, component: 'button' }];
 
-type PackageJson = Record<string, unknown> & { exports?: Record<string, unknown> };
 type StyleDependencyManifest = Record<string, { direct: string[]; styles: string[] }>;
-
-/**
- * Writes `content` to `file` only when it differs from what is there.
- *
- * @remarks
- * A dev server that links this package restarts when any of its files changes, and a rewrite with identical content
- * still changes the modification time. Skipping the write keeps `pnpm dev` from restarting a server that is
- * already running.
- */
-function writeIfChanged(file: string, content: string): void {
-	if (existsSync(file) && readFileSync(file, 'utf8') === content) return;
-	writeFileSync(file, content);
-}
-
-function listComponents(): string[] {
-	return readdirSync(UI_DIR, { withFileTypes: true })
-		.filter((entry) => entry.isDirectory() && existsSync(path.join(UI_DIR, entry.name, 'index.ts')))
-		.map((entry) => entry.name)
-		.sort();
-}
 
 function cssExport(relativeDistPath: string): { default: string } {
 	return { default: `./dist/styles/${relativeDistPath}` };
@@ -269,19 +249,14 @@ function buildStyleDependencyManifest(components: string[]): StyleDependencyMani
 	);
 }
 
-const components = listComponents();
+const components = listEntryFolders(UI_DIR);
 
 if (components.length === 0) {
 	console.error('[generate-exports] no components found in src/components/ui');
 	process.exit(1);
 }
 
-const packageJson = JSON.parse(readFileSync(PACKAGE_JSON_PATH, 'utf8')) as PackageJson;
-packageJson.exports = buildExportsMap(components);
-/* Tabs, matching the repo's Prettier config — two spaces reformatted all ~490 lines on
-   every build, so each release commit carried a whole-file whitespace diff. */
-writeIfChanged(PACKAGE_JSON_PATH, `${JSON.stringify(packageJson, null, '\t')}\n`);
-
+writePackageExports(PACKAGE_JSON_PATH, buildExportsMap(components));
 writeIfChanged(BARREL_PATH, buildBarrel(components));
 writeIfChanged(STYLES_CSS_PATH, buildStylesEntry(components));
 writeIfChanged(SEMANTIC_CSS_PATH, buildSemanticAliasBlock(readFileSync(SEMANTIC_CSS_PATH, 'utf8')));

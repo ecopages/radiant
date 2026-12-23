@@ -192,6 +192,9 @@ jobs:
             - name: Run theme accessibility tests
               run: pnpm --filter @ecopages/radiant-themes test
 
+            - name: Run Radiant Blocks tests
+              run: pnpm --filter @ecopages/radiant-blocks test
+
             - name: Run Radiant UI docs tests
               run: pnpm --filter @ecopages/radiant-ui-docs test
 
@@ -204,10 +207,10 @@ jobs:
             - name: Check generated files are committed
               run: |
                   if [ -n "$(git status --porcelain)" ]; then
-                    echo '::error::Generated radiant-ui files are not committed. Changed files:'
+                    echo '::error::Generated files are not committed. Changed files:'
                     git status --porcelain
                     git diff
-                    echo 'Fix: run `pnpm --filter @ecopages/radiant-ui build:lib` and commit the result.'
+                    echo 'Fix: run `pnpm run build:all` and commit the result.'
                     exit 1
                   fi
 

@@ -1,0 +1,75 @@
+@layer components {
+	.rb-hero {
+		--rb-hero-gap: var(--space-12);
+		--rb-hero-measure: 44rem;
+		--rb-hero-media-radius: var(--radius-container);
+		container: rb-hero / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-hero__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--rb-hero-gap);
+	}
+
+	.rb-hero__content {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-6);
+		max-inline-size: var(--rb-hero-measure);
+	}
+
+	.rb-hero__content > .rui-heading {
+		--heading-title-font-size: var(--rb-hero-title-size, clamp(2.25rem, 1.5rem + 3.5cqi, 4rem));
+		--heading-title-leading: 1.05;
+	}
+
+	.rb-hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	.rb-hero__note {
+		margin: 0;
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+	}
+
+	.rb-hero__media {
+		min-inline-size: 0;
+		overflow: hidden;
+		border-radius: var(--rb-hero-media-radius);
+	}
+
+	.rb-hero__media > :is(img, picture, video, svg) {
+		display: block;
+		inline-size: 100%;
+	}
+
+	.rb-hero__media img {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+
+	.rb-hero--center .rb-hero__content {
+		align-items: center;
+		justify-self: center;
+		text-align: center;
+	}
+
+	.rb-hero--center .rb-hero__actions {
+		justify-content: center;
+	}
+
+	@container rb-hero (inline-size >= 48rem) {
+		.rb-hero--split > .rb-hero__inner:has(> .rb-hero__media) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: center;
+		}
+	}
+}

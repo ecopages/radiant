@@ -12,12 +12,13 @@ import { fileURLToPath } from 'node:url';
  * dependencies (`vite`, `nitro`, Storybook) are not unpacked here; their declarations are covered by the dist check. Pass a directory as the first argument to keep the project.
  */
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const packages = ['jsx', 'signals', 'radiant', 'radiant-ui'];
+const packages = ['jsx', 'signals', 'radiant', 'radiant-ui', 'radiant-blocks'];
 const work = process.argv[2] ? resolve(process.argv[2]) : mkdtempSync(join(tmpdir(), 'dts-consumer-'));
 const tsc = join(root, 'node_modules/typescript/bin/tsc');
 
 const repro = `import { RuiIconAlertCircle, withDefaultAriaLabel } from '@ecopages/radiant-ui';
 import { RuiButton } from '@ecopages/radiant-ui/button';
+import { RbHero } from '@ecopages/radiant-blocks/hero';
 import { RadiantElement } from '@ecopages/radiant';
 import { createContext } from '@ecopages/radiant/context';
 import { computed } from '@ecopages/signals';
@@ -31,6 +32,7 @@ export const d: symbol = createContext;
 export const e: symbol = computed;
 export const f: symbol = render;
 export const g: symbol = hydrate;
+export const h: symbol = RbHero;
 export { RuiIconAlertCircle };
 `;
 
@@ -91,8 +93,8 @@ try {
 		);
 	assert.deepEqual(unexpected(nodenext), [], 'nodenext consumer reports unexpected errors');
 	assert.deepEqual(unexpected(bundler), [], 'bundler consumer reports unexpected errors');
-	assert.equal(nodenext.length, 7, 'every export assigned to symbol must be typed, not any');
-	assert.equal(bundler.length, 7, 'every export assigned to symbol must be typed, not any');
+	assert.equal(nodenext.length, 8, 'every export assigned to symbol must be typed, not any');
+	assert.equal(bundler.length, 8, 'every export assigned to symbol must be typed, not any');
 } finally {
 	if (!process.argv[2]) rmSync(work, { recursive: true, force: true });
 }
