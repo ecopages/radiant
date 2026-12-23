@@ -234,6 +234,12 @@
 				"@ecopages/radiant-ui/field/styles.css"
 			]
 		},
+		"file-upload": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/file-upload/styles.css"
+			]
+		},
 		"form": {
 			"direct": [],
 			"styles": [

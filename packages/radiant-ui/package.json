@@ -375,6 +375,13 @@
 		"./field/styles.css": {
 			"default": "./dist/components/ui/field/field.css"
 		},
+		"./file-upload": {
+			"types": "./dist/components/ui/file-upload/index.d.ts",
+			"import": "./dist/components/ui/file-upload/index.js"
+		},
+		"./file-upload/styles.css": {
+			"default": "./dist/components/ui/file-upload/file-upload.css"
+		},
 		"./form": {
 			"types": "./dist/components/ui/form/index.d.ts",
 			"import": "./dist/components/ui/form/index.js"

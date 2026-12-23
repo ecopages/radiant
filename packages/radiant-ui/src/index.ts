@@ -32,6 +32,7 @@ export * from './components/ui/drawer';
 export * from './components/ui/empty-state';
 export * from './components/ui/feed';
 export * from './components/ui/field';
+export * from './components/ui/file-upload';
 export * from './components/ui/form';
 export * from './components/ui/grid';
 export * from './components/ui/heading';

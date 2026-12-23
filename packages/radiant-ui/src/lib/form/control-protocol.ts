@@ -54,6 +54,7 @@ const ARIA_TARGET_SELECTORS: Readonly<Record<string, string>> = {
 	'rui-checkbox-group': '[data-checkbox-group-root]',
 	'rui-radio-group': '[data-radio-group-root]',
 	'rui-switch': 'input',
+	'rui-file-upload': 'input',
 };
 
 /**
@@ -131,6 +132,7 @@ const CATALOG_CONTROL_TAGS = [
 	'rui-date-field',
 	'rui-date-input',
 	'rui-date-range-picker',
+	'rui-file-upload',
 	'rui-knob',
 	'rui-listbox',
 	'rui-number-field',

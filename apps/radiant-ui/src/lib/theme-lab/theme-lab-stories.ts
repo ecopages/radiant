@@ -26,6 +26,7 @@ import { meta as drawerMeta, Default as drawerDefault } from '@/content/stories/
 import { meta as emptyStateMeta, Default as emptyStateDefault } from '@/content/stories/empty-state';
 import { meta as feedMeta, Default as feedDefault } from '@/content/stories/feed';
 import { meta as fieldMeta, Default as fieldDefault } from '@/content/stories/field';
+import { meta as fileUploadMeta, Default as fileUploadDefault } from '@/content/stories/file-upload';
 import { meta as formMeta, Default as formDefault } from '@/content/stories/form';
 import { meta as gridMeta, Default as gridDefault } from '@/content/stories/grid';
 import { meta as headingMeta, Default as headingDefault } from '@/content/stories/heading';
@@ -110,6 +111,7 @@ export const themeLabStories: ThemeLabStory[] = [
 	{ slug: 'empty-state', meta: emptyStateMeta as DocsMetaAny, story: emptyStateDefault as DocsStoryAny },
 	{ slug: 'feed', meta: feedMeta as DocsMetaAny, story: feedDefault as DocsStoryAny },
 	{ slug: 'field', meta: fieldMeta as DocsMetaAny, story: fieldDefault as DocsStoryAny },
+	{ slug: 'file-upload', meta: fileUploadMeta as DocsMetaAny, story: fileUploadDefault as DocsStoryAny },
 	{ slug: 'form', meta: formMeta as DocsMetaAny, story: formDefault as DocsStoryAny },
 	{ slug: 'grid', meta: gridMeta as DocsMetaAny, story: gridDefault as DocsStoryAny },
 	{ slug: 'heading', meta: headingMeta as DocsMetaAny, story: headingDefault as DocsStoryAny },

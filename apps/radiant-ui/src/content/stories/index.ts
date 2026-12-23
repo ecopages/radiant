@@ -63,3 +63,4 @@ import './skeleton';
 import './kbd';
 import './progress';
 import './context-menu';
+import './file-upload';
