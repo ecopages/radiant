@@ -1,5 +1,5 @@
 import type { JsxRenderable } from '@ecopages/jsx';
-import { RuiCard, RuiCardContent, RuiCardHeader, RuiCardMedia } from '@ecopages/radiant-ui/card';
+import { RuiCard, RuiCardContent, RuiCardHeader, RuiCardMedia, RuiCardTitle } from '@ecopages/radiant-ui/card';
 import { RuiChip } from '@ecopages/radiant-ui/chip';
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
@@ -99,7 +99,10 @@ function CardItem({ media, summary, labels, ...item }: ItemProps) {
 		<RuiCard as="li" interactive={item.href !== undefined} class="rb-listing__item">
 			{media ? <RuiCardMedia class="rb-listing__media">{media}</RuiCardMedia> : null}
 			<RuiCardHeader>
-				<ItemTitle {...item} />
+				<RuiCardTitle as={item.titleAs} class="rb-listing__title">
+					<ItemLink {...item} />
+				</RuiCardTitle>
+				<Details {...item} />
 			</RuiCardHeader>
 			{summary || labels?.length ? (
 				<RuiCardContent class="rb-listing__text">
@@ -116,7 +119,10 @@ function RowItem({ media, summary, labels, ...item }: ItemProps) {
 		<li class="rb-listing__item">
 			{media ? <div class="rb-listing__media">{media}</div> : null}
 			<div class="rb-listing__text">
-				<ItemTitle {...item} />
+				<RuiHeadline as={item.titleAs} size={false} class="rb-listing__title">
+					<ItemLink {...item} />
+				</RuiHeadline>
+				<Details {...item} />
 				{summary ? <p class="rb-listing__summary">{summary}</p> : null}
 				<Labels labels={labels} />
 			</div>
@@ -124,15 +130,12 @@ function RowItem({ media, summary, labels, ...item }: ItemProps) {
 	);
 }
 
-function ItemTitle({ title, titleAs, href, details }: Pick<ItemProps, 'title' | 'titleAs' | 'href' | 'details'>) {
-	return (
-		<>
-			<RuiHeadline as={titleAs} size={false} class="rb-listing__title">
-				{href === undefined ? title : <a href={href}>{title}</a>}
-			</RuiHeadline>
-			{details ? <p class="rb-listing__details">{details}</p> : null}
-		</>
-	);
+function ItemLink({ title, href }: Pick<ItemProps, 'title' | 'href'>) {
+	return href === undefined ? title : <a href={href}>{title}</a>;
+}
+
+function Details({ details }: Pick<ItemProps, 'details'>) {
+	return details ? <p class="rb-listing__details">{details}</p> : null;
 }
 
 function Labels({ labels = [] }: Pick<RbListingItem, 'labels'>) {
