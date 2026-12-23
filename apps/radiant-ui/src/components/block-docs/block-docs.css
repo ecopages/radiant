@@ -13,6 +13,7 @@
 
 .block-example__widths {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 0.25rem;
 	margin: 0;
 	border: 0;
@@ -22,6 +23,9 @@
 }
 
 .block-example__width {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
 	position: relative;
 	padding: 0.25rem 0.75rem;
 	border-radius: var(--radius-control);
@@ -44,6 +48,11 @@
 	}
 }
 
+.block-example__icon {
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
 .block-example__scroll {
 	overflow-x: auto;
 
@@ -53,30 +62,41 @@
 	}
 }
 
+/** Flex: the stage takes the column, and its corner drags it narrower. */
 .block-example__stage {
-	min-inline-size: 60rem;
-	padding: 2.5rem;
-	zoom: 0.75;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 100%;
+	min-inline-size: min(100%, 20rem);
+	overflow: auto;
+	resize: horizontal;
+	padding: 1.5rem;
 }
 
-.block-example__box:has([value='narrow']:checked) .block-example__stage {
-	inline-size: min(100%, 24rem);
+.block-example__box:has([value='mobile']:checked) .block-example__stage {
+	--preview-width: 390px;
+}
+
+.block-example__box:has([value='tablet']:checked) .block-example__stage {
+	--preview-width: 768px;
+}
+
+.block-example__box:has([value='desktop']:checked) .block-example__stage {
+	--preview-width: 1280px;
+}
+
+.block-example__box:not(:has([value='flex']:checked)) .block-example__stage {
+	inline-size: var(--preview-width);
+	max-inline-size: none;
 	min-inline-size: 0;
 	margin-inline: auto;
-	padding: 1.5rem;
-	zoom: 1;
+	resize: none;
 }
 
-/** A small screen is a narrow width already, so there is nothing to switch. */
+/** A small screen is narrower than every preset but its own, so there is nothing to switch. */
 @media (width < 48rem) {
 	.block-example__widths {
 		display: none;
-	}
-
-	.block-example__stage {
-		min-inline-size: 0;
-		padding: 1.5rem;
-		zoom: 1;
 	}
 }
 
