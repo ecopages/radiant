@@ -38,6 +38,13 @@ describe('the contract every block follows, in its source', () => {
 		},
 	);
 
+	it.each(folders)('%s: keeps the shape of a picture that has width and height, on a page with no reset', (block) => {
+		const css = readFileSync(new URL(`${block}/${block}.css`, blocksDir), 'utf8');
+		for (const [rule] of css.matchAll(/\bimg \{[^}]*inline-size: 100%[^}]*\}/g)) {
+			expect(rule).toContain('block-size:');
+		}
+	});
+
 	it.each(folders)('%s: reads only names the theme defines', (block) => {
 		const css = readFileSync(new URL(`${block}/${block}.css`, blocksDir), 'utf8');
 		const own = /^--(?:rb-|_)/;

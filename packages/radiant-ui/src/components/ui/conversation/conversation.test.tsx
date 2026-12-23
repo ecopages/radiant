@@ -139,6 +139,25 @@ describe('RuiConversation', () => {
 		expect(visible.getBoundingClientRect().top).toBeCloseTo(before, 0);
 	});
 
+	it('follows and reads out messages when its parts arrive after it connected', async () => {
+		const { host: rendered } = await mount();
+		const parts = [...rendered.childNodes].filter(
+			(node) => !(node instanceof Element && node.matches('[aria-atomic]')),
+		);
+		const host = document.createElement('rui-conversation');
+		host.className = rendered.className;
+		host.style.height = '200px';
+		document.body.append(host);
+		host.append(...parts);
+		await frames();
+
+		host.querySelector('ol')!.append(message('Theirs'));
+		await announced();
+		const scroller = host.querySelector('[role="log"]')!;
+		expect(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop).toBeLessThan(2);
+		expect(host.querySelector('[aria-live="polite"]')!.textContent).toBe('Theirs');
+	});
+
 	it('counts and reads out messages that a re-render adds', async () => {
 		const container = document.createElement('div');
 		document.body.append(container);
