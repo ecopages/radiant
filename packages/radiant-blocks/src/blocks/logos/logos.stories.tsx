@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import './logos.css';
-import { RbLogos } from './logos';
+import { RbLogo, RbLogos, RbLogosItems, RbLogosLabel } from './logos';
 
 /** A made-up mark of the given proportions. */
 function Mark({ width }: { width: number }) {
@@ -40,6 +40,27 @@ export const Clients: Story = {
 			{ name: 'Terra', media: <Mark width={96} />, ratio: 4, href: '#terra' },
 			{ name: 'Mud Club', media: <Mark width={72} />, ratio: 3, href: '#mud-club' },
 			{ name: 'Forma', media: <Mark width={48} />, ratio: 2, href: '#forma' },
+		],
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		label: undefined,
+		logos: undefined,
+		children: [
+			<RbLogosLabel>Written about in</RbLogosLabel>,
+			<RbLogosItems>
+				<RbLogo name="The Slow Paper" ratio={5}>
+					<Mark width={120} />
+				</RbLogo>
+				<RbLogo name="Atelier" ratio={3}>
+					<Mark width={72} />
+				</RbLogo>
+			</RbLogosItems>,
+			<p>
+				<a href="#press">Read what they wrote</a>
+			</p>,
 		],
 	},
 };

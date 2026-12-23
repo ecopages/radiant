@@ -38,6 +38,20 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="invite" example="closing-a-page" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line between the title and the action.
+
+<BlockExample block="invite" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbInviteIntro` | Title, eyebrow and description. |
+| `RbInviteAction` | Links, buttons or a form. |
+| `RbInviteNote` | A line under the action. |
+
+Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - A form needs its own labels. The example names its field with `aria-label`.

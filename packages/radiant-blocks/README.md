@@ -35,6 +35,17 @@ To load only what a page uses, read `@ecopages/radiant-blocks/style-dependencies
 { "blocks": { "hero": { "components": ["heading"], "styles": ["…", "@ecopages/radiant-blocks/hero/styles.css"] } } }
 ```
 
+Every block except `prose` also exports its parts, such as `RbPlan` and `RbHeroContent`. The props form is a preset built from them; write the parts yourself when you need something the props do not cover:
+
+```tsx
+<RbHero>
+	<RbHeroContent>
+		<RbHeroIntro title="Clay, slowly" />
+		<p>Three places left this term.</p>
+	</RbHeroContent>
+</RbHero>
+```
+
 ## The contract
 
 Every block keeps these rules, and `src/contract` tests each of them on every story of every block.
@@ -54,7 +65,7 @@ Every block keeps these rules, and `src/contract` tests each of them on every st
 
 1. Check that a prop on an existing block is not enough. A block is a new arrangement of content, not a new subject: posts, books and events are all a listing.
 2. Write the stories first, in `src/blocks/<name>/<name>.stories.tsx`, for two different kinds of site. They are also the cases the contract is tested on, so describe them with `args` and not `render`, and list `align` in `argTypes` when the block takes it.
-3. Write `<name>.tsx` and `index.ts`. Start from `RbRootProps` and `RbIntroProps` in `src/lib/block-props.ts`, and open with `Intro` when the block has a heading.
+3. Write `<name>.tsx` and `index.ts`. Export its parts and build the props form only from them, and add a `Composed` story. Start from `RbRootProps` and `RbIntroProps` in `src/lib/block-props.ts`, and open with `Intro` when the block has a heading.
 4. Write `<name>.css` as plain CSS, since nothing compiles it.
 5. Run `pnpm run generate:exports`, which writes the package's exports and the style manifest.
 6. Look at it in Storybook (`pnpm dev:ui` in the repository root), in two themes, light and dark, at a narrow and a wide width.

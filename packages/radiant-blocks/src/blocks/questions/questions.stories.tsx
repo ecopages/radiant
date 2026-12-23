@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import './questions.css';
-import { RbQuestions } from './questions';
+import {
+	RbQuestion,
+	RbQuestionAnswer,
+	RbQuestionSummary,
+	RbQuestions,
+	RbQuestionsIntro,
+	RbQuestionsItems,
+} from './questions';
 
 const meta = {
 	title: 'Blocks/Questions',
@@ -37,6 +44,33 @@ export const Product: Story = {
 				id: 'leaving',
 			},
 			{ question: 'Do members need an account?', answer: <p>No. An email address is enough.</p> },
+		],
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		questions: undefined,
+		children: [
+			<RbQuestionsIntro title="Before you write" />,
+			<RbQuestionsItems>
+				<RbQuestion open>
+					<RbQuestionSummary>Do you repair plastic chairs?</RbQuestionSummary>
+					<RbQuestionAnswer>
+						<p>No. I tried once.</p>
+					</RbQuestionAnswer>
+				</RbQuestion>
+				<RbQuestion>
+					<RbQuestionSummary>Can I watch?</RbQuestionSummary>
+					<RbQuestionAnswer>
+						<p>On Fridays. Bring your own coffee.</p>
+					</RbQuestionAnswer>
+				</RbQuestion>
+			</RbQuestionsItems>,
+			<p>
+				Still stuck? <a href="#write">Write to me</a>.
+			</p>,
 		],
 	},
 };

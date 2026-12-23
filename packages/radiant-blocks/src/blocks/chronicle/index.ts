@@ -1,2 +1,19 @@
-export { RbChronicle, type RbChronicleEntry, type RbChronicleProps, type RbDate } from './chronicle';
+export {
+	RbChronicle,
+	RbChronicleBody,
+	RbChronicleDate,
+	RbChronicleEntries,
+	RbChronicleEntry,
+	RbChronicleFold,
+	RbChronicleIntro,
+	RbChronicleLabel,
+	RbChronicleLabels,
+	RbChronicleMedia,
+	RbChronicleTitle,
+	type RbChronicleComposedProps,
+	type RbChronicleEntryData,
+	type RbChroniclePresetProps,
+	type RbChronicleProps,
+	type RbDate,
+} from './chronicle';
 export type { RbTitleLevel } from '../../lib/block-props';

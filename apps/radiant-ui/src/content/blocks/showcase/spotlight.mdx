@@ -32,6 +32,23 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="spotlight" example="picture-at-the-end" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as the quote above the details.
+
+<BlockExample block="spotlight" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbSpotlightMedia` | The picture. |
+| `RbSpotlightContent` | The column of text. |
+| `RbSpotlightIntro` | Title, eyebrow and description. |
+| `RbSpotlightDetails`, `RbSpotlightDetail` | Date, price or place. |
+| `RbSpotlightQuote` | Words someone said about it. Takes `source`. |
+| `RbSpotlightActions` | Links or buttons. |
+
+Leave `title` off the block itself: that is how it knows you wrote the parts. A part you leave out is not drawn.
+
 ## Accessibility
 
 - The picture comes first in the page, on whichever side it shows.

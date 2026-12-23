@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import './facts.css';
-import { RbFacts } from './facts';
+import { RbFact, RbFactGroup, RbFactGroupTitle, RbFactList, RbFactName, RbFactValue, RbFacts } from './facts';
 
 const meta = {
 	title: 'Blocks/Facts',
@@ -39,6 +39,28 @@ export const WhatIUse: Story = {
 				],
 			},
 			{ title: 'Desk', facts: [{ name: 'Keyboard', value: 'The loud one' }] },
+		],
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		groups: undefined,
+		children: [
+			<RbFactGroup>
+				<RbFactGroupTitle>Bench</RbFactGroupTitle>
+				<p>Sharpened every spring.</p>
+				<RbFactList>
+					<RbFact>
+						<RbFactName>Saw</RbFactName>
+						<RbFactValue>A Japanese pull saw</RbFactValue>
+					</RbFact>
+					<RbFact>
+						<RbFactName>Glue</RbFactName>
+						<RbFactValue>Hide glue, because it comes apart again</RbFactValue>
+					</RbFact>
+				</RbFactList>
+			</RbFactGroup>,
 		],
 	},
 };

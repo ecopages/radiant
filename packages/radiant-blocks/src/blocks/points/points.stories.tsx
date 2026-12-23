@@ -3,7 +3,7 @@ import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import { RuiIconCalendar, RuiIconCheck, RuiIconSearch } from '@ecopages/radiant-ui/icons';
 import './points.css';
-import { RbPoints } from './points';
+import { RbPoint, RbPointText, RbPointTitle, RbPoints, RbPointsIntro, RbPointsItems } from './points';
 
 const meta = {
 	title: 'Blocks/Points',
@@ -47,6 +47,27 @@ export const WithIcons: Story = {
 			{ title: 'Bookings', text: 'By the wheel and by the hour.', media: <RuiIconCalendar /> },
 			{ title: 'Members', text: 'Find anyone in two letters.', media: <RuiIconSearch /> },
 			{ title: 'Firings', text: 'Know what is done, and whose it is.', media: <RuiIconCheck /> },
+		],
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		points: undefined,
+		children: [
+			<RbPointsIntro title="What I care about" />,
+			<RbPointsItems>
+				<RbPoint>
+					<RbPointTitle>Repair before replacing</RbPointTitle>
+					<RbPointText>Most chairs need glue and an afternoon.</RbPointText>
+				</RbPoint>
+				<RbPoint>
+					<RbPointTitle>A price before I start</RbPointTitle>
+					<RbPointText>You know what it costs, and you can say no.</RbPointText>
+					<a href="#prices">See the prices</a>
+				</RbPoint>
+			</RbPointsItems>,
 		],
 	},
 };

@@ -1,2 +1,13 @@
-export { RbGallery, type RbGalleryItem, type RbGalleryProps } from './gallery';
+export {
+	RbGallery,
+	RbGalleryCaption,
+	RbGalleryIntro,
+	RbGalleryItem,
+	RbGalleryItems,
+	RbGalleryMedia,
+	type RbGalleryComposedProps,
+	type RbGalleryItemData,
+	type RbGalleryPresetProps,
+	type RbGalleryProps,
+} from './gallery';
 export type { RbAlign, RbTitleLevel } from '../../lib/block-props';

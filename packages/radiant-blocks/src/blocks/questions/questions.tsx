@@ -1,9 +1,9 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbIntroProps, RbRootProps } from '../../lib/block-props';
+import type { RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
-export type RbQuestion = {
+export type RbQuestionData = {
 	question: JsxRenderable;
 	answer: JsxRenderable;
 	/** Starts open. */
@@ -12,13 +12,28 @@ export type RbQuestion = {
 	id?: string;
 };
 
-export type RbQuestionsProps = RbRootProps &
-	Partial<Omit<RbIntroProps, 'align'>> & {
-		/** In the order they appear. Without any, the block renders nothing. */
-		questions: RbQuestion[];
-		/** Closes the open answer when another opens: a name no other group on the page has. */
-		exclusiveName?: string;
-	};
+/** The preset: the whole block from its props. */
+export type RbQuestionsPresetProps = Partial<Omit<RbIntroProps, 'align'>> & {
+	/** In the order they appear. Without any, the block renders nothing. */
+	questions: RbQuestionData[];
+	/** Closes the open answer when another opens: a name no other group on the page has. */
+	exclusiveName?: string;
+	children?: never;
+};
+
+/** The composed form: the parts, written out. */
+export type RbQuestionsComposedProps = {
+	/** `RbQuestionsIntro` and `RbQuestionsItems`, or anything else between them. */
+	children: JsxRenderable;
+	questions?: never;
+	exclusiveName?: never;
+	title?: never;
+	titleAs?: never;
+	eyebrow?: never;
+	description?: never;
+};
+
+export type RbQuestionsProps = RbRootProps & (RbQuestionsPresetProps | RbQuestionsComposedProps);
 
 /**
  * Questions that open to their answers. Native, so they need no script, and find in page opens the right one.
@@ -33,6 +48,7 @@ export type RbQuestionsProps = RbRootProps &
  * @cssprop --rb-questions-measure - Widest text. Default: `48rem`.
  */
 export function RbQuestions({
+	children,
 	questions,
 	exclusiveName,
 	title,
@@ -42,20 +58,50 @@ export function RbQuestions({
 	class: className,
 	...props
 }: RbQuestionsProps) {
-	if (questions.length === 0) return null;
+	if (!children && !questions?.length) return null;
 	return (
 		<section {...props} class={cx('rb-questions', className)}>
 			<div class="rb-questions__inner">
-				<Intro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} />
-				<div class="rb-questions__items">
-					{questions.map(({ question, answer, open, id }) => (
-						<details class="rb-questions__item" id={id} name={exclusiveName} open={open}>
-							<summary class="rb-questions__question">{question}</summary>
-							<div class="rb-questions__answer">{answer}</div>
-						</details>
-					))}
-				</div>
+				{children ?? [
+					<RbQuestionsIntro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} />,
+					<RbQuestionsItems>
+						{questions!.map(({ question, answer, open, id }) => (
+							<RbQuestion id={id} name={exclusiveName} open={open}>
+								<RbQuestionSummary>{question}</RbQuestionSummary>
+								<RbQuestionAnswer>{answer}</RbQuestionAnswer>
+							</RbQuestion>
+						))}
+					</RbQuestionsItems>,
+				]}
 			</div>
 		</section>
 	);
+}
+
+/** The heading over the questions, or nothing when it has no part of one. */
+export function RbQuestionsIntro(props: Partial<Omit<RbIntroProps, 'align'>>) {
+	return <Intro {...props} />;
+}
+
+/** The questions. Holds `RbQuestion` parts. */
+export function RbQuestionsItems({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-questions__items', className)} />;
+}
+
+/**
+ * One question and its answer, as a `<details>`. Give several the same `name` to close the open one when another opens.
+ */
+export function RbQuestion({
+	class: className,
+	...props
+}: RbPartProps<HTMLDetailsElement> & { open?: boolean; name?: string }) {
+	return <details class={cx('rb-questions__item', className)} {...props} />;
+}
+
+export function RbQuestionSummary({ class: className, ...props }: RbPartProps) {
+	return <summary {...props} class={cx('rb-questions__question', className)} />;
+}
+
+export function RbQuestionAnswer({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-questions__answer', className)} />;
 }

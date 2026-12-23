@@ -30,6 +30,20 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockStyles block="grid-slider" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a link after the row.
+
+<BlockExample block="grid-slider" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbGridSliderIntro` | Title, eyebrow and description. |
+| `RbGridSliderTrack` | The scrolling region and its arrow buttons. Takes `label`, `previousLabel` and `nextLabel`. |
+| `RbGridSliderItem` | One item. |
+
+Set `align` on the intro part as well as on the block. A part you leave out is not drawn. The arrow buttons still need `import '@ecopages/radiant-blocks/arrows';`.
+
 ## Accessibility
 
 - The track is a named region that takes focus. The arrow keys move through it, and so do touch and the scrollbar.

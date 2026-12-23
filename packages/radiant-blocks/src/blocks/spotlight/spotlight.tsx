@@ -1,22 +1,40 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbIntroProps, RbRootProps } from '../../lib/block-props';
+import type { RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
+/** The preset: the whole block from its props. */
+export type RbSpotlightPresetProps = Omit<RbIntroProps, 'align'> & {
+	/** Picture of it. */
+	media: JsxRenderable;
+	/** Date, price or place, already written the way they should read. */
+	details?: JsxRenderable[];
+	/** More about it, usually an `RbProse` or an `RbFacts`. */
+	children?: JsxRenderable;
+	/** A few words someone said about it. */
+	quote?: { text: JsxRenderable; source: JsxRenderable };
+	/** Links or buttons, such as one per shop. */
+	actions?: JsxRenderable;
+};
+
+/** The composed form: the parts, written out. It is the form without a `title`. */
+export type RbSpotlightComposedProps = {
+	/** `RbSpotlightMedia` and `RbSpotlightContent`. */
+	children: JsxRenderable;
+	title?: never;
+	titleAs?: never;
+	eyebrow?: never;
+	description?: never;
+	media?: never;
+	details?: never;
+	quote?: never;
+	actions?: never;
+};
+
 export type RbSpotlightProps = RbRootProps &
-	Omit<RbIntroProps, 'align'> & {
-		/** Picture of it. */
-		media: JsxRenderable;
+	(RbSpotlightPresetProps | RbSpotlightComposedProps) & {
 		/** Side the picture is on, once there is room beside it. Default: `start`. */
 		mediaSide?: 'start' | 'end';
-		/** Date, price or place, already written the way they should read. */
-		details?: JsxRenderable[];
-		/** More about it, usually an `RbProse` or an `RbFacts`. */
-		children?: JsxRenderable;
-		/** A few words someone said about it. */
-		quote?: { text: JsxRenderable; source: JsxRenderable };
-		/** Links or buttons, such as one per shop. */
-		actions?: JsxRenderable;
 	};
 
 /**
@@ -51,26 +69,69 @@ export function RbSpotlight({
 	return (
 		<section {...props} class={cx('rb-spotlight', mediaSide === 'end' && 'rb-spotlight--media-end', className)}>
 			<div class="rb-spotlight__inner">
-				<div class="rb-spotlight__media">{media}</div>
-				<div class="rb-spotlight__content">
-					<Intro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} />
-					{details.length > 0 ? (
-						<ul class="rb-spotlight__details" role="list">
-							{details.map((detail) => (
-								<li>{detail}</li>
-							))}
-						</ul>
-					) : null}
-					{children}
-					{quote ? (
-						<figure class="rb-spotlight__quote">
-							<blockquote>{quote.text}</blockquote>
-							<figcaption>{quote.source}</figcaption>
-						</figure>
-					) : null}
-					{actions ? <div class="rb-spotlight__actions">{actions}</div> : null}
-				</div>
+				{title === undefined
+					? children
+					: [
+							<RbSpotlightMedia>{media}</RbSpotlightMedia>,
+							<RbSpotlightContent>
+								<RbSpotlightIntro
+									title={title}
+									titleAs={titleAs}
+									eyebrow={eyebrow}
+									description={description}
+								/>
+								{details.length > 0 ? (
+									<RbSpotlightDetails>
+										{details.map((detail) => (
+											<RbSpotlightDetail>{detail}</RbSpotlightDetail>
+										))}
+									</RbSpotlightDetails>
+								) : null}
+								{children}
+								{quote ? <RbSpotlightQuote source={quote.source}>{quote.text}</RbSpotlightQuote> : null}
+								{actions ? <RbSpotlightActions>{actions}</RbSpotlightActions> : null}
+							</RbSpotlightContent>,
+						]}
 			</div>
 		</section>
 	);
+}
+
+/** The picture. */
+export function RbSpotlightMedia({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-spotlight__media', className)} />;
+}
+
+/** The column of text. */
+export function RbSpotlightContent({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-spotlight__content', className)} />;
+}
+
+/** Title, eyebrow and description. */
+export function RbSpotlightIntro(props: Partial<Omit<RbIntroProps, 'align'>>) {
+	return <Intro {...props} />;
+}
+
+/** A list of details. Holds `RbSpotlightDetail` parts. */
+export function RbSpotlightDetails({ class: className, ...props }: RbPartProps<HTMLUListElement>) {
+	return <ul {...props} class={cx('rb-spotlight__details', className)} role="list" />;
+}
+
+export function RbSpotlightDetail(props: RbPartProps<HTMLLIElement>) {
+	return <li {...props} />;
+}
+
+/** A few words someone said about it, and who. */
+export function RbSpotlightQuote({ source, children }: { source: JsxRenderable; children: JsxRenderable }) {
+	return (
+		<figure class="rb-spotlight__quote">
+			<blockquote>{children}</blockquote>
+			<figcaption>{source}</figcaption>
+		</figure>
+	);
+}
+
+/** A row of links or buttons, which wraps. */
+export function RbSpotlightActions({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-spotlight__actions', className)} />;
 }

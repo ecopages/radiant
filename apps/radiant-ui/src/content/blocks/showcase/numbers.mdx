@@ -30,6 +30,21 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="numbers" example="with-a-title" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line under the figures that says where they come from.
+
+<BlockExample block="numbers" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbNumbersIntro` | Title, eyebrow and description. |
+| `RbNumbersItems` | The grid of figures. |
+| `RbNumber` | One figure. |
+| `RbNumberLabel`, `RbNumberValue` | What it counts, then the figure. |
+
+Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - It is a description list: each figure is read with what it counts.
@@ -54,11 +69,11 @@ Set these on the block, with `style` or a class of yours.
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
 | `align` | `start` · `center` | `start` | Side the text and actions line up on. |
-| `numbers` | `RbNumber[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `numbers` | `RbNumberData[]` | Required | In the order they appear. Without any, the block renders nothing. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbNumber`
+### `RbNumberData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

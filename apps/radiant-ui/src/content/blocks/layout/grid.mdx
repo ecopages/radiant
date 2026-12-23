@@ -30,6 +30,20 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockStyles block="grid" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a link after the items.
+
+<BlockExample block="grid" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbGridIntro` | Title, eyebrow and description. |
+| `RbGridItems` | The grid. |
+| `RbGridItem` | One item. |
+
+Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - The items are a list, so a screen reader says how many there are.

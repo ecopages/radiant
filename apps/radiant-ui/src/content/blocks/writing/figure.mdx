@@ -24,6 +24,19 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockStyles block="figure" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as the caption above the picture.
+
+<BlockExample block="figure" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbFigureMedia` | The picture. |
+| `RbFigureCaption` | Its caption, first or last. |
+
+A part you leave out is not drawn.
+
 ## Accessibility
 
 - The caption does not replace the text alternative of the picture.

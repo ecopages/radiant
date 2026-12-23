@@ -1,16 +1,35 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbIntroProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbInviteTone = 'plain' | 'filled' | 'primary';
 
+/** The preset: the whole block from its props. */
+export type RbInvitePresetProps = RbIntroProps & {
+	/** Links, buttons or a form. */
+	action?: JsxRenderable;
+	/** A line under the action, such as how often you write. */
+	note?: JsxRenderable;
+	children?: never;
+};
+
+/** The composed form: the parts, written out. */
+export type RbInviteComposedProps = {
+	/** `RbInviteIntro`, `RbInviteAction` and `RbInviteNote`, or anything else between them. */
+	children: JsxRenderable;
+	/** Side the parts line up on. `RbInviteIntro` takes its own. Default: `start`. */
+	align?: RbAlign;
+	title?: never;
+	titleAs?: never;
+	eyebrow?: never;
+	description?: never;
+	action?: never;
+	note?: never;
+};
+
 export type RbInviteProps = RbRootProps &
-	RbIntroProps & {
-		/** Links, buttons or a form. */
-		action?: JsxRenderable;
-		/** A line under the action, such as how often you write. */
-		note?: JsxRenderable;
+	(RbInvitePresetProps | RbInviteComposedProps) & {
 		/** Surface it sits on. Default: `filled`. */
 		tone?: RbInviteTone;
 	};
@@ -31,6 +50,7 @@ export type RbInviteProps = RbRootProps &
  * @cssprop --rb-invite-radius - Corner radius. Default: `--radius-container`.
  */
 export function RbInvite({
+	children,
 	title,
 	titleAs,
 	eyebrow,
@@ -48,10 +68,33 @@ export function RbInvite({
 			class={cx('rb-invite', `rb-invite--${tone}`, align === 'center' && 'rb-invite--center', className)}
 		>
 			<div class="rb-invite__inner">
-				<Intro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} align={align} />
-				{action ? <div class="rb-invite__action">{action}</div> : null}
-				{note ? <p class="rb-invite__note">{note}</p> : null}
+				{children ?? [
+					<RbInviteIntro
+						title={title}
+						titleAs={titleAs}
+						eyebrow={eyebrow}
+						description={description}
+						align={align}
+					/>,
+					action ? <RbInviteAction>{action}</RbInviteAction> : null,
+					note ? <RbInviteNote>{note}</RbInviteNote> : null,
+				]}
 			</div>
 		</section>
 	);
+}
+
+/** Title, eyebrow and description. */
+export function RbInviteIntro(props: Partial<RbIntroProps>) {
+	return <Intro {...props} />;
+}
+
+/** Links, buttons or a form. */
+export function RbInviteAction({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-invite__action', className)} />;
+}
+
+/** A line under the action. */
+export function RbInviteNote({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return <p {...props} class={cx('rb-invite__note', className)} />;
 }

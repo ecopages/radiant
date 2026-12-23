@@ -4,7 +4,7 @@ import '@ecopages/radiant-ui/avatar/styles.css';
 import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import './quotes.css';
-import { RbQuotes } from './quotes';
+import { RbQuote, RbQuoteSource, RbQuoteText, RbQuotes, RbQuotesItems } from './quotes';
 
 const meta = {
 	title: 'Blocks/Quotes',
@@ -38,6 +38,24 @@ export const SideBySide: Story = {
 			},
 			{ text: 'Nobody has lost a bowl since we started labelling firings.', source: 'Terra', role: 'Graz' },
 			{ text: 'It took an evening to set up.', source: 'Mud Club', role: 'Ljubljana' },
+		],
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		quotes: undefined,
+		single: true,
+		children: [
+			<RbQuotesItems>
+				<RbQuote>
+					<RbQuoteText>She gave the chair back and it was still my grandfather's chair.</RbQuoteText>
+					<RbQuoteSource role="Owner of one chair">Katherine Osei</RbQuoteSource>
+				</RbQuote>
+			</RbQuotesItems>,
+			<p>
+				<a href="#chair">See the chair</a>
+			</p>,
 		],
 	},
 };

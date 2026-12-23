@@ -1,17 +1,31 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbPartProps, RbRootProps } from '../../lib/block-props';
 
-export type RbNoticeProps = RbRootProps & {
+/** The preset: the whole block from its props. */
+export type RbNoticePresetProps = {
 	/** One sentence. */
 	text: JsxRenderable;
 	/** A link that says more. */
 	action?: JsxRenderable;
-	/** `bar` runs edge to edge above a page, `inset` is a rounded box in it. Default: `bar`. */
-	arrangement?: 'bar' | 'inset';
-	/** Side the text lines up on. Default: `start`. */
-	align?: RbAlign;
+	children?: never;
 };
+
+/** The composed form: the parts, written out. */
+export type RbNoticeComposedProps = {
+	/** `RbNoticeText` and `RbNoticeAction`, or anything else between them. */
+	children: JsxRenderable;
+	text?: never;
+	action?: never;
+};
+
+export type RbNoticeProps = RbRootProps &
+	(RbNoticePresetProps | RbNoticeComposedProps) & {
+		/** `bar` runs edge to edge above a page, `inset` is a rounded box in it. Default: `bar`. */
+		arrangement?: 'bar' | 'inset';
+		/** Side the text lines up on. Default: `start`. */
+		align?: RbAlign;
+	};
 
 /**
  * A sentence and a link, above the page or in it.
@@ -29,6 +43,7 @@ export type RbNoticeProps = RbRootProps & {
  * @cssprop --rb-notice-on-surface - Text. Default: `--on-primary-container`.
  */
 export function RbNotice({
+	children,
 	text,
 	action,
 	arrangement = 'bar',
@@ -47,9 +62,21 @@ export function RbNotice({
 			)}
 		>
 			<div class="rb-notice__inner">
-				<p class="rb-notice__text">{text}</p>
-				{action ? <div class="rb-notice__action">{action}</div> : null}
+				{children ?? [
+					<RbNoticeText>{text}</RbNoticeText>,
+					action ? <RbNoticeAction>{action}</RbNoticeAction> : null,
+				]}
 			</div>
 		</section>
 	);
+}
+
+/** The sentence. */
+export function RbNoticeText({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return <p {...props} class={cx('rb-notice__text', className)} />;
+}
+
+/** A link that says more. */
+export function RbNoticeAction({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-notice__action', className)} />;
 }

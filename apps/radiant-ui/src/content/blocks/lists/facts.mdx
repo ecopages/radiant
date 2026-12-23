@@ -32,6 +32,22 @@ Each group can have a title.
 
 <BlockExample block="facts" example="in-groups" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line under the title of a group.
+
+<BlockExample block="facts" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbFactsIntro` | Title, eyebrow and description. |
+| `RbFactGroup`, `RbFactGroupTitle` | A group and its title. |
+| `RbFactList` | The description list. |
+| `RbFact` | One name and its values. |
+| `RbFactName`, `RbFactValue` | A name and a value. |
+
+A part you leave out is not drawn.
+
 ## Accessibility
 
 - It is a description list, so a screen reader says how many facts there are.
@@ -55,21 +71,21 @@ Set these on the block, with `style` or a class of yours.
 | `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
-| `groups` | `RbFactGroup[]` | Required | Without any fact, the block renders nothing. |
+| `groups` | `RbFactGroupData[]` | Required | Without any fact, the block renders nothing. |
 | `groupTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the group titles. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbFact`
+### `RbFactData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | `JsxRenderable` | Required | What the fact is about. |
 | `value` | `JsxRenderable \| JsxRenderable[]` | Required | One value, or several under the same name. |
 
-### `RbFactGroup`
+### `RbFactGroupData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `title` | `JsxRenderable` |  | What the facts of the group have in common. |
-| `facts` | `RbFact[]` | Required | What is in the group. |
+| `facts` | `RbFactData[]` | Required | What is in the group. |

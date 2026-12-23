@@ -1,28 +1,43 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
-import type { RbIntroProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type { RbIntroProps, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
-export type RbFact = {
+export type RbFactData = {
 	name: JsxRenderable;
 	/** One value, or several under the same name. */
 	value: JsxRenderable | JsxRenderable[];
 };
 
-export type RbFactGroup = {
+export type RbFactGroupData = {
 	/** What the facts of the group have in common. */
 	title?: JsxRenderable;
-	facts: RbFact[];
+	facts: RbFactData[];
 };
 
-export type RbFactsProps = RbRootProps &
-	Partial<Omit<RbIntroProps, 'align'>> & {
-		/** Without any fact, the block renders nothing. */
-		groups: RbFactGroup[];
-		/** Level of the group titles. Default: `h3`. */
-		groupTitleAs?: RbTitleLevel;
-	};
+/** The preset: the whole block from its props. */
+export type RbFactsPresetProps = Partial<Omit<RbIntroProps, 'align'>> & {
+	/** Without any fact, the block renders nothing. */
+	groups: RbFactGroupData[];
+	/** Level of the group titles. Default: `h3`. */
+	groupTitleAs?: RbTitleLevel;
+	children?: never;
+};
+
+/** The composed form: the parts, written out. */
+export type RbFactsComposedProps = {
+	/** `RbFactsIntro` and `RbFactGroup` parts, or anything else between them. */
+	children: JsxRenderable;
+	groups?: never;
+	groupTitleAs?: never;
+	title?: never;
+	titleAs?: never;
+	eyebrow?: never;
+	description?: never;
+};
+
+export type RbFactsProps = RbRootProps & (RbFactsPresetProps | RbFactsComposedProps);
 
 /**
  * Names and their values: what an event costs, what a product is made of, or what is on someone's desk.
@@ -40,7 +55,8 @@ export type RbFactsProps = RbRootProps &
  * @cssprop --rb-facts-gap - Space between groups. Default: `--space-8`.
  */
 export function RbFacts({
-	groups,
+	children,
+	groups = [],
 	groupTitleAs = 'h3',
 	title,
 	titleAs,
@@ -50,31 +66,65 @@ export function RbFacts({
 	...props
 }: RbFactsProps) {
 	const filled = groups.filter((group) => group.facts.length > 0);
-	if (filled.length === 0) return null;
+	if (!children && filled.length === 0) return null;
 	return (
 		<div {...(props as RbRootProps<HTMLDivElement>)} class={cx('rb-facts', className)}>
 			<div class="rb-facts__inner">
-				<Intro size="md" title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} />
-				{filled.map((group) => (
-					<div class="rb-facts__group">
-						{group.title ? (
-							<RuiHeadline as={groupTitleAs} size={false} class="rb-facts__group-title">
-								{group.title}
-							</RuiHeadline>
-						) : null}
-						<dl class="rb-facts__list">
-							{group.facts.map(({ name, value }) => (
-								<div class="rb-facts__fact">
-									<dt class="rb-facts__name">{name}</dt>
-									{(Array.isArray(value) ? value : [value]).map((entry) => (
-										<dd class="rb-facts__value">{entry}</dd>
-									))}
-								</div>
-							))}
-						</dl>
-					</div>
-				))}
+				{children ?? [
+					<RbFactsIntro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} />,
+					filled.map((group) => (
+						<RbFactGroup>
+							{group.title ? <RbFactGroupTitle as={groupTitleAs}>{group.title}</RbFactGroupTitle> : null}
+							<RbFactList>
+								{group.facts.map(({ name, value }) => (
+									<RbFact>
+										<RbFactName>{name}</RbFactName>
+										{(Array.isArray(value) ? value : [value]).map((entry) => (
+											<RbFactValue>{entry}</RbFactValue>
+										))}
+									</RbFact>
+								))}
+							</RbFactList>
+						</RbFactGroup>
+					)),
+				]}
 			</div>
 		</div>
 	);
+}
+
+/** The heading over the groups, or nothing when it has no part of one. */
+export function RbFactsIntro(props: Partial<Omit<RbIntroProps, 'align'>>) {
+	return <Intro size="md" {...props} />;
+}
+
+/** A title and a list of facts. */
+export function RbFactGroup({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-facts__group', className)} />;
+}
+
+export function RbFactGroupTitle({ as = 'h3', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
+	return (
+		<RuiHeadline as={as} size={false} class="rb-facts__group-title">
+			{children}
+		</RuiHeadline>
+	);
+}
+
+/** The description list. Holds `RbFact` parts. */
+export function RbFactList({ class: className, ...props }: RbPartProps<HTMLDListElement>) {
+	return <dl {...props} class={cx('rb-facts__list', className)} />;
+}
+
+/** One name and its values. */
+export function RbFact({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-facts__fact', className)} />;
+}
+
+export function RbFactName({ class: className, ...props }: RbPartProps) {
+	return <dt {...props} class={cx('rb-facts__name', className)} />;
+}
+
+export function RbFactValue({ class: className, ...props }: RbPartProps) {
+	return <dd {...props} class={cx('rb-facts__value', className)} />;
 }

@@ -32,6 +32,23 @@ The same block shows a product, a book, a talk or an event. `action` follows the
 
 <BlockExample block="article" example="a-product" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as the button above the body instead of after it.
+
+<BlockExample block="article" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbArticleHeader` | Heading and details. |
+| `RbArticleIntro` | Title, eyebrow and description. |
+| `RbArticleDetails`, `RbArticleDetail` | Date, price or place. |
+| `RbArticleMedia` | A picture or a video. |
+| `RbArticleBody` | The body. |
+| `RbArticleAction` | A link or a button. |
+
+Leave `title` off the block itself: that is how it knows you wrote the parts. A part you leave out is not drawn.
+
 ## Accessibility
 
 - The title is an `h1`. Set `titleAs` when the page has one already.

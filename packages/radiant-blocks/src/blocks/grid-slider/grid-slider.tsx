@@ -1,15 +1,34 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbIntroProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 import { Track, type RbTrackProps } from '../../lib/track';
 
-export type RbGridSliderProps = RbRootProps &
-	Partial<RbIntroProps> &
+/** The preset: the whole block from its props. */
+export type RbGridSliderPresetProps = Partial<RbIntroProps> &
 	RbTrackProps & {
 		/** Anything, such as cards or pictures, in the order they appear. Without any, the block renders nothing. */
 		items: JsxRenderable[];
+		children?: never;
 	};
+
+/** The composed form: the parts, written out. */
+export type RbGridSliderComposedProps = {
+	/** `RbGridSliderIntro` and `RbGridSliderTrack`, or anything else between them. */
+	children: JsxRenderable;
+	/** Side the parts line up on. `RbGridSliderIntro` takes its own. Default: `start`. */
+	align?: RbAlign;
+	items?: never;
+	label?: never;
+	previousLabel?: never;
+	nextLabel?: never;
+	title?: never;
+	titleAs?: never;
+	eyebrow?: never;
+	description?: never;
+};
+
+export type RbGridSliderProps = RbRootProps & (RbGridSliderPresetProps | RbGridSliderComposedProps);
 
 /**
  * A grid where the block is wide, and one row that the reader moves through sideways where it is narrow.
@@ -32,6 +51,7 @@ export type RbGridSliderProps = RbRootProps &
  * @cssprop --rb-grid-slider-gap - Space between items. Default: `--space-5`.
  */
 export function RbGridSlider({
+	children,
 	items,
 	label,
 	previousLabel,
@@ -44,19 +64,39 @@ export function RbGridSlider({
 	class: className,
 	...props
 }: RbGridSliderProps) {
-	if (items.length === 0) return null;
+	if (!children && !items?.length) return null;
 	return (
 		<section {...props} class={cx('rb-grid-slider', align === 'center' && 'rb-grid-slider--center', className)}>
 			<div class="rb-grid-slider__inner">
-				<Intro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} align={align} />
-				<Track
-					block="grid-slider"
-					items={items}
-					label={label}
-					previousLabel={previousLabel}
-					nextLabel={nextLabel}
-				/>
+				{children ?? [
+					<RbGridSliderIntro
+						title={title}
+						titleAs={titleAs}
+						eyebrow={eyebrow}
+						description={description}
+						align={align}
+					/>,
+					<RbGridSliderTrack label={label!} previousLabel={previousLabel} nextLabel={nextLabel}>
+						{items!.map((item) => (
+							<RbGridSliderItem>{item}</RbGridSliderItem>
+						))}
+					</RbGridSliderTrack>,
+				]}
 			</div>
 		</section>
 	);
+}
+
+/** The heading over the items, or nothing when it has no part of one. */
+export function RbGridSliderIntro(props: Partial<RbIntroProps>) {
+	return <Intro {...props} />;
+}
+
+/** The scrolling region and its arrow buttons. Holds `RbGridSliderItem` parts. */
+export function RbGridSliderTrack(props: RbTrackProps & { children: JsxRenderable }) {
+	return <Track block="grid-slider" {...props} />;
+}
+
+export function RbGridSliderItem({ class: className, ...props }: RbPartProps<HTMLLIElement>) {
+	return <li {...props} class={cx('rb-grid-slider__item', className)} />;
 }

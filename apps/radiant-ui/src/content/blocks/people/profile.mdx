@@ -30,6 +30,21 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="profile" example="centered" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as links under text of your own.
+
+<BlockExample block="profile" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbProfileMedia` | A portrait. |
+| `RbProfileContent` | The column of text and links. |
+| `RbProfileIntro` | Name, eyebrow and description. |
+| `RbProfileLinks`, `RbProfileLink` | Where to find them. |
+
+Leave `title` off the block itself: that is how it knows you wrote the parts. Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - The portrait needs a text alternative, such as "Portrait of Ada Moretti".

@@ -30,6 +30,23 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="people" example="with-avatars" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line about one person.
+
+<BlockExample block="people" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbPeopleIntro` | Title, eyebrow and description. |
+| `RbPeopleItems` | The grid. |
+| `RbPerson` | One person. |
+| `RbPersonMedia` | A portrait. |
+| `RbPersonName`, `RbPersonRole`, `RbPersonText` | Who they are and what they do. |
+| `RbPersonLinks`, `RbPersonLink` | Where else to find them. |
+
+Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - Leave the text alternative of a portrait empty: the name is beside it.
@@ -54,12 +71,12 @@ Set these on the block, with `style` or a class of yours.
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
 | `align` | `start` · `center` | `start` | Side the text and actions line up on. |
-| `people` | `RbPerson[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `people` | `RbPersonData[]` | Required | In the order they appear. Without any, the block renders nothing. |
 | `nameAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the names. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbPerson`
+### `RbPersonData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

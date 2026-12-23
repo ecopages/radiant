@@ -24,6 +24,21 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockStyles block="gallery" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as something of your own between the heading and the pictures.
+
+<BlockExample block="gallery" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbGalleryIntro` | Title, eyebrow and description. |
+| `RbGalleryItems` | The grid. |
+| `RbGalleryItem` | One figure of the grid. |
+| `RbGalleryMedia`, `RbGalleryCaption` | Its picture and caption. |
+
+Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - Give every picture a text alternative. An empty one says it is decoration.
@@ -49,11 +64,11 @@ Set these on the block, with `style` or a class of yours.
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
 | `align` | `start` · `center` | `start` | Side the text and actions line up on. |
-| `items` | `RbGalleryItem[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `items` | `RbGalleryItemData[]` | Required | In the order they appear. Without any, the block renders nothing. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbGalleryItem`
+### `RbGalleryItemData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

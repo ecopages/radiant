@@ -32,6 +32,25 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="chronicle" example="a-changelog" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a link under the text of one entry.
+
+<BlockExample block="chronicle" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbChronicleIntro` | Title, eyebrow and description. |
+| `RbChronicleEntries` | The timeline. |
+| `RbChronicleEntry` | One entry. |
+| `RbChronicleDate` | Its date, or the span from `date` to `until`. |
+| `RbChronicleTitle`, `RbChronicleBody` | Its title and text. |
+| `RbChronicleFold` | Text the reader opens, inside the body. |
+| `RbChronicleMedia` | A picture. |
+| `RbChronicleLabels`, `RbChronicleLabel` | Its labels. |
+
+A part you leave out is not drawn.
+
 ## Accessibility
 
 - Dates are `<time>` elements: `value` is the form a machine reads.
@@ -55,7 +74,7 @@ Set these on the block, with `style` or a class of yours.
 | `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
-| `entries` | `RbChronicleEntry[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `entries` | `RbChronicleEntryData[]` | Required | In the order they appear. Without any, the block renders nothing. |
 | `entryTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the entry titles. |
 
 Other attributes go to the root element, and so does `class`.
@@ -67,7 +86,7 @@ Other attributes go to the root element, and so does `class`.
 | `value` | `string` | Required | The date in a form a machine reads, such as `2026-03`. |
 | `label` | `JsxRenderable` | Required | The date as it should read. |
 
-### `RbChronicleEntry`
+### `RbChronicleEntryData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

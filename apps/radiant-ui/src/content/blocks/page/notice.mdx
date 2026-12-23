@@ -32,6 +32,19 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="notice" example="in-the-page" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a second link.
+
+<BlockExample block="notice" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbNoticeText` | The sentence. |
+| `RbNoticeAction` | A link that says more. |
+
+A part you leave out is not drawn.
+
 ## Accessibility
 
 - It is part of the page, not an alert: a screen reader reads it where it stands. For a message that appears later, use [Alert](/docs/feedback/alert).

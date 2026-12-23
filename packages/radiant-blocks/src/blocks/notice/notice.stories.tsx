@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import './notice.css';
-import { RbNotice } from './notice';
+import { RbNotice, RbNoticeAction, RbNoticeText } from './notice';
 
 const meta = {
 	title: 'Blocks/Notice',
@@ -25,3 +25,19 @@ export const Product: Story = {
 };
 
 export const Inset: Story = { args: { arrangement: 'inset', action: undefined } };
+
+export const Composed: Story = {
+	args: {
+		text: undefined,
+		action: undefined,
+		children: [
+			<RbNoticeText>The workshop is closed until 20 March.</RbNoticeText>,
+			<RbNoticeAction>
+				<a href="#letters">Write a letter</a>
+			</RbNoticeAction>,
+			<RbNoticeAction>
+				<a href="#hours">See the hours</a>
+			</RbNoticeAction>,
+		],
+	},
+};

@@ -5,7 +5,7 @@ import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import { StoryPicture } from '../../lib/story-media';
 import './grid.css';
-import { RbGrid } from './grid';
+import { RbGrid, RbGridIntro, RbGridItem, RbGridItems } from './grid';
 
 const meta = {
 	title: 'Blocks/Grid',
@@ -91,6 +91,41 @@ export const Features: Story = {
 				</RuiCardHeader>
 				<RuiCardContent>Your data, whenever you like.</RuiCardContent>
 			</RuiCard>,
+		],
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		items: undefined,
+		children: [
+			<RbGridIntro title="From the kiln" />,
+			<RbGridItems>
+				<RbGridItem>
+					<RuiCard interactive>
+						<RuiCardHeader>
+							<RuiCardTitle as="h3">
+								<a href="#mugs">Mugs</a>
+							</RuiCardTitle>
+						</RuiCardHeader>
+						<RuiCardContent>Thrown thin, glazed twice.</RuiCardContent>
+					</RuiCard>
+				</RbGridItem>
+				<RbGridItem>
+					<RuiCard interactive>
+						<RuiCardHeader>
+							<RuiCardTitle as="h3">
+								<a href="#bowls">Bowls</a>
+							</RuiCardTitle>
+						</RuiCardHeader>
+						<RuiCardContent>For soup, or for keys.</RuiCardContent>
+					</RuiCard>
+				</RbGridItem>
+			</RbGridItems>,
+			<p>
+				<a href="#all">Everything from the kiln</a>
+			</p>,
 		],
 	},
 };

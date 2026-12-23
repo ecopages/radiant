@@ -2,7 +2,15 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import './link-list.css';
-import { RbLinkList } from './link-list';
+import {
+	RbLinkList,
+	RbLinkListIntro,
+	RbLinkListItem,
+	RbLinkListItems,
+	RbLinkListLink,
+	RbLinkListNote,
+	RbLinkListText,
+} from './link-list';
 
 const meta = {
 	title: 'Blocks/Link List',
@@ -29,3 +37,27 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Centered: Story = { args: { align: 'center' } };
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		links: undefined,
+		children: [
+			<RbLinkListIntro title="Find me elsewhere" />,
+			<RbLinkListItems>
+				<RbLinkListItem>
+					<RbLinkListText>
+						<RbLinkListLink href="#newsletter" label="Newsletter" />
+						<RbLinkListNote>One letter a month.</RbLinkListNote>
+					</RbLinkListText>
+				</RbLinkListItem>
+				<RbLinkListItem>
+					<RbLinkListText>
+						<RbLinkListLink href="#feed" label="Feed" />
+					</RbLinkListText>
+				</RbLinkListItem>
+			</RbLinkListItems>,
+			<p>Letters are answered too.</p>,
+		],
+	},
+};

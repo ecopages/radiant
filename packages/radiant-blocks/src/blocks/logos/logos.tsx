@@ -1,8 +1,8 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbPartProps, RbRootProps } from '../../lib/block-props';
 
-export type RbLogo = {
+export type RbLogoData = {
 	/** Whose logo it is. The text alternative of the picture, so leave that of the picture itself empty. */
 	name: string;
 	/** The logo: an inline SVG that uses `currentColor`, or a picture. */
@@ -12,14 +12,28 @@ export type RbLogo = {
 	href?: string;
 };
 
-export type RbLogosProps = RbRootProps & {
+/** The preset: the whole block from its props. */
+export type RbLogosPresetProps = {
 	/** A few words above them, such as "Written about in". */
 	label?: JsxRenderable;
 	/** In the order they appear. Without any, the block renders nothing. */
-	logos: RbLogo[];
-	/** Side they line up on. Default: `start`. */
-	align?: RbAlign;
+	logos: RbLogoData[];
+	children?: never;
 };
+
+/** The composed form: the parts, written out. */
+export type RbLogosComposedProps = {
+	/** `RbLogosLabel` and `RbLogosItems`, or anything else between them. */
+	children: JsxRenderable;
+	label?: never;
+	logos?: never;
+};
+
+export type RbLogosProps = RbRootProps &
+	(RbLogosPresetProps | RbLogosComposedProps) & {
+		/** Side they line up on. Default: `start`. */
+		align?: RbAlign;
+	};
 
 /**
  * Clients, partners or press.
@@ -36,31 +50,55 @@ export type RbLogosProps = RbRootProps & {
  * @cssprop --rb-logos-size - Side of a square logo. The others get the same area. Default: `3rem`.
  * @cssprop --rb-logos-gap - Space between logos. Default: `--space-8`.
  */
-export function RbLogos({ label, logos, align = 'start', class: className, ...props }: RbLogosProps) {
-	if (logos.length === 0) return null;
+export function RbLogos({ children, label, logos, align = 'start', class: className, ...props }: RbLogosProps) {
+	if (!children && !logos?.length) return null;
 	return (
 		<section {...props} class={cx('rb-logos', align === 'center' && 'rb-logos--center', className)}>
 			<div class="rb-logos__inner">
-				{label ? <p class="rb-logos__label">{label}</p> : null}
-				<ul class="rb-logos__items" role="list">
-					{logos.map(({ name, media, ratio = 1, href }) => {
-						const size = { '--_width': Math.sqrt(ratio), '--_height': 1 / Math.sqrt(ratio) };
-						return (
-							<li>
-								{href ? (
-									<a class="rb-logos__item" href={href} aria-label={name} style={size}>
-										{media}
-									</a>
-								) : (
-									<span class="rb-logos__item" role="img" aria-label={name} style={size}>
-										{media}
-									</span>
-								)}
-							</li>
-						);
-					})}
-				</ul>
+				{children ?? [
+					label ? <RbLogosLabel>{label}</RbLogosLabel> : null,
+					<RbLogosItems>
+						{logos!.map(({ name, media, ratio, href }) => (
+							<RbLogo name={name} ratio={ratio} href={href}>
+								{media}
+							</RbLogo>
+						))}
+					</RbLogosItems>,
+				]}
 			</div>
 		</section>
+	);
+}
+
+/** A few words above the logos. */
+export function RbLogosLabel({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return <p {...props} class={cx('rb-logos__label', className)} />;
+}
+
+/** The row of logos, which wraps. Holds `RbLogo` parts. */
+export function RbLogosItems({ class: className, ...props }: RbPartProps<HTMLUListElement>) {
+	return <ul {...props} class={cx('rb-logos__items', className)} role="list" />;
+}
+
+/** One logo, a link with `href`. Its content is the picture. */
+export function RbLogo({
+	name,
+	ratio = 1,
+	href,
+	children,
+}: Pick<RbLogoData, 'name' | 'ratio' | 'href'> & { children: JsxRenderable }) {
+	const size = { '--_width': Math.sqrt(ratio), '--_height': 1 / Math.sqrt(ratio) };
+	return (
+		<li>
+			{href ? (
+				<a class="rb-logos__item" href={href} aria-label={name} style={size}>
+					{children}
+				</a>
+			) : (
+				<span class="rb-logos__item" role="img" aria-label={name} style={size}>
+					{children}
+				</span>
+			)}
+		</li>
 	);
 }

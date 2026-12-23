@@ -1,11 +1,11 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
-import type { RbIntroProps, RbLink, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type { RbAlign, RbIntroProps, RbLink, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 import { Link } from '../../lib/link';
 
-export type RbPerson = {
+export type RbPersonData = {
 	name: JsxRenderable;
 	/** What they do. */
 	role?: JsxRenderable;
@@ -17,13 +17,30 @@ export type RbPerson = {
 	links?: RbLink[];
 };
 
-export type RbPeopleProps = RbRootProps &
-	Partial<RbIntroProps> & {
-		/** In the order they appear. Without any, the block renders nothing. */
-		people: RbPerson[];
-		/** Level of the names. Default: `h3`. */
-		nameAs?: RbTitleLevel;
-	};
+/** The preset: the whole block from its props. */
+export type RbPeoplePresetProps = Partial<RbIntroProps> & {
+	/** In the order they appear. Without any, the block renders nothing. */
+	people: RbPersonData[];
+	/** Level of the names. Default: `h3`. */
+	nameAs?: RbTitleLevel;
+	children?: never;
+};
+
+/** The composed form: the parts, written out. */
+export type RbPeopleComposedProps = {
+	/** `RbPeopleIntro` and `RbPeopleItems`, or anything else between them. */
+	children: JsxRenderable;
+	/** Side the parts line up on. `RbPeopleIntro` takes its own. Default: `start`. */
+	align?: RbAlign;
+	people?: never;
+	nameAs?: never;
+	title?: never;
+	titleAs?: never;
+	eyebrow?: never;
+	description?: never;
+};
+
+export type RbPeopleProps = RbRootProps & (RbPeoplePresetProps | RbPeopleComposedProps);
 
 /**
  * Speakers, makers or a team.
@@ -43,6 +60,7 @@ export type RbPeopleProps = RbRootProps &
  * @cssprop --rb-people-portrait - Width of a portrait that is not an avatar. Default: `6rem`.
  */
 export function RbPeople({
+	children,
 	people,
 	nameAs = 'h3',
 	title,
@@ -53,39 +71,94 @@ export function RbPeople({
 	class: className,
 	...props
 }: RbPeopleProps) {
-	if (people.length === 0) return null;
+	if (!children && !people?.length) return null;
 	return (
 		<section {...props} class={cx('rb-people', align === 'center' && 'rb-people--center', className)}>
 			<div class="rb-people__inner">
-				<Intro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} align={align} />
-				<ul class="rb-people__items" role="list">
-					{people.map((person) => (
-						<Person {...person} nameAs={nameAs} />
-					))}
-				</ul>
+				{children ?? [
+					<RbPeopleIntro
+						title={title}
+						titleAs={titleAs}
+						eyebrow={eyebrow}
+						description={description}
+						align={align}
+					/>,
+					<RbPeopleItems>
+						{people!.map((person) => (
+							<PresetPerson {...person} nameAs={nameAs} />
+						))}
+					</RbPeopleItems>,
+				]}
 			</div>
 		</section>
 	);
 }
 
-function Person({ name, nameAs, role, text, media, links = [] }: RbPerson & { nameAs: RbTitleLevel }) {
+/** The heading over the people, or nothing when it has no part of one. */
+export function RbPeopleIntro(props: Partial<RbIntroProps>) {
+	return <Intro {...props} />;
+}
+
+/** The grid. Holds `RbPerson` parts. */
+export function RbPeopleItems({ class: className, ...props }: RbPartProps<HTMLUListElement>) {
+	return <ul {...props} class={cx('rb-people__items', className)} role="list" />;
+}
+
+/** One person, as an item of `RbPeopleItems`. */
+export function RbPerson({ class: className, ...props }: RbPartProps<HTMLLIElement>) {
+	return <li {...props} class={cx('rb-people__item', className)} />;
+}
+
+/** A portrait. */
+export function RbPersonMedia({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-people__media', className)} />;
+}
+
+export function RbPersonName({ as = 'h3', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
 	return (
-		<li class="rb-people__item">
-			{media ? <div class="rb-people__media">{media}</div> : null}
-			<RuiHeadline as={nameAs} size={false} class="rb-people__name">
-				{name}
-			</RuiHeadline>
-			{role ? <p class="rb-people__role">{role}</p> : null}
-			{text ? <p class="rb-people__text">{text}</p> : null}
-			{links.length > 0 ? (
-				<ul class="rb-people__links" role="list">
-					{links.map((link) => (
-						<li>
-							<Link {...link} />
-						</li>
-					))}
-				</ul>
-			) : null}
+		<RuiHeadline as={as} size={false} class="rb-people__name">
+			{children}
+		</RuiHeadline>
+	);
+}
+
+/** What they do. */
+export function RbPersonRole({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return <p {...props} class={cx('rb-people__role', className)} />;
+}
+
+/** A sentence about them. */
+export function RbPersonText({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return <p {...props} class={cx('rb-people__text', className)} />;
+}
+
+/** A list of links. Holds `RbPersonLink` parts. */
+export function RbPersonLinks({ class: className, ...props }: RbPartProps<HTMLUListElement>) {
+	return <ul {...props} class={cx('rb-people__links', className)} role="list" />;
+}
+
+export function RbPersonLink(link: RbLink) {
+	return (
+		<li>
+			<Link {...link} />
 		</li>
+	);
+}
+
+function PresetPerson({ name, nameAs, role, text, media, links = [] }: RbPersonData & { nameAs: RbTitleLevel }) {
+	return (
+		<RbPerson>
+			{media ? <RbPersonMedia>{media}</RbPersonMedia> : null}
+			<RbPersonName as={nameAs}>{name}</RbPersonName>
+			{role ? <RbPersonRole>{role}</RbPersonRole> : null}
+			{text ? <RbPersonText>{text}</RbPersonText> : null}
+			{links.length > 0 ? (
+				<RbPersonLinks>
+					{links.map((link) => (
+						<RbPersonLink {...link} />
+					))}
+				</RbPersonLinks>
+			) : null}
+		</RbPerson>
 	);
 }

@@ -13,10 +13,10 @@ export type RbTrackProps = {
 	nextLabel?: string;
 };
 
-type TrackProps = RbTrackProps & { block: string; items: JsxRenderable[] };
+type TrackProps = RbTrackProps & { block: string; children: JsxRenderable };
 
 /** A list in a region that scrolls sideways, which takes focus so the arrow keys scroll it. */
-export function Track({ block, items, label, previousLabel, nextLabel }: TrackProps) {
+export function Track({ block, children, label, previousLabel, nextLabel }: TrackProps) {
 	return (
 		<div class={`rb-${block}__viewport`}>
 			{previousLabel && nextLabel ? (
@@ -31,9 +31,7 @@ export function Track({ block, items, label, previousLabel, nextLabel }: TrackPr
 			) : null}
 			<RuiScrollArea label={label} orientation="horizontal" class={`rb-${block}__track`}>
 				<ul class={`rb-${block}__items`} role="list">
-					{items.map((item) => (
-						<li class={`rb-${block}__item`}>{item}</li>
-					))}
+					{children}
 				</ul>
 			</RuiScrollArea>
 		</div>

@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { RuiButton } from '@ecopages/radiant-ui/button';
 import '@ecopages/radiant-ui/button/styles.css';
 import './site-header.css';
-import { RbSiteHeader } from './site-header';
+import {
+	RbSiteHeader,
+	RbSiteHeaderActions,
+	RbSiteHeaderBrand,
+	RbSiteHeaderLink,
+	RbSiteHeaderLinks,
+	RbSiteHeaderNav,
+} from './site-header';
 
 const meta = {
 	title: 'Blocks/Site Header',
@@ -42,3 +49,28 @@ export const WithActions: Story = {
 };
 
 export const BrandOnly: Story = { args: { links: [] } };
+
+export const Composed: Story = {
+	args: {
+		brand: undefined,
+		linksLabel: undefined,
+		links: undefined,
+		actions: undefined,
+		children: [
+			<RbSiteHeaderBrand>
+				<a href="#home">Kiln</a>
+			</RbSiteHeaderBrand>,
+			<RbSiteHeaderActions>
+				<RuiButton href="#book" size="sm">
+					Book
+				</RuiButton>
+			</RbSiteHeaderActions>,
+			<RbSiteHeaderNav aria-label="Main">
+				<RbSiteHeaderLinks>
+					<RbSiteHeaderLink href="#classes" label="Classes" />
+					<RbSiteHeaderLink href="#visit" label="Visit" />
+				</RbSiteHeaderLinks>
+			</RbSiteHeaderNav>,
+		],
+	},
+};

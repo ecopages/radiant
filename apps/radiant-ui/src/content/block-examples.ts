@@ -52,6 +52,28 @@ import { PlansExample } from './blocks/showcase/plans.default';
 import { PlansOnePrice } from './blocks/showcase/plans.one-price';
 import { PlansComposed } from './blocks/showcase/plans.composed';
 import { HeroComposed } from './blocks/page/hero.composed';
+import { ArticleComposed } from './blocks/writing/article.composed';
+import { ChronicleComposed } from './blocks/lists/chronicle.composed';
+import { FactsComposed } from './blocks/lists/facts.composed';
+import { FigureComposed } from './blocks/writing/figure.composed';
+import { GalleryComposed } from './blocks/writing/gallery.composed';
+import { GridComposed } from './blocks/layout/grid.composed';
+import { GridSliderComposed } from './blocks/layout/grid-slider.composed';
+import { InviteComposed } from './blocks/page/invite.composed';
+import { LinkListComposed } from './blocks/lists/link-list.composed';
+import { ListingComposed } from './blocks/lists/listing.composed';
+import { LogosComposed } from './blocks/people/logos.composed';
+import { NoticeComposed } from './blocks/page/notice.composed';
+import { NumbersComposed } from './blocks/showcase/numbers.composed';
+import { PeopleComposed } from './blocks/people/people.composed';
+import { PointsComposed } from './blocks/showcase/points.composed';
+import { ProfileComposed } from './blocks/people/profile.composed';
+import { QuestionsComposed } from './blocks/lists/questions.composed';
+import { QuotesComposed } from './blocks/people/quotes.composed';
+import { SiteFooterComposed } from './blocks/page/site-footer.composed';
+import { SiteHeaderComposed } from './blocks/page/site-header.composed';
+import { SliderComposed } from './blocks/layout/slider.composed';
+import { SpotlightComposed } from './blocks/showcase/spotlight.composed';
 
 /**
  * The examples of each block, by the block's name and the example's. The first one is the block's preview.
@@ -61,34 +83,52 @@ import { HeroComposed } from './blocks/page/hero.composed';
  * differ.
  */
 export const BLOCK_EXAMPLES: Readonly<Record<string, Readonly<Record<string, () => JsxRenderable>>>> = {
-	'site-header': { default: SiteHeaderExample, 'with-actions': SiteHeaderWithActions },
+	'site-header': { default: SiteHeaderExample, 'with-actions': SiteHeaderWithActions, composed: SiteHeaderComposed },
 	hero: {
 		default: HeroExample,
 		'beside-a-picture': HeroBesideAPicture,
 		centered: HeroCentered,
 		composed: HeroComposed,
 	},
-	notice: { default: NoticeExample, 'in-the-page': NoticeInThePage },
-	invite: { default: InviteExample, 'with-a-form': InviteWithAForm, 'closing-a-page': InviteClosingAPage },
-	'site-footer': { default: SiteFooterExample, 'one-line': SiteFooterOneLine },
-	article: { default: ArticleExample, 'a-product': ArticleAProduct },
+	notice: { default: NoticeExample, 'in-the-page': NoticeInThePage, composed: NoticeComposed },
+	invite: {
+		default: InviteExample,
+		'with-a-form': InviteWithAForm,
+		'closing-a-page': InviteClosingAPage,
+		composed: InviteComposed,
+	},
+	'site-footer': { default: SiteFooterExample, 'one-line': SiteFooterOneLine, composed: SiteFooterComposed },
+	article: { default: ArticleExample, 'a-product': ArticleAProduct, composed: ArticleComposed },
 	prose: { default: ProseExample },
-	figure: { default: FigureExample },
-	gallery: { default: GalleryExample },
-	listing: { default: ListingExample, 'as-cards': ListingAsCards, events: ListingEvents },
-	'link-list': { default: LinkListExample, centered: LinkListCentered },
-	chronicle: { default: ChronicleExample, 'a-changelog': ChronicleAChangelog },
-	facts: { default: FactsExample, 'in-groups': FactsInGroups },
-	questions: { default: QuestionsExample, 'one-open-at-a-time': QuestionsOneOpenAtATime },
-	grid: { default: GridExample, 'narrow-columns': GridNarrowColumns },
-	slider: { default: SliderExample, pictures: SliderPictures },
-	'grid-slider': { default: GridSliderExample, centered: GridSliderCentered },
-	profile: { default: ProfileExample, centered: ProfileCentered },
-	people: { default: PeopleExample, 'with-avatars': PeopleWithAvatars },
-	quotes: { default: QuotesExample, 'several-quotes': QuotesSeveralQuotes },
-	logos: { default: LogosExample, 'linked-and-centered': LogosLinkedAndCentered },
-	spotlight: { default: SpotlightExample, 'picture-at-the-end': SpotlightPictureAtTheEnd },
-	points: { default: PointsExample, 'steps-in-order': PointsStepsInOrder, 'with-icons': PointsWithIcons },
-	numbers: { default: NumbersExample, 'with-a-title': NumbersWithATitle },
+	figure: { default: FigureExample, composed: FigureComposed },
+	gallery: { default: GalleryExample, composed: GalleryComposed },
+	listing: { default: ListingExample, 'as-cards': ListingAsCards, events: ListingEvents, composed: ListingComposed },
+	'link-list': { default: LinkListExample, centered: LinkListCentered, composed: LinkListComposed },
+	chronicle: { default: ChronicleExample, 'a-changelog': ChronicleAChangelog, composed: ChronicleComposed },
+	facts: { default: FactsExample, 'in-groups': FactsInGroups, composed: FactsComposed },
+	questions: {
+		default: QuestionsExample,
+		'one-open-at-a-time': QuestionsOneOpenAtATime,
+		composed: QuestionsComposed,
+	},
+	grid: { default: GridExample, 'narrow-columns': GridNarrowColumns, composed: GridComposed },
+	slider: { default: SliderExample, pictures: SliderPictures, composed: SliderComposed },
+	'grid-slider': { default: GridSliderExample, centered: GridSliderCentered, composed: GridSliderComposed },
+	profile: { default: ProfileExample, centered: ProfileCentered, composed: ProfileComposed },
+	people: { default: PeopleExample, 'with-avatars': PeopleWithAvatars, composed: PeopleComposed },
+	quotes: { default: QuotesExample, 'several-quotes': QuotesSeveralQuotes, composed: QuotesComposed },
+	logos: { default: LogosExample, 'linked-and-centered': LogosLinkedAndCentered, composed: LogosComposed },
+	spotlight: {
+		default: SpotlightExample,
+		'picture-at-the-end': SpotlightPictureAtTheEnd,
+		composed: SpotlightComposed,
+	},
+	points: {
+		default: PointsExample,
+		'steps-in-order': PointsStepsInOrder,
+		'with-icons': PointsWithIcons,
+		composed: PointsComposed,
+	},
+	numbers: { default: NumbersExample, 'with-a-title': NumbersWithATitle, composed: NumbersComposed },
 	plans: { default: PlansExample, 'one-price': PlansOnePrice, composed: PlansComposed },
 };

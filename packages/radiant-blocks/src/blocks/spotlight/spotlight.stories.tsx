@@ -5,7 +5,16 @@ import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import { StoryPicture } from '../../lib/story-media';
 import './spotlight.css';
-import { RbSpotlight } from './spotlight';
+import {
+	RbSpotlight,
+	RbSpotlightActions,
+	RbSpotlightContent,
+	RbSpotlightDetail,
+	RbSpotlightDetails,
+	RbSpotlightIntro,
+	RbSpotlightMedia,
+	RbSpotlightQuote,
+} from './spotlight';
 
 const meta = {
 	title: 'Blocks/Spotlight',
@@ -42,5 +51,33 @@ export const Product: Story = {
 		details: undefined,
 		quote: undefined,
 		actions: <RuiButton href="#try">Try it with your studio</RuiButton>,
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		eyebrow: undefined,
+		title: undefined,
+		description: undefined,
+		media: undefined,
+		details: undefined,
+		quote: undefined,
+		actions: undefined,
+		children: [
+			<RbSpotlightMedia>
+				<StoryPicture label="Cover of A Chair Is a Promise" ratio="4 / 5" />
+			</RbSpotlightMedia>,
+			<RbSpotlightContent>
+				<RbSpotlightIntro title="A Chair Is a Promise" />
+				<RbSpotlightQuote source="Grace, reader">I fixed my kitchen stool on page forty.</RbSpotlightQuote>
+				<RbSpotlightDetails>
+					<RbSpotlightDetail>192 pages</RbSpotlightDetail>
+					<RbSpotlightDetail>22 euro</RbSpotlightDetail>
+				</RbSpotlightDetails>
+				<RbSpotlightActions>
+					<RuiButton href="#order">Order the book</RuiButton>
+				</RbSpotlightActions>
+			</RbSpotlightContent>,
+		],
 	},
 };

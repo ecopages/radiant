@@ -32,6 +32,22 @@ Several quotes sit side by side, and one stands large.
 
 <BlockExample block="quotes" example="several-quotes" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a link under a quote.
+
+<BlockExample block="quotes" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbQuotesIntro` | Title, eyebrow and description. |
+| `RbQuotesItems` | The grid of quotes. |
+| `RbQuote` | One figure. |
+| `RbQuoteText` | What was said. Takes `cite`. |
+| `RbQuoteSource` | Who said it. Takes `role` and `media`. |
+
+Set `single` on the block to set one quote large. Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - `cite` is for machines. Link the source in `source` when readers should reach it.
@@ -56,11 +72,11 @@ Set these on the block, with `style` or a class of yours.
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
 | `align` | `start` · `center` | `start` | Side the text and actions line up on. |
-| `quotes` | `RbQuote[]` | Required | One quote stands large, several sit side by side. Without any, the block renders nothing. |
+| `quotes` | `RbQuoteData[]` | Required | One quote stands large, several sit side by side. Without any, the block renders nothing. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbQuote`
+### `RbQuoteData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -1,23 +1,38 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
-import type { RbLink, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type { RbLink, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
 import { Link } from '../../lib/link';
 
-export type RbSiteFooterGroup = { title: JsxRenderable; links: RbLink[] };
+export type RbSiteFooterGroupData = { title: JsxRenderable; links: RbLink[] };
 
-export type RbSiteFooterProps = RbRootProps & {
+/** The preset: the whole block from its props. */
+export type RbSiteFooterPresetProps = {
 	/** Name or logo. */
 	brand?: JsxRenderable;
 	/** Under the brand, for anything: a sentence, an address, a form. */
 	aside?: JsxRenderable;
 	/** Links under a title each. */
-	groups?: RbSiteFooterGroup[];
+	groups?: RbSiteFooterGroupData[];
 	/** Level of the group titles. Default: `h2`. */
 	titleAs?: RbTitleLevel;
 	/** Last line, such as the copyright. */
 	note?: JsxRenderable;
+	children?: never;
 };
+
+/** The composed form: the parts, written out. */
+export type RbSiteFooterComposedProps = {
+	/** `RbSiteFooterMain` and `RbSiteFooterNote`, or anything else between them. */
+	children: JsxRenderable;
+	brand?: never;
+	aside?: never;
+	groups?: never;
+	titleAs?: never;
+	note?: never;
+};
+
+export type RbSiteFooterProps = RbRootProps & (RbSiteFooterPresetProps | RbSiteFooterComposedProps);
 
 /**
  * The end of every page: groups of links, a free area and a last line.
@@ -36,6 +51,7 @@ export type RbSiteFooterProps = RbRootProps & {
  * @cssprop --rb-site-footer-column - Narrowest column of links. Default: `9rem`.
  */
 export function RbSiteFooter({
+	children,
 	brand,
 	aside,
 	groups = [],
@@ -48,36 +64,85 @@ export function RbSiteFooter({
 	return (
 		<footer {...props} class={cx('rb-site-footer', className)}>
 			<div class="rb-site-footer__inner">
-				{about || groups.length > 0 ? (
-					<div class="rb-site-footer__main">
-						{about ? (
-							<div class="rb-site-footer__about">
-								{brand ? <div class="rb-site-footer__brand">{brand}</div> : null}
-								{aside}
-							</div>
-						) : null}
-						{groups.length > 0 ? (
-							<div class="rb-site-footer__groups">
-								{groups.map((group) => (
-									<div>
-										<RuiHeadline as={titleAs} size={false} class="rb-site-footer__title">
-											{group.title}
-										</RuiHeadline>
-										<ul class="rb-site-footer__links" role="list">
-											{group.links.map((link) => (
-												<li>
-													<Link {...link} />
-												</li>
-											))}
-										</ul>
-									</div>
-								))}
-							</div>
-						) : null}
-					</div>
-				) : null}
-				{note ? <div class="rb-site-footer__note">{note}</div> : null}
+				{children ?? [
+					about || groups.length > 0 ? (
+						<RbSiteFooterMain>
+							{about ? (
+								<RbSiteFooterAbout>
+									{brand ? <RbSiteFooterBrand>{brand}</RbSiteFooterBrand> : null}
+									{aside}
+								</RbSiteFooterAbout>
+							) : null}
+							{groups.length > 0 ? (
+								<RbSiteFooterGroups>
+									{groups.map((group) => (
+										<RbSiteFooterGroup>
+											<RbSiteFooterTitle as={titleAs}>{group.title}</RbSiteFooterTitle>
+											<RbSiteFooterLinks>
+												{group.links.map((link) => (
+													<RbSiteFooterLink {...link} />
+												))}
+											</RbSiteFooterLinks>
+										</RbSiteFooterGroup>
+									))}
+								</RbSiteFooterGroups>
+							) : null}
+						</RbSiteFooterMain>
+					) : null,
+					note ? <RbSiteFooterNote>{note}</RbSiteFooterNote> : null,
+				]}
 			</div>
 		</footer>
 	);
+}
+
+/** The row of brand and groups. */
+export function RbSiteFooterMain({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-site-footer__main', className)} />;
+}
+
+/** The brand and what is under it. */
+export function RbSiteFooterAbout({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-site-footer__about', className)} />;
+}
+
+/** A name or a logo. */
+export function RbSiteFooterBrand({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-site-footer__brand', className)} />;
+}
+
+/** The columns of links. Holds `RbSiteFooterGroup` parts. */
+export function RbSiteFooterGroups({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-site-footer__groups', className)} />;
+}
+
+/** One column: a title and its links. */
+export function RbSiteFooterGroup(props: RbPartProps<HTMLDivElement>) {
+	return <div {...props} />;
+}
+
+export function RbSiteFooterTitle({ as = 'h2', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
+	return (
+		<RuiHeadline as={as} size={false} class="rb-site-footer__title">
+			{children}
+		</RuiHeadline>
+	);
+}
+
+/** A list of links. Holds `RbSiteFooterLink` parts. */
+export function RbSiteFooterLinks({ class: className, ...props }: RbPartProps<HTMLUListElement>) {
+	return <ul {...props} class={cx('rb-site-footer__links', className)} role="list" />;
+}
+
+export function RbSiteFooterLink(link: RbLink) {
+	return (
+		<li>
+			<Link {...link} />
+		</li>
+	);
+}
+
+/** The last line. */
+export function RbSiteFooterNote({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-site-footer__note', className)} />;
 }

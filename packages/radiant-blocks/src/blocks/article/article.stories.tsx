@@ -7,7 +7,15 @@ import { StoryPicture } from '../../lib/story-media';
 import '../prose/prose.css';
 import { RbProse } from '../prose/prose';
 import './article.css';
-import { RbArticle } from './article';
+import {
+	RbArticle,
+	RbArticleAction,
+	RbArticleBody,
+	RbArticleDetail,
+	RbArticleDetails,
+	RbArticleHeader,
+	RbArticleIntro,
+} from './article';
 
 const meta = {
 	title: 'Blocks/Article',
@@ -51,3 +59,28 @@ export const Product: Story = {
 };
 
 export const TextOnly: Story = { args: { description: undefined, details: undefined, media: undefined } };
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		description: undefined,
+		details: undefined,
+		media: undefined,
+		action: undefined,
+		children: [
+			<RbArticleHeader>
+				<RbArticleIntro title="Morning cup" />
+				<RbArticleDetails>
+					<RbArticleDetail>28 euro</RbArticleDetail>
+					<RbArticleDetail>Ships in three days</RbArticleDetail>
+				</RbArticleDetails>
+			</RbArticleHeader>,
+			<RbArticleAction>
+				<RuiButton href="#buy">Buy the cup</RuiButton>
+			</RbArticleAction>,
+			<RbArticleBody>
+				<p>Thrown thin and glazed twice. Each one comes out a little different.</p>
+			</RbArticleBody>,
+		],
+	},
+};

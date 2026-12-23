@@ -32,6 +32,21 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="site-header" example="with-actions" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as the actions before the links.
+
+<BlockExample block="site-header" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbSiteHeaderBrand` | Name or logo. |
+| `RbSiteHeaderNav` | The navigation. Name it with `aria-label`. |
+| `RbSiteHeaderLinks`, `RbSiteHeaderLink` | The links. |
+| `RbSiteHeaderActions` | The end of the row. |
+
+A part you leave out is not drawn.
+
 ## Accessibility
 
 - The links sit in a `<nav>`. Name it with `linksLabel` when the page has another one.

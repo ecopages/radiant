@@ -30,6 +30,20 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="logos" example="linked-and-centered" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a link after the logos.
+
+<BlockExample block="logos" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbLogosLabel` | A few words above the logos. |
+| `RbLogosItems` | The row of logos. |
+| `RbLogo` | One logo. Takes `name`, `ratio` and `href`. |
+
+A part you leave out is not drawn.
+
 ## Accessibility
 
 - `name` is the text alternative. Leave that of the picture itself empty.
@@ -50,12 +64,12 @@ Set these on the block, with `style` or a class of yours.
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `label` | `JsxRenderable` |  | A few words above them, such as "Written about in". |
-| `logos` | `RbLogo[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `logos` | `RbLogoData[]` | Required | In the order they appear. Without any, the block renders nothing. |
 | `align` | `start` · `center` | `start` | Side they line up on. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbLogo`
+### `RbLogoData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

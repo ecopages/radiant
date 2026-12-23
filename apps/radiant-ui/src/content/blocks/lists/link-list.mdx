@@ -30,6 +30,22 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="link-list" example="centered" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line after the links.
+
+<BlockExample block="link-list" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbLinkListIntro` | Title, eyebrow and description. |
+| `RbLinkListItems`, `RbLinkListItem` | The list and one link in it. |
+| `RbLinkListMedia` | An icon or a small picture. |
+| `RbLinkListText` | The link and its note. |
+| `RbLinkListLink`, `RbLinkListNote` | The link and a few words about it. |
+
+Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - Each link covers its item, and the note is not part of its name.
@@ -53,11 +69,11 @@ Set these on the block, with `style` or a class of yours.
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
 | `align` | `start` · `center` | `start` | Side the text and actions line up on. |
-| `links` | `RbLinkListItem[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `links` | `RbLinkListItemData[]` | Required | In the order they appear. Without any, the block renders nothing. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbLinkListItem`
+### `RbLinkListItemData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

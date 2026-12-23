@@ -6,7 +6,7 @@ import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import '@ecopages/radiant-ui/input/styles.css';
 import './invite.css';
-import { RbInvite } from './invite';
+import { RbInvite, RbInviteAction, RbInviteIntro, RbInviteNote } from './invite';
 
 const meta = {
 	title: 'Blocks/Invite',
@@ -66,6 +66,22 @@ export const ClosingCall: Story = {
 			<RuiButton href="#hours" size="lg" variant="outline">
 				See the hours
 			</RuiButton>,
+		],
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		description: undefined,
+		action: undefined,
+		children: [
+			<RbInviteIntro title="Have a chair that wobbles?" />,
+			<p>Two places are left this month.</p>,
+			<RbInviteAction>
+				<RuiButton href="mailto:ada@example.com">Write to me</RuiButton>
+			</RbInviteAction>,
+			<RbInviteNote>I answer within a few days.</RbInviteNote>,
 		],
 	},
 };

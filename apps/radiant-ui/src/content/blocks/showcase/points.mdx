@@ -36,6 +36,22 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="points" example="with-icons" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a link in one point.
+
+<BlockExample block="points" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbPointsIntro` | Title, eyebrow and description. |
+| `RbPointsItems` | The grid. Set `numbered` for steps in order. |
+| `RbPoint` | One point. |
+| `RbPointMedia` | An icon. |
+| `RbPointTitle`, `RbPointText` | Its title and sentence. |
+
+For steps in order, set `arrangement="numbered"` on the block and `numbered` on `RbPointsItems`. Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - `numbered` is an ordered list, so a screen reader counts the points too.
@@ -60,13 +76,13 @@ Set these on the block, with `style` or a class of yours.
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
 | `align` | `start` · `center` | `start` | Side the text and actions line up on. |
-| `points` | `RbPoint[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `points` | `RbPointData[]` | Required | In the order they appear. Without any, the block renders nothing. |
 | `arrangement` | `plain` · `numbered` | `plain` | `numbered` counts them, for steps in order. |
 | `pointTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the point titles. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbPoint`
+### `RbPointData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

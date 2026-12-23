@@ -1,7 +1,18 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import '@ecopages/radiant-ui/headline/styles.css';
 import './site-footer.css';
-import { RbSiteFooter } from './site-footer';
+import {
+	RbSiteFooter,
+	RbSiteFooterAbout,
+	RbSiteFooterBrand,
+	RbSiteFooterGroup,
+	RbSiteFooterGroups,
+	RbSiteFooterLink,
+	RbSiteFooterLinks,
+	RbSiteFooterMain,
+	RbSiteFooterNote,
+	RbSiteFooterTitle,
+} from './site-footer';
 
 const meta = {
 	title: 'Blocks/Site Footer',
@@ -44,4 +55,32 @@ export const Default: Story = {};
 
 export const NoteOnly: Story = {
 	args: { brand: undefined, aside: undefined, groups: [], note: 'Written and drawn by Ada Moretti.' },
+};
+
+export const Composed: Story = {
+	args: {
+		brand: undefined,
+		aside: undefined,
+		groups: undefined,
+		note: undefined,
+		children: [
+			<RbSiteFooterMain>
+				<RbSiteFooterAbout>
+					<RbSiteFooterBrand>Kiln</RbSiteFooterBrand>
+					<p>A pottery studio by the canal.</p>
+				</RbSiteFooterAbout>
+				<RbSiteFooterGroups>
+					<RbSiteFooterGroup>
+						<RbSiteFooterTitle>Learn</RbSiteFooterTitle>
+						<RbSiteFooterLinks>
+							<RbSiteFooterLink href="#classes" label="Classes" />
+							<RbSiteFooterLink href="#workshops" label="Workshops" />
+						</RbSiteFooterLinks>
+					</RbSiteFooterGroup>
+				</RbSiteFooterGroups>
+			</RbSiteFooterMain>,
+			<p>Open every day but Monday.</p>,
+			<RbSiteFooterNote>2026 Kiln. Made by hand.</RbSiteFooterNote>,
+		],
+	},
 };

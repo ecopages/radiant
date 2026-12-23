@@ -8,7 +8,7 @@ import {
 	RuiTimelineTime,
 	RuiTimelineTitle,
 } from '@ecopages/radiant-ui/timeline';
-import type { RbIntroProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type { RbIntroProps, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbDate = {
@@ -18,7 +18,7 @@ export type RbDate = {
 	label: JsxRenderable;
 };
 
-export type RbChronicleEntry = {
+export type RbChronicleEntryData = {
 	date: RbDate;
 	/** End of a span that began on `date`. */
 	until?: RbDate;
@@ -31,13 +31,28 @@ export type RbChronicleEntry = {
 	labels?: JsxRenderable[];
 };
 
-export type RbChronicleProps = RbRootProps &
-	Partial<Omit<RbIntroProps, 'align'>> & {
-		/** In the order they appear. Without any, the block renders nothing. */
-		entries: RbChronicleEntry[];
-		/** Level of the entry titles. Default: `h3`. */
-		entryTitleAs?: RbTitleLevel;
-	};
+/** The preset: the whole block from its props. */
+export type RbChroniclePresetProps = Partial<Omit<RbIntroProps, 'align'>> & {
+	/** In the order they appear. Without any, the block renders nothing. */
+	entries: RbChronicleEntryData[];
+	/** Level of the entry titles. Default: `h3`. */
+	entryTitleAs?: RbTitleLevel;
+	children?: never;
+};
+
+/** The composed form: the parts, written out. */
+export type RbChronicleComposedProps = {
+	/** `RbChronicleIntro` and `RbChronicleEntries`, or anything else between them. */
+	children: JsxRenderable;
+	entries?: never;
+	entryTitleAs?: never;
+	title?: never;
+	titleAs?: never;
+	eyebrow?: never;
+	description?: never;
+};
+
+export type RbChronicleProps = RbRootProps & (RbChroniclePresetProps | RbChronicleComposedProps);
 
 /**
  * Dated entries, each with its own text: a career, a changelog, or a day of short notes.
@@ -53,6 +68,7 @@ export type RbChronicleProps = RbRootProps &
  * @cssprop --rb-chronicle-measure - Widest text. Default: `42rem`.
  */
 export function RbChronicle({
+	children,
 	entries,
 	entryTitleAs = 'h3',
 	title,
@@ -62,22 +78,91 @@ export function RbChronicle({
 	class: className,
 	...props
 }: RbChronicleProps) {
-	if (entries.length === 0) return null;
+	if (!children && !entries?.length) return null;
 	return (
 		<section {...props} class={cx('rb-chronicle', className)}>
 			<div class="rb-chronicle__inner">
-				<Intro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} />
-				<RuiTimeline>
-					{entries.map((entry) => (
-						<Entry {...entry} titleAs={entryTitleAs} />
-					))}
-				</RuiTimeline>
+				{children ?? [
+					<RbChronicleIntro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} />,
+					<RbChronicleEntries>
+						{entries!.map((entry) => (
+							<PresetEntry {...entry} titleAs={entryTitleAs} />
+						))}
+					</RbChronicleEntries>,
+				]}
 			</div>
 		</section>
 	);
 }
 
-function Entry({
+/** The heading over the entries, or nothing when it has no part of one. */
+export function RbChronicleIntro(props: Partial<Omit<RbIntroProps, 'align'>>) {
+	return <Intro {...props} />;
+}
+
+/** The entries in order, as a timeline. Holds `RbChronicleEntry` parts. */
+export function RbChronicleEntries({ children }: { children: JsxRenderable }) {
+	return <RuiTimeline>{children}</RuiTimeline>;
+}
+
+/** One entry. */
+export function RbChronicleEntry({ children }: { children: JsxRenderable }) {
+	return <RuiTimelineItem>{children}</RuiTimelineItem>;
+}
+
+/** The date of an entry, or the span from `date` to `until`. */
+export function RbChronicleDate({ date, until }: { date: RbDate; until?: RbDate }) {
+	return (
+		<div class="rb-chronicle__date">
+			<RuiTimelineTime dateTime={date.value}>{date.label}</RuiTimelineTime>
+			{until ? (
+				<>
+					{' – '}
+					<RuiTimelineTime dateTime={until.value}>{until.label}</RuiTimelineTime>
+				</>
+			) : null}
+		</div>
+	);
+}
+
+export function RbChronicleTitle({ as = 'h3', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
+	return <RuiTimelineTitle as={as}>{children}</RuiTimelineTitle>;
+}
+
+/** Text of an entry. */
+export function RbChronicleBody({ children }: { children: JsxRenderable }) {
+	return <RuiTimelineContent>{children}</RuiTimelineContent>;
+}
+
+/** Text behind the words of `label`, which the reader opens. Goes in an `RbChronicleBody`. Needs no script. */
+export function RbChronicleFold({ label, children }: { label: JsxRenderable; children?: JsxRenderable }) {
+	return (
+		<details class="rb-chronicle__fold">
+			<summary>{label}</summary>
+			{children}
+		</details>
+	);
+}
+
+/** A picture of an entry. */
+export function RbChronicleMedia({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-chronicle__media', className)} />;
+}
+
+/** A list of labels. Holds `RbChronicleLabel` parts. */
+export function RbChronicleLabels({ class: className, ...props }: RbPartProps<HTMLUListElement>) {
+	return <ul {...props} class={cx('rb-chronicle__labels', className)} role="list" />;
+}
+
+export function RbChronicleLabel({ children }: { children: JsxRenderable }) {
+	return (
+		<li>
+			<RuiChip variant="muted">{children}</RuiChip>
+		</li>
+	);
+}
+
+function PresetEntry({
 	date,
 	until,
 	title,
@@ -86,39 +171,24 @@ function Entry({
 	fold,
 	media,
 	labels = [],
-}: RbChronicleEntry & { titleAs: RbTitleLevel }) {
+}: RbChronicleEntryData & { titleAs: RbTitleLevel }) {
 	return (
-		<RuiTimelineItem>
-			<div class="rb-chronicle__date">
-				<RuiTimelineTime dateTime={date.value}>{date.label}</RuiTimelineTime>
-				{until ? (
-					<>
-						{' – '}
-						<RuiTimelineTime dateTime={until.value}>{until.label}</RuiTimelineTime>
-					</>
-				) : null}
-			</div>
-			{title ? <RuiTimelineTitle as={titleAs}>{title}</RuiTimelineTitle> : null}
-			{body ? <RuiTimelineContent>{fold ? <Fold label={fold}>{body}</Fold> : body}</RuiTimelineContent> : null}
-			{media ? <div class="rb-chronicle__media">{media}</div> : null}
-			{labels.length > 0 ? (
-				<ul class="rb-chronicle__labels" role="list">
-					{labels.map((label) => (
-						<li>
-							<RuiChip variant="muted">{label}</RuiChip>
-						</li>
-					))}
-				</ul>
+		<RbChronicleEntry>
+			<RbChronicleDate date={date} until={until} />
+			{title ? <RbChronicleTitle as={titleAs}>{title}</RbChronicleTitle> : null}
+			{body ? (
+				<RbChronicleBody>
+					{fold ? <RbChronicleFold label={fold}>{body}</RbChronicleFold> : body}
+				</RbChronicleBody>
 			) : null}
-		</RuiTimelineItem>
-	);
-}
-
-function Fold({ label, children }: { label: JsxRenderable; children?: JsxRenderable }) {
-	return (
-		<details class="rb-chronicle__fold">
-			<summary>{label}</summary>
-			{children}
-		</details>
+			{media ? <RbChronicleMedia>{media}</RbChronicleMedia> : null}
+			{labels.length > 0 ? (
+				<RbChronicleLabels>
+					{labels.map((label) => (
+						<RbChronicleLabel>{label}</RbChronicleLabel>
+					))}
+				</RbChronicleLabels>
+			) : null}
+		</RbChronicleEntry>
 	);
 }

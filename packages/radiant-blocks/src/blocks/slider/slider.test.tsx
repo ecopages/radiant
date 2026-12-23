@@ -5,7 +5,7 @@ import '../../contract/contract.css';
 import '@ecopages/radiant-ui/scroll-area/styles.css';
 import './slider.css';
 import '../../lib/arrows';
-import { RbSlider, type RbSliderProps } from './slider';
+import { RbSlider, RbSliderItem, RbSliderTrack, type RbSliderPresetProps } from './slider';
 
 const items = Array.from({ length: 6 }, (_, index) => <a href={`#${index}`}>Item {index + 1}</a>);
 
@@ -21,7 +21,7 @@ async function settled(track: Element): Promise<void> {
 describe('RbSlider', () => {
 	afterEach(() => document.body.replaceChildren());
 
-	function mount(props: Partial<RbSliderProps> = {}, dir = 'ltr') {
+	function mount(props: Partial<RbSliderPresetProps> = {}, dir = 'ltr') {
 		const container = document.createElement('div');
 		container.dir = dir;
 		container.style.inlineSize = '320px';
@@ -34,7 +34,7 @@ describe('RbSlider', () => {
 	}
 
 	/** Scrolls at once, as for a reader who asks for less motion, so a key press never lands in a moving track. */
-	function mountStill(props?: Partial<RbSliderProps>, dir?: string) {
+	function mountStill(props?: Partial<RbSliderPresetProps>, dir?: string) {
 		const mounted = mount(props, dir);
 		mounted.track.style.scrollBehavior = 'auto';
 		return mounted;
@@ -103,6 +103,26 @@ describe('RbSlider', () => {
 
 		await userEvent.click(next);
 		await expect.poll(() => inView(parts[1], track)).toBe(true);
+		await expect.poll(() => previous.getAttribute('aria-disabled')).toBe('false');
+	});
+
+	it('moves through a composed track with the buttons', async () => {
+		const container = document.createElement('div');
+		container.style.inlineSize = '320px';
+		document.body.append(container);
+		createRoot(container).render(
+			<RbSlider>
+				<RbSliderTrack label="Talks" previousLabel="Previous" nextLabel="Next">
+					{items.map((item) => (
+						<RbSliderItem>{item}</RbSliderItem>
+					))}
+				</RbSliderTrack>
+			</RbSlider>,
+		);
+		const [previous, next] = container.querySelectorAll('button');
+		await expect.poll(() => previous.getAttribute('aria-disabled')).toBe('true');
+
+		await userEvent.click(next);
 		await expect.poll(() => previous.getAttribute('aria-disabled')).toBe('false');
 	});
 

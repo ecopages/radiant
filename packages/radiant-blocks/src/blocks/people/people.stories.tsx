@@ -5,7 +5,16 @@ import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import { StoryPicture } from '../../lib/story-media';
 import './people.css';
-import { RbPeople } from './people';
+import {
+	RbPeople,
+	RbPeopleIntro,
+	RbPeopleItems,
+	RbPerson,
+	RbPersonLink,
+	RbPersonLinks,
+	RbPersonName,
+	RbPersonRole,
+} from './people';
 
 const meta = {
 	title: 'Blocks/People',
@@ -46,6 +55,30 @@ export const Team: Story = {
 			{ name: 'Mira', role: 'Design', media: <RuiAvatar alt="" fallback="M" size="lg" /> },
 			{ name: 'Jonas', role: 'Engineering', media: <RuiAvatar alt="" fallback="J" size="lg" /> },
 			{ name: 'Priya', role: 'Studios', media: <RuiAvatar alt="" fallback="P" size="lg" /> },
+		],
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		people: undefined,
+		children: [
+			<RbPeopleIntro title="Speakers" />,
+			<RbPeopleItems>
+				<RbPerson>
+					<RbPersonName>Ada Moretti</RbPersonName>
+					<RbPersonRole>Repairs furniture</RbPersonRole>
+					<p>Speaks on the second day.</p>
+					<RbPersonLinks>
+						<RbPersonLink href="#ada" label="Website" />
+					</RbPersonLinks>
+				</RbPerson>
+				<RbPerson>
+					<RbPersonName>To be announced</RbPersonName>
+					<RbPersonRole>Closing talk</RbPersonRole>
+				</RbPerson>
+			</RbPeopleItems>,
 		],
 	},
 };

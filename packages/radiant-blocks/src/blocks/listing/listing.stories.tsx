@@ -5,7 +5,17 @@ import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import { StoryPicture } from '../../lib/story-media';
 import './listing.css';
-import { RbListing } from './listing';
+import {
+	RbListing,
+	RbListingDetails,
+	RbListingIntro,
+	RbListingItem,
+	RbListingItems,
+	RbListingMore,
+	RbListingSummary,
+	RbListingText,
+	RbListingTitle,
+} from './listing';
 
 const meta = {
 	title: 'Blocks/Listing',
@@ -125,6 +135,36 @@ export const Products: Story = {
 			},
 			{ title: 'Serving bowl', href: '#bowl', details: '64 euro', media: <StoryPicture label="A wide bowl" /> },
 			{ title: 'Bud vase', href: '#vase', details: 'Sold out', media: <StoryPicture label="A narrow vase" /> },
+		],
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		items: undefined,
+		more: undefined,
+		children: [
+			<RbListingIntro title="Writing" />,
+			<RbListingItems>
+				<RbListingItem>
+					<RbListingText>
+						<RbListingTitle href="#kiln">What a kiln teaches about waiting</RbListingTitle>
+						<RbListingDetails>14 March 2026</RbListingDetails>
+						<p>Read aloud at the spring open studio.</p>
+						<RbListingSummary>Opening the door an hour early costs a week of work.</RbListingSummary>
+					</RbListingText>
+				</RbListingItem>
+				<RbListingItem>
+					<RbListingText>
+						<RbListingTitle href="#chair">Repairing a wooden chair</RbListingTitle>
+						<RbListingDetails>30 January 2026</RbListingDetails>
+					</RbListingText>
+				</RbListingItem>
+			</RbListingItems>,
+			<RbListingMore>
+				<a href="#all">All posts</a>
+			</RbListingMore>,
 		],
 	},
 };

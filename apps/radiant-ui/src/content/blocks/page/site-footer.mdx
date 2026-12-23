@@ -32,6 +32,22 @@ Everything but the line you need can be left out.
 
 <BlockExample block="site-footer" example="one-line" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a row of its own above the last line.
+
+<BlockExample block="site-footer" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbSiteFooterMain` | Brand and groups. |
+| `RbSiteFooterAbout`, `RbSiteFooterBrand` | The brand and what is under it. |
+| `RbSiteFooterGroups`, `RbSiteFooterGroup` | The columns of links. |
+| `RbSiteFooterTitle`, `RbSiteFooterLinks`, `RbSiteFooterLink` | A column: title and links. |
+| `RbSiteFooterNote` | The last line. |
+
+A part you leave out is not drawn.
+
 ## Accessibility
 
 - Each group is a `<nav>` named by its title.
@@ -53,13 +69,13 @@ Set these on the block, with `style` or a class of yours.
 | --- | --- | --- | --- |
 | `brand` | `JsxRenderable` |  | Name or logo. |
 | `aside` | `JsxRenderable` |  | Under the brand, for anything: a sentence, an address, a form. |
-| `groups` | `RbSiteFooterGroup[]` |  | Links under a title each. |
+| `groups` | `RbSiteFooterGroupData[]` |  | Links under a title each. |
 | `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the group titles. |
 | `note` | `JsxRenderable` |  | Last line, such as the copyright. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbSiteFooterGroup`
+### `RbSiteFooterGroupData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

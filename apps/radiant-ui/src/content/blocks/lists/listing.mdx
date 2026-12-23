@@ -38,6 +38,27 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="listing" example="events" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line between the date and the summary of one item.
+
+<BlockExample block="listing" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbListingIntro` | Title, eyebrow and description. |
+| `RbListingGroup`, `RbListingGroupTitle` | A group and its title. |
+| `RbListingItems` | The list or grid. |
+| `RbListingItem` | One item of `list` or `compact`. |
+| `RbListingMedia`, `RbListingText`, `RbListingTitle` | Its picture, text and title. |
+| `RbListingCard` | One item of `cards`. Set `interactive` when its title is a link. |
+| `RbListingCardMedia`, `RbListingCardHeader`, `RbListingCardTitle`, `RbListingCardContent` | The parts of a card. |
+| `RbListingDetails`, `RbListingSummary` | Date, price or place, and the summary. |
+| `RbListingLabels`, `RbListingLabel` | Labels. |
+| `RbListingMore` | What follows the items. |
+
+`arrangement` stays on the block. Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - The title is the link, and its target covers the item, so a screen reader reads the title only.
@@ -64,8 +85,8 @@ Set these on the block, with `style` or a class of yours.
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
 | `align` | `start` · `center` | `start` | Side the text and actions line up on. |
-| `items` | `RbListingItem[]` |  | In the order they appear. Without any, here or in `groups`, the block renders nothing. |
-| `groups` | `RbListingGroup[]` |  | Items under a title each, after those of `items`. A group without items is left out. |
+| `items` | `RbListingItemData[]` |  | In the order they appear. Without any, here or in `groups`, the block renders nothing. |
+| `groups` | `RbListingGroupData[]` |  | Items under a title each, after those of `items`. A group without items is left out. |
 | `arrangement` | `list` · `compact` · `cards` | `list` | `list` has room for a summary, `compact` is one line each, `cards` is a grid. |
 | `groupTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the group titles. |
 | `itemTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3`, or `h4` with groups | Level of the item titles. |
@@ -73,7 +94,7 @@ Set these on the block, with `style` or a class of yours.
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbListingItem`
+### `RbListingItemData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -84,9 +105,9 @@ Other attributes go to the root element, and so does `class`.
 | `media` | `JsxRenderable` |  | A picture, such as an `<img>`. The compact arrangement leaves it out. |
 | `labels` | `JsxRenderable[]` |  | Short words, drawn as badges. |
 
-### `RbListingGroup`
+### `RbListingGroupData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `title` | `JsxRenderable` | Required | What the items share, such as a year, a day or a kind. |
-| `items` | `RbListingItem[]` | Required | What is in the group. |
+| `items` | `RbListingItemData[]` | Required | What is in the group. |

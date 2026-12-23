@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { StoryPicture } from '../../lib/story-media';
 import './figure.css';
-import { RbFigure } from './figure';
+import { RbFigure, RbFigureCaption, RbFigureMedia } from './figure';
 
 const meta = {
 	title: 'Blocks/Figure',
@@ -19,3 +19,16 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const WithoutCaption: Story = { args: { caption: undefined } };
+
+export const Composed: Story = {
+	args: {
+		media: undefined,
+		caption: undefined,
+		children: [
+			<RbFigureCaption>Before the lamps were replaced.</RbFigureCaption>,
+			<RbFigureMedia>
+				<StoryPicture label="The studio at dusk" ratio="16 / 9" />
+			</RbFigureMedia>,
+		],
+	},
+};

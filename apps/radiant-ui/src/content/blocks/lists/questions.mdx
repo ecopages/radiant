@@ -32,6 +32,21 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="questions" example="one-open-at-a-time" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line after the questions.
+
+<BlockExample block="questions" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbQuestionsIntro` | Title, eyebrow and description. |
+| `RbQuestionsItems` | The questions. |
+| `RbQuestion` | One `<details>`. Takes `open`, `id` and `name`. |
+| `RbQuestionSummary`, `RbQuestionAnswer` | The question and its answer. |
+
+To close the open answer when another opens, give each `RbQuestion` the same `name`. A part you leave out is not drawn.
+
 ## Accessibility
 
 - Each question is a native `<summary>`: Enter and Space open it, and find in page opens the answer it finds.
@@ -54,12 +69,12 @@ Set these on the block, with `style` or a class of yours.
 | `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
-| `questions` | `RbQuestion[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `questions` | `RbQuestionData[]` | Required | In the order they appear. Without any, the block renders nothing. |
 | `exclusiveName` | `string` |  | Closes the open answer when another opens: a name no other group on the page has. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbQuestion`
+### `RbQuestionData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
