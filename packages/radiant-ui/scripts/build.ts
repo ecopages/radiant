@@ -95,6 +95,7 @@ try {
 			{ in: path.join(SRC, 'lib', 'cx.ts'), out: 'cx' },
 			path.join(SRC, 'controllers.ts'),
 			path.join(SRC, 'helpers.ts'),
+			path.join(SRC, 'lib', 'icons', 'index.ts'),
 			...listComponentEntries(),
 		],
 		external: externalPackages,

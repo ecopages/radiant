@@ -1,0 +1,61 @@
+---
+title: Keyboard key
+description: Shows a key, or keys pressed together, the way they look on a keyboard.
+---
+
+import { meta as KbdMeta, Default, Combination } from '@/content/stories/kbd';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Keyboard key
+
+<p class="docs-lede">Shows a key, or keys pressed together, the way they look on a keyboard.</p>
+
+## Try it
+
+<Demo of={Default} meta={KbdMeta} />
+
+## Usage
+
+```tsx
+import { RuiKbd, RuiKbdGroup } from '@ecopages/radiant-ui/kbd';
+
+<p>
+	Press <RuiKbd>Esc</RuiKbd> to close, or{' '}
+	<RuiKbdGroup>
+		<RuiKbd>Ctrl</RuiKbd>
+		<RuiKbd>K</RuiKbd>
+	</RuiKbdGroup>{' '}
+	to search.
+</p>;
+```
+
+## Combinations
+
+<Canvas of={Combination} />
+
+## Accessibility
+
+- Screen readers read the text of the key. Write `Shift` instead of a symbol when the symbol has no clear name.
+- A hint does not bind a key. Put `aria-keyshortcuts` on the control the shortcut presses.
+
+## API
+
+Presentational views on the native `<kbd>`, no custom element and no script. The key is sized from the text around it.
+
+| View | Class |
+| --- | --- |
+| `RuiKbd` | `.rui-kbd` |
+| `RuiKbdGroup` | `.rui-kbd-group` |

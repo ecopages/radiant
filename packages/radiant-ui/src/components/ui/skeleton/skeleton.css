@@ -1,0 +1,54 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-skeleton {
+		--rui-skeleton-color: color-mix(in oklab, var(--on-background) 12%, transparent);
+		--rui-skeleton-radius: var(--radius-control);
+		@apply block motion-reduce:animate-none;
+		animation: rui-skeleton-pulse 1.6s ease-in-out infinite;
+	}
+
+	.rui-skeleton--text {
+		@apply grid;
+	}
+
+	.rui-skeleton--block,
+	.rui-skeleton--circle,
+	.rui-skeleton__line {
+		background-color: var(--rui-skeleton-color);
+		border-radius: var(--rui-skeleton-radius);
+	}
+
+	.rui-skeleton--block {
+		min-block-size: 1lh;
+	}
+
+	.rui-skeleton--circle {
+		@apply aspect-square shrink-0 rounded-full;
+		inline-size: var(--space-10);
+	}
+
+	.rui-skeleton__line {
+		@apply block;
+		block-size: 0.7em;
+		margin-block: calc((1lh - 0.7em) / 2);
+	}
+
+	.rui-skeleton__line:last-child:not(:first-child) {
+		inline-size: 65%;
+	}
+
+	@keyframes rui-skeleton-pulse {
+		50% {
+			opacity: 0.5;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.rui-skeleton--block,
+		.rui-skeleton--circle,
+		.rui-skeleton__line {
+			border: 1px solid;
+		}
+	}
+}

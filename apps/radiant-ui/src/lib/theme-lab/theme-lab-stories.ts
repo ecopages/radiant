@@ -7,6 +7,7 @@ import { meta as breadcrumbMeta, Default as breadcrumbDefault } from '@/content/
 import { meta as buttonMeta, Default as buttonDefault } from '@/content/stories/button';
 import { meta as buttonGroupMeta, Default as buttonGroupDefault } from '@/content/stories/button-group';
 import { meta as calendarMeta, Default as calendarDefault } from '@/content/stories/calendar';
+import { meta as cardMeta, Default as cardDefault } from '@/content/stories/card';
 import { meta as carouselMeta, Default as carouselDefault } from '@/content/stories/carousel';
 import { meta as checkboxMeta, Default as checkboxDefault } from '@/content/stories/checkbox';
 import { meta as checkboxGroupMeta, Default as checkboxGroupDefault } from '@/content/stories/checkbox-group';
@@ -21,6 +22,7 @@ import { meta as dateRangePickerMeta, Default as dateRangePickerDefault } from '
 import { meta as dialogMeta, Default as dialogDefault } from '@/content/stories/dialog';
 import { meta as disclosureMeta, Default as disclosureDefault } from '@/content/stories/disclosure';
 import { meta as drawerMeta, Default as drawerDefault } from '@/content/stories/drawer';
+import { meta as emptyStateMeta, Default as emptyStateDefault } from '@/content/stories/empty-state';
 import { meta as feedMeta, Default as feedDefault } from '@/content/stories/feed';
 import { meta as fieldMeta, Default as fieldDefault } from '@/content/stories/field';
 import { meta as formMeta, Default as formDefault } from '@/content/stories/form';
@@ -30,6 +32,7 @@ import { meta as headlineMeta, Default as headlineDefault } from '@/content/stor
 import { meta as hoverCardMeta, Default as hoverCardDefault } from '@/content/stories/hover-card';
 import { meta as inputMeta, Default as inputDefault } from '@/content/stories/input';
 import { meta as inputGroupMeta, Default as inputGroupDefault } from '@/content/stories/input-group';
+import { meta as kbdMeta, Default as kbdDefault } from '@/content/stories/kbd';
 import { meta as knobMeta, Default as knobDefault } from '@/content/stories/knob';
 import { meta as labelMeta, Default as labelDefault } from '@/content/stories/label';
 import { meta as listboxMeta, Default as listboxDefault } from '@/content/stories/listbox';
@@ -44,6 +47,7 @@ import { meta as radioGroupMeta, Default as radioGroupDefault } from '@/content/
 import { meta as selectMeta, Default as selectDefault } from '@/content/stories/select';
 import { meta as separatorMeta, Default as separatorDefault } from '@/content/stories/separator';
 import { meta as sidebarMeta, Default as sidebarDefault } from '@/content/stories/sidebar';
+import { meta as skeletonMeta, Default as skeletonDefault } from '@/content/stories/skeleton';
 import { meta as sliderMeta, Default as sliderDefault } from '@/content/stories/slider';
 import { meta as spinnerMeta, Default as spinnerDefault } from '@/content/stories/spinner';
 import { meta as switchMeta, Default as switchDefault } from '@/content/stories/switch';
@@ -77,6 +81,7 @@ export const themeLabStories: ThemeLabStory[] = [
 	{ slug: 'button', meta: buttonMeta as DocsMetaAny, story: buttonDefault as DocsStoryAny },
 	{ slug: 'button-group', meta: buttonGroupMeta as DocsMetaAny, story: buttonGroupDefault as DocsStoryAny },
 	{ slug: 'calendar', meta: calendarMeta as DocsMetaAny, story: calendarDefault as DocsStoryAny },
+	{ slug: 'card', meta: cardMeta as DocsMetaAny, story: cardDefault as DocsStoryAny },
 	{ slug: 'carousel', meta: carouselMeta as DocsMetaAny, story: carouselDefault as DocsStoryAny },
 	{ slug: 'checkbox', meta: checkboxMeta as DocsMetaAny, story: checkboxDefault as DocsStoryAny },
 	{ slug: 'checkbox-group', meta: checkboxGroupMeta as DocsMetaAny, story: checkboxGroupDefault as DocsStoryAny },
@@ -99,6 +104,7 @@ export const themeLabStories: ThemeLabStory[] = [
 	{ slug: 'dialog', meta: dialogMeta as DocsMetaAny, story: dialogDefault as DocsStoryAny },
 	{ slug: 'disclosure', meta: disclosureMeta as DocsMetaAny, story: disclosureDefault as DocsStoryAny },
 	{ slug: 'drawer', meta: drawerMeta as DocsMetaAny, story: drawerDefault as DocsStoryAny },
+	{ slug: 'empty-state', meta: emptyStateMeta as DocsMetaAny, story: emptyStateDefault as DocsStoryAny },
 	{ slug: 'feed', meta: feedMeta as DocsMetaAny, story: feedDefault as DocsStoryAny },
 	{ slug: 'field', meta: fieldMeta as DocsMetaAny, story: fieldDefault as DocsStoryAny },
 	{ slug: 'form', meta: formMeta as DocsMetaAny, story: formDefault as DocsStoryAny },
@@ -108,6 +114,7 @@ export const themeLabStories: ThemeLabStory[] = [
 	{ slug: 'hover-card', meta: hoverCardMeta as DocsMetaAny, story: hoverCardDefault as DocsStoryAny },
 	{ slug: 'input', meta: inputMeta as DocsMetaAny, story: inputDefault as DocsStoryAny },
 	{ slug: 'input-group', meta: inputGroupMeta as DocsMetaAny, story: inputGroupDefault as DocsStoryAny },
+	{ slug: 'kbd', meta: kbdMeta as DocsMetaAny, story: kbdDefault as DocsStoryAny },
 	{ slug: 'knob', meta: knobMeta as DocsMetaAny, story: knobDefault as DocsStoryAny },
 	{ slug: 'label', meta: labelMeta as DocsMetaAny, story: labelDefault as DocsStoryAny },
 	{ slug: 'listbox', meta: listboxMeta as DocsMetaAny, story: listboxDefault as DocsStoryAny },
@@ -122,6 +129,7 @@ export const themeLabStories: ThemeLabStory[] = [
 	{ slug: 'select', meta: selectMeta as DocsMetaAny, story: selectDefault as DocsStoryAny },
 	{ slug: 'separator', meta: separatorMeta as DocsMetaAny, story: separatorDefault as DocsStoryAny },
 	{ slug: 'sidebar', meta: sidebarMeta as DocsMetaAny, story: sidebarDefault as DocsStoryAny },
+	{ slug: 'skeleton', meta: skeletonMeta as DocsMetaAny, story: skeletonDefault as DocsStoryAny },
 	{ slug: 'slider', meta: sliderMeta as DocsMetaAny, story: sliderDefault as DocsStoryAny },
 	{ slug: 'spinner', meta: spinnerMeta as DocsMetaAny, story: spinnerDefault as DocsStoryAny },
 	{ slug: 'switch', meta: switchMeta as DocsMetaAny, story: switchDefault as DocsStoryAny },

@@ -161,6 +161,10 @@
 		@apply border-2 border-on-background;
 	}
 
+	:root .rui-card--filled {
+		--rui-card-border: var(--border);
+	}
+
 	:root .rui-avatar {
 		--rui-avatar-radius: 9999px;
 		@apply border-2 border-on-background;

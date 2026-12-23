@@ -1,0 +1,16 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-kbd {
+		@apply inline-flex items-center justify-center rounded-control border border-border bg-surface-container-low font-sans text-on-surface;
+		min-inline-size: 1.25rem;
+		padding-inline: var(--space-1);
+		font-size: 0.75em;
+		line-height: 1.5;
+	}
+
+	.rui-kbd-group {
+		@apply inline-flex items-center font-sans;
+		gap: var(--space-1);
+	}
+}

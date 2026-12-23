@@ -32,3 +32,23 @@ export const WithImage: Story = {
 		alt: 'GitHub',
 	},
 };
+
+/** The address does not exist, so the initials show. */
+export const BrokenImage: Story = {
+	args: { src: 'data:image/png;base64,broken', alt: 'Jane Doe' },
+};
+
+export const CustomImage: Story = {
+	args: {
+		alt: 'GitHub',
+		image: (
+			<img
+				src="https://avatars.githubusercontent.com/u/9919?s=40"
+				srcset="https://avatars.githubusercontent.com/u/9919?s=80 2x"
+				width={40}
+				height={40}
+				alt=""
+			/>
+		),
+	},
+};

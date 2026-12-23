@@ -51,6 +51,15 @@
 				"@ecopages/radiant-ui/calendar/styles.css"
 			]
 		},
+		"card": {
+			"direct": [
+				"headline"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/card/styles.css"
+			]
+		},
 		"carousel": {
 			"direct": [
 				"button"
@@ -107,6 +116,7 @@
 				"button",
 				"dialog",
 				"input",
+				"kbd",
 				"primitives"
 			],
 			"styles": [
@@ -114,6 +124,7 @@
 				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/dialog/styles.css",
 				"@ecopages/radiant-ui/input/styles.css",
+				"@ecopages/radiant-ui/kbd/styles.css",
 				"@ecopages/radiant-ui/command-palette/styles.css"
 			]
 		},
@@ -189,6 +200,15 @@
 				"@ecopages/radiant-ui/drawer/styles.css"
 			]
 		},
+		"empty-state": {
+			"direct": [
+				"headline"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/empty-state/styles.css"
+			]
+		},
 		"feed": {
 			"direct": [],
 			"styles": [
@@ -247,6 +267,12 @@
 			"direct": [],
 			"styles": [
 				"@ecopages/radiant-ui/input-group/styles.css"
+			]
+		},
+		"kbd": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/kbd/styles.css"
 			]
 		},
 		"knob": {
@@ -369,6 +395,12 @@
 			"direct": [],
 			"styles": [
 				"@ecopages/radiant-ui/sidebar/styles.css"
+			]
+		},
+		"skeleton": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/skeleton/styles.css"
 			]
 		},
 		"slider": {

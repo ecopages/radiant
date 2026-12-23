@@ -239,6 +239,13 @@
 		"./calendar/styles.css": {
 			"default": "./dist/components/ui/calendar/calendar.css"
 		},
+		"./card": {
+			"types": "./dist/components/ui/card/index.d.ts",
+			"import": "./dist/components/ui/card/index.js"
+		},
+		"./card/styles.css": {
+			"default": "./dist/components/ui/card/card.css"
+		},
 		"./carousel": {
 			"types": "./dist/components/ui/carousel/index.d.ts",
 			"import": "./dist/components/ui/carousel/index.js"
@@ -340,6 +347,13 @@
 		"./drawer/styles.css": {
 			"default": "./dist/components/ui/drawer/drawer.css"
 		},
+		"./empty-state": {
+			"types": "./dist/components/ui/empty-state/index.d.ts",
+			"import": "./dist/components/ui/empty-state/index.js"
+		},
+		"./empty-state/styles.css": {
+			"default": "./dist/components/ui/empty-state/empty-state.css"
+		},
 		"./feed": {
 			"types": "./dist/components/ui/feed/index.d.ts",
 			"import": "./dist/components/ui/feed/index.js"
@@ -402,6 +416,13 @@
 		},
 		"./input-group/styles.css": {
 			"default": "./dist/components/ui/input-group/input-group.css"
+		},
+		"./kbd": {
+			"types": "./dist/components/ui/kbd/index.d.ts",
+			"import": "./dist/components/ui/kbd/index.js"
+		},
+		"./kbd/styles.css": {
+			"default": "./dist/components/ui/kbd/kbd.css"
 		},
 		"./knob": {
 			"types": "./dist/components/ui/knob/index.d.ts",
@@ -503,6 +524,13 @@
 		},
 		"./sidebar/docs.css": {
 			"default": "./dist/components/ui/sidebar/sidebar.docs.css"
+		},
+		"./skeleton": {
+			"types": "./dist/components/ui/skeleton/index.d.ts",
+			"import": "./dist/components/ui/skeleton/index.js"
+		},
+		"./skeleton/styles.css": {
+			"default": "./dist/components/ui/skeleton/skeleton.css"
 		},
 		"./slider": {
 			"types": "./dist/components/ui/slider/index.d.ts",

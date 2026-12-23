@@ -1,0 +1,81 @@
+---
+title: Empty state
+description: Empty states say why a list, table or search shows nothing, and offer the next step.
+---
+
+import { meta as EmptyStateMeta, Default } from '@/content/stories/empty-state';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Empty state
+
+<p class="docs-lede">Empty states say why a list, table or search shows nothing, and offer the next step.</p>
+
+## Try it
+
+<Demo of={Default} meta={EmptyStateMeta} />
+
+## Usage
+
+```tsx
+import {
+	RuiEmptyState,
+	RuiEmptyStateActions,
+	RuiEmptyStateDescription,
+	RuiEmptyStateMedia,
+	RuiEmptyStateTitle,
+} from '@ecopages/radiant-ui/empty-state';
+
+<RuiEmptyState bordered>
+	<RuiEmptyStateMedia>
+		<FolderIcon />
+	</RuiEmptyStateMedia>
+	<RuiEmptyStateTitle as="h2">No projects yet</RuiEmptyStateTitle>
+	<RuiEmptyStateDescription>Projects keep files and people together.</RuiEmptyStateDescription>
+	<RuiEmptyStateActions>
+		<RuiButton>New project</RuiButton>
+	</RuiEmptyStateActions>
+</RuiEmptyState>;
+```
+
+## Say what to do next
+
+Name what is missing in the title, and offer one main action. After a search, offer to clear it instead of adding something new.
+
+## Theming
+
+Override these on `.rui-empty-state`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Inner space | `--space-8` | `--rui-empty-state-padding` |
+| Widest line | `28rem` | `--rui-empty-state-measure` |
+
+## Accessibility
+
+- `RuiEmptyStateMedia` is hidden from assistive technology, so do not put information only there.
+- An empty state is not announced by itself. When a filter leaves no results, say so in the live region that reports the count.
+
+## API
+
+Presentational views, no custom element and no script.
+
+| View | Element | Class |
+| --- | --- | --- |
+| `RuiEmptyState` | `div`; `bordered` draws a dashed frame | `.rui-empty-state` · `--bordered` |
+| `RuiEmptyStateMedia` | `div`, `aria-hidden` | `.rui-empty-state__media` |
+| `RuiEmptyStateTitle` | heading, `as` defaults to `h3` | `.rui-empty-state__title` |
+| `RuiEmptyStateDescription` | `p` | `.rui-empty-state__description` |
+| `RuiEmptyStateActions` | `div` | `.rui-empty-state__actions` |
