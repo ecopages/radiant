@@ -53,6 +53,9 @@ export class RuiOneTimeCode extends RadiantElement {
 
 	@ref('input') inputTarget: HTMLInputElement | null;
 
+	/** What the input held when an input method started writing in it, and `null` while none does. */
+	private valueBeforeComposition: string | null = null;
+
 	constructor() {
 		super();
 		const markCell = () => this.markCell();
@@ -70,7 +73,7 @@ export class RuiOneTimeCode extends RadiantElement {
 
 	/**
 	 * @remarks `beforeinput` comes before the browser cuts the text to `maxlength`, for typing, pasting and dropping
-	 * alike, so a cleaned code keeps all its characters. Text from an input method is left alone until it is final.
+	 * alike, so a cleaned code keeps all its characters. Text from an input method is cleaned once it is final.
 	 */
 	@onEvent({ ref: 'input', type: 'beforeinput' })
 	onBeforeInput(event: InputEvent): void {
@@ -78,25 +81,59 @@ export class RuiOneTimeCode extends RadiantElement {
 		if (!input || event.isComposing || event.data === null) {
 			return;
 		}
-		const text = event.data.replace(NOT_IN_CODE[this.characters], '');
+		const text = this.clean(event.data);
 		if (text === event.data) {
 			return;
 		}
 		event.preventDefault();
-		if (text === '') {
-			return;
-		}
 		const start = input.selectionStart ?? input.value.length;
 		const end = input.selectionEnd ?? start;
 		const room = input.maxLength - input.value.length + (end - start);
-		input.setRangeText(text.slice(0, Math.max(0, room)), start, end, 'end');
+		const inserted = text.slice(0, Math.max(0, room));
+		if (inserted === '') {
+			return;
+		}
+		input.setRangeText(inserted, start, end, 'end');
 		emitValueEvents(input, { commit: true });
 	}
 
 	@onEvent({ ref: 'input', type: 'input' })
 	onInput(): void {
-		const input = this.inputTarget;
 		this.markCell();
+		if (this.valueBeforeComposition === null) {
+			this.announceComplete();
+		}
+	}
+
+	@onEvent({ ref: 'input', type: 'compositionstart' })
+	onCompositionStart(): void {
+		this.valueBeforeComposition = this.inputTarget?.value ?? null;
+	}
+
+	@onEvent({ ref: 'input', type: 'compositionend' })
+	onCompositionEnd(): void {
+		const input = this.inputTarget;
+		const before = this.valueBeforeComposition;
+		this.valueBeforeComposition = null;
+		if (!input || input.value === before) {
+			return;
+		}
+		const code = this.clean(input.value);
+		if (code === input.value) {
+			this.announceComplete();
+			return;
+		}
+		input.value = code;
+		emitValueEvents(input, { commit: true });
+	}
+
+	/** @remarks An input method can write full-width characters, which are the same characters to a reader. */
+	private clean(text: string): string {
+		return text.normalize('NFKC').replace(NOT_IN_CODE[this.characters], '');
+	}
+
+	private announceComplete(): void {
+		const input = this.inputTarget;
 		if (input && input.value.length === input.maxLength) {
 			this.dispatchEvent(
 				new CustomEvent<RuiOneTimeCodeCompleteDetail>('rui-complete', {
