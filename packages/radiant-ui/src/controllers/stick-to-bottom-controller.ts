@@ -13,7 +13,7 @@ export type StickToBottomState = {
 /** The elements and callback of a `StickToBottomController`. */
 export type StickToBottomControllerConfig = {
 	/** The scrolling element. Read on `attach()`. */
-	getScroller: () => HTMLElement;
+	getScroller: () => HTMLElement | null;
 	/** The element whose element children are the items, in order along the block axis. Read on `attach()`. Defaults to the scroller. */
 	getContent?: () => HTMLElement;
 	/** How far from the end, in px, still counts as at the bottom. Default 16. */
@@ -98,7 +98,7 @@ export class StickToBottomController implements Controller {
 	/**
 	 * @remarks
 	 * Attaching again with the same scroller and content changes nothing; with others it moves there and starts
-	 * following again.
+	 * following again. Without a scroller yet it attaches to nothing: attach again once there is one.
 	 */
 	attach(): void {
 		const scroller = this.config.getScroller();
@@ -107,6 +107,9 @@ export class StickToBottomController implements Controller {
 			return;
 		}
 		this.destroy();
+		if (!scroller || !content) {
+			return;
+		}
 		this.scroller = scroller;
 		this.content = content;
 		this.previousOverflowAnchor = scroller.style.overflowAnchor;

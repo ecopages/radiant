@@ -67,7 +67,7 @@ export class RuiConversation extends RadiantElement {
 
 	private readonly announcer = createAnnouncerController(this, { getContainer: () => this });
 	private readonly stick = createStickToBottomController(this, {
-		getScroller: () => this.scrollerTarget!,
+		getScroller: () => this.scrollerTarget,
 		getContent: () => this.messagesTarget!,
 		onState: ({ atBottom, unseen }) => {
 			this.atEnd = atBottom;
@@ -75,16 +75,16 @@ export class RuiConversation extends RadiantElement {
 		},
 	});
 
-	constructor() {
-		super();
-		createMutationController(this, {
-			getTarget: () => this.messagesTarget,
-			options: { childList: true, subtree: true, attributeFilter: ['aria-busy'], attributeOldValue: true },
-			onMutate: (records) => this.announceComplete(records),
-		});
-	}
+	private readonly messageChanges = createMutationController(this, {
+		getTarget: () => this.messagesTarget,
+		options: { childList: true, subtree: true, attributeFilter: ['aria-busy'], attributeOldValue: true },
+		onMutate: (records) => this.announceComplete(records),
+	});
 
+	/** @remarks The element can connect before its parts are in it, so what watches them attaches here again. */
 	protected override onConnected(): void {
+		this.stick.attach();
+		this.messageChanges.attach();
 		this.announcer.prepare();
 		this.syncJumpText();
 	}

@@ -99,6 +99,30 @@ describe('RuiToggleGroup', () => {
 		expect(disabled()).toEqual([false, true, false]);
 	});
 
+	it('follows a button whose own disabled state or value changes later', async () => {
+		const root = await mount(<Styles value="strike" />);
+		const [bold, italic] = buttons(root);
+		bold.setAttribute('data-disabled', '');
+		italic.removeAttribute('data-disabled');
+		italic.dataset.value = 'strike';
+		await settle();
+		expect(buttons(root).map((button) => button.disabled)).toEqual([true, false, false]);
+		expect(pressed(root)).toEqual(['strike']);
+	});
+
+	it('says that it is required without a field around it', async () => {
+		const root = await mount(<Styles required />);
+		const described = () => {
+			const id = root.querySelector('[role="group"]')!.getAttribute('aria-describedby');
+			return id && document.getElementById(id)!.textContent;
+		};
+		expect(described()).toBe('Required');
+
+		root.querySelector('rui-toggle-group')!.required = false;
+		await settle();
+		expect(described()).toBeNull();
+	});
+
 	it('presses a button that arrives after the value', async () => {
 		const root = await mount(<Styles value="strike" />);
 		const late = buttons(root)[0].cloneNode(true) as HTMLButtonElement;
