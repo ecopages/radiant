@@ -1,0 +1,44 @@
+@layer components {
+	.rb-notice {
+		--rb-notice-surface: var(--primary-container);
+		--rb-notice-on-surface: var(--on-primary-container);
+		container: rb-notice / inline-size;
+		background: var(--rb-notice-surface);
+		color: var(--rb-notice-on-surface);
+		font-size: var(--text-sm);
+	}
+
+	.rb-notice__inner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-1) var(--space-4);
+		padding: var(--space-2) var(--space-4);
+	}
+
+	.rb-notice__text {
+		margin: 0;
+		text-wrap: pretty;
+	}
+
+	.rb-notice__action > a {
+		color: inherit;
+		font-weight: var(--weight-medium);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.rb-notice--inset {
+		border: 1px solid transparent;
+		border-radius: var(--radius-container);
+	}
+
+	.rb-notice--inset > .rb-notice__inner {
+		padding-block: var(--space-3);
+	}
+
+	.rb-notice--center > .rb-notice__inner {
+		justify-content: center;
+		text-align: center;
+	}
+}

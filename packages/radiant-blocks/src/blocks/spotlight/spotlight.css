@@ -1,0 +1,82 @@
+@layer components {
+	.rb-spotlight {
+		--rb-spotlight-gap: var(--space-10);
+		--rb-spotlight-media: 1fr;
+		container: rb-spotlight / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-spotlight__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-6) var(--rb-spotlight-gap);
+	}
+
+	.rb-spotlight__media {
+		overflow: hidden;
+		border-radius: var(--radius-container);
+	}
+
+	.rb-spotlight__media > *,
+	.rb-spotlight__media img {
+		display: block;
+		inline-size: 100%;
+	}
+
+	.rb-spotlight__content {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-5);
+	}
+
+	.rb-spotlight__details {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-4);
+		margin: 0;
+		padding: 0;
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+		list-style: none;
+	}
+
+	.rb-spotlight__quote {
+		margin: 0;
+		padding-inline-start: var(--space-4);
+		border-inline-start: 3px solid var(--border);
+	}
+
+	.rb-spotlight__quote > blockquote {
+		margin: 0;
+		font-style: italic;
+		line-height: var(--leading-relaxed);
+	}
+
+	.rb-spotlight__quote > figcaption {
+		margin-block-start: var(--space-1);
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+	}
+
+	.rb-spotlight__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	@container rb-spotlight (inline-size >= 44rem) {
+		.rb-spotlight__inner {
+			grid-template-columns: minmax(0, var(--rb-spotlight-media)) minmax(0, 1fr);
+			align-items: center;
+		}
+
+		.rb-spotlight--media-end > .rb-spotlight__inner {
+			grid-template-columns: minmax(0, 1fr) minmax(0, var(--rb-spotlight-media));
+		}
+
+		.rb-spotlight--media-end .rb-spotlight__media {
+			order: 1;
+		}
+	}
+}

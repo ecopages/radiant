@@ -126,6 +126,48 @@
 		"./listing/styles.css": {
 			"default": "./dist/blocks/listing/listing.css"
 		},
+		"./logos": {
+			"types": "./dist/blocks/logos/index.d.ts",
+			"import": "./dist/blocks/logos/index.js"
+		},
+		"./logos/styles.css": {
+			"default": "./dist/blocks/logos/logos.css"
+		},
+		"./notice": {
+			"types": "./dist/blocks/notice/index.d.ts",
+			"import": "./dist/blocks/notice/index.js"
+		},
+		"./notice/styles.css": {
+			"default": "./dist/blocks/notice/notice.css"
+		},
+		"./numbers": {
+			"types": "./dist/blocks/numbers/index.d.ts",
+			"import": "./dist/blocks/numbers/index.js"
+		},
+		"./numbers/styles.css": {
+			"default": "./dist/blocks/numbers/numbers.css"
+		},
+		"./people": {
+			"types": "./dist/blocks/people/index.d.ts",
+			"import": "./dist/blocks/people/index.js"
+		},
+		"./people/styles.css": {
+			"default": "./dist/blocks/people/people.css"
+		},
+		"./plans": {
+			"types": "./dist/blocks/plans/index.d.ts",
+			"import": "./dist/blocks/plans/index.js"
+		},
+		"./plans/styles.css": {
+			"default": "./dist/blocks/plans/plans.css"
+		},
+		"./points": {
+			"types": "./dist/blocks/points/index.d.ts",
+			"import": "./dist/blocks/points/index.js"
+		},
+		"./points/styles.css": {
+			"default": "./dist/blocks/points/points.css"
+		},
 		"./profile": {
 			"types": "./dist/blocks/profile/index.d.ts",
 			"import": "./dist/blocks/profile/index.js"
@@ -140,6 +182,20 @@
 		"./prose/styles.css": {
 			"default": "./dist/blocks/prose/prose.css"
 		},
+		"./questions": {
+			"types": "./dist/blocks/questions/index.d.ts",
+			"import": "./dist/blocks/questions/index.js"
+		},
+		"./questions/styles.css": {
+			"default": "./dist/blocks/questions/questions.css"
+		},
+		"./quotes": {
+			"types": "./dist/blocks/quotes/index.d.ts",
+			"import": "./dist/blocks/quotes/index.js"
+		},
+		"./quotes/styles.css": {
+			"default": "./dist/blocks/quotes/quotes.css"
+		},
 		"./site-footer": {
 			"types": "./dist/blocks/site-footer/index.d.ts",
 			"import": "./dist/blocks/site-footer/index.js"
@@ -153,6 +209,13 @@
 		},
 		"./site-header/styles.css": {
 			"default": "./dist/blocks/site-header/site-header.css"
+		},
+		"./spotlight": {
+			"types": "./dist/blocks/spotlight/index.d.ts",
+			"import": "./dist/blocks/spotlight/index.js"
+		},
+		"./spotlight/styles.css": {
+			"default": "./dist/blocks/spotlight/spotlight.css"
 		}
 	}
 }

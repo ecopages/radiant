@@ -96,6 +96,63 @@
 				"@ecopages/radiant-blocks/listing/styles.css"
 			]
 		},
+		"logos": {
+			"components": [],
+			"styles": [
+				"@ecopages/radiant-blocks/logos/styles.css"
+			]
+		},
+		"notice": {
+			"components": [],
+			"styles": [
+				"@ecopages/radiant-blocks/notice/styles.css"
+			]
+		},
+		"numbers": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/numbers/styles.css"
+			]
+		},
+		"people": {
+			"components": [
+				"headline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/people/styles.css"
+			]
+		},
+		"plans": {
+			"components": [
+				"card",
+				"headline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/card/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/plans/styles.css"
+			]
+		},
+		"points": {
+			"components": [
+				"headline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/points/styles.css"
+			]
+		},
 		"profile": {
 			"components": [
 				"heading"
@@ -112,6 +169,26 @@
 				"@ecopages/radiant-blocks/prose/styles.css"
 			]
 		},
+		"questions": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/questions/styles.css"
+			]
+		},
+		"quotes": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/quotes/styles.css"
+			]
+		},
 		"site-footer": {
 			"components": [
 				"headline"
@@ -125,6 +202,16 @@
 			"components": [],
 			"styles": [
 				"@ecopages/radiant-blocks/site-header/styles.css"
+			]
+		},
+		"spotlight": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/spotlight/styles.css"
 			]
 		}
 	}

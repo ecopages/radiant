@@ -1,0 +1,112 @@
+@layer components {
+	.rb-plans {
+		--rb-plans-column: 15rem;
+		--rb-plans-column-max: 24rem;
+		container: rb-plans / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-plans__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+	}
+
+	.rb-plans__items {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rb-plans__item {
+		flex: 1 1 var(--rb-plans-column);
+		max-inline-size: var(--rb-plans-column-max);
+	}
+
+	.rb-plans__item--featured {
+		--rui-card-border: var(--primary);
+		box-shadow: inset 0 0 0 1px var(--primary);
+	}
+
+	.rb-plans__name {
+		margin: 0;
+		font-size: var(--text-lg);
+	}
+
+	.rb-plans__badge {
+		margin: 0;
+		color: var(--link);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-medium);
+	}
+
+	.rb-plans__price {
+		margin: var(--space-2) 0 0;
+		color: var(--on-surface);
+		font-size: var(--text-sm);
+	}
+
+	.rb-plans__amount {
+		color: var(--on-background);
+		font-family: var(--font-heading);
+		font-size: var(--text-3xl);
+		font-weight: var(--weight-semibold);
+		letter-spacing: -0.02em;
+	}
+
+	.rb-plans__text {
+		margin: var(--space-1) 0 0;
+		line-height: var(--leading-body);
+		text-wrap: pretty;
+	}
+
+	.rb-plans__includes {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		font-size: var(--text-sm);
+		list-style: none;
+	}
+
+	.rb-plans__includes > li {
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-2);
+	}
+
+	.rb-plans__includes svg {
+		flex: none;
+		align-self: center;
+		color: var(--link);
+	}
+
+	.rb-plans__item > .rui-card__footer {
+		margin-block-start: auto;
+	}
+
+	.rb-plans__note {
+		margin: 0;
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+	}
+
+	.rb-plans--center {
+		text-align: center;
+	}
+
+	.rb-plans--center :is(.rb-plans__items, .rb-plans__includes, .rui-card__footer) {
+		justify-content: center;
+	}
+
+	.rb-plans--center .rb-plans__includes > li {
+		justify-content: center;
+	}
+
+	.rb-plans--center .rb-plans__includes svg {
+		display: none;
+	}
+}
