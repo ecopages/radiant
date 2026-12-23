@@ -19,7 +19,6 @@ export type RbQuoteData = {
 export type RbQuotesPresetProps = Partial<RbIntroProps> & {
 	/** One quote stands large, several sit side by side. Without any, the block renders nothing. */
 	quotes: RbQuoteData[];
-	single?: never;
 	children?: never;
 };
 
@@ -27,8 +26,6 @@ export type RbQuotesPresetProps = Partial<RbIntroProps> & {
 export type RbQuotesComposedProps = {
 	/** `RbQuotesIntro` and `RbQuotesItems`, or anything else between them. */
 	children: JsxRenderable;
-	/** Sets the one quote large. The preset does this for a list of one. */
-	single?: boolean;
 	/** Side the parts line up on. `RbQuotesIntro` takes its own. Default: `start`. */
 	align?: RbAlign;
 	quotes?: never;
@@ -44,11 +41,10 @@ export type RbQuotesProps = RbRootProps & (RbQuotesPresetProps | RbQuotesCompose
  * What other people said, each with its source.
  *
  * @cssclass rb-quotes - Root (`<section>`).
- * @cssclass rb-quotes--single - One quote, set large.
  * @cssclass rb-quotes--center - Centered text.
  * @cssclass rb-quotes__inner - Heading and quotes.
  * @cssclass rb-quotes__items - Grid of quotes.
- * @cssclass rb-quotes__item - Quote and its source (`<figure>`).
+ * @cssclass rb-quotes__item - Quote and its source (`<figure>`). Set large when it is the only one.
  * @cssclass rb-quotes__text - Quote (`<blockquote>`).
  * @cssclass rb-quotes__source - Portrait, name and role.
  * @cssclass rb-quotes__role - Role.
@@ -59,7 +55,6 @@ export type RbQuotesProps = RbRootProps & (RbQuotesPresetProps | RbQuotesCompose
 export function RbQuotes({
 	children,
 	quotes,
-	single = quotes?.length === 1,
 	title,
 	titleAs,
 	eyebrow,
@@ -70,10 +65,7 @@ export function RbQuotes({
 }: RbQuotesProps) {
 	if (!children && !quotes?.length) return null;
 	return (
-		<section
-			{...props}
-			class={cx('rb-quotes', single && 'rb-quotes--single', align === 'center' && 'rb-quotes--center', className)}
-		>
+		<section {...props} class={cx('rb-quotes', align === 'center' && 'rb-quotes--center', className)}>
 			<div class="rb-quotes__inner">
 				{children ?? [
 					<RbQuotesIntro

@@ -50,7 +50,7 @@ A part you leave out is not drawn.
 
 ## Accessibility
 
-- Each group is a `<nav>` named by its title.
+- Each group is a title and a list of links. It is not a landmark; wrap it in a named `<nav>` if you need one.
 
 ## Theming
 
@@ -80,6 +80,7 @@ Other attributes go to the root element, and so does `class`.
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `title` | `JsxRenderable` | Required | Title of the group. |
+| `links` | `RbLink[]` | Required | The links under it, in order. |
 
 ### `RbLink`
 

@@ -15,6 +15,8 @@ export type RbPointData = {
 export type RbPointsPresetProps = Partial<RbIntroProps> & {
 	/** In the order they appear. Without any, the block renders nothing. */
 	points: RbPointData[];
+	/** `numbered` counts them, for steps in order. Default: `plain`. */
+	arrangement?: 'plain' | 'numbered';
 	/** Level of the point titles. Default: `h3`. */
 	pointTitleAs?: RbTitleLevel;
 	children?: never;
@@ -27,6 +29,8 @@ export type RbPointsComposedProps = {
 	/** Side the parts line up on. `RbPointsIntro` takes its own. Default: `start`. */
 	align?: RbAlign;
 	points?: never;
+	/** Set `numbered` on `RbPointsItems`. */
+	arrangement?: never;
 	pointTitleAs?: never;
 	title?: never;
 	titleAs?: never;
@@ -34,20 +38,15 @@ export type RbPointsComposedProps = {
 	description?: never;
 };
 
-export type RbPointsProps = RbRootProps &
-	(RbPointsPresetProps | RbPointsComposedProps) & {
-		/** `numbered` counts them, for steps in order. Set `numbered` on `RbPointsItems` too. Default: `plain`. */
-		arrangement?: 'plain' | 'numbered';
-	};
+export type RbPointsProps = RbRootProps & (RbPointsPresetProps | RbPointsComposedProps);
 
 /**
  * Short points with a title and a sentence: reasons, features, or the steps of how something works.
  *
  * @cssclass rb-points - Root (`<section>`).
- * @cssclass rb-points--numbered - Counts the points.
  * @cssclass rb-points--center - Centered text.
  * @cssclass rb-points__inner - Heading and points.
- * @cssclass rb-points__items - Grid of points.
+ * @cssclass rb-points__items - Grid of points, an `<ol>` that counts them when numbered.
  * @cssclass rb-points__item - Point.
  * @cssclass rb-points__media - Icon.
  * @cssclass rb-points__title - Title of a point.
@@ -70,17 +69,8 @@ export function RbPoints({
 	...props
 }: RbPointsProps) {
 	if (!children && !points?.length) return null;
-	const numbered = arrangement === 'numbered';
 	return (
-		<section
-			{...props}
-			class={cx(
-				'rb-points',
-				numbered && 'rb-points--numbered',
-				align === 'center' && 'rb-points--center',
-				className,
-			)}
-		>
+		<section {...props} class={cx('rb-points', align === 'center' && 'rb-points--center', className)}>
 			<div class="rb-points__inner">
 				{children ?? [
 					<RbPointsIntro
@@ -90,7 +80,7 @@ export function RbPoints({
 						description={description}
 						align={align}
 					/>,
-					<RbPointsItems numbered={numbered}>
+					<RbPointsItems numbered={arrangement === 'numbered'}>
 						{points!.map((point) => (
 							<RbPoint>
 								{point.media ? <RbPointMedia>{point.media}</RbPointMedia> : null}

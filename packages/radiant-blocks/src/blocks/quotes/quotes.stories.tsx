@@ -45,7 +45,6 @@ export const SideBySide: Story = {
 export const Composed: Story = {
 	args: {
 		quotes: undefined,
-		single: true,
 		children: [
 			<RbQuotesItems>
 				<RbQuote>

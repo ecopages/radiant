@@ -71,3 +71,23 @@ export const Composed: Story = {
 		],
 	},
 };
+
+export const ComposedSteps: Story = {
+	args: {
+		title: undefined,
+		points: undefined,
+		children: [
+			<RbPointsIntro title="How it works" />,
+			<RbPointsItems numbered>
+				<RbPoint>
+					<RbPointTitle>Choose a wheel</RbPointTitle>
+					<RbPointText>See which ones are free, by the hour.</RbPointText>
+				</RbPoint>
+				<RbPoint>
+					<RbPointTitle>Come and make</RbPointTitle>
+					<RbPointText>Clay, tools and an apron are here.</RbPointText>
+				</RbPoint>
+			</RbPointsItems>,
+		],
+	},
+};

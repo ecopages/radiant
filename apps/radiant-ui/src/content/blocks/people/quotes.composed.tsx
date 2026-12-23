@@ -1,7 +1,7 @@
 import { RbQuote, RbQuoteSource, RbQuoteText, RbQuotes, RbQuotesItems } from '@ecopages/radiant-blocks/quotes';
 
 export const QuotesComposed = () => (
-	<RbQuotes single>
+	<RbQuotes>
 		<RbQuotesItems>
 			<RbQuote>
 				<RbQuoteText>She gave the chair back and it was still my grandfather's chair.</RbQuoteText>

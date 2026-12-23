@@ -39,7 +39,7 @@
 		color: var(--on-primary-container);
 	}
 
-	.rb-points--numbered .rb-points__item::before {
+	ol.rb-points__items > .rb-points__item::before {
 		color: var(--link);
 		font-size: var(--text-2xl);
 		font-variant-numeric: tabular-nums;
