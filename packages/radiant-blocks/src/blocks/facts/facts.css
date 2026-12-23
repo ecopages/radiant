@@ -21,6 +21,10 @@
 		margin: 0;
 	}
 
+	.rb-facts__group > * + .rb-facts__list {
+		margin-block-start: var(--space-3);
+	}
+
 	.rb-facts__fact {
 		padding-block: var(--space-3);
 		border-block-start: 1px solid var(--border);

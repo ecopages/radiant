@@ -28,6 +28,10 @@
 		text-wrap: pretty;
 	}
 
+	.rb-figure__caption:first-child {
+		margin-block: 0 var(--space-3);
+	}
+
 	.rb-figure--center .rb-figure__caption {
 		text-align: center;
 	}
