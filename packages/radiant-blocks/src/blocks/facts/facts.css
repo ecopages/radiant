@@ -1,0 +1,55 @@
+@layer components {
+	.rb-facts {
+		--rb-facts-name: 12rem;
+		--rb-facts-gap: var(--space-8);
+		container: rb-facts / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-facts__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--rb-facts-gap);
+	}
+
+	.rb-facts__group-title {
+		margin: 0 0 var(--space-3);
+		font-size: var(--text-body);
+	}
+
+	.rb-facts__list {
+		margin: 0;
+	}
+
+	.rb-facts__fact {
+		padding-block: var(--space-3);
+		border-block-start: 1px solid var(--border);
+	}
+
+	.rb-facts__fact:last-child {
+		border-block-end: 1px solid var(--border);
+	}
+
+	.rb-facts__name {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+	}
+
+	.rb-facts__value {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	@container rb-facts (inline-size >= 32rem) {
+		.rb-facts__fact {
+			display: grid;
+			grid-template-columns: var(--rb-facts-name) minmax(0, 1fr);
+			align-items: baseline;
+			column-gap: var(--space-5);
+		}
+
+		.rb-facts__value {
+			grid-column: 2;
+		}
+	}
+}

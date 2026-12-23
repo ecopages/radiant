@@ -13,6 +13,11 @@
 		gap: var(--rb-listing-gap);
 	}
 
+	.rb-listing__group-title {
+		margin: 0 0 var(--space-4);
+		font-size: var(--text-xl);
+	}
+
 	.rb-listing__items,
 	.rb-listing__labels {
 		margin: 0;
@@ -153,7 +158,7 @@
 		text-underline-offset: 0.2em;
 	}
 
-	.rb-listing--center :is(.rb-listing__item, .rb-listing__more) {
+	.rb-listing--center :is(.rb-listing__group-title, .rb-listing__item, .rb-listing__more) {
 		text-align: center;
 	}
 

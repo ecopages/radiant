@@ -10,6 +10,31 @@
 				"@ecopages/radiant-blocks/article/styles.css"
 			]
 		},
+		"chronicle": {
+			"components": [
+				"chip",
+				"timeline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/chip/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/timeline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/chronicle/styles.css"
+			]
+		},
+		"facts": {
+			"components": [
+				"headline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/facts/styles.css"
+			]
+		},
 		"figure": {
 			"components": [],
 			"styles": [

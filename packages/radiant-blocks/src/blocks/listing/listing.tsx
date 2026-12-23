@@ -17,15 +17,25 @@ export type RbListingItem = {
 	labels?: JsxRenderable[];
 };
 
+export type RbListingGroup = {
+	/** What the items share, such as a year, a day or a kind. */
+	title: JsxRenderable;
+	items: RbListingItem[];
+};
+
 export type RbListingArrangement = 'list' | 'compact' | 'cards';
 
 export type RbListingProps = RbRootProps &
 	Partial<RbIntroProps> & {
-		/** In the order they appear. Without any, the block renders nothing. */
-		items: RbListingItem[];
+		/** In the order they appear. Without any, here or in `groups`, the block renders nothing. */
+		items?: RbListingItem[];
+		/** Items under a title each, after those of `items`. A group without items is left out. */
+		groups?: RbListingGroup[];
 		/** `list` has room for a summary, `compact` is one line each, `cards` is a grid. Default: `list`. */
 		arrangement?: RbListingArrangement;
-		/** Level of the item titles. Default: `h3`. */
+		/** Level of the group titles. Default: `h3`. */
+		groupTitleAs?: RbTitleLevel;
+		/** Level of the item titles. Default: `h3`, or `h4` with groups. */
 		itemTitleAs?: RbTitleLevel;
 		/** After the items, such as a link to all of them. */
 		more?: JsxRenderable;
@@ -40,6 +50,8 @@ export type RbListingProps = RbRootProps &
  * @cssclass rb-listing--cards - Grid of cards.
  * @cssclass rb-listing--center - Centered text.
  * @cssclass rb-listing__inner - Heading, items and what follows.
+ * @cssclass rb-listing__group - Title and items of a group.
+ * @cssclass rb-listing__group-title - Title of a group.
  * @cssclass rb-listing__items - List of items.
  * @cssclass rb-listing__item - Item.
  * @cssclass rb-listing__media - Picture of an item.
@@ -55,9 +67,11 @@ export type RbListingProps = RbRootProps &
  * @cssprop --rb-listing-media - Width of the picture in a list. Default: `12rem`.
  */
 export function RbListing({
-	items,
+	items = [],
+	groups = [],
 	arrangement = 'list',
-	itemTitleAs = 'h3',
+	groupTitleAs = 'h3',
+	itemTitleAs = groups.length > 0 ? 'h4' : 'h3',
 	more,
 	title,
 	titleAs,
@@ -67,8 +81,9 @@ export function RbListing({
 	class: className,
 	...props
 }: RbListingProps) {
-	if (items.length === 0) return null;
-	const Item = arrangement === 'cards' ? CardItem : RowItem;
+	const filled = groups.filter((group) => group.items.length > 0);
+	if (items.length === 0 && filled.length === 0) return null;
+	const list = { arrangement, titleAs: itemTitleAs };
 	return (
 		<section
 			{...props}
@@ -81,11 +96,15 @@ export function RbListing({
 		>
 			<div class="rb-listing__inner">
 				<Intro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} align={align} />
-				<ul class="rb-listing__items" role="list">
-					{items.map((item) => (
-						<Item {...item} titleAs={itemTitleAs} />
-					))}
-				</ul>
+				{items.length > 0 ? <Items {...list} items={items} /> : null}
+				{filled.map((group) => (
+					<div class="rb-listing__group">
+						<RuiHeadline as={groupTitleAs} size={false} class="rb-listing__group-title">
+							{group.title}
+						</RuiHeadline>
+						<Items {...list} items={group.items} />
+					</div>
+				))}
 				{more ? <div class="rb-listing__more">{more}</div> : null}
 			</div>
 		</section>
@@ -93,6 +112,19 @@ export function RbListing({
 }
 
 type ItemProps = RbListingItem & { titleAs: RbTitleLevel };
+
+type ItemsProps = { items: RbListingItem[]; arrangement: RbListingArrangement; titleAs: RbTitleLevel };
+
+function Items({ items, arrangement, titleAs }: ItemsProps) {
+	const Item = arrangement === 'cards' ? CardItem : RowItem;
+	return (
+		<ul class="rb-listing__items" role="list">
+			{items.map((item) => (
+				<Item {...item} titleAs={titleAs} />
+			))}
+		</ul>
+	);
+}
 
 function CardItem({ media, summary, labels, ...item }: ItemProps) {
 	return (

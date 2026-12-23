@@ -1,0 +1,72 @@
+@layer components {
+	.rb-chronicle {
+		--rb-chronicle-gap: var(--space-8);
+		--rb-chronicle-measure: 42rem;
+		container: rb-chronicle / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-chronicle__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--rb-chronicle-gap);
+	}
+
+	.rb-chronicle .rui-timeline {
+		--rui-timeline-gap: var(--space-8);
+		max-inline-size: var(--rb-chronicle-measure);
+	}
+
+	.rb-chronicle .rui-timeline__content {
+		font-size: var(--text-body);
+		line-height: var(--leading-relaxed);
+	}
+
+	.rb-chronicle .rui-timeline__content > * {
+		margin-block: 0;
+	}
+
+	.rb-chronicle .rui-timeline__content > * + * {
+		margin-block-start: var(--space-3);
+	}
+
+	.rb-chronicle__date {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+	}
+
+	.rb-chronicle__date > time {
+		color: inherit;
+	}
+
+	.rb-chronicle__fold > summary {
+		padding-block: var(--space-1);
+		color: var(--link);
+		cursor: pointer;
+	}
+
+	.rb-chronicle__fold > summary:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	.rb-chronicle__media {
+		overflow: hidden;
+		margin-block-start: var(--space-2);
+		border-radius: var(--radius-container);
+	}
+
+	.rb-chronicle__media > *,
+	.rb-chronicle__media img {
+		display: block;
+		inline-size: 100%;
+	}
+
+	.rb-chronicle__labels {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin: var(--space-1) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+}

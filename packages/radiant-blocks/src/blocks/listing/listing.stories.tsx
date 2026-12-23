@@ -53,6 +53,23 @@ export const PostsCompact: Story = {
 	},
 };
 
+export const PostsByYear: Story = {
+	args: {
+		arrangement: 'compact',
+		items: undefined,
+		groups: [
+			{
+				title: '2026',
+				items: meta.args.items.slice(0, 2).map(({ title, href, details }) => ({ title, href, details })),
+			},
+			{
+				title: '2025',
+				items: meta.args.items.slice(2).map(({ title, href, details }) => ({ title, href, details })),
+			},
+		],
+	},
+};
+
 export const Projects: Story = {
 	args: {
 		title: 'Projects',
