@@ -59,7 +59,7 @@ const WidthIcon = ({ path }: { path: string }) => (
  * of the page's table of contents.
  */
 export const BlockExample = eco.component<BlockExampleProps, JsxRenderable>({
-	dependencies: { components: [CodeTabs], stylesheets: ['./block-docs.css'] },
+	dependencies: { components: [CodeTabs], stylesheets: ['./block-docs.css'], scripts: ['./block-arrows.script.ts'] },
 	render: ({ block, example }) => {
 		const Example = BLOCK_EXAMPLES[block]![example]!;
 		const name = `${block}-${example}-width`;

@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import '../../contract/contract.css';
 import '@ecopages/radiant-ui/scroll-area/styles.css';
 import './slider.css';
+import '../../lib/arrows';
 import { RbSlider, type RbSliderProps } from './slider';
 
 const items = Array.from({ length: 6 }, (_, index) => <a href={`#${index}`}>Item {index + 1}</a>);
@@ -89,9 +90,20 @@ describe('RbSlider', () => {
 		[{}, false],
 		[{ previousLabel: 'Previous' }, false],
 		[{ previousLabel: 'Previous', nextLabel: 'Next' }, true],
-	])('asks for buttons only when both have a name: %o', (props, named) => {
-		const { track } = mount(props);
-		expect([track.hasAttribute('data-previous'), track.hasAttribute('data-next')]).toEqual([named, named]);
+	])('has buttons only when both have a name: %o', (props, named) => {
+		mount(props);
+		expect(document.querySelectorAll('.rb-slider__button')).toHaveLength(named ? 2 : 0);
+	});
+
+	it.each(['ltr', 'rtl'])('moves through the items with the buttons, in %s', async (dir) => {
+		const { track, parts } = mountStill({ previousLabel: 'Previous', nextLabel: 'Next' }, dir);
+		const [previous, next] = document.querySelectorAll<HTMLButtonElement>('.rb-slider__button');
+		await expect.poll(() => previous.getAttribute('aria-disabled')).toBe('true');
+		expect(previous.checkVisibility()).toBe(true);
+
+		await userEvent.click(next);
+		await expect.poll(() => inView(parts[1], track)).toBe(true);
+		await expect.poll(() => previous.getAttribute('aria-disabled')).toBe('false');
 	});
 
 	it('renders nothing without items', () => {

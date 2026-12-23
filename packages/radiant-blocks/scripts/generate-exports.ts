@@ -52,6 +52,8 @@ const manifest = Object.fromEntries(
 const exports: Record<string, unknown> = {
 	'./package.json': './package.json',
 	'./style-dependencies': { default: './dist/style-dependencies.json' },
+	/** The optional script of the arrow buttons. */
+	'./arrows': { types: './dist/lib/arrows.d.ts', import: './dist/lib/arrows.js' },
 };
 for (const block of blocks) {
 	exports[`./${block}`] = {

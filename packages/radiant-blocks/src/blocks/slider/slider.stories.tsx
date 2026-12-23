@@ -5,6 +5,7 @@ import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import '@ecopages/radiant-ui/scroll-area/styles.css';
 import { StoryPicture } from '../../lib/story-media';
+import '../../lib/arrows';
 import './slider.css';
 import { RbSlider } from './slider';
 

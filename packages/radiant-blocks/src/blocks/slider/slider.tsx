@@ -22,6 +22,8 @@ export type RbSliderProps = RbRootProps &
  * @cssclass rb-slider--center - Centered heading, text and buttons.
  * @cssclass rb-slider__inner - Heading and track.
  * @cssclass rb-slider__viewport - Track and its buttons.
+ * @cssclass rb-slider__buttons - Arrow buttons, hidden without the `arrows` script.
+ * @cssclass rb-slider__button - One arrow button.
  * @cssclass rb-slider__track - Scrolling region (`role="region"`).
  * @cssclass rb-slider__items - Row of items.
  * @cssclass rb-slider__item - One item, which the track snaps to.
