@@ -20,7 +20,10 @@ await esbuild.build({
 	absWorkingDir: ROOT,
 	bundle: true,
 	chunkNames: 'chunks/[name]-[hash]',
-	entryPoints: blocks.map((block) => path.join(BLOCKS_DIR, block, 'index.ts')),
+	entryPoints: [
+		...blocks.map((block) => path.join(BLOCKS_DIR, block, 'index.ts')),
+		path.join(SRC, 'lib', 'arrows.ts'),
+	],
 	external: ['@ecopages/*'],
 	format: 'esm',
 	jsx: 'automatic',

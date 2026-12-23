@@ -16,7 +16,8 @@
 		"dist"
 	],
 	"sideEffects": [
-		"**/*.css"
+		"**/*.css",
+		"./dist/lib/arrows.js"
 	],
 	"scripts": {
 		"lint": "oxlint",
@@ -62,6 +63,10 @@
 		"./package.json": "./package.json",
 		"./style-dependencies": {
 			"default": "./dist/style-dependencies.json"
+		},
+		"./arrows": {
+			"types": "./dist/lib/arrows.d.ts",
+			"import": "./dist/lib/arrows.js"
 		},
 		"./article": {
 			"types": "./dist/blocks/article/index.d.ts",

@@ -79,42 +79,35 @@
 		}
 	}
 
-	/** Above the track, which is where the browser puts them in the order of the Tab key. */
-	@supports selector(::scroll-button(inline-end)) {
-		.rb-slider__track[data-next]::scroll-button(*) {
-			order: -1;
-			inline-size: 2.75rem;
-			block-size: 2.75rem;
-			border: 1px solid var(--border);
-			border-radius: var(--radius-control);
-			background: var(--surface);
-			color: var(--on-surface);
-			font: inherit;
-			font-size: var(--text-xl);
-			line-height: 1;
-			cursor: pointer;
-		}
+	.rb-slider__buttons:not([hidden]) {
+		display: flex;
+		gap: var(--space-2);
+	}
 
-		.rb-slider__track[data-next]::scroll-button(inline-start) {
-			content: '\2039' / attr(data-previous);
-		}
+	.rb-slider__button {
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-control);
+		background: var(--surface);
+		color: var(--on-surface);
+		font: inherit;
+		font-size: var(--text-xl);
+		line-height: 1;
+		cursor: pointer;
+	}
 
-		.rb-slider__track[data-next]::scroll-button(inline-end) {
-			content: '\203A' / attr(data-next);
-		}
+	.rb-slider__button:hover {
+		background: var(--surface-container);
+	}
 
-		.rb-slider__track[data-next]::scroll-button(*):hover {
-			background: var(--surface-container);
-		}
+	.rb-slider__button:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
 
-		.rb-slider__track[data-next]::scroll-button(*):focus-visible {
-			outline: var(--focus-ring-width) solid var(--focus-ring);
-			outline-offset: var(--focus-ring-offset);
-		}
-
-		.rb-slider__track[data-next]::scroll-button(*):disabled {
-			opacity: 0.4;
-			cursor: default;
-		}
+	.rb-slider__button[aria-disabled='true'] {
+		opacity: 0.4;
+		cursor: default;
 	}
 }

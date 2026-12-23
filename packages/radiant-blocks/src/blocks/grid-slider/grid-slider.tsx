@@ -22,6 +22,8 @@ export type RbGridSliderProps = RbRootProps &
  * @cssclass rb-grid-slider--center - Centered heading, text and buttons.
  * @cssclass rb-grid-slider__inner - Heading and items.
  * @cssclass rb-grid-slider__viewport - Track and its buttons.
+ * @cssclass rb-grid-slider__buttons - Arrow buttons, hidden without the `arrows` script.
+ * @cssclass rb-grid-slider__button - One arrow button.
  * @cssclass rb-grid-slider__track - Scrolling region (`role="region"`).
  * @cssclass rb-grid-slider__items - Row or grid of items.
  * @cssclass rb-grid-slider__item - One item.

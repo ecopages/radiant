@@ -34,7 +34,7 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 - The track is a named region that takes focus. The arrow keys move through it, and so do touch and the scrollbar.
 - What takes focus inside an item scrolls into view.
-- The buttons are drawn by the browser from CSS. Chrome and Edge have them; other browsers show the track without them.
+- The arrow buttons need a small script: `import '@ecopages/radiant-blocks/arrows';`. Without it there are no buttons, and the track scrolls as before.
 - Give `label` a name of its own when a page has several.
 
 ## Theming
