@@ -204,6 +204,12 @@ export {
 	type HoldEnd,
 	type HoldEndReason,
 } from './controllers/hold-controller';
+export {
+	HoverIntentController,
+	createHoverIntentController,
+	type HoverIntentControllerConfig,
+	type HoverIntentReason,
+} from './controllers/hover-intent-controller';
 export { RepeatController, createRepeatController, type RepeatControllerConfig } from './controllers/repeat-controller';
 export type { SortableAxis, SortableRect } from './controllers/sortable-order';
 export type {

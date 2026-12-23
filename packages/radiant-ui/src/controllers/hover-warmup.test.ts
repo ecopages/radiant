@@ -4,9 +4,9 @@ import {
 	notePreviewOpened,
 	resetPreviewTimingForTests,
 	resolvePreviewOpenDelay,
-} from './preview-timing';
+} from './hover-warmup';
 
-describe('preview-timing', () => {
+describe('hover-warmup', () => {
 	afterEach(() => {
 		resetPreviewTimingForTests();
 	});
