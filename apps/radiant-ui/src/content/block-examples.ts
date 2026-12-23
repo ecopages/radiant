@@ -50,6 +50,8 @@ import { NumbersExample } from './blocks/showcase/numbers.default';
 import { NumbersWithATitle } from './blocks/showcase/numbers.with-a-title';
 import { PlansExample } from './blocks/showcase/plans.default';
 import { PlansOnePrice } from './blocks/showcase/plans.one-price';
+import { PlansComposed } from './blocks/showcase/plans.composed';
+import { HeroComposed } from './blocks/page/hero.composed';
 
 /**
  * The examples of each block, by the block's name and the example's. The first one is the block's preview.
@@ -60,7 +62,12 @@ import { PlansOnePrice } from './blocks/showcase/plans.one-price';
  */
 export const BLOCK_EXAMPLES: Readonly<Record<string, Readonly<Record<string, () => JsxRenderable>>>> = {
 	'site-header': { default: SiteHeaderExample, 'with-actions': SiteHeaderWithActions },
-	hero: { default: HeroExample, 'beside-a-picture': HeroBesideAPicture, centered: HeroCentered },
+	hero: {
+		default: HeroExample,
+		'beside-a-picture': HeroBesideAPicture,
+		centered: HeroCentered,
+		composed: HeroComposed,
+	},
 	notice: { default: NoticeExample, 'in-the-page': NoticeInThePage },
 	invite: { default: InviteExample, 'with-a-form': InviteWithAForm, 'closing-a-page': InviteClosingAPage },
 	'site-footer': { default: SiteFooterExample, 'one-line': SiteFooterOneLine },
@@ -83,5 +90,5 @@ export const BLOCK_EXAMPLES: Readonly<Record<string, Readonly<Record<string, () 
 	spotlight: { default: SpotlightExample, 'picture-at-the-end': SpotlightPictureAtTheEnd },
 	points: { default: PointsExample, 'steps-in-order': PointsStepsInOrder, 'with-icons': PointsWithIcons },
 	numbers: { default: NumbersExample, 'with-a-title': NumbersWithATitle },
-	plans: { default: PlansExample, 'one-price': PlansOnePrice },
+	plans: { default: PlansExample, 'one-price': PlansOnePrice, composed: PlansComposed },
 };

@@ -21,6 +21,9 @@ export type RbIntroProps = {
 	align?: RbAlign;
 };
 
+/** Native props of one part of a block, its content included. */
+export type RbPartProps<Part extends HTMLElement = HTMLElement> = Omit<JsxElementProps<Part>, 'title'>;
+
 /** A link of a list. Other attributes go to its `<a>`. */
 export type RbLink = Omit<JsxElementProps<HTMLAnchorElement>, 'children' | 'href'> & {
 	href: string;

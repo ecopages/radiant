@@ -5,7 +5,7 @@ import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import { StoryPicture } from '../../lib/story-media';
 import './hero.css';
-import { RbHero } from './hero';
+import { RbHero, RbHeroActions, RbHeroContent, RbHeroIntro, RbHeroMedia } from './hero';
 
 const meta = {
 	title: 'Blocks/Hero',
@@ -45,5 +45,29 @@ export const WithMediaBelow: Story = {
 };
 
 export const TitleOnly: Story = { args: { eyebrow: undefined, description: undefined, actions: undefined } };
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		eyebrow: undefined,
+		description: undefined,
+		actions: undefined,
+		layout: 'split',
+		children: [
+			<RbHeroContent>
+				<RbHeroIntro title="Clay, slowly" />
+				<p>Three places left this term.</p>
+				<RbHeroActions>
+					<RuiButton href="#classes" size="lg">
+						See the classes
+					</RuiButton>
+				</RbHeroActions>
+			</RbHeroContent>,
+			<RbHeroMedia>
+				<StoryPicture label="The studio at dusk" ratio="4 / 3" />
+			</RbHeroMedia>,
+		],
+	},
+};
 
 export const GitHubDark: Story = { args: Split.args, globals: { ruiTheme: 'github', ruiColorMode: 'dark' } };

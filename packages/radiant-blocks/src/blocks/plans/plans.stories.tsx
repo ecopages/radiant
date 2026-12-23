@@ -5,7 +5,16 @@ import '@ecopages/radiant-ui/card/styles.css';
 import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import './plans.css';
-import { RbPlans } from './plans';
+import {
+	RbPlan,
+	RbPlanAction,
+	RbPlanHeader,
+	RbPlanName,
+	RbPlanPrice,
+	RbPlans,
+	RbPlansIntro,
+	RbPlansItems,
+} from './plans';
 
 const meta = {
 	title: 'Blocks/Plans',
@@ -58,5 +67,28 @@ export const OnePrice: Story = {
 			},
 		],
 		note: undefined,
+	},
+};
+
+export const Composed: Story = {
+	args: {
+		title: undefined,
+		plans: undefined,
+		note: undefined,
+		children: [
+			<RbPlansIntro title="What it costs" />,
+			<RbPlansItems>
+				<RbPlan featured>
+					<RbPlanHeader>
+						<RbPlanName>Studio</RbPlanName>
+						<p>Now with a second kiln.</p>
+						<RbPlanPrice per="a month">29 euro</RbPlanPrice>
+					</RbPlanHeader>
+					<RbPlanAction>
+						<RuiButton href="#studio">Start with Studio</RuiButton>
+					</RbPlanAction>
+				</RbPlan>
+			</RbPlansItems>,
+		],
 	},
 };

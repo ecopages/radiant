@@ -3,10 +3,10 @@ import { RuiCard, RuiCardContent, RuiCardFooter, RuiCardHeader } from '@ecopages
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
 import { RuiIconCheck } from '@ecopages/radiant-ui/icons';
-import type { RbIntroProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
-export type RbPlan = {
+export type RbPlanData = {
 	name: JsxRenderable;
 	/** The price, written the way it should read. */
 	price: JsxRenderable;
@@ -21,15 +21,33 @@ export type RbPlan = {
 	badge?: JsxRenderable;
 };
 
-export type RbPlansProps = RbRootProps &
-	Partial<RbIntroProps> & {
-		/** In the order they appear. Without any, the block renders nothing. */
-		plans: RbPlan[];
-		/** Level of the plan names. Default: `h3`. */
-		nameAs?: RbTitleLevel;
-		/** A line under the plans, such as whether tax is included. */
-		note?: JsxRenderable;
-	};
+/** The preset: the whole block from its props. */
+export type RbPlansPresetProps = Partial<RbIntroProps> & {
+	/** In the order they appear. Without any, the block renders nothing. */
+	plans: RbPlanData[];
+	/** Level of the plan names. Default: `h3`. */
+	nameAs?: RbTitleLevel;
+	/** A line under the plans, such as whether tax is included. */
+	note?: JsxRenderable;
+	children?: never;
+};
+
+/** The composed form: the parts, written out. */
+export type RbPlansComposedProps = {
+	/** `RbPlansIntro`, `RbPlansItems` and `RbPlansNote`, or anything else between them. */
+	children: JsxRenderable;
+	/** Side the parts line up on. `RbPlansIntro` takes its own. Default: `start`. */
+	align?: RbAlign;
+	plans?: never;
+	nameAs?: never;
+	note?: never;
+	title?: never;
+	titleAs?: never;
+	eyebrow?: never;
+	description?: never;
+};
+
+export type RbPlansProps = RbRootProps & (RbPlansPresetProps | RbPlansComposedProps);
 
 /**
  * One price told plainly, or a few side by side.
@@ -52,6 +70,7 @@ export type RbPlansProps = RbRootProps &
  * @cssprop --rb-plans-column-max - Widest plan. Default: `24rem`.
  */
 export function RbPlans({
+	children,
 	plans,
 	nameAs = 'h3',
 	note,
@@ -63,48 +82,144 @@ export function RbPlans({
 	class: className,
 	...props
 }: RbPlansProps) {
-	if (plans.length === 0) return null;
+	if (!children && !plans?.length) return null;
 	return (
 		<section {...props} class={cx('rb-plans', align === 'center' && 'rb-plans--center', className)}>
 			<div class="rb-plans__inner">
-				<Intro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} align={align} />
-				<ul class="rb-plans__items" role="list">
-					{plans.map((plan) => (
-						<Plan {...plan} nameAs={nameAs} />
-					))}
-				</ul>
-				{note ? <p class="rb-plans__note">{note}</p> : null}
+				{children ?? [
+					<RbPlansIntro
+						title={title}
+						titleAs={titleAs}
+						eyebrow={eyebrow}
+						description={description}
+						align={align}
+					/>,
+					<RbPlansItems>
+						{plans!.map((plan) => (
+							<PresetPlan {...plan} nameAs={nameAs} />
+						))}
+					</RbPlansItems>,
+					note ? <RbPlansNote>{note}</RbPlansNote> : null,
+				]}
 			</div>
 		</section>
 	);
 }
 
-function Plan({ name, nameAs, price, per, text, includes = [], action, badge }: RbPlan & { nameAs: RbTitleLevel }) {
+/** The heading over the plans, or nothing when it has no part of one. */
+export function RbPlansIntro(props: Partial<RbIntroProps>) {
+	return <Intro {...props} />;
+}
+
+/** The row of plans, which wraps. Holds `RbPlan` parts. */
+export function RbPlansItems({ class: className, ...props }: RbPartProps<HTMLUListElement>) {
+	return <ul {...props} class={cx('rb-plans__items', className)} role="list" />;
+}
+
+/** A line under the plans. */
+export function RbPlansNote({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return <p {...props} class={cx('rb-plans__note', className)} />;
+}
+
+/** One plan, as an item of `RbPlansItems`. */
+export function RbPlan({
+	featured,
+	class: className,
+	children,
+}: {
+	featured?: boolean;
+	class?: string;
+	children: JsxRenderable;
+}) {
 	return (
-		<RuiCard as="li" class={cx('rb-plans__item', badge ? 'rb-plans__item--featured' : undefined)}>
-			<RuiCardHeader>
-				<RuiHeadline as={nameAs} size={false} class="rb-plans__name">
-					{name}
-				</RuiHeadline>
-				{badge ? <p class="rb-plans__badge">{badge}</p> : null}
-				<p class="rb-plans__price">
-					<span class="rb-plans__amount">{price}</span> {per}
-				</p>
-				{text ? <p class="rb-plans__text">{text}</p> : null}
-			</RuiCardHeader>
-			{includes.length > 0 ? (
-				<RuiCardContent>
-					<ul class="rb-plans__includes" role="list">
-						{includes.map((entry) => (
-							<li>
-								<RuiIconCheck />
-								<span>{entry}</span>
-							</li>
-						))}
-					</ul>
-				</RuiCardContent>
-			) : null}
-			{action ? <RuiCardFooter>{action}</RuiCardFooter> : null}
+		<RuiCard as="li" class={cx('rb-plans__item', featured ? 'rb-plans__item--featured' : undefined, className)}>
+			{children}
 		</RuiCard>
+	);
+}
+
+/** The top of a plan: name, badge, price and sentence. */
+export function RbPlanHeader({ children }: { children: JsxRenderable }) {
+	return <RuiCardHeader>{children}</RuiCardHeader>;
+}
+
+export function RbPlanName({ as = 'h3', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
+	return (
+		<RuiHeadline as={as} size={false} class="rb-plans__name">
+			{children}
+		</RuiHeadline>
+	);
+}
+
+/** Why to choose this plan. Set `featured` on its `RbPlan` to make it stand out. */
+export function RbPlanBadge({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return <p {...props} class={cx('rb-plans__badge', className)} />;
+}
+
+/** The price, written the way it should read, and what it is for. */
+export function RbPlanPrice({ per, children }: { per?: JsxRenderable; children: JsxRenderable }) {
+	return (
+		<p class="rb-plans__price">
+			<span class="rb-plans__amount">{children}</span> {per}
+		</p>
+	);
+}
+
+export function RbPlanText({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return <p {...props} class={cx('rb-plans__text', className)} />;
+}
+
+/** What a plan includes. Holds `RbPlanInclude` parts. */
+export function RbPlanIncludes({ children }: { children: JsxRenderable }) {
+	return (
+		<RuiCardContent>
+			<ul class="rb-plans__includes" role="list">
+				{children}
+			</ul>
+		</RuiCardContent>
+	);
+}
+
+export function RbPlanInclude({ children }: { children: JsxRenderable }) {
+	return (
+		<li>
+			<RuiIconCheck />
+			<span>{children}</span>
+		</li>
+	);
+}
+
+/** The link or button at the foot of a plan. */
+export function RbPlanAction({ children }: { children: JsxRenderable }) {
+	return <RuiCardFooter>{children}</RuiCardFooter>;
+}
+
+function PresetPlan({
+	name,
+	nameAs,
+	price,
+	per,
+	text,
+	includes = [],
+	action,
+	badge,
+}: RbPlanData & { nameAs: RbTitleLevel }) {
+	return (
+		<RbPlan featured={Boolean(badge)}>
+			<RbPlanHeader>
+				<RbPlanName as={nameAs}>{name}</RbPlanName>
+				{badge ? <RbPlanBadge>{badge}</RbPlanBadge> : null}
+				<RbPlanPrice per={per}>{price}</RbPlanPrice>
+				{text ? <RbPlanText>{text}</RbPlanText> : null}
+			</RbPlanHeader>
+			{includes.length > 0 ? (
+				<RbPlanIncludes>
+					{includes.map((entry) => (
+						<RbPlanInclude>{entry}</RbPlanInclude>
+					))}
+				</RbPlanIncludes>
+			) : null}
+			{action ? <RbPlanAction>{action}</RbPlanAction> : null}
+		</RbPlan>
 	);
 }

@@ -1,18 +1,38 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbIntroProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbHeroLayout = 'stacked' | 'split';
 
+/** The preset: the whole block from its props. */
+export type RbHeroPresetProps = RbIntroProps & {
+	/** Links or buttons, the most important one first. */
+	actions?: JsxRenderable;
+	/** A line under the actions, such as "No account needed". */
+	note?: JsxRenderable;
+	/** A picture, a video or a demo. */
+	media?: JsxRenderable;
+	children?: never;
+};
+
+/** The composed form: the parts, written out. */
+export type RbHeroComposedProps = {
+	/** `RbHeroContent` and `RbHeroMedia`. */
+	children: JsxRenderable;
+	/** Side the parts line up on. `RbHeroIntro` takes its own. Default: `start`. */
+	align?: RbAlign;
+	title?: never;
+	titleAs?: never;
+	eyebrow?: never;
+	description?: never;
+	actions?: never;
+	note?: never;
+	media?: never;
+};
+
 export type RbHeroProps = RbRootProps &
-	RbIntroProps & {
-		/** Links or buttons, the most important one first. */
-		actions?: JsxRenderable;
-		/** A line under the actions, such as "No account needed". */
-		note?: JsxRenderable;
-		/** A picture, a video or a demo. */
-		media?: JsxRenderable;
+	(RbHeroPresetProps | RbHeroComposedProps) & {
 		/** Where the media goes: under the text, or beside it once the block is wide enough. Default: `stacked`. */
 		layout?: RbHeroLayout;
 	};
@@ -35,8 +55,9 @@ export type RbHeroProps = RbRootProps &
  * @cssprop --rb-hero-media-radius - Corner radius of the media. Default: `--radius-container`.
  */
 export function RbHero({
+	children,
 	title,
-	titleAs = 'h1',
+	titleAs,
 	eyebrow,
 	description,
 	actions,
@@ -58,20 +79,46 @@ export function RbHero({
 			)}
 		>
 			<div class="rb-hero__inner">
-				<div class="rb-hero__content">
-					<Intro
-						size="xl"
-						title={title}
-						titleAs={titleAs}
-						eyebrow={eyebrow}
-						description={description}
-						align={align}
-					/>
-					{actions ? <div class="rb-hero__actions">{actions}</div> : null}
-					{note ? <p class="rb-hero__note">{note}</p> : null}
-				</div>
-				{media ? <div class="rb-hero__media">{media}</div> : null}
+				{children ?? [
+					<RbHeroContent>
+						<RbHeroIntro
+							title={title}
+							titleAs={titleAs}
+							eyebrow={eyebrow}
+							description={description}
+							align={align}
+						/>
+						{actions ? <RbHeroActions>{actions}</RbHeroActions> : null}
+						{note ? <RbHeroNote>{note}</RbHeroNote> : null}
+					</RbHeroContent>,
+					media ? <RbHeroMedia>{media}</RbHeroMedia> : null,
+				]}
 			</div>
 		</section>
 	);
+}
+
+/** The column of text and actions. */
+export function RbHeroContent({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-hero__content', className)} />;
+}
+
+/** The title of the page, with the words around it. */
+export function RbHeroIntro({ titleAs = 'h1', ...props }: Partial<RbIntroProps>) {
+	return <Intro size="xl" titleAs={titleAs} {...props} />;
+}
+
+/** A row of links or buttons, which wraps. */
+export function RbHeroActions({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-hero__actions', className)} />;
+}
+
+/** A line under the actions. */
+export function RbHeroNote({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return <p {...props} class={cx('rb-hero__note', className)} />;
+}
+
+/** A picture, a video or a demo. */
+export function RbHeroMedia({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-hero__media', className)} />;
 }

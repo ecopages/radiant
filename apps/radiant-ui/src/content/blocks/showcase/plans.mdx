@@ -30,6 +30,25 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="plans" example="one-price" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line between a plan's name and its price.
+
+<BlockExample block="plans" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbPlansIntro` | Title, eyebrow and description. |
+| `RbPlansItems` | The row of plans. |
+| `RbPlansNote` | A line under the plans. |
+| `RbPlan` | One plan. `featured` makes it stand out. |
+| `RbPlanHeader` | The top of a plan. |
+| `RbPlanName`, `RbPlanBadge`, `RbPlanPrice`, `RbPlanText` | What the header says. |
+| `RbPlanIncludes`, `RbPlanInclude` | What the plan includes. |
+| `RbPlanAction` | The link or button at its foot. |
+
+Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - Name the plan in its link, as in "Start with Studio".
@@ -54,13 +73,13 @@ Set these on the block, with `style` or a class of yours.
 | `eyebrow` | `JsxRenderable` |  | A few words above the title. |
 | `description` | `JsxRenderable` |  | Text under the title. |
 | `align` | `start` · `center` | `start` | Side the text and actions line up on. |
-| `plans` | `RbPlan[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `plans` | `RbPlanData[]` | Required | In the order they appear. Without any, the block renders nothing. |
 | `nameAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the plan names. |
 | `note` | `JsxRenderable` |  | A line under the plans, such as whether tax is included. |
 
 Other attributes go to the root element, and so does `class`.
 
-### `RbPlan`
+### `RbPlanData`
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

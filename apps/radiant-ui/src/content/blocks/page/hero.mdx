@@ -38,6 +38,22 @@ The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on
 
 <BlockExample block="hero" example="centered" />
 
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line between the title and the actions.
+
+<BlockExample block="hero" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbHeroContent` | The column of text and actions. |
+| `RbHeroIntro` | Title, eyebrow and description. |
+| `RbHeroActions` | A row of links or buttons. |
+| `RbHeroNote` | A line under the actions. |
+| `RbHeroMedia` | A picture, a video or a demo. |
+
+Set `align` on the intro part as well as on the block. A part you leave out is not drawn.
+
 ## Accessibility
 
 - The title is an `h1`. Set `titleAs` when the page has one already.
