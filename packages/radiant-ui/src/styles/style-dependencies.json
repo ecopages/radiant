@@ -128,6 +128,17 @@
 				"@ecopages/radiant-ui/command-palette/styles.css"
 			]
 		},
+		"composer": {
+			"direct": [
+				"button",
+				"primitives"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/composer/styles.css"
+			]
+		},
 		"context-menu": {
 			"direct": [
 				"menu-button",
@@ -139,6 +150,12 @@
 				"@ecopages/radiant-ui/separator/styles.css",
 				"@ecopages/radiant-ui/menu-button/styles.css",
 				"@ecopages/radiant-ui/context-menu/styles.css"
+			]
+		},
+		"conversation": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/conversation/styles.css"
 			]
 		},
 		"cycle-toggle": {
@@ -343,6 +360,12 @@
 				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/separator/styles.css",
 				"@ecopages/radiant-ui/menubar/styles.css"
+			]
+		},
+		"message": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/message/styles.css"
 			]
 		},
 		"meter": {

@@ -1,0 +1,168 @@
+import type { JsxRenderable } from '@ecopages/jsx';
+import { createRoot } from '@ecopages/jsx/client';
+import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import './conversation.css';
+import { RuiConversation, type RuiConversationViewProps } from './conversation';
+
+const frames = async (count = 3) => {
+	for (let index = 0; index < count; index += 1) {
+		await new Promise(requestAnimationFrame);
+	}
+};
+/** Longer than the gap the announcer leaves before it writes. */
+const announced = () => new Promise((resolve) => setTimeout(resolve, 160));
+
+describe('RuiConversation', () => {
+	afterEach(() => document.body.replaceChildren());
+
+	async function mount(props: Partial<RuiConversationViewProps> = {}, count = 20) {
+		const container = document.createElement('div');
+		document.body.append(container);
+		const messages: JsxRenderable = Array.from({ length: count }, (_, index) => (
+			<li style="height: 50px; flex: none">Earlier {index}</li>
+		));
+		createRoot(container).render(
+			<RuiConversation label="Support" style="height: 200px" {...props}>
+				{messages}
+			</RuiConversation>,
+		);
+		await frames();
+		const host = container.querySelector('rui-conversation')!;
+		const scroller = host.querySelector<HTMLElement>('[role="log"]')!;
+		const list = host.querySelector('ol')!;
+		return {
+			host,
+			scroller,
+			list,
+			jump: host.querySelector<HTMLButtonElement>('button')!,
+			gapToEnd: () => scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop,
+			spoken: () =>
+				[...host.querySelectorAll('[aria-live="polite"]')].map((region) => region.textContent).join(''),
+		};
+	}
+	function message(text: string, attributes: Record<string, string> = {}) {
+		const item = document.createElement('li');
+		item.style.flex = 'none';
+		for (const [name, value] of Object.entries(attributes)) item.setAttribute(name, value);
+		const bubble = document.createElement('div');
+		bubble.dataset.messageText = '';
+		bubble.textContent = text;
+		item.append('Grace', bubble);
+		return item;
+	}
+
+	it('follows a reply that streams in while the reader is at the end', async () => {
+		const { list, gapToEnd, jump } = await mount();
+		expect(gapToEnd()).toBeLessThan(2);
+
+		const reply = message('One', { 'aria-busy': 'true' });
+		list.append(reply);
+		for (let line = 0; line < 12; line += 1) {
+			reply.lastElementChild!.append(document.createElement('br'), `Line ${line}`);
+			await frames(1);
+		}
+		await frames();
+		expect(gapToEnd()).toBeLessThan(2);
+		expect(jump.hidden).toBe(true);
+	});
+
+	it('leaves a reader who scrolled up in place, counts what arrives, and returns on request', async () => {
+		const { scroller, list, gapToEnd, jump } = await mount();
+		scroller.scrollTop = 100;
+		await frames();
+		expect(jump.hidden).toBe(false);
+		expect(jump.textContent).toBe('Jump to latest');
+
+		const reply = message('One', { 'aria-busy': 'true' });
+		list.append(reply);
+		await frames();
+		reply.lastElementChild!.append(document.createElement('br'), 'Two');
+		await frames();
+		expect(scroller.scrollTop).toBe(100);
+		expect(jump.textContent).toBe('1 new');
+
+		await userEvent.click(jump);
+		await expect.poll(gapToEnd).toBeLessThan(2);
+		await expect.poll(() => jump.hidden).toBe(true);
+		expect(document.activeElement).toBe(scroller);
+	});
+
+	it('reads a streamed reply out once, when it is complete', async () => {
+		const { list, spoken } = await mount();
+		const reply = message('Hel', { 'aria-busy': 'true' });
+		list.append(reply);
+		await announced();
+		reply.lastElementChild!.textContent = 'Hello there';
+		await announced();
+		expect(spoken()).toBe('');
+
+		reply.removeAttribute('aria-busy');
+		await announced();
+		expect(spoken()).toBe('Hello there');
+	});
+
+	it('reads out a whole message that arrives, and not an own, an earlier or a first one', async () => {
+		const { list, spoken } = await mount();
+		await announced();
+		expect(spoken()).toBe('');
+
+		list.append(message('Mine', { 'data-own': '' }));
+		list.prepend(message('Old'));
+		await announced();
+		expect(spoken()).toBe('');
+
+		list.append(message('Theirs'));
+		await announced();
+		expect(spoken()).toBe('Theirs');
+	});
+
+	it('leaves reading to the element: the log itself is not live', async () => {
+		const { scroller } = await mount();
+		expect(scroller.getAttribute('aria-live')).toBe('off');
+		expect(scroller.querySelector('[aria-live]')).toBeNull();
+	});
+
+	it('starts at the end and keeps its place with messages that are skipped while off screen', async () => {
+		const { scroller, list, gapToEnd } = await mount({ skipOffscreen: true }, 300);
+		await frames(10);
+		expect(getComputedStyle(list.children[0]).contentVisibility).toBe('auto');
+		expect(gapToEnd()).toBeLessThan(2);
+
+		scroller.scrollTop -= 4000;
+		await frames(5);
+		const { top } = scroller.getBoundingClientRect();
+		const visible = [...list.children].find((item) => item.getBoundingClientRect().bottom > top)!;
+		const before = visible.getBoundingClientRect().top;
+		list.append(message('New'));
+		await frames(5);
+		expect(visible.getBoundingClientRect().top).toBeCloseTo(before, 0);
+	});
+
+	it('counts and reads out messages that a re-render adds', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		const root = createRoot(container);
+		const render = (messages: string[]) =>
+			root.render(
+				<RuiConversation label="Support" style="height: 200px">
+					{messages.map((text) => (
+						<li key={text} style="height: 50px; flex: none">
+							{text}
+						</li>
+					))}
+				</RuiConversation>,
+			);
+		const messages = Array.from({ length: 20 }, (_, index) => `Earlier ${index}`);
+		render(messages);
+		await frames();
+		const host = container.querySelector('rui-conversation')!;
+		host.querySelector('[role="log"]')!.scrollTop = 100;
+		await frames();
+
+		render([...messages, 'Theirs']);
+		await announced();
+		expect(host.querySelector('button')!.textContent).toBe('1 new');
+		expect(host.querySelector('[aria-live="polite"]')!.textContent).toBe('Theirs');
+	});
+});

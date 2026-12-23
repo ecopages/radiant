@@ -1,0 +1,161 @@
+import type { JSX_PROPS } from '@ecopages/jsx';
+import { RadiantElement, customElement, event, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
+import { isServer } from '@ecopages/radiant/is-server';
+import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
+
+export type RuiComposerStatus = 'ready' | 'sending' | 'streaming' | 'error';
+
+export type RuiComposerProps = {
+	/**
+	 * What the app is doing with the last message. Default: `ready`.
+	 *
+	 * @remarks `sending` and `streaming` hold back another send, `streaming` shows the stop button, and `error` shows `error`.
+	 */
+	status?: RuiComposerStatus;
+	/** Why sending failed, shown while `status` is `error`. */
+	error?: string;
+	/** Name of the text field, read to tell whether there is anything to send. Default: `message`. */
+	name?: string;
+	/** Sends with no text too, such as while there are attachments. Default: `false`. */
+	allowEmpty?: boolean;
+};
+
+const GROWS_IN_CSS = 'field-sizing';
+
+/**
+ * `<rui-composer>` — a form that writes a message: a growing text field, tools, and send and stop.
+ *
+ * The custom element is a behavior host: it does not render the form. Place light-DOM children that match the contract
+ * below, or use the `RuiComposer` view, which stamps the same targets.
+ *
+ * ## Light-DOM contract
+ *
+ * Required:
+ * - `<form data-ref="form">` — a native form, so it sends before the script runs.
+ * - `[data-composer-field]` — what the reader writes in: a `<textarea>`, or an editor of your own.
+ * - `[data-ref="send"]` — submit button. Host sets `aria-disabled` while a send is held back, and hides it while streaming.
+ *
+ * Optional:
+ * - `[data-ref="stop"]` — button shown while streaming.
+ * - `[data-ref="error"]` — `role="alert"`; host writes the error.
+ *
+ * An editor of your own takes part in the form under `name`, as a form-associated element or through a hidden input.
+ *
+ * @element rui-composer
+ *
+ * @attr {('ready'|'sending'|'streaming'|'error')} status - What the app is doing with the last message. Default: `ready`.
+ * @attr {string} error - Why sending failed. Default: `''`.
+ * @attr {string} name - Name of the text field. Default: `message`.
+ * @attr {boolean} allow-empty - Sends with no text too. Default: `false`.
+ *
+ * @fires rui-stop - The stop button was pressed.
+ *
+ * @remarks
+ * Listen to the form's own `submit`, which bubbles. Prevent it, read `new FormData(form)`, and call `form.reset()` once
+ * the text is no longer needed. The element holds back a `submit` with nothing in it, or during a send.
+ *
+ * Enter sends and Shift+Enter adds a line. Enter that ends a composition, as in Japanese, only ends it.
+ */
+@customElement('rui-composer')
+export class RuiComposer extends RadiantElement {
+	declare readonly [JSX_PROPS]?: RuiComposerProps;
+
+	@prop({ type: String, reflect: true, defaultValue: 'ready' }) status: RuiComposerStatus;
+	@prop({ type: String, defaultValue: '' }) error: string;
+	@prop({ type: String, defaultValue: 'message' }) name: string;
+	@prop({ type: Boolean, defaultValue: false }) allowEmpty: boolean;
+
+	@ref('form') formTarget: HTMLFormElement | null;
+	@ref('send') sendTarget: HTMLButtonElement | null;
+	@ref('stop') stopTarget: HTMLButtonElement | null;
+	@ref('error') errorTarget: HTMLElement | null;
+
+	@event({ name: 'rui-stop', bubbles: true, composed: true })
+	stopEvent: EventEmitter<void>;
+
+	protected override onConnected(): void {
+		this.syncStatus();
+		this.grow();
+	}
+
+	/** @remarks Focus follows from the button that hides to the one that takes its place. */
+	@onUpdated(['status', 'error'])
+	syncStatus(): void {
+		const streaming = this.status === 'streaming';
+		const { sendTarget: send, stopTarget: stop, errorTarget: error } = this;
+		if (send && stop) {
+			const [shown, hidden] = streaming ? [stop, send] : [send, stop];
+			const moveFocus = hidden === document.activeElement;
+			shown.hidden = false;
+			if (moveFocus) shown.focus();
+			hidden.hidden = true;
+		}
+		send?.toggleAttribute('data-busy', this.status === 'sending');
+		if (error) error.textContent = this.status === 'error' ? this.error : '';
+		this.syncSendable();
+	}
+
+	@onEvent({ ref: 'form', type: 'input' })
+	onInput(): void {
+		this.grow();
+		this.syncSendable();
+	}
+
+	/** @remarks The event fires before the browser empties the fields, hence the timeout. */
+	@onEvent({ ref: 'form', type: 'reset' })
+	onReset(): void {
+		setTimeout(() => {
+			this.grow();
+			this.syncSendable();
+		}, 0);
+	}
+
+	/** @remarks Safari ends the composition before its Enter arrives, and marks that Enter with the key code `229`. */
+	@onEvent({ selector: '[data-composer-field]', type: 'keydown' })
+	onFieldKeydown(event: KeyboardEvent): void {
+		const composing = event.isComposing || event.keyCode === 229;
+		if (event.key !== 'Enter' || event.shiftKey || event.altKey || composing || event.defaultPrevented) return;
+		event.preventDefault();
+		if (this.isSendable()) this.formTarget?.requestSubmit(this.sendTarget);
+	}
+
+	/** @remarks A capture listener, so a held back send never reaches the app's own listener. */
+	@onEvent({ host: true, type: 'submit', options: { capture: true } })
+	onSubmit(event: SubmitEvent): void {
+		if (event.target !== this.formTarget || this.isSendable()) return;
+		event.preventDefault();
+		event.stopPropagation();
+	}
+
+	@onEvent({ ref: 'stop', type: 'click' })
+	onStopClick(): void {
+		this.stopEvent.emit();
+	}
+
+	private isSendable(): boolean {
+		if (this.status === 'sending' || this.status === 'streaming' || !this.formTarget) return false;
+		const text = new FormData(this.formTarget).get(this.name);
+		return this.allowEmpty || (typeof text === 'string' && text.trim() !== '');
+	}
+
+	/** @remarks Not on the server: without the script the button has to look usable, because the browser sends the form. */
+	@onUpdated('allowEmpty')
+	syncSendable(): void {
+		if (isServer) return;
+		this.sendTarget?.setAttribute('aria-disabled', String(!this.isSendable()));
+	}
+
+	/** Grows the text field with its text where CSS cannot. */
+	private grow(): void {
+		const field = this.querySelector('textarea[data-composer-field]');
+		if (!(field instanceof HTMLTextAreaElement) || CSS.supports(GROWS_IN_CSS, 'content')) return;
+		field.style.blockSize = 'auto';
+		field.style.blockSize = `${field.scrollHeight}px`;
+	}
+}
+
+declare global {
+	interface HTMLElementTagNameMap {
+		'rui-composer': RuiComposer;
+	}
+}

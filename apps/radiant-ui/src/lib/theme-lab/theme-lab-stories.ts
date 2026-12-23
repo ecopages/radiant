@@ -15,7 +15,9 @@ import { meta as chipMeta, Default as chipDefault } from '@/content/stories/chip
 import { meta as chipListMeta, Default as chipListDefault } from '@/content/stories/chip-list';
 import { meta as comboboxMeta, Default as comboboxDefault } from '@/content/stories/combobox';
 import { meta as commandPaletteMeta, Default as commandPaletteDefault } from '@/content/stories/command-palette';
+import { meta as composerMeta, Default as composerDefault } from '@/content/stories/composer';
 import { meta as contextMenuMeta, Default as contextMenuDefault } from '@/content/stories/context-menu';
+import { meta as conversationMeta, Default as conversationDefault } from '@/content/stories/conversation';
 import { meta as cycleToggleMeta, Default as cycleToggleDefault } from '@/content/stories/cycle-toggle';
 import { meta as dateFieldMeta, Default as dateFieldDefault } from '@/content/stories/date-field';
 import { meta as dateInputMeta, Default as dateInputDefault } from '@/content/stories/date-input';
@@ -41,6 +43,7 @@ import { meta as labelMeta, Default as labelDefault } from '@/content/stories/la
 import { meta as listboxMeta, Default as listboxDefault } from '@/content/stories/listbox';
 import { meta as menuButtonMeta, Default as menuButtonDefault } from '@/content/stories/menu-button';
 import { meta as menubarMeta, Default as menubarDefault } from '@/content/stories/menubar';
+import { meta as messageMeta, Default as messageDefault } from '@/content/stories/message';
 import { meta as meterMeta, Default as meterDefault } from '@/content/stories/meter';
 import { meta as navigationMenuMeta, Default as navigationMenuDefault } from '@/content/stories/navigation-menu';
 import { meta as numberFieldMeta, Default as numberFieldDefault } from '@/content/stories/number-field';
@@ -104,7 +107,9 @@ export const themeLabStories: ThemeLabStory[] = [
 		meta: commandPaletteMeta as DocsMetaAny,
 		story: commandPaletteDefault as DocsStoryAny,
 	},
+	{ slug: 'composer', meta: composerMeta as DocsMetaAny, story: composerDefault as DocsStoryAny },
 	{ slug: 'context-menu', meta: contextMenuMeta as DocsMetaAny, story: contextMenuDefault as DocsStoryAny },
+	{ slug: 'conversation', meta: conversationMeta as DocsMetaAny, story: conversationDefault as DocsStoryAny },
 	{ slug: 'cycle-toggle', meta: cycleToggleMeta as DocsMetaAny, story: cycleToggleDefault as DocsStoryAny },
 	{ slug: 'date-field', meta: dateFieldMeta as DocsMetaAny, story: dateFieldDefault as DocsStoryAny },
 	{ slug: 'date-input', meta: dateInputMeta as DocsMetaAny, story: dateInputDefault as DocsStoryAny },
@@ -134,6 +139,7 @@ export const themeLabStories: ThemeLabStory[] = [
 	{ slug: 'listbox', meta: listboxMeta as DocsMetaAny, story: listboxDefault as DocsStoryAny },
 	{ slug: 'menu-button', meta: menuButtonMeta as DocsMetaAny, story: menuButtonDefault as DocsStoryAny },
 	{ slug: 'menubar', meta: menubarMeta as DocsMetaAny, story: menubarDefault as DocsStoryAny },
+	{ slug: 'message', meta: messageMeta as DocsMetaAny, story: messageDefault as DocsStoryAny },
 	{ slug: 'meter', meta: meterMeta as DocsMetaAny, story: meterDefault as DocsStoryAny },
 	{ slug: 'navigation-menu', meta: navigationMenuMeta as DocsMetaAny, story: navigationMenuDefault as DocsStoryAny },
 	{ slug: 'number-field', meta: numberFieldMeta as DocsMetaAny, story: numberFieldDefault as DocsStoryAny },

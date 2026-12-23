@@ -1,0 +1,60 @@
+@reference '../../../styles/radiant-ui.css';
+
+rui-conversation {
+	@apply relative flex min-h-0 flex-col;
+}
+
+@layer components {
+	.rui-conversation {
+		--rui-conversation-gap: var(--space-5);
+		--rui-conversation-padding: var(--space-4);
+	}
+
+	.rui-conversation__scroller {
+		@apply min-h-0 flex-1 overflow-y-auto;
+		overscroll-behavior: contain;
+		padding: var(--rui-conversation-padding);
+	}
+
+	.rui-conversation__scroller:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: calc(var(--focus-ring-width) * -1);
+	}
+
+	.rui-conversation__messages {
+		@apply m-0 flex list-none flex-col p-0;
+		gap: var(--rui-conversation-gap);
+	}
+
+	.rui-conversation__messages--skip-offscreen > * {
+		content-visibility: auto;
+		contain-intrinsic-block-size: auto 5rem;
+	}
+
+	.rui-conversation__jump {
+		@apply absolute cursor-pointer border border-border bg-background font-medium text-on-background;
+		inset-block-end: var(--space-3);
+		inset-inline: 0;
+		inline-size: fit-content;
+		margin-inline: auto;
+		padding: var(--space-1) var(--space-3);
+		border-radius: var(--radius-full);
+		box-shadow: var(--shadow-md);
+		font-size: var(--text-sm);
+	}
+
+	.rui-conversation__jump[hidden] {
+		@apply hidden;
+	}
+
+	@media (hover: hover) {
+		.rui-conversation__jump:hover {
+			@apply bg-surface-container;
+		}
+	}
+
+	.rui-conversation__jump:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+}

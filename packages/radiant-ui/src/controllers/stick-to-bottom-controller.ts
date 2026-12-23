@@ -24,6 +24,19 @@ export type StickToBottomControllerConfig = {
 
 const DEFAULT_THRESHOLD_PX = 16;
 
+/**
+ * Whether no element follows, given the node after an inserted one.
+ *
+ * @remarks A renderer can keep a comment or empty text after the items it manages.
+ */
+export function isLastElement(next: Node | null): boolean {
+	let node = next;
+	while (node && !(node instanceof Element)) {
+		node = node.nextSibling;
+	}
+	return node === null;
+}
+
 /** Items are observed by their border box, so padding or a border that grows them keeps the end in view too. */
 const BORDER_BOX: ResizeObserverOptions = { box: 'border-box' };
 
@@ -186,7 +199,7 @@ export class StickToBottomController implements Controller {
 			for (const node of record.addedNodes) {
 				if (node instanceof Element) {
 					this.resize!.observe(node, BORDER_BOX);
-					if (!this.following && record.nextSibling === null) {
+					if (!this.following && isLastElement(record.nextSibling)) {
 						this.unseen += 1;
 					}
 				}

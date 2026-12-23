@@ -1,0 +1,92 @@
+---
+title: Conversation
+description: A conversation is a scrolling log of messages that follows the newest one.
+---
+
+import { meta as ConversationMeta, Default } from '@/content/stories/conversation';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Conversation
+
+<p class="docs-lede">A conversation is a scrolling log of messages that follows the newest one.</p>
+
+## Try it
+
+<Demo of={Default} meta={ConversationMeta} />
+
+## Usage
+
+Limit its height, and give it a `label`. Its children are [messages](/components/data-display/message), oldest first.
+
+```tsx
+import { RuiConversation } from '@ecopages/radiant-ui/conversation';
+
+<RuiConversation label="Studio" style="block-size: 24rem">
+	{messages.map((message) => (
+		<RuiMessage own={message.own}>…</RuiMessage>
+	))}
+</RuiConversation>;
+```
+
+Add messages by rendering again, or by changing the list yourself. Both work.
+
+## Following
+
+New messages and streamed text stay in view while the reader is at the end. After a scroll up nothing moves, and a button counts what arrived below. Call `scrollToEnd()` when the reader sends a message.
+
+```ts
+conversation.scrollToEnd();
+```
+
+Messages added above, such as an earlier page, keep the ones in view in place.
+
+## A reply that streams in
+
+Set `streaming` on the message, or `aria-busy="true"` on its element, and remove it when the reply is complete. A screen reader then hears the reply once, and not word by word.
+
+## A long history
+
+`skipOffscreen` leaves messages far from view out of layout and painting. They stay in the page, so find in page and screen readers reach all of them.
+
+For tens of thousands of messages, the elements themselves cost too much. Render a window of them with the [virtualizer controller](/components/controllers/virtualizer).
+
+## Theming
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `--rui-conversation-gap` | `--space-5` | Space between messages. |
+| `--rui-conversation-padding` | `--space-4` | Inner space. |
+
+## Accessibility
+
+- It is a `role="log"` with a name, and it takes focus, so the arrow keys scroll it.
+- The element reads messages out itself, because screen readers differ in whether they wait for a busy message. It leaves out the reader's own messages and those added above.
+- It reads the `RuiMessageBubble` parts of a message, or all of it when there are none.
+
+## API
+
+### `RuiConversation`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | - | Name of the log. Required. |
+| `jumpLabel` | `string` | `Jump to latest` | Text of the button. |
+| `unseenLabel` | `string` | `{count} new` | Its text with messages below. |
+| `skipOffscreen` | `boolean` | `false` | Skips messages far from view. |
+
+| Method | Description |
+| --- | --- |
+| `scrollToEnd({ behavior })` | Goes to the newest message and follows from there. |

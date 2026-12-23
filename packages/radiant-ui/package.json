@@ -295,12 +295,26 @@
 		"./command-palette/styles.css": {
 			"default": "./dist/components/ui/command-palette/command-palette.css"
 		},
+		"./composer": {
+			"types": "./dist/components/ui/composer/index.d.ts",
+			"import": "./dist/components/ui/composer/index.js"
+		},
+		"./composer/styles.css": {
+			"default": "./dist/components/ui/composer/composer.css"
+		},
 		"./context-menu": {
 			"types": "./dist/components/ui/context-menu/index.d.ts",
 			"import": "./dist/components/ui/context-menu/index.js"
 		},
 		"./context-menu/styles.css": {
 			"default": "./dist/components/ui/context-menu/context-menu.css"
+		},
+		"./conversation": {
+			"types": "./dist/components/ui/conversation/index.d.ts",
+			"import": "./dist/components/ui/conversation/index.js"
+		},
+		"./conversation/styles.css": {
+			"default": "./dist/components/ui/conversation/conversation.css"
 		},
 		"./cycle-toggle": {
 			"types": "./dist/components/ui/cycle-toggle/index.d.ts",
@@ -479,6 +493,13 @@
 		},
 		"./menubar/styles.css": {
 			"default": "./dist/components/ui/menubar/menubar.css"
+		},
+		"./message": {
+			"types": "./dist/components/ui/message/index.d.ts",
+			"import": "./dist/components/ui/message/index.js"
+		},
+		"./message/styles.css": {
+			"default": "./dist/components/ui/message/message.css"
 		},
 		"./meter": {
 			"types": "./dist/components/ui/meter/index.d.ts",
