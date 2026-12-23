@@ -1,0 +1,20 @@
+@reference '../../../styles/radiant-ui.css';
+
+rui-context-menu {
+	@apply block;
+}
+
+@layer components {
+	.rui-context-menu__region:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	/** A held touch opens the menu, so it must not start a selection or the system's link preview. */
+	@media (pointer: coarse) {
+		rui-context-menu:not([disabled]) > .rui-context-menu__region {
+			-webkit-touch-callout: none;
+			user-select: none;
+		}
+	}
+}

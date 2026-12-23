@@ -128,6 +128,19 @@
 				"@ecopages/radiant-ui/command-palette/styles.css"
 			]
 		},
+		"context-menu": {
+			"direct": [
+				"menu-button",
+				"separator"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/separator/styles.css",
+				"@ecopages/radiant-ui/menu-button/styles.css",
+				"@ecopages/radiant-ui/context-menu/styles.css"
+			]
+		},
 		"cycle-toggle": {
 			"direct": [
 				"button"

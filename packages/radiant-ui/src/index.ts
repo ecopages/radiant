@@ -21,6 +21,7 @@ export * from './components/ui/chip';
 export * from './components/ui/chip-list';
 export * from './components/ui/combobox';
 export * from './components/ui/command-palette';
+export * from './components/ui/context-menu';
 export * from './components/ui/cycle-toggle';
 export * from './components/ui/date-field';
 export * from './components/ui/date-input';

@@ -295,6 +295,13 @@
 		"./command-palette/styles.css": {
 			"default": "./dist/components/ui/command-palette/command-palette.css"
 		},
+		"./context-menu": {
+			"types": "./dist/components/ui/context-menu/index.d.ts",
+			"import": "./dist/components/ui/context-menu/index.js"
+		},
+		"./context-menu/styles.css": {
+			"default": "./dist/components/ui/context-menu/context-menu.css"
+		},
 		"./cycle-toggle": {
 			"types": "./dist/components/ui/cycle-toggle/index.d.ts",
 			"import": "./dist/components/ui/cycle-toggle/index.js"
