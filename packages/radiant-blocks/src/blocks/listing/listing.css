@@ -37,6 +37,7 @@
 	.rb-listing__media img {
 		display: block;
 		inline-size: 100%;
+		block-size: auto;
 	}
 
 	.rb-listing__text {
@@ -77,6 +78,11 @@
 	.rb-listing__title a:focus-visible::after {
 		outline: var(--focus-ring-width) solid var(--focus-ring);
 		outline-offset: var(--focus-ring-offset);
+	}
+
+	/** The card draws the ring itself. */
+	.rb-listing--cards .rb-listing__title a:focus-visible::after {
+		outline: none;
 	}
 
 	.rb-listing__details {

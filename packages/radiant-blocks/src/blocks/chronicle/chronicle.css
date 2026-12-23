@@ -59,6 +59,7 @@
 	.rb-chronicle__media img {
 		display: block;
 		inline-size: 100%;
+		block-size: auto;
 	}
 
 	.rb-chronicle__labels {

@@ -38,6 +38,7 @@
 	.rb-article__media img {
 		display: block;
 		inline-size: 100%;
+		block-size: auto;
 	}
 
 	.rb-article__body {
