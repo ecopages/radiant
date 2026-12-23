@@ -62,6 +62,31 @@ describe('RuiOneTimeCode', () => {
 		expect(complete.mock.calls).toEqual([['123456']]);
 	});
 
+	it('says nothing when a paste into a full code changes nothing', async () => {
+		const { input, complete } = await mount(<RuiOneTimeCode name="code" />);
+		await paste(input, '123456');
+		const changed = vi.fn();
+		input.addEventListener('input', changed);
+		await paste(input, '123 456');
+		expect(input.value).toBe('123456');
+		expect(changed).not.toHaveBeenCalled();
+		expect(complete).toHaveBeenCalledTimes(1);
+	});
+
+	it('cleans the text of an input method once it is final', async () => {
+		const { input, complete } = await mount(<RuiOneTimeCode name="code" length={4} />);
+		input.focus();
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		input.value = '\uff11\uff12\uff13\uff14';
+		input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+		expect(complete).not.toHaveBeenCalled();
+
+		input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+		expect(input.value).toBe('1234');
+		expect(input.validity.valid).toBe(true);
+		expect(complete.mock.calls).toEqual([['1234']]);
+	});
+
 	it('takes a code the browser fills in, which fires input alone', async () => {
 		const { input, complete } = await mount(<RuiOneTimeCode name="code" />);
 		expect(input.autocomplete).toBe('one-time-code');

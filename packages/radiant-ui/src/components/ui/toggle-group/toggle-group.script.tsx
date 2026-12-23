@@ -9,6 +9,7 @@ import { createRovingController } from '../../../controllers/roving-controller';
 import { createSelectionController } from '../../../controllers/selection-controller';
 import { syncFieldLabel } from '../shared/field-label';
 import { MultiValueFormControl } from '../shared/multi-value-form-control';
+import { syncRequiredDescription } from '../shared/required-description';
 
 export type RuiToggleGroupSelectionMode = 'single' | 'multiple';
 
@@ -94,7 +95,7 @@ export class RuiToggleGroup extends MultiValueFormControl {
 		registerSsrPreparationCallback(this, () => this.sync());
 		createMutationController(this, {
 			getTarget: () => this,
-			options: { childList: true, subtree: true },
+			options: { childList: true, subtree: true, attributeFilter: ['data-disabled', 'data-value'] },
 			onMutate: () => this.sync(),
 		});
 	}
@@ -112,13 +113,16 @@ export class RuiToggleGroup extends MultiValueFormControl {
 		return Array.from(this.querySelectorAll<HTMLButtonElement>('button[data-value]'));
 	}
 
-	@onUpdated(['value', 'label', 'effectiveDisabled', 'selectionMode'])
+	@onUpdated(['value', 'label', 'required', 'effectiveDisabled', 'selectionMode'])
 	sync(): void {
 		syncFieldLabel(this, this.rootTarget, {
 			controlId: `${this.uid}-root`,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});
+		if (this.rootTarget) {
+			syncRequiredDescription(this, this.rootTarget);
+		}
 		const pressed = new Set(this.value);
 		const buttons = this.getButtons();
 		for (const button of buttons) {
