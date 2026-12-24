@@ -173,7 +173,53 @@ import '@ecopages/radiant-ui/attachment-list';
 </form>;
 ```
 
-For your own list, use `createAttachmentsController` from `@ecopages/radiant-ui/controllers`.
+For a list of your own, use the controller. It holds the files and the form sends them; you render them.
+
+```tsx
+import { RadiantElement, customElement, state } from '@ecopages/radiant';
+import { createAttachmentsController, type Attachment } from '@ecopages/radiant-ui/controllers';
+
+@customElement('my-files')
+export class MyFiles extends RadiantElement {
+	@state files: readonly Attachment[] = [];
+
+	private readonly attachments = createAttachmentsController(this, {
+		getInput: () => this.querySelector('input'),
+		getDropTarget: () => this,
+		onChange: (files) => {
+			this.files = files;
+		},
+	});
+
+	protected override onConnected(): void {
+		this.attachments.sync();
+	}
+
+	override render() {
+		return (
+			<>
+				<input type="file" name="files" aria-label="Add files" multiple />
+				<ul>
+					{this.files.map(({ id, file }) => (
+						<li key={id}>
+							{file.name}
+							<button
+								type="button"
+								aria-label={`Remove ${file.name}`}
+								on:click={() => this.attachments.remove(id)}
+							>
+								Remove
+							</button>
+						</li>
+					))}
+				</ul>
+			</>
+		);
+	}
+}
+```
+
+Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `getBlockedText` for the reason the form waits.
 
 ## Accessibility
 
