@@ -186,6 +186,32 @@ describe('RuiAttachmentList in a composer', () => {
 		expect(message.textContent).toBe('');
 	});
 
+	it('keeps the reason up to date while it holds the send back', async () => {
+		const { upload, ends } = createUpload();
+		const { container, paste, form, alert } = await mount({ upload, text: 'Look' });
+		await paste(file('a.txt'), file('b.txt'));
+		form.requestSubmit();
+		expect(alert.textContent).toBe('a.txt is not uploaded yet.');
+
+		ends.get('a.txt')!.resolve('key-a');
+		ends.get('b.txt')!.reject(new Error('No'));
+		await settle();
+		expect(alert.textContent).toBe('b.txt was not uploaded. Try again, or remove it.');
+
+		const text = alert.firstChild;
+		await paste(file('c.txt'));
+		expect(alert.firstChild).toBe(text);
+
+		await userEvent.click(container.querySelector('[aria-label="Remove c.txt"]')!);
+		await userEvent.click(container.querySelector('[aria-label="Try again: b.txt"]')!);
+		await settle();
+		expect(alert.textContent).toBe('b.txt is not uploaded yet.');
+
+		ends.get('b.txt')!.resolve('key-b');
+		await settle();
+		expect(alert.textContent).toBe('');
+	});
+
 	it('keeps the element of each file, so an outcome is not read out again for the one that takes its place', async () => {
 		const { upload, ends } = createUpload();
 		const { paste, container } = await mount({ upload });

@@ -46,8 +46,8 @@ const DOUBLE_PRESS_MS = 500;
  * - `[data-ref="error"]` — `role="alert"`; host writes the error.
  *
  * A chosen file in a file input of the form is something to send too. While such an input holds the form back, as
- * `rui-attachment-list` does during an upload, the element writes the reason in `[data-ref="error"]`, and focus stays
- * where it is.
+ * `rui-attachment-list` does during an upload, the element writes the reason in `[data-ref="error"]` and keeps it up
+ * to date, and focus stays where it is.
  *
  * An editor of your own takes part in the form as a form-associated element or through a hidden input.
  *
@@ -104,6 +104,7 @@ export class RuiComposer extends RadiantElement {
 
 	private syncParts(): void {
 		this.syncStatus();
+		this.syncBlocked();
 		this.grow();
 		if (this.formTarget && this.querySelectorAll('[data-composer-input]').length !== 1) {
 			warnOnceInDevelopment('rui-composer:input', () => {
@@ -158,10 +159,20 @@ export class RuiComposer extends RadiantElement {
 		this.blockingInput = input;
 	}
 
+	/** @remarks The reason changes without an event when a failed upload is tried again; the list of files changes then. */
+	private syncBlocked(): void {
+		const { blockingInput: input, errorTarget } = this;
+		if (!input) return;
+		if (!input.validity.customError) this.syncError();
+		else if (errorTarget && errorTarget.textContent !== input.validationMessage) {
+			errorTarget.textContent = input.validationMessage;
+		}
+	}
+
 	@onEvent({ ref: 'form', type: 'input' })
 	onInput(event: Event): void {
 		if (!isFileInput(event.target)) this.lastPress = -Infinity;
-		if (this.blockingInput?.validity.customError === false) this.syncError();
+		this.syncBlocked();
 		this.grow();
 		this.syncSendable();
 	}
