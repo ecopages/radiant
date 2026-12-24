@@ -9,6 +9,8 @@ import { NoticeInThePage } from './blocks/page/notice.in-the-page';
 import { InviteExample } from './blocks/page/invite.default';
 import { InviteWithAForm } from './blocks/page/invite.with-a-form';
 import { InviteClosingAPage } from './blocks/page/invite.closing-a-page';
+import { ContactExample } from './blocks/forms/contact.default';
+import { ContactRefused } from './blocks/forms/contact.refused';
 import { AuthExample } from './blocks/forms/auth.default';
 import { AuthSignUp } from './blocks/forms/auth.sign-up';
 import { AuthCode } from './blocks/forms/auth.code';
@@ -63,6 +65,7 @@ import { PageNavComposed } from './blocks/lists/page-nav.composed';
 import { PageHeaderComposed } from './blocks/page/page-header.composed';
 import { ComparisonComposed } from './blocks/showcase/comparison.composed';
 import { AuthComposed } from './blocks/forms/auth.composed';
+import { ContactComposed } from './blocks/forms/contact.composed';
 import { HeroComposed } from './blocks/page/hero.composed';
 import { ArticleComposed } from './blocks/writing/article.composed';
 import { ChronicleComposed } from './blocks/lists/chronicle.composed';
@@ -115,6 +118,7 @@ export const BLOCK_EXAMPLES: Readonly<Record<string, Readonly<Record<string, () 
 	'page-header': { default: PageHeaderExample, centered: PageHeaderCentered, composed: PageHeaderComposed },
 	comparison: { default: ComparisonExample, composed: ComparisonComposed },
 	auth: { default: AuthExample, 'sign-up': AuthSignUp, code: AuthCode, composed: AuthComposed },
+	contact: { default: ContactExample, refused: ContactRefused, composed: ContactComposed },
 	article: { default: ArticleExample, 'a-product': ArticleAProduct, composed: ArticleComposed },
 	prose: { default: ProseExample },
 	figure: { default: FigureExample, composed: FigureComposed },

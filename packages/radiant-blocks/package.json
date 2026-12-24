@@ -101,6 +101,13 @@
 		"./comparison/styles.css": {
 			"default": "./dist/blocks/comparison/comparison.css"
 		},
+		"./contact": {
+			"types": "./dist/blocks/contact/index.d.ts",
+			"import": "./dist/blocks/contact/index.js"
+		},
+		"./contact/styles.css": {
+			"default": "./dist/blocks/contact/contact.css"
+		},
 		"./facts": {
 			"types": "./dist/blocks/facts/index.d.ts",
 			"import": "./dist/blocks/facts/index.js"

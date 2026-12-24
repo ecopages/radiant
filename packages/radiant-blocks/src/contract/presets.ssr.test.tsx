@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import type { JsxRenderable } from '@ecopages/jsx';
 import { renderToString } from '@ecopages/jsx/server';
+import { RuiButton } from '@ecopages/radiant-ui/button';
 import {
 	RuiBreadcrumbItem,
 	RuiBreadcrumbLink,
@@ -54,6 +55,15 @@ import {
 	RbComparisonRow,
 	RbComparisonTable,
 } from '../blocks/comparison/comparison';
+import {
+	RbContact,
+	RbContactActions,
+	RbContactField,
+	RbContactForm,
+	RbContactIntro,
+	RbContactNote,
+	RbContactStatus,
+} from '../blocks/contact/contact';
 import {
 	RbFact,
 	RbFactGroup,
@@ -373,6 +383,48 @@ const cases: [block: string, preset: () => JsxRenderable, composed: () => JsxRen
 					</RbComparisonGroup>
 				</RbComparisonTable>
 			</RbComparison>
+		),
+	],
+	[
+		'contact',
+		() => (
+			<RbContact
+				id="write"
+				title="Title"
+				action="#send"
+				nameLabel="Name"
+				emailLabel="Email"
+				messageLabel="Message"
+				submitLabel="Send"
+				fields={<input type="hidden" name="from" value="page" />}
+				error="Refused"
+				status="Sent"
+				note="Note"
+			/>
+		),
+		() => (
+			<RbContact id="write">
+				<RbContactIntro title="Title" />
+				<RbContactStatus tone="error">Refused</RbContactStatus>
+				<RbContactStatus>Sent</RbContactStatus>
+				<RbContactForm action="#send">
+					<RbContactField id="write-name" name="name" label="Name" autocomplete="name" required />
+					<RbContactField
+						id="write-email"
+						name="email"
+						type="email"
+						label="Email"
+						autocomplete="email"
+						required
+					/>
+					<RbContactField id="write-message" name="message" label="Message" multiline rows={6} required />
+					<input type="hidden" name="from" value="page" />
+					<RbContactActions>
+						<RuiButton type="submit">Send</RuiButton>
+					</RbContactActions>
+					<RbContactNote>Note</RbContactNote>
+				</RbContactForm>
+			</RbContact>
 		),
 	],
 	[
