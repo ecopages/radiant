@@ -1,0 +1,89 @@
+@layer components {
+	.rb-auth {
+		--rb-auth-measure: 24rem;
+		container: rb-auth / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-auth__inner {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+		max-inline-size: var(--rb-auth-measure);
+		margin-inline: auto;
+	}
+
+	.rb-auth__inner > * {
+		min-inline-size: 0;
+		margin-block: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.rb-auth__form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+
+	.rb-auth__form > * {
+		margin-block: 0;
+	}
+
+	.rb-auth__field {
+		container-type: inline-size;
+	}
+
+	.rb-auth__field > * {
+		margin-block: 0;
+	}
+
+	/** Full width, and a long label takes a second line. */
+	.rb-auth :is(.rb-auth__submit, .rb-auth__passkey, a.rb-auth__provider) {
+		inline-size: 100%;
+		block-size: auto;
+		min-block-size: var(--size-control-md);
+		padding-block: var(--space-1);
+		white-space: normal;
+		text-align: center;
+	}
+
+	.rb-auth__message {
+		align-items: flex-start;
+	}
+
+	.rb-auth__divider {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		color: var(--on-surface);
+		font-size: var(--text-sm);
+	}
+
+	.rb-auth .rb-auth__divider > .rui-separator {
+		flex: 1 1 0;
+		min-inline-size: var(--space-4);
+	}
+
+	/** With nothing to choose under it, such as a passkey button still hidden, there is nothing to divide. */
+	.rb-auth__divider:not(:has(~ :not([hidden], .rb-auth__footer))) {
+		display: none;
+	}
+
+	.rb-auth__footer {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		font-size: var(--text-sm);
+	}
+
+	.rb-auth__footer > * {
+		margin: 0;
+	}
+
+	/** A link written by the caller, in a form or the footer. A provider's link is a button and has a class. */
+	.rb-auth :is(.rb-auth__form, .rb-auth__footer) a:not([class]) {
+		color: var(--link);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+}

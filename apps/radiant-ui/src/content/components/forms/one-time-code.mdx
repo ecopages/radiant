@@ -60,6 +60,16 @@ Letters keep the case the user typed. Compare codes without case on your server.
 form.addEventListener('rui-complete', () => form.requestSubmit());
 ```
 
+## Without the element
+
+`RuiOneTimeCode` adds the marker on the cell being typed in and the event for a full code. The field itself is native, and `RuiOneTimeCodeInput` from `@ecopages/radiant-ui/one-time-code/view` draws it with no element and no script.
+
+```tsx
+import { RuiOneTimeCodeInput } from '@ecopages/radiant-ui/one-time-code/view';
+
+<RuiOneTimeCodeInput name="code" required aria-label="Code from your email" />;
+```
+
 ## Theming
 
 Override `--rui-one-time-code-*` on `.rui-one-time-code`.

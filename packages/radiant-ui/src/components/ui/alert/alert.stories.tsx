@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, fn, userEvent } from 'storybook/test';
 import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 import type { RuiAlertProps } from './alert.script';
-import { RuiAlert, RuiAlertDescription, RuiAlertIcon, RuiAlertTitle } from './alert';
+import { RuiAlert } from './alert';
+import { RuiAlertDescription, RuiAlertIcon, RuiAlertTitle } from './view';
 import { RuiAlert as RuiAlertElement } from './alert.script';
 
 const renderAlert = (args: RuiAlertProps) => {

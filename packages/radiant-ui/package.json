@@ -25,16 +25,12 @@
 	"scripts": {
 		"build:framework": "pnpm --filter @ecopages/vite-plugin-radiant build:lib && pnpm --filter @ecopages/storybook-radiant-vite build",
 		"lint": "oxlint",
-		"storybook": "pnpm run build:storybook-deps && pnpm run build:framework && pnpm --filter @ecopages/storybook-radiant-vite exec storybook dev -p 6006 -c ../radiant-ui/.storybook",
-		"build-storybook": "pnpm run build:storybook-deps && pnpm run build:framework && pnpm --filter @ecopages/storybook-radiant-vite exec storybook build -c ../radiant-ui/.storybook",
 		"build:storybook-deps": "pnpm --filter @ecopages/radiant-ui build:lib && pnpm --filter @ecopages/radiant-themes build:lib",
 		"test": "vitest run",
 		"test:unit": "vitest run --project=unit --project=media --project=autoplay-policy",
 		"test:all": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && pnpm run test:prebuilt",
 		"test:prebuilt": "pnpm --workspace-root run test:declarations && vitest run",
-		"test:storybook": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && vitest run --project=storybook",
-		"test:ssr": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && vitest run --project=ssr && node --import tsx ./scripts/test-storybook-ssr.ts",
-		"test:ssr:smoke": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && node --import tsx ./scripts/test-storybook-ssr.ts --smoke",
+		"test:ssr": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:storybook-deps && pnpm run build:framework && vitest run --project=ssr",
 		"clean": "rm -rf dist",
 		"generate:exports": "node --import tsx ./scripts/generate-exports.ts",
 		"build:files": "node --import tsx ./scripts/build.ts",
@@ -53,7 +49,6 @@
 		"@babel/core": "^7.28.0",
 		"@babel/plugin-proposal-decorators": "^7.28.0",
 		"@babel/plugin-syntax-typescript": "^7.28.0",
-		"@chromatic-com/storybook": "^5.2.1",
 		"@ecopages/jsx": "workspace:*",
 		"@ecopages/oxlint-config": "workspace:*",
 		"@ecopages/radiant": "workspace:*",
@@ -187,6 +182,10 @@
 			"types": "./dist/components/ui/alert/index.d.ts",
 			"import": "./dist/components/ui/alert/index.js"
 		},
+		"./alert/view": {
+			"types": "./dist/components/ui/alert/view.d.ts",
+			"import": "./dist/components/ui/alert/view.js"
+		},
 		"./alert/styles.css": {
 			"default": "./dist/components/ui/alert/alert.css"
 		},
@@ -214,6 +213,10 @@
 		"./breadcrumb": {
 			"types": "./dist/components/ui/breadcrumb/index.d.ts",
 			"import": "./dist/components/ui/breadcrumb/index.js"
+		},
+		"./breadcrumb/view": {
+			"types": "./dist/components/ui/breadcrumb/view.d.ts",
+			"import": "./dist/components/ui/breadcrumb/view.js"
 		},
 		"./breadcrumb/styles.css": {
 			"default": "./dist/components/ui/breadcrumb/breadcrumb.css"
@@ -344,6 +347,13 @@
 		"./date-range-picker/styles.css": {
 			"default": "./dist/components/ui/date-range-picker/date-range-picker.css"
 		},
+		"./details": {
+			"types": "./dist/components/ui/details/index.d.ts",
+			"import": "./dist/components/ui/details/index.js"
+		},
+		"./details/styles.css": {
+			"default": "./dist/components/ui/details/details.css"
+		},
 		"./dialog": {
 			"types": "./dist/components/ui/dialog/index.d.ts",
 			"import": "./dist/components/ui/dialog/index.js"
@@ -385,6 +395,10 @@
 		"./field": {
 			"types": "./dist/components/ui/field/index.d.ts",
 			"import": "./dist/components/ui/field/index.js"
+		},
+		"./field/view": {
+			"types": "./dist/components/ui/field/view.d.ts",
+			"import": "./dist/components/ui/field/view.js"
 		},
 		"./field/styles.css": {
 			"default": "./dist/components/ui/field/field.css"
@@ -526,12 +540,20 @@
 			"types": "./dist/components/ui/one-time-code/index.d.ts",
 			"import": "./dist/components/ui/one-time-code/index.js"
 		},
+		"./one-time-code/view": {
+			"types": "./dist/components/ui/one-time-code/view.d.ts",
+			"import": "./dist/components/ui/one-time-code/view.js"
+		},
 		"./one-time-code/styles.css": {
 			"default": "./dist/components/ui/one-time-code/one-time-code.css"
 		},
 		"./pagination": {
 			"types": "./dist/components/ui/pagination/index.d.ts",
 			"import": "./dist/components/ui/pagination/index.js"
+		},
+		"./pagination/view": {
+			"types": "./dist/components/ui/pagination/view.d.ts",
+			"import": "./dist/components/ui/pagination/view.js"
 		},
 		"./pagination/styles.css": {
 			"default": "./dist/components/ui/pagination/pagination.css"
@@ -641,6 +663,10 @@
 			"types": "./dist/components/ui/table/index.d.ts",
 			"import": "./dist/components/ui/table/index.js"
 		},
+		"./table/view": {
+			"types": "./dist/components/ui/table/view.d.ts",
+			"import": "./dist/components/ui/table/view.js"
+		},
 		"./table/styles.css": {
 			"default": "./dist/components/ui/table/table.css"
 		},
@@ -728,10 +754,5 @@
 		"./window-splitter/styles.css": {
 			"default": "./dist/components/ui/window-splitter/window-splitter.css"
 		}
-	},
-	"msw": {
-		"workerDirectory": [
-			"public"
-		]
 	}
 }

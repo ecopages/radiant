@@ -1,0 +1,81 @@
+@layer components {
+	.rb-profile {
+		--rb-profile-portrait: 10rem;
+		--rb-profile-radius: 50%;
+		container: rb-profile / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-profile__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-6);
+	}
+
+	.rb-profile__media {
+		overflow: hidden;
+		inline-size: min(100%, var(--rb-profile-portrait));
+		aspect-ratio: 1;
+		border-radius: var(--rb-profile-radius);
+	}
+
+	.rb-profile__media > *,
+	.rb-profile__media img {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	.rb-profile__content {
+		display: grid;
+		gap: var(--space-4);
+		min-inline-size: 0;
+	}
+
+	.rb-profile__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rb-profile__links a {
+		display: inline-block;
+		padding-block: var(--space-1);
+		color: var(--link);
+		text-underline-offset: 0.2em;
+	}
+
+	.rb-profile--center .rb-profile__inner {
+		justify-items: center;
+		text-align: center;
+	}
+
+	.rb-profile--center .rb-profile__links {
+		justify-content: center;
+	}
+
+	.rb-profile--center {
+		text-align: center;
+	}
+
+	.rb-profile--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+
+	@container rb-profile (inline-size >= 40rem) {
+		.rb-profile:not(.rb-profile--center) > .rb-profile__inner:has(> .rb-profile__media) {
+			grid-template-columns: var(--rb-profile-portrait) minmax(0, 1fr);
+			align-items: center;
+			gap: var(--space-8);
+		}
+
+		.rb-profile:not(.rb-profile--center) > .rb-profile__inner:has(> .rb-profile__content ~ .rb-profile__media) {
+			grid-template-columns: minmax(0, 1fr) var(--rb-profile-portrait);
+		}
+	}
+}

@@ -1,0 +1,211 @@
+@layer components {
+	.rb-listing {
+		--rb-listing-gap: var(--space-8);
+		--rb-listing-card: 16rem;
+		--rb-listing-media: 12rem;
+		container: rb-listing / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-listing__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--rb-listing-gap);
+	}
+
+	.rb-listing__group-title {
+		margin: 0 0 var(--space-4);
+		font-size: var(--text-xl);
+	}
+
+	.rb-listing__items,
+	.rb-listing__labels {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/** Isolated, so what the item raises over the title link stays under what is around the item. */
+	.rb-listing__item {
+		position: relative;
+		isolation: isolate;
+	}
+
+	.rb-listing__item :is(a, button, input, select, textarea, summary, label, [tabindex]):not(.rb-listing__title a) {
+		position: relative;
+		z-index: 1;
+	}
+
+	.rb-listing__media {
+		overflow: hidden;
+	}
+
+	.rb-listing__media > *,
+	.rb-listing__media img {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+
+	.rb-listing__text {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+		min-inline-size: 0;
+	}
+
+	.rb-listing__title {
+		margin: 0;
+		font-size: var(--text-lg);
+		line-height: var(--leading-compact);
+		text-wrap: balance;
+	}
+
+	.rb-listing__title a {
+		color: inherit;
+		text-decoration: none;
+		text-underline-offset: 0.2em;
+	}
+
+	.rb-listing__title a::after {
+		position: absolute;
+		inset: 0;
+		border-radius: var(--radius-control);
+		content: '';
+	}
+
+	.rb-listing__title a:hover {
+		text-decoration: underline;
+	}
+
+	.rb-listing__title a:focus-visible {
+		outline: none;
+	}
+
+	.rb-listing__title a:focus-visible::after {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	/** An interactive card draws the ring itself. */
+	.rb-listing--cards .rui-card--interactive .rb-listing__title a:focus-visible::after {
+		outline: none;
+	}
+
+	.rb-listing__details {
+		margin: 0;
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+	}
+
+	.rb-listing__summary {
+		margin: 0;
+		color: var(--on-surface);
+		line-height: var(--leading-relaxed);
+		text-wrap: pretty;
+	}
+
+	.rb-listing__labels {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.rb-listing--list .rb-listing__items {
+		display: grid;
+		gap: var(--space-8);
+	}
+
+	.rb-listing--list .rb-listing__item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-4);
+	}
+
+	.rb-listing--list .rb-listing__media {
+		border-radius: var(--radius-container);
+	}
+
+	.rb-listing--list .rb-listing__text {
+		max-inline-size: 44rem;
+	}
+
+	.rb-listing--compact .rb-listing__item {
+		padding-block: var(--space-3);
+		border-block-start: 1px solid var(--border);
+	}
+
+	.rb-listing--compact .rb-listing__item:last-child {
+		border-block-end: 1px solid var(--border);
+	}
+
+	.rb-listing--compact .rb-listing__title {
+		font-size: var(--text-body);
+	}
+
+	.rb-listing--compact .rb-listing__media {
+		display: none;
+	}
+
+	.rb-listing--cards .rb-listing__items {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--rb-listing-card)), 1fr));
+		gap: var(--space-5);
+	}
+
+	.rb-listing--cards .rb-listing__title a::after {
+		border-radius: var(--radius-container);
+	}
+
+	.rb-listing--cards .rb-listing__summary {
+		font-size: var(--text-sm);
+	}
+
+	.rb-listing--cards.rb-listing--center .rb-listing__items {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--rb-listing-card)), 20rem));
+		justify-content: center;
+	}
+
+	.rb-listing__more a:not([class]) {
+		color: var(--link);
+		text-underline-offset: 0.2em;
+	}
+
+	.rb-listing--center :is(.rb-listing__group-title, .rb-listing__item, .rb-listing__more) {
+		text-align: center;
+	}
+
+	.rb-listing--center .rb-listing__text {
+		justify-self: center;
+	}
+
+	.rb-listing--center .rb-listing__labels {
+		justify-content: center;
+	}
+
+	.rb-listing--center {
+		text-align: center;
+	}
+
+	.rb-listing--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+
+	@container rb-listing (inline-size >= 40rem) {
+		.rb-listing--list:not(.rb-listing--center) .rb-listing__item:has(> .rb-listing__media) {
+			grid-template-columns: var(--rb-listing-media) minmax(0, 1fr);
+			gap: var(--space-6);
+		}
+
+		.rb-listing--compact:not(.rb-listing--center) .rb-listing__text {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: baseline;
+			column-gap: var(--space-6);
+		}
+
+		.rb-listing--compact:not(.rb-listing--center) :is(.rb-listing__summary, .rb-listing__labels) {
+			grid-column: 1;
+		}
+	}
+}

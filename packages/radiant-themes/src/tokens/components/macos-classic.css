@@ -650,7 +650,8 @@
 	 * @remarks The triangle points to the inline end, so it turns clockwise to point down in a left-to-right layout
 	 * and counterclockwise in a right-to-left one.
 	 */
-	:root .rui-disclosure__trigger[aria-expanded='true'] .rui-disclosure__icon--chevron {
+	:root .rui-disclosure__trigger[aria-expanded='true'] .rui-disclosure__icon--chevron,
+	:root .rui-disclosure--native[open] > .rui-disclosure__trigger .rui-disclosure__icon--chevron {
 		transform: rotate(calc(90deg * var(--inline-sign)));
 	}
 

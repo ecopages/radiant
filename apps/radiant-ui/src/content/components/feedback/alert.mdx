@@ -59,6 +59,21 @@ import '@ecopages/radiant-ui/alert';
 
 BEM classes are presentation-only. The host only queries `[data-alert-close]`; authors own the `role="alert"` surface.
 
+## Without the element
+
+`RuiAlert` is a custom element around its surface, which is what dismisses it. A message that stays needs neither, so draw it from the `/view` entry, which registers nothing and needs no script:
+
+```tsx
+import { RuiAlertIcon, RuiAlertSurface } from '@ecopages/radiant-ui/alert/view';
+
+<RuiAlertSurface variant="success" role="status">
+  <RuiAlertIcon variant="success" />
+  Check your email.
+</RuiAlertSurface>;
+```
+
+The role is `alert` unless you give another. The [auth block](/blocks/auth) draws its messages this way.
+
 ## Theming
 
 Alert tones use **semantic status roles** from the active theme, not Tailwind palette steps (`blue-500`, `emerald-100`, …). Each `variant` maps to a role family:

@@ -1,0 +1,93 @@
+---
+title: Facts
+description: 'Names and their values: what an event costs, what a product is made of, or what is on someone''s desk.'
+order: 4
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Facts
+
+<p class="docs-lede">Names and their values: what an event costs, what a product is made of, or what is on someone's desk.</p>
+
+<BlockExample block="facts" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="facts" />
+
+## More examples
+
+### In groups
+
+Each group can have a title.
+
+<BlockExample block="facts" example="in-groups" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line under the title of a group.
+
+<BlockExample block="facts" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbFactsIntro` | Title, eyebrow and description. |
+| `RbFactGroup`, `RbFactGroupTitle` | A group and its title. |
+| `RbFactList` | The description list. |
+| `RbFact` | One name and its values. |
+| `RbFactName`, `RbFactValue` | A name and a value. |
+
+`RbFactsIntro` draws the eyebrow, title and description in that order, and takes `titleId` for `aria-labelledby` on the block. To put them in another order or to add to them, write a [`RuiHeading`](/docs/layout/heading) with its parts in its place.
+
+A part you leave out is not drawn.
+
+## Accessibility
+
+- It is a description list, so a screen reader says how many facts there are.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-facts-name` | Width of the names, once there is room beside them. Default: `12rem`. |
+| `--rb-facts-gap` | Space between groups. Default: `--space-8`. |
+
+## API
+
+### `RbFacts`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `groups` | `RbFactGroupData[]` | Required | Without any fact, the block renders nothing. |
+| `groupTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the group titles. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbFactData`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `JsxRenderable` | Required | What the fact is about. |
+| `value` | `JsxRenderable \| JsxRenderable[]` | Required | One value, or several under the same name. |
+
+### `RbFactGroupData`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | What the facts of the group have in common. |
+| `facts` | `RbFactData[]` | Required | What is in the group. |

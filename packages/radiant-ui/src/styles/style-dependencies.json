@@ -199,6 +199,16 @@
 				"@ecopages/radiant-ui/date-range-picker/styles.css"
 			]
 		},
+		"details": {
+			"direct": [
+				"disclosure"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/disclosure/styles.css",
+				"@ecopages/radiant-ui/details/styles.css"
+			]
+		},
 		"dialog": {
 			"direct": [
 				"button",
@@ -596,6 +606,47 @@
 			"direct": [],
 			"styles": [
 				"@ecopages/radiant-ui/window-splitter/styles.css"
+			]
+		}
+	},
+	"views": {
+		"alert": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/alert/styles.css"
+			]
+		},
+		"breadcrumb": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/breadcrumb/styles.css"
+			]
+		},
+		"field": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/field/styles.css"
+			]
+		},
+		"one-time-code": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/one-time-code/styles.css"
+			]
+		},
+		"pagination": {
+			"direct": [
+				"button"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/pagination/styles.css"
+			]
+		},
+		"table": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/table/styles.css"
 			]
 		}
 	}

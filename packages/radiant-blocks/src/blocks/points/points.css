@@ -1,0 +1,83 @@
+@layer components {
+	.rb-points {
+		--rb-points-column: 15rem;
+		--rb-points-gap: var(--space-8);
+		container: rb-points / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-points__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-10);
+	}
+
+	.rb-points__items {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--rb-points-column)), 1fr));
+		gap: var(--rb-points-gap);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: rb-point;
+	}
+
+	.rb-points__item {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+	}
+
+	.rb-points__media {
+		display: grid;
+		justify-self: start;
+		place-items: center;
+		inline-size: 2.5rem;
+		block-size: 2.5rem;
+		border-radius: var(--radius-control);
+		background: var(--primary-container);
+		color: var(--on-primary-container);
+	}
+
+	ol.rb-points__items > .rb-points__item::before {
+		color: var(--link);
+		font-size: var(--text-2xl);
+		font-variant-numeric: tabular-nums;
+		font-weight: var(--weight-semibold);
+		line-height: 1;
+		content: counter(rb-point);
+		counter-increment: rb-point;
+	}
+
+	.rb-points__title {
+		margin: 0;
+		font-size: var(--text-body);
+		line-height: var(--leading-compact);
+		text-wrap: balance;
+	}
+
+	.rb-points__text {
+		margin: 0;
+		color: var(--on-surface);
+		line-height: var(--leading-relaxed);
+		text-wrap: pretty;
+	}
+
+	.rb-points--center .rb-points__item {
+		justify-items: center;
+		text-align: center;
+	}
+
+	.rb-points--center .rb-points__media {
+		justify-self: center;
+	}
+
+	.rb-points--center {
+		text-align: center;
+	}
+
+	.rb-points--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}

@@ -1,0 +1,167 @@
+@layer components {
+	.rb-prose {
+		--rb-prose-measure: 42rem;
+		--rb-prose-space: 1.25em;
+		container: rb-prose / inline-size;
+		color: var(--on-background);
+		line-height: 1.7;
+		overflow-wrap: break-word;
+	}
+
+	.rb-prose > * {
+		margin-block: 0;
+	}
+
+	.rb-prose > * + * {
+		margin-block-start: var(--rb-prose-space);
+	}
+
+	.rb-prose > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6, details) {
+		max-inline-size: var(--rb-prose-measure);
+	}
+
+	.rb-prose :is(p, li, dd) {
+		text-wrap: pretty;
+	}
+
+	.rb-prose :is(h1, h2, h3, h4, h5, h6) {
+		font-family: var(--font-heading);
+		font-weight: var(--weight-semibold);
+		line-height: var(--leading-compact);
+		text-wrap: balance;
+	}
+
+	.rb-prose > :is(h1, h2, h3, h4, h5, h6):not(:first-child) {
+		margin-block-start: 1.75em;
+	}
+
+	.rb-prose > :is(h1, h2, h3, h4, h5, h6) + * {
+		margin-block-start: 0.6em;
+	}
+
+	.rb-prose h1 {
+		font-size: var(--text-3xl);
+	}
+
+	.rb-prose h2 {
+		font-size: var(--text-2xl);
+	}
+
+	.rb-prose h3 {
+		font-size: var(--text-xl);
+	}
+
+	.rb-prose :is(h4, h5, h6) {
+		font-size: var(--text-body);
+	}
+
+	.rb-prose a:not([class]) {
+		color: var(--link);
+		text-decoration: underline;
+		text-decoration-thickness: from-font;
+		text-underline-offset: 0.2em;
+	}
+
+	.rb-prose :is(ul, ol):not([class]) {
+		padding-inline-start: 1.5em;
+	}
+
+	.rb-prose ul:not([class]) {
+		list-style: disc;
+	}
+
+	.rb-prose ol:not([class]) {
+		list-style: decimal;
+	}
+
+	.rb-prose li + li,
+	.rb-prose li > :is(ul, ol) {
+		margin-block-start: 0.4em;
+	}
+
+	.rb-prose li::marker {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+	}
+
+	.rb-prose dt {
+		font-weight: var(--weight-semibold);
+	}
+
+	.rb-prose dd {
+		margin: 0 0 0.75em;
+	}
+
+	.rb-prose blockquote {
+		padding-inline-start: 1.25em;
+		border-inline-start: 3px solid var(--border);
+		color: var(--on-surface);
+		font-style: italic;
+	}
+
+	.rb-prose blockquote > * {
+		margin-block: 0;
+	}
+
+	.rb-prose blockquote > * + * {
+		margin-block-start: var(--rb-prose-space);
+	}
+
+	.rb-prose :is(code, kbd, samp) {
+		font-family: var(--font-mono);
+		font-size: 0.875em;
+	}
+
+	.rb-prose :not(pre) > code {
+		padding: 0.15em 0.35em;
+		border-radius: var(--radius-control);
+		background: var(--surface-container);
+	}
+
+	.rb-prose pre {
+		overflow-x: auto;
+		padding: var(--space-4);
+		border-radius: var(--radius-container);
+		background: var(--surface-container-low);
+		line-height: var(--leading-body);
+	}
+
+	.rb-prose table {
+		inline-size: 100%;
+		border-collapse: collapse;
+		font-size: var(--text-sm);
+	}
+
+	.rb-prose :is(th, td) {
+		padding: var(--space-2) var(--space-3);
+		border-block-end: 1px solid var(--border);
+		text-align: start;
+		vertical-align: top;
+	}
+
+	.rb-prose :is(img, video) {
+		max-inline-size: 100%;
+		block-size: auto;
+		border-radius: var(--radius-container);
+	}
+
+	.rb-prose figure {
+		margin-inline: 0;
+	}
+
+	.rb-prose figcaption {
+		margin-block-start: var(--space-2);
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+	}
+
+	.rb-prose hr {
+		block-size: 0;
+		border: 0;
+		border-block-start: 1px solid var(--border);
+	}
+
+	.rb-prose > hr,
+	.rb-prose > hr + * {
+		margin-block-start: 2.5em;
+	}
+}

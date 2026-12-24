@@ -1,5 +1,5 @@
 ---
-'@ecopages/radiant-ui': patch
+'@ecopages/radiant-ui': minor
 ---
 
 Add the parts of a chat:

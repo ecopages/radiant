@@ -80,6 +80,7 @@ To change these colors, update the active theme's semantic role mapping rather t
 
 - Write labels that describe the resulting action, such as "Save changes".
 - Keep disabled buttons explainable with nearby supporting text when needed.
+- `disabled` takes a button out of the tab order. Where focus should stay on it, such as an arrow that reached the end, set `aria-disabled="true"` instead and ignore the press yourself.
 - Do not use color as the only way to communicate action priority or status.
 - Set `aria-label` when a button has no visible text (icon-only buttons).
 - Toggle buttons set `aria-pressed` when `toggle` / `pressed` are used.

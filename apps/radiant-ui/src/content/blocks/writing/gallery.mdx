@@ -1,0 +1,77 @@
+---
+title: Gallery
+description: 'Several pictures in a grid. All of them have one shape, and each is cropped to fill it.'
+order: 4
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Gallery
+
+<p class="docs-lede">Several pictures in a grid. All of them have one shape, and each is cropped to fill it.</p>
+
+<BlockExample block="gallery" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="gallery" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as something of your own between the heading and the pictures.
+
+<BlockExample block="gallery" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbGalleryIntro` | Title, eyebrow and description. |
+| `RbGalleryItems` | The grid. |
+| `RbGalleryItem` | One figure of the grid. |
+| `RbGalleryMedia`, `RbGalleryCaption` | Its picture and caption. |
+
+`RbGalleryIntro` draws the eyebrow, title and description in that order, and takes `titleId` for `aria-labelledby` on the block. To put them in another order or to add to them, write a [`RuiHeading`](/docs/layout/heading) with its parts in its place.
+
+A part you leave out is not drawn.
+
+## Accessibility
+
+- Give every picture a text alternative. An empty one says it is decoration.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-gallery-gap` | Space between pictures. Default: `--space-4`. |
+| `--rb-gallery-column` | Narrowest picture. Default: `14rem`. |
+| `--rb-gallery-ratio` | Shape of the pictures. Default: `4 / 3`. |
+
+## API
+
+### `RbGallery`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `items` | `RbGalleryItemData[]` | Required | In the order they appear. Without any, the block renders nothing. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbGalleryItemData`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `media` | `JsxRenderable` | Required | The picture, such as an `<img>`. |

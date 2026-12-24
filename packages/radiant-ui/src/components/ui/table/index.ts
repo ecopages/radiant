@@ -26,3 +26,4 @@ export {
 	type RuiTableSortChangeDetail,
 	type RuiTableSortDirection,
 } from './table.script';
+export * from './view';

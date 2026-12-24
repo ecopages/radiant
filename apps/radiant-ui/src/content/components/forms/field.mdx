@@ -142,6 +142,25 @@ The field discovers its contained control during server rendering to wire label 
 
 The field has no `disabled` prop: the control carries it, or a native `<fieldset disabled>` around the field does, as described above.
 
+## Without the element
+
+`RuiField` wires the label, control, description and error, and validates, with a script. A native form that the server checks can draw the same column from the `/view` entry, which registers nothing:
+
+```tsx
+import { RuiFieldDescription, RuiFieldError, RuiStaticField } from '@ecopages/radiant-ui/field/view';
+import { RuiInput } from '@ecopages/radiant-ui/input';
+import { RuiLabel } from '@ecopages/radiant-ui/label';
+
+<RuiStaticField>
+  <RuiLabel htmlFor="email">Email</RuiLabel>
+  <RuiInput id="email" name="email" type="email" aria-invalid="true" aria-describedby="email-error email-hint" />
+  <RuiFieldDescription id="email-hint">Use your work address.</RuiFieldDescription>
+  <RuiFieldError id="email-error" error="That address is not on the list." />
+</RuiStaticField>;
+```
+
+Nothing is wired for you: `htmlFor`, `aria-describedby` and `aria-invalid` are yours to write.
+
 ## Theming
 
 Field surfaces map to **semantic surface roles**, never Tailwind palette steps:

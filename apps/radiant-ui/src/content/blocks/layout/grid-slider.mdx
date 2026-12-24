@@ -1,0 +1,82 @@
+---
+title: Grid slider
+description: 'A grid where the block is wide, and one row that the reader moves through sideways where it is narrow.'
+order: 3
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Grid slider
+
+<p class="docs-lede">A grid where the block is wide, and one row that the reader moves through sideways where it is narrow.</p>
+
+<BlockExample block="grid-slider" example="default" />
+
+## Centered
+
+Switch the preview to Narrow to see the row.
+
+<BlockExample block="grid-slider" example="centered" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="grid-slider" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a link after the row.
+
+<BlockExample block="grid-slider" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbGridSliderIntro` | Title, eyebrow and description. |
+| `RbGridSliderTrack` | The scrolling region and its arrow buttons. Takes `label`, `previousLabel` and `nextLabel`. |
+| `RbGridSliderItem` | One item. |
+
+`RbGridSliderIntro` draws the eyebrow, title and description in that order, and takes `titleId` for `aria-labelledby` on the block. To put them in another order or to add to them, write a [`RuiHeading`](/docs/layout/heading) with its parts in its place.
+
+A part you leave out is not drawn. The arrow buttons still need `import '@ecopages/radiant-blocks/arrows';`.
+
+## Accessibility
+
+- The track is a named region that takes focus. The arrow keys move through it, and so do touch and the scrollbar.
+- What takes focus inside an item scrolls into view.
+- The buttons are drawn by the browser from CSS. Chrome and Edge have them; other browsers show the track without them.
+- Give `label` a name of its own when a page has several.
+- As a grid, from `40rem` of the block's own width, nothing scrolls: there are no buttons and the track takes no focus.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-grid-slider-column` | Narrowest column of the grid, and width of an item in the row. Default: `16rem`. |
+| `--rb-grid-slider-gap` | Space between items. Default: `--space-5`. |
+
+## API
+
+### `RbGridSlider`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `items` | `JsxRenderable[]` | Required | Anything, in the order it appears. Without any, the block renders nothing. |
+| `label` | `string` | Required | What is in the track, read when focus reaches it. |
+| `previousLabel` | `string` |  | Name of the button that scrolls back. |
+| `nextLabel` | `string` |  | Name of the button that scrolls on. |
+
+Other attributes go to the root element, and so does `class`.

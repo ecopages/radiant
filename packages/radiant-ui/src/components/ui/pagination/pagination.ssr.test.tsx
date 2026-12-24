@@ -2,8 +2,31 @@ import '@ecopages/radiant/server/install-ssr-runtime';
 import { renderToString } from '@ecopages/jsx/server';
 import { describe, expect, it } from 'vitest';
 import { RuiPagination } from './pagination';
+import { RuiPaginationEllipsis, RuiPaginationLink, RuiPaginationList } from './pagination-parts';
 
 describe('RuiPagination SSR', () => {
+	it('draws a row of links from the parts, with no custom element', () => {
+		const html = renderToString(
+			<RuiPaginationList>
+				<li>
+					<RuiPaginationLink href="/list/page/1">1</RuiPaginationLink>
+				</li>
+				<li>
+					<RuiPaginationLink href="/list/page/2" current>
+						2
+					</RuiPaginationLink>
+				</li>
+				<RuiPaginationEllipsis />
+			</RuiPaginationList>,
+		);
+
+		expect(html).not.toMatch(/<rui-|<button/);
+		expect(html).toMatch(/^<ul[^>]*class="rui-pagination__list"/);
+		expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+		expect(html).toMatch(/<a[^>]*href="\/list\/page\/2"[^>]*>2<\/a>/);
+		expect(html).toMatch(/<li[^>]*class="rui-pagination__ellipsis"[^>]*aria-hidden="true"/);
+	});
+
 	it('renders the navigation landmark and current page', () => {
 		const html = renderToString(<RuiPagination label="Search result pages" page={2} pageCount={4} />);
 

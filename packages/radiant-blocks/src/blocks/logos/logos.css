@@ -1,0 +1,57 @@
+@layer components {
+	.rb-logos {
+		--rb-logos-size: 3rem;
+		--rb-logos-gap: var(--space-8);
+		container: rb-logos / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-logos__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-5);
+	}
+
+	.rb-logos__label {
+		margin: 0;
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+	}
+
+	.rb-logos__items {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-5) var(--rb-logos-gap);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rb-logos__item {
+		display: block;
+		inline-size: calc(var(--rb-logos-size) * var(--_width));
+		block-size: calc(var(--rb-logos-size) * var(--_height));
+		color: inherit;
+	}
+
+	.rb-logos__item > * {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: contain;
+	}
+
+	a.rb-logos__item:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	.rb-logos--center {
+		text-align: center;
+	}
+
+	.rb-logos--center .rb-logos__items {
+		justify-content: center;
+	}
+}

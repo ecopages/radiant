@@ -192,11 +192,17 @@ jobs:
             - name: Run theme accessibility tests
               run: pnpm --filter @ecopages/radiant-themes test
 
+            - name: Run Radiant Blocks tests
+              run: pnpm --filter @ecopages/radiant-blocks test
+
             - name: Run Radiant UI docs tests
               run: pnpm --filter @ecopages/radiant-ui-docs test
 
             - name: Run Radiant UI tests
               run: pnpm --filter @ecopages/radiant-ui test:all
+
+            - name: Run story tests
+              run: pnpm --filter @ecopages/storybook-app test:all
 
             # build:lib runs generate:exports, which rewrites tracked sources (exports, index.ts,
             # styles.css, the colour-alias block in semantic.css). The build then passes on a stale
@@ -204,10 +210,10 @@ jobs:
             - name: Check generated files are committed
               run: |
                   if [ -n "$(git status --porcelain)" ]; then
-                    echo '::error::Generated radiant-ui files are not committed. Changed files:'
+                    echo '::error::Generated files are not committed. Changed files:'
                     git status --porcelain
                     git diff
-                    echo 'Fix: run `pnpm --filter @ecopages/radiant-ui build:lib` and commit the result.'
+                    echo 'Fix: run `pnpm run build:all` and commit the result.'
                     exit 1
                   fi
 
@@ -234,4 +240,4 @@ jobs:
               run: pnpm exec playwright install chromium --with-deps
 
             - name: Run Storybook SSR smoke tests
-              run: pnpm --filter @ecopages/radiant-ui test:ssr:smoke
+              run: pnpm --filter @ecopages/storybook-app test:ssr:smoke

@@ -1,0 +1,57 @@
+{
+	"name": "@ecopages/storybook-app",
+	"private": true,
+	"type": "module",
+	"description": "The Storybook of radiant-ui and radiant-blocks",
+	"scripts": {
+		"storybook": "pnpm run build:deps && storybook dev -p 6006",
+		"build-storybook": "pnpm run build:deps && storybook build",
+		"build:deps": "pnpm --filter @ecopages/radiant-ui build:lib && pnpm --filter @ecopages/radiant-themes build:lib && pnpm --filter @ecopages/vite-plugin-radiant build:lib && pnpm --filter @ecopages/storybook-radiant-vite build",
+		"lint": "oxlint",
+		"typecheck": "tsc --noEmit -p tsconfig.json",
+		"test": "vitest run",
+		"test:prebuilt": "vitest run",
+		"test:all": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:deps && vitest run",
+		"test:ssr": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:deps && node --import tsx ./scripts/test-storybook-ssr.ts",
+		"test:ssr:smoke": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm run build:deps && node --import tsx ./scripts/test-storybook-ssr.ts --smoke"
+	},
+	"devDependencies": {
+		"@babel/core": "^7.28.0",
+		"@babel/plugin-proposal-decorators": "^7.28.0",
+		"@babel/plugin-syntax-typescript": "^7.28.0",
+		"@chromatic-com/storybook": "^5.2.1",
+		"@ecopages/jsx": "workspace:*",
+		"@ecopages/oxlint-config": "workspace:*",
+		"@ecopages/radiant": "workspace:*",
+		"@ecopages/radiant-blocks": "workspace:*",
+		"@ecopages/radiant-themes": "workspace:*",
+		"@ecopages/radiant-ui": "workspace:*",
+		"@ecopages/signals": "workspace:*",
+		"@ecopages/storybook-radiant-vite": "workspace:*",
+		"@ecopages/vite-plugin-radiant": "workspace:*",
+		"@rolldown/plugin-babel": "^0.2.1",
+		"@storybook/addon-a11y": "^10.5.2",
+		"@storybook/addon-docs": "^10.5.2",
+		"@storybook/addon-vitest": "^10.6.6",
+		"@tailwindcss/vite": "^4.1.11",
+		"@types/node": "^24.13.2",
+		"@vitest/browser": "^4.1.12",
+		"@vitest/browser-playwright": "^4.1.12",
+		"msw": "^2.15.0",
+		"msw-storybook-addon": "^3.0.0",
+		"oxlint": "catalog:",
+		"playwright": "^1.61.1",
+		"storybook": "^10.6.6",
+		"tailwindcss": "^4.1.11",
+		"ts-dedent": "^2.2.0",
+		"tsx": "^4.20.6",
+		"typescript": "catalog:",
+		"vite": "^8.3.6",
+		"vitest": "^4.1.12"
+	},
+	"msw": {
+		"workerDirectory": [
+			"public"
+		]
+	}
+}

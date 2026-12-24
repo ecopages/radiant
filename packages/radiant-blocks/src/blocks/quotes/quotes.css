@@ -1,0 +1,80 @@
+@layer components {
+	.rb-quotes {
+		--rb-quotes-column: 17rem;
+		--rb-quotes-gap: var(--space-8);
+		container: rb-quotes / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-quotes__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+	}
+
+	.rb-quotes__items {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--rb-quotes-column)), 1fr));
+		gap: var(--rb-quotes-gap);
+	}
+
+	.rb-quotes__item {
+		display: grid;
+		align-content: space-between;
+		gap: var(--space-4);
+		margin: 0;
+	}
+
+	.rb-quotes__text {
+		margin: 0;
+		line-height: var(--leading-relaxed);
+		text-wrap: pretty;
+	}
+
+	.rb-quotes__source {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-medium);
+	}
+
+	.rb-quotes__role {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-weight: var(--weight-regular);
+	}
+
+	.rb-quotes__item:only-child {
+		gap: var(--space-6);
+		max-inline-size: 48rem;
+	}
+
+	.rb-quotes__item:only-child .rb-quotes__text {
+		font-family: var(--font-heading);
+		font-size: clamp(1.375rem, 1.1rem + 1.6cqi, 2.25rem);
+		line-height: 1.3;
+		text-wrap: balance;
+	}
+
+	.rb-quotes--center .rb-quotes__item {
+		justify-items: center;
+		text-align: center;
+	}
+
+	.rb-quotes--center .rb-quotes__item:only-child {
+		margin-inline: auto;
+	}
+
+	.rb-quotes--center .rb-quotes__source {
+		flex-direction: column;
+	}
+
+	.rb-quotes--center {
+		text-align: center;
+	}
+
+	.rb-quotes--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}
