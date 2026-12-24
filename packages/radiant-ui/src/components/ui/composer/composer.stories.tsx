@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
+import { RuiAttachment } from '../attachment';
 import { RuiButton } from '../button';
 import { RuiIconPlus } from '@/lib/icons';
-import { RuiMessageAttachment } from '../message';
 import {
 	RuiComposer,
 	RuiComposerAttachments,
@@ -19,7 +19,7 @@ const meta = {
 	parameters: {
 		radiant: {
 			element: RuiComposerElement,
-			cssImports: ['./composer.css', '../button/button.css', '../message/message.css'],
+			cssImports: ['./composer.css', '../button/button.css', '../attachment/attachment.css'],
 		},
 	},
 	args: {
@@ -38,7 +38,7 @@ export const Default: Story = {};
 export const WithTools: Story = {
 	args: {
 		value: 'Here is the schedule.',
-		attachments: <RuiMessageAttachment name="schedule.pdf" detail="240 kB" />,
+		attachments: <RuiAttachment name="schedule.pdf" detail="240 kB" />,
 		tools: (
 			<RuiButton size="sm" variant="ghost" square aria-label="Add a file">
 				<RuiIconPlus />
@@ -60,7 +60,7 @@ export const Composed: Story = {
 	render: () => (
 		<RuiComposer style="max-inline-size: 40rem" on:submit={(event: SubmitEvent) => event.preventDefault()}>
 			<RuiComposerAttachments>
-				<RuiMessageAttachment name="schedule.pdf" detail="240 kB" />
+				<RuiAttachment name="schedule.pdf" detail="240 kB" />
 			</RuiComposerAttachments>
 			<RuiComposerField label="Message" placeholder="Write a message" value="Here is the schedule." />
 			<RuiComposerBar>

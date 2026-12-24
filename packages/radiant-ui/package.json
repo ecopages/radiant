@@ -190,6 +190,13 @@
 		"./alert/styles.css": {
 			"default": "./dist/components/ui/alert/alert.css"
 		},
+		"./attachment": {
+			"types": "./dist/components/ui/attachment/index.d.ts",
+			"import": "./dist/components/ui/attachment/index.js"
+		},
+		"./attachment/styles.css": {
+			"default": "./dist/components/ui/attachment/attachment.css"
+		},
 		"./autocomplete": {
 			"types": "./dist/components/ui/autocomplete/index.d.ts",
 			"import": "./dist/components/ui/autocomplete/index.js"

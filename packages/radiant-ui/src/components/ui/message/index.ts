@@ -1,13 +1,11 @@
 export {
 	RuiMessage,
 	RuiMessageActions,
-	RuiMessageAttachment,
 	RuiMessageBubble,
 	RuiMessageContent,
 	RuiMessageHeader,
 	RuiMessageMarker,
 	RuiMessageMedia,
-	type RuiMessageAttachmentProps,
 	type RuiMessageBubbleProps,
 	type RuiMessageBubbleVariant,
 	type RuiMessageMarkerProps,

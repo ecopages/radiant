@@ -72,50 +72,6 @@
 		gap: var(--space-1);
 	}
 
-	.rui-message-attachment {
-		@apply relative inline-flex max-w-full items-center border border-border bg-background text-on-background;
-		gap: var(--space-2);
-		padding: var(--space-2);
-		border-radius: var(--radius-control);
-		font-size: var(--text-sm);
-	}
-
-	.rui-message-attachment__media {
-		@apply flex shrink-0 items-center justify-center overflow-hidden;
-		border-radius: calc(var(--radius-control) / 2);
-	}
-
-	.rui-message-attachment__text {
-		@apply flex min-w-0 flex-col;
-	}
-
-	.rui-message-attachment__name {
-		@apply truncate font-medium text-inherit;
-	}
-
-	a.rui-message-attachment__name::after {
-		@apply absolute inset-0;
-		content: '';
-		border-radius: var(--radius-control);
-	}
-
-	a.rui-message-attachment__name:focus-visible {
-		outline: none;
-	}
-
-	a.rui-message-attachment__name:focus-visible::after {
-		outline: var(--focus-ring-width) solid var(--focus-ring);
-		outline-offset: var(--focus-ring-offset);
-	}
-
-	.rui-message-attachment__detail {
-		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
-	}
-
-	.rui-message-attachment__actions {
-		@apply relative z-1 flex shrink-0;
-	}
-
 	.rui-message-marker {
 		--rui-message-marker-line: var(--border);
 		@apply flex list-none items-center text-center;

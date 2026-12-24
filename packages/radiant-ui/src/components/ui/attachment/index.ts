@@ -1,0 +1,15 @@
+export {
+	RuiAttachment,
+	RuiAttachmentActions,
+	RuiAttachmentContent,
+	RuiAttachmentDetail,
+	RuiAttachmentGroup,
+	RuiAttachmentMedia,
+	RuiAttachmentName,
+	RuiAttachmentTrigger,
+	type RuiAttachmentComposedProps,
+	type RuiAttachmentPresetProps,
+	type RuiAttachmentProps,
+	type RuiAttachmentState,
+	type RuiAttachmentTriggerProps,
+} from './attachment';

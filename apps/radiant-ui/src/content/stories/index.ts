@@ -75,3 +75,4 @@ import './toggle-group';
 import './composer';
 import './conversation';
 import './message';
+import './attachment';

@@ -6,6 +6,15 @@
 				"@ecopages/radiant-ui/alert/styles.css"
 			]
 		},
+		"attachment": {
+			"direct": [
+				"progress"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/progress/styles.css",
+				"@ecopages/radiant-ui/attachment/styles.css"
+			]
+		},
 		"autocomplete": {
 			"direct": [],
 			"styles": [
