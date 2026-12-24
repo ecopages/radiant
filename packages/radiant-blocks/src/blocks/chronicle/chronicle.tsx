@@ -1,6 +1,7 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { RuiChip } from '@ecopages/radiant-ui/chip';
 import { cx } from '@ecopages/radiant-ui/cx';
+import { RuiDetails, RuiDetailsPanel, RuiDetailsSummary } from '@ecopages/radiant-ui/details';
 import {
 	RuiTimeline,
 	RuiTimelineContent,
@@ -147,10 +148,10 @@ export function RbChronicleFold({
 	...props
 }: RbPartProps<HTMLDetailsElement> & { label: JsxRenderable; open?: boolean }) {
 	return (
-		<details {...props} class={cx('rb-chronicle__fold', className)}>
-			<summary>{label}</summary>
-			{children}
-		</details>
+		<RuiDetails {...props} class={cx('rb-chronicle__fold', className)}>
+			<RuiDetailsSummary>{label}</RuiDetailsSummary>
+			<RuiDetailsPanel>{children}</RuiDetailsPanel>
+		</RuiDetails>
 	);
 }
 

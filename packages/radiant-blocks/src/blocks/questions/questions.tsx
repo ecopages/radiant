@@ -1,5 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
+import { RuiDetails, RuiDetailsPanel, RuiDetailsSummary } from '@ecopages/radiant-ui/details';
 import type { RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
@@ -36,7 +37,8 @@ export type RbQuestionsComposedProps = {
 export type RbQuestionsProps = RbRootProps & (RbQuestionsPresetProps | RbQuestionsComposedProps);
 
 /**
- * Questions that open to their answers. Native, so they need no script, and find in page opens the right one.
+ * Questions that open to their answers. Each is a `RuiDetails`, so they need no script, and find in page opens the
+ * right one.
  *
  * @cssclass rb-questions - Root (`<section>`).
  * @cssclass rb-questions__inner - Heading and questions.
@@ -95,13 +97,13 @@ export function RbQuestion({
 	class: className,
 	...props
 }: RbPartProps<HTMLDetailsElement> & { open?: boolean; name?: string }) {
-	return <details class={cx('rb-questions__item', className)} {...props} />;
+	return <RuiDetails {...props} class={cx('rb-questions__item', className)} />;
 }
 
 export function RbQuestionSummary({ class: className, ...props }: RbPartProps) {
-	return <summary {...props} class={cx('rb-questions__question', className)} />;
+	return <RuiDetailsSummary iconPosition="end" {...props} class={cx('rb-questions__question', className)} />;
 }
 
 export function RbQuestionAnswer({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
-	return <div {...props} class={cx('rb-questions__answer', className)} />;
+	return <RuiDetailsPanel {...props} class={cx('rb-questions__answer', className)} />;
 }

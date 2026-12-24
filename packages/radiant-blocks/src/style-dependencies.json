@@ -13,11 +13,15 @@
 		"chronicle": {
 			"components": [
 				"chip",
+				"details",
 				"timeline",
 				"heading"
 			],
 			"styles": [
 				"@ecopages/radiant-ui/chip/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/disclosure/styles.css",
+				"@ecopages/radiant-ui/details/styles.css",
 				"@ecopages/radiant-ui/headline/styles.css",
 				"@ecopages/radiant-ui/timeline/styles.css",
 				"@ecopages/radiant-ui/heading/styles.css",
@@ -64,11 +68,14 @@
 		"grid-slider": {
 			"components": [
 				"heading",
+				"button",
 				"scroll-area"
 			],
 			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/headline/styles.css",
 				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
 				"@ecopages/radiant-ui/scroll-area/styles.css",
 				"@ecopages/radiant-blocks/grid-slider/styles.css"
 			]
@@ -85,19 +92,23 @@
 		},
 		"invite": {
 			"components": [
+				"card",
 				"heading"
 			],
 			"styles": [
 				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/card/styles.css",
 				"@ecopages/radiant-ui/heading/styles.css",
 				"@ecopages/radiant-blocks/invite/styles.css"
 			]
 		},
 		"link-list": {
 			"components": [
+				"item",
 				"heading"
 			],
 			"styles": [
+				"@ecopages/radiant-ui/item/styles.css",
 				"@ecopages/radiant-ui/headline/styles.css",
 				"@ecopages/radiant-ui/heading/styles.css",
 				"@ecopages/radiant-blocks/link-list/styles.css"
@@ -153,11 +164,14 @@
 		},
 		"plans": {
 			"components": [
+				"badge",
 				"card",
 				"headline",
 				"heading"
 			],
 			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/badge/styles.css",
 				"@ecopages/radiant-ui/headline/styles.css",
 				"@ecopages/radiant-ui/card/styles.css",
 				"@ecopages/radiant-ui/heading/styles.css",
@@ -193,9 +207,13 @@
 		},
 		"questions": {
 			"components": [
+				"details",
 				"heading"
 			],
 			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/disclosure/styles.css",
+				"@ecopages/radiant-ui/details/styles.css",
 				"@ecopages/radiant-ui/headline/styles.css",
 				"@ecopages/radiant-ui/heading/styles.css",
 				"@ecopages/radiant-blocks/questions/styles.css"
@@ -229,11 +247,14 @@
 		"slider": {
 			"components": [
 				"heading",
+				"button",
 				"scroll-area"
 			],
 			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/headline/styles.css",
 				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
 				"@ecopages/radiant-ui/scroll-area/styles.css",
 				"@ecopages/radiant-blocks/slider/styles.css"
 			]

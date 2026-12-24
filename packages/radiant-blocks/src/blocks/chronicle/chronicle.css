@@ -38,15 +38,16 @@
 		color: inherit;
 	}
 
-	.rb-chronicle__fold > summary {
-		padding-block: var(--space-1);
-		color: var(--link);
-		cursor: pointer;
+	/** The look is `RuiDetails`', drawn in toward the text of the entry, whose size the folded text keeps. */
+	.rb-chronicle .rb-chronicle__fold > .rui-disclosure__trigger {
+		inline-size: fit-content;
+		margin-inline-start: calc(-1 * var(--space-control-x));
 	}
 
-	.rb-chronicle__fold > summary:focus-visible {
-		outline: var(--focus-ring-width) solid var(--focus-ring);
-		outline-offset: var(--focus-ring-offset);
+	.rb-chronicle .rb-chronicle__fold > .rui-disclosure__panel {
+		padding: var(--space-2) 0 0;
+		color: inherit;
+		font: inherit;
 	}
 
 	.rb-chronicle__media {

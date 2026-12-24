@@ -1,5 +1,13 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
+import {
+	RuiItem,
+	RuiItemContent,
+	RuiItemDescription,
+	RuiItemGroup,
+	RuiItemMedia,
+	RuiItemTitle,
+} from '@ecopages/radiant-ui/item';
 import type { RbAlign, RbIntroPartProps, RbIntroProps, RbLink, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 import { Link } from '../../lib/link';
@@ -94,29 +102,37 @@ export function RbLinkListIntro(props: RbIntroPartProps) {
 }
 
 /** The list. Holds `RbLinkListItem` parts. */
-export function RbLinkListItems({ class: className, ...props }: RbPartProps<HTMLUListElement>) {
-	return <ul {...props} class={cx('rb-link-list__items', className)} role="list" />;
+export function RbLinkListItems({ class: className, children, ...props }: RbPartProps<HTMLUListElement>) {
+	return (
+		<RuiItemGroup {...props} divided class={cx('rb-link-list__items', className)}>
+			{children}
+		</RuiItemGroup>
+	);
 }
 
 export function RbLinkListItem({ class: className, ...props }: RbPartProps<HTMLLIElement>) {
-	return <li {...props} class={cx('rb-link-list__item', className)} />;
+	return <RuiItem<'li'> {...props} as="li" interactive class={cx('rb-link-list__item', className)} />;
 }
 
 /** An icon or a small picture. */
-export function RbLinkListMedia({ class: className, ...props }: RbPartProps<HTMLSpanElement>) {
-	return <span {...props} class={cx('rb-link-list__media', className)} />;
+export function RbLinkListMedia({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <RuiItemMedia {...props} class={cx('rb-link-list__media', className)} />;
 }
 
 /** The link and its note. */
 export function RbLinkListText({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
-	return <div {...props} class={cx('rb-link-list__text', className)} />;
+	return <RuiItemContent {...props} class={cx('rb-link-list__text', className)} />;
 }
 
 /** The link, which covers the item. */
 export function RbLinkListLink(link: RbLink) {
-	return <Link {...link} class={cx('rb-link-list__link', link.class)} />;
+	return (
+		<RuiItemTitle>
+			<Link {...link} class={cx('rb-link-list__link', link.class)} />
+		</RuiItemTitle>
+	);
 }
 
 export function RbLinkListNote({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
-	return <p {...props} class={cx('rb-link-list__note', className)} />;
+	return <RuiItemDescription {...props} class={cx('rb-link-list__note', className)} />;
 }
