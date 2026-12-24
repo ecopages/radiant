@@ -268,6 +268,7 @@ The form itself carries no color roles; fields, labels, and controls inside keep
 | `resolver`      | `Resolver<T>`                          | Custom validation resolver (e.g. from `createRulesResolver`).                                                                  |
 | `formatError` | `(issue, { path }) => string` | Text for the errors and warnings of the form's own store; an empty result falls back to `message`. A connected store takes its formatter from `connect`. |
 | `onSubmit`      | `(values: T) => void \| Promise<void>` | Receives the store. Skips native navigation. When omitted, `action` or `method` POSTs listed controls after validation passes. |
+| `enctype` | `string` | How the browser sends the form. Use `multipart/form-data` with files. |
 
 ### Light-DOM contract
 

@@ -60,7 +60,23 @@ composer.addEventListener('submit', async (event) => {
 
 `send` is yours. It passes the `signal` on to `fetch`, which rejects when the reader stops.
 
-A form with only spaces is not sent, and your listener does not hear of it. Set `allowEmpty` while there are attachments.
+A form with only spaces is not sent, and your listener does not hear of it. A chosen file is something to send too.
+
+## Attachments
+
+Add an [attachment list](/docs/forms/attachment-list) and its input. It takes files from the dialog, a drop or a paste, and uploads them if you wish.
+
+```tsx
+<RuiComposer
+	label="Message"
+	action="/messages"
+	enctype="multipart/form-data"
+	attachments={<RuiAttachmentList />}
+	tools={<RuiAttachmentInput label="Add files" name="files" multiple />}
+/>
+```
+
+While a file is on its way, or failed, the composer says so under the form and does not send. Focus stays in the text field.
 
 ## Status
 
@@ -94,14 +110,12 @@ import {
 
 <RuiComposer action="/messages">
 	<RuiComposerAttachments>
-		<RuiAttachment name="schedule.pdf" description="240 kB" />
+		<RuiAttachmentList />
 	</RuiComposerAttachments>
 	<RuiComposerInput label="Message" />
 	<RuiComposerFooter>
 		<RuiComposerTools>
-			<RuiButton size="sm" variant="ghost" square aria-label="Add a file">
-				<RuiIconPlus />
-			</RuiButton>
+			<RuiAttachmentInput label="Add files" name="files" multiple />
 		</RuiComposerTools>
 		<RuiComposerSend />
 		<RuiComposerStop />
@@ -171,7 +185,7 @@ Pass it as `input`, or write it in place of `RuiComposerInput`. Mark the element
 - Pressing send or stop with a pointer leaves focus where it is, so the reader can go on writing and a touch keyboard does not open or close.
 - When send and stop swap while one of them has focus, focus moves to the text field. It does not move to the other button, where a second press would stop the reply just asked for.
 - The second half of a double click, double tap or double Enter on send or stop is ignored, and so is a key that is held down. It would stop the reply just asked for, or send the draft after a stop.
-- The error is a `role="alert"`.
+- The error is a `role="alert"`. It also says why a file holds the send back, in place of the browser, which would move focus to the file input.
 
 ## API
 
@@ -184,9 +198,9 @@ Pass it as `input`, or write it in place of `RuiComposerInput`. Mark the element
 | `status` | `ready` · `sending` · `streaming` · `error` | `ready` | What the app is doing. |
 | `error` | `string` | - | Shown with `status="error"`. |
 | `name` | `string` | `message` | Name of the text field in the form. |
-| `allowEmpty` | `boolean` | `false` | Sends with no text too. |
+| `allowEmpty` | `boolean` | `false` | Sends with no text and no file too. |
 | `placeholder`, `value` | `string` | - | For the text field. |
-| `action`, `method` | `string` | `post` | For the form. |
+| `action`, `method`, `enctype` | `string` | `post` | For the form. Use `enctype="multipart/form-data"` with files. |
 | `input` | renderable | - | Replaces the text field. |
 | `attachments`, `tools` | renderable | - | Above the text field, and in the bottom row. |
 | `sendLabel`, `stopLabel` | `string` | `Send`, `Stop` | Names of the buttons. |

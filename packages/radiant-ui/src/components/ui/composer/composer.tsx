@@ -13,6 +13,8 @@ type ComposerFormProps = {
 	action?: string;
 	/** Default: `post`. */
 	method?: 'get' | 'post';
+	/** Use `multipart/form-data` with a file input: without the script a form sends only the names of its files otherwise. */
+	enctype?: 'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain';
 };
 
 /** The short way: the whole composer from its props. */
@@ -73,6 +75,7 @@ export function RuiComposer({
 	value,
 	action,
 	method = 'post',
+	enctype,
 	input,
 	attachments,
 	tools,
@@ -86,7 +89,7 @@ export function RuiComposer({
 }: RuiComposerViewProps) {
 	return (
 		<RuiComposerElement {...props} status={status} error={error} class={cx('rui-composer', className)}>
-			<form class="rui-composer__form" data-ref="form" action={action} method={method}>
+			<form class="rui-composer__form" data-ref="form" action={action} method={method} enctype={enctype}>
 				{label === undefined
 					? children
 					: [

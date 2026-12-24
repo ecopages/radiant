@@ -23,6 +23,12 @@ rui-composer {
 		outline: var(--focus-ring-width) solid var(--focus-ring);
 	}
 
+	/* Set by `rui-attachment-list` while files are over the form. */
+	.rui-composer__form[data-dragging] {
+		@apply border-primary text-on-primary-container;
+		background-color: var(--primary-container);
+	}
+
 	.rui-composer__attachments {
 		@apply flex flex-wrap;
 		gap: var(--space-2);

@@ -16,7 +16,7 @@ export type RuiComposerProps = {
 	status?: RuiComposerStatus;
 	/** Why sending failed, shown while `status` is `error`. */
 	error?: string;
-	/** Sends with no text too, such as while there are attachments. Default: `false`. */
+	/** Sends with no text and no file too. Default: `false`. */
 	allowEmpty?: boolean;
 };
 
@@ -45,13 +45,17 @@ const DOUBLE_PRESS_MS = 500;
  *   the send button stays, held back.
  * - `[data-ref="error"]` — `role="alert"`; host writes the error.
  *
+ * A chosen file in a file input of the form is something to send too. While such an input holds the form back, as
+ * `rui-attachment-list` does during an upload, the element writes the reason in `[data-ref="error"]`, and focus stays
+ * where it is.
+ *
  * An editor of your own takes part in the form as a form-associated element or through a hidden input.
  *
  * @element rui-composer
  *
  * @attr {('ready'|'sending'|'streaming'|'error')} status - What the app is doing with the last message. Default: `ready`.
  * @attr {string} error - Why sending failed. Default: `''`.
- * @attr {boolean} allow-empty - Sends with no text too. Default: `false`.
+ * @attr {boolean} allow-empty - Sends with no text and no file too. Default: `false`.
  *
  * @fires rui-stop - The stop button was pressed.
  *
@@ -81,6 +85,9 @@ export class RuiComposer extends RadiantElement {
 
 	/** When send or stop was last pressed, on the clock of `event.timeStamp`. */
 	private lastPress = -Infinity;
+
+	/** The file input whose reason to hold the send back is in the error line. */
+	private blockingInput: HTMLInputElement | null = null;
 
 	/** @remarks The app can add or replace a part at any time, such as the stop button once it can cancel. */
 	private readonly partChanges = createMutationController(this, {
@@ -129,12 +136,32 @@ export class RuiComposer extends RadiantElement {
 
 	@onUpdated(['status', 'error'])
 	syncError(): void {
-		if (this.errorTarget) this.errorTarget.textContent = this.status === 'error' ? this.error : '';
+		this.showError(this.status === 'error' ? this.error : '');
+	}
+
+	private showError(text: string): void {
+		if (this.errorTarget) this.errorTarget.textContent = text;
+		this.blockingInput = null;
+	}
+
+	/**
+	 * Says here why a file input holds the send back, in place of the browser, which would move focus to that input.
+	 *
+	 * @remarks Another field that is not valid is left to the browser.
+	 */
+	@onEvent({ host: true, type: 'invalid', options: { capture: true } })
+	onInvalid(event: Event): void {
+		const input = event.target;
+		if (!isFileInput(input) || input.form !== this.formTarget || !input.validity.customError) return;
+		event.preventDefault();
+		this.showError(input.validationMessage);
+		this.blockingInput = input;
 	}
 
 	@onEvent({ ref: 'form', type: 'input' })
-	onInput(): void {
-		this.lastPress = -Infinity;
+	onInput(event: Event): void {
+		if (!isFileInput(event.target)) this.lastPress = -Infinity;
+		if (this.blockingInput?.validity.customError === false) this.syncError();
 		this.grow();
 		this.syncSendable();
 	}
@@ -143,6 +170,7 @@ export class RuiComposer extends RadiantElement {
 	@onEvent({ ref: 'form', type: 'reset' })
 	onReset(): void {
 		setTimeout(() => {
+			if (this.blockingInput) this.syncError();
 			this.grow();
 			this.syncSendable();
 		}, 0);
@@ -212,7 +240,13 @@ export class RuiComposer extends RadiantElement {
 
 	private isSendable(): boolean {
 		if (this.isBusy() || !this.formTarget) return false;
-		return this.allowEmpty || this.readText().trim() !== '';
+		return this.allowEmpty || this.readText().trim() !== '' || this.hasFiles();
+	}
+
+	private hasFiles(): boolean {
+		return Array.from(this.formTarget?.elements ?? []).some((control) => {
+			return isFileInput(control) && !control.disabled && control.files!.length > 0;
+		});
 	}
 
 	private readText(): string {
@@ -234,6 +268,10 @@ export class RuiComposer extends RadiantElement {
 		field.style.blockSize = 'auto';
 		field.style.blockSize = `${field.scrollHeight}px`;
 	}
+}
+
+function isFileInput(target: EventTarget | null): target is HTMLInputElement {
+	return target instanceof HTMLInputElement && target.type === 'file';
 }
 
 declare global {

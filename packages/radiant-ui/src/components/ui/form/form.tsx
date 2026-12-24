@@ -1,6 +1,11 @@
 import type { JsxCustomElementAttributes } from '@ecopages/jsx';
 import { RuiForm as RuiFormElement, type RuiFormProps } from './form.script';
 
+export type RuiFormViewProps = {
+	/** Use `multipart/form-data` with files: without the script a form sends only the names of its files otherwise. */
+	enctype?: 'application/x-www-form-urlencoded' | 'multipart/form-data' | 'text/plain';
+};
+
 /**
  * Form coordinator view. Stamps `[data-ref="form"]` on the native `<form>` and passes
  * `defaultValues`, `resolver`, and `onSubmit` through property bindings.
@@ -17,8 +22,9 @@ export function RuiForm({
 	onSubmit,
 	action,
 	method,
+	enctype,
 	...props
-}: JsxCustomElementAttributes<RuiFormElement, RuiFormProps>) {
+}: JsxCustomElementAttributes<RuiFormElement, RuiFormProps> & RuiFormViewProps) {
 	return (
 		<RuiFormElement
 			{...props}
@@ -35,7 +41,7 @@ export function RuiForm({
 					defaultValuesData ?? (defaultValues !== undefined ? JSON.stringify(defaultValues) : undefined),
 			}}
 		>
-			<form class="rui-form" data-ref="form" noValidate action={action} method={method}>
+			<form class="rui-form" data-ref="form" noValidate action={action} method={method} enctype={enctype}>
 				{children}
 			</form>
 		</RuiFormElement>
