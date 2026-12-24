@@ -263,12 +263,13 @@ export class RuiTagGroup extends MultiValueFormControl {
 		return tag.getAttribute('data-label') || tag.textContent?.trim() || '';
 	}
 
+	/** @remarks An id does not follow the tag's place, as tags come and go and each keeps the id it has. */
 	private ensureTagIds(): void {
-		this.getTags().forEach((tag, index) => {
+		for (const tag of this.getTags()) {
 			if (needsUniqueId(tag)) {
-				tag.id = `${this.uid}-tag-${index}`;
+				tag.id = uniqueId('rui-tag');
 			}
-		});
+		}
 	}
 
 	private syncList(): void {

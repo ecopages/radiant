@@ -38,6 +38,37 @@ describe('RuiTagGroup', () => {
 		document.body.innerHTML = '';
 	});
 
+	it('gives a tag that takes the place of another an id of its own', async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		const root = createRoot(host);
+		const view = (values: string[]) => (
+			<RuiTagGroup label="Cities">
+				<RuiTagList>
+					{values.map((value) => (
+						<RuiTag key={value} value={value}>
+							{value}
+						</RuiTag>
+					))}
+				</RuiTagList>
+			</RuiTagGroup>
+		);
+		root.render(view(['Rome', 'Paris']));
+		await settled();
+		const paris = host.querySelectorAll('[data-tag]')[1]!;
+		const parisId = paris.id;
+
+		root.render(view(['Paris', 'Oslo']));
+		await settled();
+		(host.querySelector('rui-tag-group') as RuiTagGroupElement).resync();
+
+		const [first, second] = host.querySelectorAll('[data-tag]');
+		expect(first).toBe(paris);
+		expect(first!.id).toBe(parisId);
+		expect(second!.id).not.toBe('');
+		expect(second!.id).not.toBe(parisId);
+	});
+
 	it('leaves authored tags in place until setItems takes over', async () => {
 		const { host, cleanup } = mount(
 			<RuiTagGroup

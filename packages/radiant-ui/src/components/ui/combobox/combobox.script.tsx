@@ -189,7 +189,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		getOpen: () => this.open,
 		getOptions: () => this.collection.getOptions(),
 		getActiveDescendantHost: () => this.getInput(),
-		getOptionIdPrefix: () => `${this.uid}-option`,
+		getOptionIdPrefix: () => 'rui-combobox-option',
 		getPortalContainer: () => resolvePortalContainer(this.portalContainer),
 		onDismiss: () => this.setOpen(false),
 		onPick: (option) => this.select(option),
