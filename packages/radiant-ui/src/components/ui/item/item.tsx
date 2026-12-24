@@ -40,8 +40,8 @@ export type RuiItemProps<Tag extends RuiItemAs = 'div'> = JsxElementProps<HTMLEl
  * One row about one thing: media, a title with a description, and actions, each optional.
  *
  * @remarks
- * `interactive` stretches the link inside `RuiItemTitle` over the row. Buttons and links in `RuiItemActions` stay above
- * it and work alone.
+ * `interactive` stretches the link inside `RuiItemTitle` over the row. Buttons and links anywhere else in the row stay
+ * above it and work alone.
  *
  * @cssclass rui-item - Row root.
  * @cssclass rui-item--plain - No border and no surface.

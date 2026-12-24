@@ -1,3 +1,4 @@
+import { RuiDetails, RuiDetailsPanel, RuiDetailsSummary } from '@ecopages/radiant-ui/details';
 import {
 	RuiDisclosure,
 	RuiDisclosureGroup,
@@ -61,4 +62,20 @@ export const Accordion: Story = docsStory(meta, {
 		</RuiDisclosureGroup>
 	),
 	parameters: { docs: { id: 'disclosure/accordion' } },
+});
+
+export const Native: Story = docsStory(meta, {
+	render: () => (
+		<div>
+			<RuiDetails name="faq" open>
+				<RuiDetailsSummary iconPosition="end">Shipping</RuiDetailsSummary>
+				<RuiDetailsPanel>Delivered in 3–5 business days.</RuiDetailsPanel>
+			</RuiDetails>
+			<RuiDetails name="faq">
+				<RuiDetailsSummary iconPosition="end">Returns</RuiDetailsSummary>
+				<RuiDetailsPanel>Free returns within 30 days.</RuiDetailsPanel>
+			</RuiDetails>
+		</div>
+	),
+	parameters: { docs: { id: 'disclosure/native' } },
 });

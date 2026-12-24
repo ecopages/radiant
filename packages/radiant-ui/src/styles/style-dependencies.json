@@ -199,6 +199,16 @@
 				"@ecopages/radiant-ui/date-range-picker/styles.css"
 			]
 		},
+		"details": {
+			"direct": [
+				"disclosure"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/disclosure/styles.css",
+				"@ecopages/radiant-ui/details/styles.css"
+			]
+		},
 		"dialog": {
 			"direct": [
 				"button",

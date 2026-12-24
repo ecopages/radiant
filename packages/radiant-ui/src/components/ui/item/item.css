@@ -91,8 +91,14 @@
 		border-radius: inherit;
 	}
 
-	.rui-item--interactive .rui-item__actions {
+	/** Actions and any other control in the row stay above the title's link, so they work on their own. */
+	.rui-item--interactive .rui-item__actions,
+	.rui-item--interactive :is(a, button, input, select, textarea, summary, label, [tabindex]):not(.rui-item__title a) {
 		@apply relative z-1;
+	}
+
+	.rui-item--interactive .rui-item__title a[aria-current='page'] {
+		@apply underline underline-offset-2;
 	}
 
 	.rui-item--interactive:has(.rui-item__title a:focus-visible) {
