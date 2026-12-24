@@ -1,6 +1,7 @@
 import type { DocsMetaAny, DocsStoryAny } from '@/lib/docs-stories';
 import { meta as alertMeta, Default as alertDefault } from '@/content/stories/alert';
 import { meta as attachmentMeta, Default as attachmentDefault } from '@/content/stories/attachment';
+import { meta as attachmentListMeta, Default as attachmentListDefault } from '@/content/stories/attachment-list';
 import { meta as autocompleteMeta, Default as autocompleteDefault } from '@/content/stories/autocomplete';
 import { meta as avatarMeta, Default as avatarDefault } from '@/content/stories/avatar';
 import { meta as badgeMeta, Default as badgeDefault } from '@/content/stories/badge';
@@ -90,6 +91,11 @@ export type ThemeLabStory = { slug: string; meta: DocsMetaAny; story: DocsStoryA
 export const themeLabStories: ThemeLabStory[] = [
 	{ slug: 'alert', meta: alertMeta as DocsMetaAny, story: alertDefault as DocsStoryAny },
 	{ slug: 'attachment', meta: attachmentMeta as DocsMetaAny, story: attachmentDefault as DocsStoryAny },
+	{
+		slug: 'attachment-list',
+		meta: attachmentListMeta as DocsMetaAny,
+		story: attachmentListDefault as DocsStoryAny,
+	},
 	{ slug: 'autocomplete', meta: autocompleteMeta as DocsMetaAny, story: autocompleteDefault as DocsStoryAny },
 	{ slug: 'avatar', meta: avatarMeta as DocsMetaAny, story: avatarDefault as DocsStoryAny },
 	{ slug: 'badge', meta: badgeMeta as DocsMetaAny, story: badgeDefault as DocsStoryAny },

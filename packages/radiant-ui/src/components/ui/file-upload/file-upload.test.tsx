@@ -2,11 +2,12 @@ import { createRoot, type JsxRenderable } from '@ecopages/jsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './file-upload.css';
+import '../attachment/attachment.css';
 import '../progress/progress.css';
-import { RuiField } from '../field';
+import { RuiField, RuiFieldError } from '../field';
 import { RuiForm } from '../form';
 import { RuiLabel } from '../label';
-import { RuiFileUpload, type RuiFileUploadElement, type RuiFileUploadProps } from './index';
+import { RuiFileUpload, type AttachmentUpload, type RuiFileUploadElement, type RuiFileUploadProps } from './index';
 
 const settled = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const file = (name: string, size = 3, type = 'text/plain') => new File(['x'.repeat(size)], name, { type });
@@ -24,7 +25,7 @@ describe('rui-file-upload', () => {
 			container,
 			host,
 			input: host.querySelector<HTMLInputElement>('input[type="file"]')!,
-			names: () => [...host.querySelectorAll('.rui-file-upload__name')].map((node) => node.textContent),
+			names: () => [...host.querySelectorAll('.rui-attachment__title')].map((node) => node.textContent),
 			message: () => host.querySelector('[role="status"]')!.textContent,
 		};
 	}
@@ -97,17 +98,37 @@ describe('rui-file-upload', () => {
 		expect(document.activeElement).toBe(input);
 	});
 
-	it('shows the progress and the failure the app reports for a file', async () => {
-		const { host, input, message } = await mount();
-		const upload = file('a.txt');
-		choose(input, upload);
-		host.report(upload, { progress: 40 });
+	it('shows how far an upload is and why it failed, and moves focus when it is tried again', async () => {
+		let end!: { report: (percent: number | null) => void; reject: (error: unknown) => void };
+		const upload: AttachmentUpload = (_, { report }) => {
+			return new Promise((_resolve, reject) => (end = { report, reject }));
+		};
+		const text = (error: unknown) => (error as Error).message;
+		const { host, input } = await mount({ upload, uploadTexts: { error: text } });
+		const said = () =>
+			[...host.querySelectorAll('[role="status"], [aria-live]')].map((node) => node.textContent).join('');
+		await settled();
+		choose(input, file('a.txt'));
+		end.report(40);
+		await settled();
 		expect(host.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('40');
+		expect(said()).toBe('');
 
-		host.report(upload, { progress: 40, error: 'The connection was lost.' });
+		end.reject(new Error('The connection was lost.'));
+		await settled();
 		expect(host.querySelector('[role="progressbar"]')).toBeNull();
-		expect(host.querySelector('.rui-file-upload__error')!.textContent).toBe('The connection was lost.');
-		expect(message()).toBe('a.txt: The connection was lost.');
+		expect(host.querySelector('.rui-attachment')!.textContent).toContain('The connection was lost.');
+		await expect.poll(said).toBe('a.txt: The connection was lost.');
+
+		await userEvent.click(host.querySelector('[aria-label="Try again: a.txt"]')!);
+		expect(host.querySelector('[role="progressbar"]')).not.toBeNull();
+		expect(document.activeElement!.getAttribute('aria-label')).toBe('Remove a.txt');
+	});
+
+	it('says nothing about an upload when the files travel in the form', async () => {
+		const { host, input } = await mount();
+		choose(input, file('a.txt'));
+		expect(host.querySelector('.rui-attachment')!.hasAttribute('data-state')).toBe(false);
 	});
 
 	it('empties with a native reset', async () => {
@@ -157,5 +178,35 @@ describe('rui-file-upload', () => {
 		await userEvent.click(send);
 		await vi.waitFor(() => expect(submitted).toHaveBeenCalledOnce());
 		expect(submitted.mock.calls[0][0].docs.map(({ name }: File) => name)).toEqual(['a.txt', 'b.txt']);
+	});
+
+	it('gives a form what the uploads gave, once they are done', async () => {
+		const submitted = vi.fn();
+		const ends: ((value: string) => void)[] = [];
+		const { container, host, input } = await mountView(
+			<RuiForm onSubmit={submitted}>
+				<RuiField>
+					<RuiLabel>Attachments</RuiLabel>
+					<RuiFieldError />
+					<RuiFileUpload name="docs" multiple upload={() => new Promise((resolve) => ends.push(resolve))}>
+						Drop files here
+					</RuiFileUpload>
+				</RuiField>
+				<button type="submit">Send</button>
+			</RuiForm>,
+		);
+		const send = container.querySelector<HTMLElement>('button[type="submit"]')!;
+		choose(input, file('a.txt'));
+		await userEvent.click(send);
+		await vi.waitFor(() => expect(container.textContent).toContain('a.txt is not uploaded yet.'));
+		expect(submitted).not.toHaveBeenCalled();
+
+		ends[0]('key-a');
+		await vi.waitFor(() => expect(container.textContent).not.toContain('a.txt is not uploaded yet.'));
+		await userEvent.click(send);
+		await vi.waitFor(() => expect(submitted).toHaveBeenCalledOnce());
+		expect(submitted.mock.calls[0][0].docs).toEqual(['key-a']);
+		expect(host.files).toHaveLength(1);
+		expect(ends).toHaveLength(1);
 	});
 });

@@ -12,7 +12,7 @@ import { RuiFileUpload as RuiFileUploadElement, type RuiFileUploadProps } from '
  * @cssclass rui-file-upload - Column of drop area, message and list.
  * @cssclass rui-file-upload__dropzone - Drop area; `data-dragging` while files are over it.
  * @cssclass rui-file-upload__input - Native file input, invisible over the whole drop area.
- * @cssclass rui-file-upload__message - Refused files and failed uploads.
+ * @cssclass rui-file-upload__message - Refused files.
  * @cssclass rui-file-upload__list - List of files.
  */
 export function RuiFileUpload({
@@ -22,6 +22,8 @@ export function RuiFileUpload({
 	accept,
 	required,
 	disabled,
+	upload,
+	uploadTexts,
 	class: className,
 	...props
 }: JsxCustomElementAttributes<RuiFileUploadElement, RuiFileUploadProps>) {
@@ -33,6 +35,8 @@ export function RuiFileUpload({
 			accept={accept}
 			required={required}
 			disabled={disabled}
+			prop:upload={upload}
+			prop:uploadTexts={uploadTexts}
 			class={cx('rui-file-upload', className)}
 		>
 			<label class="rui-file-upload__dropzone" data-ref="dropzone">

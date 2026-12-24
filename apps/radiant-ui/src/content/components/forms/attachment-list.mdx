@@ -1,0 +1,232 @@
+---
+title: Attachment list
+description: An attachment list holds the files somebody adds to a form, and uploads them if you wish.
+---
+
+import { meta as AttachmentListMeta, Default, Uploading } from '@/content/stories/attachment-list';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+# Attachment list
+
+<p class="docs-lede">An attachment list holds the files somebody adds to a form, and uploads them if you wish.</p>
+
+## Try it
+
+<Demo of={Default} meta={AttachmentListMeta} />
+
+## Usage
+
+Place the list and a file input in the same form, such as a [composer](/docs/forms/composer). Files come from the input, or are dropped or pasted anywhere in the form.
+
+```tsx
+import { RuiAttachmentInput, RuiAttachmentList } from '@ecopages/radiant-ui/attachment-list';
+
+<RuiComposer action="/messages" enctype="multipart/form-data">
+	<RuiComposerAttachments>
+		<RuiAttachmentList maxSize={10_000_000} />
+	</RuiComposerAttachments>
+	<RuiComposerInput label="Message" />
+	<RuiComposerFooter>
+		<RuiComposerTools>
+			<RuiAttachmentInput label="Add files" name="files" multiple accept="image/*,.pdf" />
+		</RuiComposerTools>
+		<RuiComposerSend />
+	</RuiComposerFooter>
+</RuiComposer>;
+```
+
+The native input holds every file, whatever way it came, so the form sends them. Without `multipart/form-data` and without the script, a form sends only the names of its files.
+
+Listen to `input` or `change` on the form. They follow a choice, a drop, a paste, a removal, and an upload that ends.
+
+For a form with a drop area of its own, use a [file upload](/docs/forms/file-upload). `upload` and the rest of this page work there too.
+
+## Upload as files are added
+
+Pass `upload`. It gets a file, and gives the string that stands for it. The form sends that string in place of the file.
+
+```tsx
+<RuiAttachmentList upload={upload} />;
+
+async function upload(file: File, { signal }: AttachmentUploadOptions) {
+	const response = await fetch('/uploads', { method: 'POST', body: file, signal });
+	if (!response.ok) throw new Error(`${response.status}`);
+	return (await response.json()).key;
+}
+```
+
+<Canvas of={Uploading} meta={AttachmentListMeta} />
+
+- Three uploads run at a time, in the order of the list.
+- The form is held back while a file is on its way, or failed. A composer says why under the form, and other forms leave that to the browser.
+- An upload that throws or is rejected has failed, and the person can try again. An empty string, or no string, counts as failed too. `fetch` is rejected without a connection, or when the file was changed or deleted on the disk.
+- Removing a file aborts `signal`.
+
+Hide the file input with a class such as `sr-only`, or use `RuiAttachmentInput`. The browser cannot say why the form is held back at an input with `hidden` or `display: none`.
+
+A send that skips the check, such as `form.submit()`, a `formnovalidate` button or an autosave with `new FormData(form)`, gets the string of each file that is done, and the file itself for the others.
+
+### Show the progress
+
+`fetch` does not tell how much it has sent. `XMLHttpRequest` does.
+
+```ts
+function upload(file: File, { signal, report }: AttachmentUploadOptions) {
+	return new Promise<string>((resolve, reject) => {
+		const request = new XMLHttpRequest();
+		request.open('POST', '/uploads');
+		request.upload.onprogress = ({ loaded, total }) => report((loaded / total) * 100);
+		request.onload = () => (request.status === 200 ? resolve(request.responseText) : reject(new Error('Refused')));
+		request.onerror = () => reject(new Error('Offline'));
+		signal.addEventListener('abort', () => request.abort());
+		request.send(file);
+	});
+}
+```
+
+A time limit, a direct upload to your storage, or one that goes on where it stopped all go inside `upload`. For a time limit, pass `AbortSignal.any([signal, AbortSignal.timeout(60_000)])` to `fetch`.
+
+### Say what went wrong
+
+```tsx
+<RuiAttachmentList
+	upload={upload}
+	uploadTexts={{ error: (error) => (navigator.onLine ? 'The server refused it.' : 'You are offline.') }}
+/>
+```
+
+## Upload when the person sends
+
+With `manual` the files wait, and do not hold the form back. `startUploads()` gives `true` once every file is done. It does not repeat a failed upload.
+
+```ts
+composer.addEventListener('submit', async (event) => {
+	event.preventDefault();
+	composer.status = 'sending';
+	const isUploaded = await list.startUploads();
+	composer.status = 'ready';
+	if (isUploaded) await send(new FormData(event.target));
+});
+```
+
+## On the server
+
+One name carries strings and files: strings from `upload`, and files from a form sent without the script. Read both, and check that an upload belongs to the person. Anybody can send the string of somebody else.
+
+```ts
+const form = await request.formData();
+const files = [];
+for (const entry of form.getAll('files')) {
+	if (typeof entry !== 'string') {
+		if (entry.size > 0) files.push(await store(entry, person));
+		continue;
+	}
+	const upload = await findUpload(entry);
+	if (upload?.ownerId !== person.id) return new Response('Unknown file', { status: 400 });
+	files.push(upload);
+}
+```
+
+Check type and size there as well. Delete uploads that no message used after a day: people close the page.
+
+## After the send
+
+Reset the form once you know it was sent. A reset stops the uploads and empties the list, so do not reset after a failed send.
+
+The small pictures belong to the list and end with it. A message on the page makes its own from the file, until the server gives an address.
+
+```ts
+const pictures = list.attachments
+	.map(({ file }) => file)
+	.filter(({ type }) => ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'].includes(type))
+	.map((file) => URL.createObjectURL(file));
+showMessage({ text, pictures });
+await send(new FormData(form));
+form.reset();
+```
+
+Call `URL.revokeObjectURL` for each when the message leaves the page, or shows the address of the server. Do not link to such a URL: a document there runs its scripts with the rights of your page.
+
+## Custom markup
+
+```tsx
+import '@ecopages/radiant-ui/attachment-list';
+
+<form>
+	<rui-attachment-list>
+		<ul data-ref="list"></ul>
+		<p data-ref="message" role="status"></p>
+	</rui-attachment-list>
+	<input class="sr-only" type="file" name="files" aria-label="Add files" multiple />
+</form>;
+```
+
+For your own list, use `createAttachmentsController` from `@ecopages/radiant-ui/controllers`.
+
+## Accessibility
+
+- `RuiAttachmentInput` is a native input: Tab reaches it, and Enter or Space opens the dialog.
+- A screen reader hears refused files, and the outcome of each upload. It does not hear each step of the progress.
+- After a removal, focus moves to the next file, or to the input. After trying again, it moves to the remove button of that file.
+- The pictures are decoration, since the name is next to them.
+
+## API
+
+### `RuiAttachmentList`
+
+| Attribute or property | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | | Name of its file input, for a form with more than one. |
+| `upload` | `(file, { signal, report }) => Promise<string>` | | Uploads a file. A property. |
+| `manual` | `boolean` | `false` | Waits for `startUploads()`. |
+| `uploadTexts` | object | English | `waiting`, `uploading`, `done`, `error`, `retry`, `pending` and `blocked`. A property. |
+| `max-size` | `number` | `0` | Largest file in bytes; `0` is no limit. |
+| `max-files` | `number` | `0` | Most files; `0` is no limit. |
+| `locale` | `string` | browser's | Language of the file sizes. |
+| `remove-label` | `string` | `Remove {label}` | Name of a remove button. |
+| `type-error-text` · `size-error-text` · `count-error-text` | `string` | English | Messages for refused files, with `{name}`, `{size}` and `{count}`. |
+
+| Member | Description |
+| --- | --- |
+| `attachments` | The files with `id`, `state`, `progress`, `value` and `error`. |
+| `files` | The files. Assign to replace them without an event. |
+| `value` | What the form sends for each file: its string, or else the file. |
+| `removeFile(file)` | Takes a file out and sends `input` and `change`. |
+| `startUploads()` | Starts the uploads that wait. |
+
+| Event | Detail | Description |
+| --- | --- | --- |
+| `rui-file-reject` | `{ rejected: { file, reason }[] }` | `reason` is `type`, `size` or `count`. A folder is a `type`. |
+
+### `RuiAttachmentInput`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | - | Accessible name. Required. |
+| `name` | `string` | - | Name the files are submitted under. Required. |
+| `multiple` · `accept` · `disabled` | | - | As on a native file input. |
+| `children` | renderable | a plus | Replaces the icon. |
+
+### Light-DOM contract
+
+| Target | Required | Description |
+| --- | --- | --- |
+| `[data-ref="list"]` | Yes | Empty list; the host renders its items. |
+| `[data-ref="message"]` | No | Live region for refused files. |
+| `input[type="file"]` in the form | Yes | Holds the files. |
+
+The host sets `data-dragging` on the form while files are over it. A composer is highlighted then; style your own form with it.
+
+Out of the page, the uploads stop and the files wait. They start anew if the list comes back. Moving it in the page does not stop them.

@@ -197,6 +197,13 @@
 		"./attachment/styles.css": {
 			"default": "./dist/components/ui/attachment/attachment.css"
 		},
+		"./attachment-list": {
+			"types": "./dist/components/ui/attachment-list/index.d.ts",
+			"import": "./dist/components/ui/attachment-list/index.js"
+		},
+		"./attachment-list/styles.css": {
+			"default": "./dist/components/ui/attachment-list/attachment-list.css"
+		},
 		"./autocomplete": {
 			"types": "./dist/components/ui/autocomplete/index.d.ts",
 			"import": "./dist/components/ui/autocomplete/index.js"

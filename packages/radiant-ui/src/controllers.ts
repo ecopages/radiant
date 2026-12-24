@@ -17,6 +17,18 @@ export {
 	type AnnouncerControllerConfig,
 } from './controllers/announcer-controller';
 export {
+	AttachmentsController,
+	createAttachmentsController,
+	type Attachment,
+	type AttachmentLimits,
+	type AttachmentState,
+	type AttachmentUpload,
+	type AttachmentUploadOptions,
+	type AttachmentsControllerConfig,
+	type RuiFileRejection,
+	type RuiFileRejectionReason,
+} from './controllers/attachments-controller';
+export {
 	CaptionsController,
 	createCaptionsController,
 	type CaptionCue,

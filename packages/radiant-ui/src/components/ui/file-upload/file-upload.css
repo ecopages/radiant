@@ -71,55 +71,7 @@ rui-file-upload {
 		gap: var(--space-2);
 	}
 
-	.rui-file-upload__item {
-		@apply grid items-center border border-border text-on-surface;
-		grid-template-columns: minmax(0, 1fr) auto auto;
-		column-gap: var(--space-inline);
-		row-gap: var(--space-1);
-		padding: var(--space-2) var(--space-3);
-		font-size: var(--text-sm);
-		border-radius: var(--radius-control);
-	}
-
-	.rui-file-upload__item[data-error] {
-		@apply border-error;
-	}
-
-	.rui-file-upload__name {
-		@apply truncate text-on-background;
-	}
-
-	.rui-file-upload__size {
-		@apply tabular-nums;
-		font-size: var(--text-xs);
-	}
-
-	.rui-file-upload__error,
-	.rui-file-upload__progress {
-		grid-column: 1 / -1;
-	}
-
-	.rui-file-upload__error {
-		@apply text-error;
-	}
-
-	.rui-file-upload__remove {
-		@apply inline-flex cursor-pointer items-center justify-center rounded-control border-0 bg-transparent p-0 text-on-surface;
-		inline-size: 1.5rem;
-		block-size: 1.5rem;
-	}
-
-	.rui-file-upload__remove:focus-visible {
-		@apply outline-none ring-2 ring-focus-ring;
-	}
-
-	.rui-file-upload__remove:disabled {
-		@apply cursor-not-allowed opacity-disabled;
-	}
-
-	@media (hover: hover) {
-		.rui-file-upload__remove:hover:not(:disabled) {
-			@apply bg-surface-container text-on-background;
-		}
+	.rui-file-upload__list > .rui-attachment {
+		@apply w-full;
 	}
 }
