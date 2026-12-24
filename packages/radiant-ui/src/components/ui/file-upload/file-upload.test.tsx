@@ -160,6 +160,29 @@ describe('rui-file-upload', () => {
 		expect(names()).toEqual([]);
 	});
 
+	it('drops the message about a refused file with a reset, unless the app holds it back or refuses another', async () => {
+		const { container, input, message } = await mount({ maxSize: 5 });
+		const form = container.querySelector('form')!;
+		const reset = async () => {
+			form.reset();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		};
+		choose(input, file('big.zip', 9));
+		expect(message()).toContain('big.zip is larger than');
+
+		form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+		await reset();
+		expect(message()).toContain('big.zip is larger than');
+
+		await reset();
+		expect(message()).toBe('');
+
+		form.reset();
+		choose(input, file('other.zip', 9));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(message()).toContain('other.zip is larger than');
+	});
+
 	it('shows that files are over the drop area, and nothing else', async () => {
 		const { host } = await mount();
 		const area = host.querySelector<HTMLElement>('[data-ref="dropzone"]')!;

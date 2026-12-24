@@ -108,6 +108,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		getBlockedText: ({ file, state }) => this.uploadText(state === 'error' ? 'blocked' : 'pending', file),
 		onChange: (attachments) => this.onAttachmentsChange(attachments),
 		onReject: (rejected) => {
+			this.rejected = rejected;
 			this.showMessage(rejected.map((rejection) => this.describe(rejection)).join(' '));
 			this.rejectEvent.emit({ rejected });
 		},
@@ -115,6 +116,8 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	private listRoot: { list: HTMLElement; root: ReturnType<typeof createRoot> } | null = null;
 	private readonly announcer = createAnnouncerController(this, { getContainer: () => this });
 	private shown: readonly Attachment[] = [];
+	/** The files that were refused last. */
+	private rejected: readonly RuiFileRejection[] = [];
 
 	protected abstract findInput(): HTMLInputElement | null;
 	protected abstract findDropTarget(): HTMLElement | null;
@@ -182,6 +185,16 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	@onUpdated(['removeLabel', 'locale', 'uploadTexts'])
 	onPresentationUpdated(): void {
 		this.renderList();
+	}
+
+	/** @remarks A later listener can still prevent the reset, and the app can add files right after it, hence the timeout. */
+	@onEvent({ document: true, type: 'reset', options: { capture: true } })
+	onFormReset(event: Event): void {
+		if (event.target !== this.findInput()?.form) return;
+		const { rejected } = this;
+		setTimeout(() => {
+			if (!event.defaultPrevented && rejected === this.rejected) this.showMessage('');
+		}, 0);
 	}
 
 	@onEvent({ selector: '[data-file-remove]', type: 'click' })

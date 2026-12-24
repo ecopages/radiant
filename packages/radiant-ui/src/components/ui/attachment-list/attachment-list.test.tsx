@@ -176,6 +176,16 @@ describe('RuiAttachmentList in a composer', () => {
 		expect(form.checkValidity()).toBe(true);
 	});
 
+	it('drops the message about a refused file with a reset', async () => {
+		const { paste, form, host } = await mount({ maxSize: 1 });
+		const message = host.querySelector('[role="status"]')!;
+		await paste(file('big.zip'));
+		expect(message.textContent).toContain('big.zip is larger than');
+		form.reset();
+		await settle();
+		expect(message.textContent).toBe('');
+	});
+
 	it('keeps the element of each file, so an outcome is not read out again for the one that takes its place', async () => {
 		const { upload, ends } = createUpload();
 		const { paste, container } = await mount({ upload });
