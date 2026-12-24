@@ -3,7 +3,14 @@ import { createRoot } from '@ecopages/jsx/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './conversation.css';
-import { RuiConversation, type RuiConversationViewProps } from './conversation';
+import {
+	RuiConversation,
+	RuiConversationJump,
+	RuiConversationJumpText,
+	RuiConversationMessages,
+	RuiConversationScroller,
+	type RuiConversationPresetProps,
+} from './conversation';
 
 const frames = async (count = 3) => {
 	for (let index = 0; index < count; index += 1) {
@@ -16,7 +23,7 @@ const announced = () => new Promise((resolve) => setTimeout(resolve, 160));
 describe('RuiConversation', () => {
 	afterEach(() => document.body.replaceChildren());
 
-	async function mount(props: Partial<RuiConversationViewProps> = {}, count = 20) {
+	async function mount(props: Partial<RuiConversationPresetProps> = {}, count = 20) {
 		const container = document.createElement('div');
 		document.body.append(container);
 		const messages: JsxRenderable = Array.from({ length: count }, (_, index) => (
@@ -260,6 +267,95 @@ describe('RuiConversation', () => {
 			render(12);
 			await frames();
 			expect(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop).toBeLessThan(2);
+		});
+	});
+
+	describe('composed of its parts', () => {
+		async function compose(first?: JsxRenderable) {
+			const container = document.createElement('div');
+			document.body.append(container);
+			const root = createRoot(container);
+			const render = async (jump: JsxRenderable) => {
+				root.render(
+					<RuiConversation style="height: 200px">
+						<RuiConversationScroller label="Support">
+							<button type="button">Earlier messages</button>
+							<RuiConversationMessages>
+								{Array.from({ length: 20 }, (_, index) => (
+									<li style="height: 50px; flex: none">Earlier {index}</li>
+								))}
+							</RuiConversationMessages>
+						</RuiConversationScroller>
+						{jump}
+					</RuiConversation>,
+				);
+				await frames();
+			};
+			await render(first);
+			const scroller = container.querySelector<HTMLElement>('[role="log"]')!;
+			return {
+				render,
+				scroller,
+				list: container.querySelector('ol')!,
+				jump: () => container.querySelector<HTMLElement>('[data-ref="jump"]'),
+				gapToEnd: () => scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop,
+			};
+		}
+
+		it('follows with content around the messages, and without a button', async () => {
+			const { list, gapToEnd, jump } = await compose();
+			expect(gapToEnd()).toBeLessThan(2);
+			list.append(message('Theirs'));
+			await frames();
+			expect(gapToEnd()).toBeLessThan(2);
+			expect(jump()).toBeNull();
+		});
+
+		it('keeps the icon of a button and names it after what is below', async () => {
+			const { scroller, list, jump, gapToEnd } = await compose(
+				<RuiConversationJump>
+					<svg />
+				</RuiConversationJump>,
+			);
+			expect(jump()!.checkVisibility()).toBe(false);
+			scroller.scrollTop = 100;
+			await frames();
+			expect(jump()!.checkVisibility()).toBe(true);
+			expect(jump()!.getAttribute('aria-label')).toBe('Jump to latest');
+			list.append(message('Theirs'));
+			await frames();
+			expect(jump()!.getAttribute('aria-label')).toBe('1 new');
+			expect(jump()!.querySelector('svg')).not.toBeNull();
+
+			await userEvent.click(jump()!);
+			await expect.poll(gapToEnd).toBeLessThan(2);
+		});
+
+		it('writes the text beside the icon where the app asks for it', async () => {
+			const { scroller, jump } = await compose(
+				<RuiConversationJump>
+					<svg />
+					<RuiConversationJumpText />
+				</RuiConversationJump>,
+			);
+			scroller.scrollTop = 100;
+			await frames();
+			expect(jump()!.textContent).toBe('Jump to latest');
+			expect(jump()!.hasAttribute('aria-label')).toBe(false);
+			expect(jump()!.querySelector('svg')).not.toBeNull();
+		});
+
+		it('sets up a button the app adds later', async () => {
+			const { render, scroller, jump } = await compose();
+			await render(<RuiConversationJump />);
+			expect(jump()!.checkVisibility()).toBe(false);
+			expect(jump()!.textContent).toBe('Jump to latest');
+
+			await render(null);
+			scroller.scrollTop = 100;
+			await frames();
+			await render(<RuiConversationJump />);
+			expect(jump()!.checkVisibility()).toBe(true);
 		});
 	});
 });

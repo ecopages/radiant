@@ -18,8 +18,8 @@ export const CONVERSATION_UNSEEN_LABEL = '{count} new';
  * `<rui-conversation>` — a scrolling log of messages that follows the newest one.
  *
  * The custom element is a behavior host: it does not render the messages. Place light-DOM children that match the
- * contract below, or use the `RuiConversation` view, which stamps the same targets. Then add, change and remove
- * messages in the list as you like.
+ * contract below, or use the `RuiConversation` view and its parts, which stamp the same targets. Then add, change and
+ * remove messages in the list as you like.
  *
  * ## Light-DOM contract
  *
@@ -28,7 +28,9 @@ export const CONVERSATION_UNSEEN_LABEL = '{count} new';
  * - `[data-ref="messages"]` — list whose children are the messages, oldest first.
  *
  * Optional:
- * - `[data-ref="jump"]` — button that returns to the end. Host sets its text and `hidden`.
+ * - `[data-ref="jump"]` — button that returns to the end. Host sets `hidden` and, when it has no elements of its own, its
+ *   text. Otherwise that text is its `aria-label`.
+ * - `[data-ref="jump-text"]` — in the button: host writes the text here instead.
  *
  * Per message:
  * - `aria-busy="true"` — while it is being written. Remove it when the message is complete.
@@ -63,9 +65,10 @@ export class RuiConversation extends RadiantElement {
 
 	@state unseen = 0;
 
-	@ref('scroller') scrollerTarget: HTMLElement | null;
-	@ref('messages') messagesTarget: HTMLElement | null;
+	@ref('scroller', { required: true }) scrollerTarget: HTMLElement | null;
+	@ref('messages', { required: true }) messagesTarget: HTMLElement | null;
 	@ref('jump') jumpTarget: HTMLElement | null;
+	@ref('jump-text') jumpTextTarget: HTMLElement | null;
 
 	private readonly announcer = createAnnouncerController(this, { getContainer: () => this });
 	private readonly stick = createStickToBottomController(this, {
@@ -83,11 +86,26 @@ export class RuiConversation extends RadiantElement {
 		onMutate: (records) => this.announceComplete(records),
 	});
 
-	/** @remarks The element can connect before its parts are in it, so what watches them attaches here again. */
+	/** @remarks Watches its children for parts, and not all descendants, because messages change often. */
+	constructor() {
+		super();
+		createMutationController(this, {
+			getTarget: () => this,
+			options: { childList: true },
+			onMutate: () => this.syncParts(),
+		});
+	}
+
 	protected override onConnected(): void {
+		this.announcer.prepare();
+		this.syncParts();
+	}
+
+	/** @remarks The element can connect before its parts are in it, and the app can add or replace one at any time. */
+	private syncParts(): void {
 		this.stick.attach();
 		this.messageChanges.attach();
-		this.announcer.prepare();
+		this.jumpTarget?.toggleAttribute('hidden', this.atEnd);
 		this.syncJumpText();
 	}
 
@@ -98,10 +116,12 @@ export class RuiConversation extends RadiantElement {
 
 	@onUpdated(['jumpLabel', 'unseenLabel', 'unseen'])
 	syncJumpText(): void {
-		if (this.jumpTarget) {
-			this.jumpTarget.textContent =
-				this.unseen > 0 ? this.unseenLabel.replaceAll('{count}', String(this.unseen)) : this.jumpLabel;
-		}
+		const { jumpTarget: jump, jumpTextTarget } = this;
+		if (!jump) return;
+		const text = this.unseen > 0 ? this.unseenLabel.replaceAll('{count}', String(this.unseen)) : this.jumpLabel;
+		const target = jumpTextTarget ?? (jump.childElementCount === 0 ? jump : null);
+		if (target) target.textContent = text;
+		else jump.setAttribute('aria-label', text);
 	}
 
 	/** @remarks Focus moves to the log, because the button hides at the end and would drop it. */

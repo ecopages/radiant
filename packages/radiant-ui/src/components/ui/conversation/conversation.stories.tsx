@@ -1,8 +1,16 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { RuiAvatar } from '../avatar';
+import { RuiButton } from '../button';
 import { RuiComposer } from '../composer';
 import { RuiMessage, RuiMessageBubble, RuiMessageContent, RuiMessageMarker, RuiMessageMedia } from '../message';
-import { RuiConversation } from './conversation';
+import { RuiIconChevronDown } from '@/lib/icons';
+import {
+	RuiConversation,
+	RuiConversationJump,
+	RuiConversationJumpText,
+	RuiConversationMessages,
+	RuiConversationScroller,
+} from './conversation';
 import { RuiConversation as RuiConversationElement } from './conversation.script';
 
 const meta = {
@@ -46,6 +54,30 @@ export const LongHistory: Story = {
 			index % 3 === 0 ? <Own text={`Question ${index}`} /> : <Theirs text={`Answer ${index}`} />,
 		),
 	},
+};
+
+/** The parts, written out: a button above the messages, and an icon in the button that returns to the end. */
+export const Composed: Story = {
+	render: () => (
+		<RuiConversation style="block-size: 14rem; max-inline-size: 40rem; border: 1px solid var(--border)">
+			<RuiConversationScroller label="Studio">
+				<RuiButton size="sm" variant="ghost">
+					Earlier messages
+				</RuiButton>
+				<RuiConversationMessages>
+					<Theirs text="The kiln is free on Thursday. Shall I book it?" />
+					<Own text="Yes please, all afternoon." />
+					<Theirs text="Booked. Bring the glaze tests, so we can fire them in the same load." />
+					<Own text="I will. How many shelves do we have?" />
+					<Theirs text="Four, and one is half full already." />
+				</RuiConversationMessages>
+			</RuiConversationScroller>
+			<RuiConversationJump>
+				<RuiIconChevronDown />
+				<RuiConversationJumpText />
+			</RuiConversationJump>
+		</RuiConversation>
+	),
 };
 
 /** Sends and streams a reply in the page alone, to show the two components together. */

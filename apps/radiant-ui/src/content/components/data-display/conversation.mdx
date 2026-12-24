@@ -55,6 +55,40 @@ A message can hold a form or a link. While focus is on something inside a messag
 
 Messages added above, such as an earlier page, keep the ones in view in place.
 
+## Composing
+
+With `label`, the conversation builds itself around its messages. Leave `label` out and write the parts yourself to move, replace or leave out the button, or to add something that scrolls with the messages.
+
+```tsx
+import {
+	RuiConversation,
+	RuiConversationJump,
+	RuiConversationJumpText,
+	RuiConversationMessages,
+	RuiConversationScroller,
+} from '@ecopages/radiant-ui/conversation';
+
+<RuiConversation style="block-size: 24rem">
+	<RuiConversationScroller label="Studio">
+		<RuiButton variant="ghost">Earlier messages</RuiButton>
+		<RuiConversationMessages>{messages}</RuiConversationMessages>
+	</RuiConversationScroller>
+	<RuiConversationJump>
+		<RuiIconChevronDown />
+		<RuiConversationJumpText />
+	</RuiConversationJump>
+</RuiConversation>;
+```
+
+| Part | What it draws |
+| --- | --- |
+| `RuiConversationScroller` | The log that scrolls. Takes `label`. |
+| `RuiConversationMessages` | The list of messages. Takes `skipOffscreen`. |
+| `RuiConversationJump` | The button that returns to the end. Without children it shows its text. With children, that text is its name. |
+| `RuiConversationJumpText` | The text, among other content of the button. |
+
+The scroller and the list are required. The button sits over the end of the messages. Give it `style="position: static"` to place it in the flow, after the scroller.
+
 ## A reply that streams in
 
 Set `streaming` on the message, or `aria-busy="true"` on its element, and remove it when the reply is complete. A screen reader then hears the reply once, and not word by word.
@@ -84,7 +118,7 @@ For tens of thousands of messages, the elements themselves cost too much. Render
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `label` | `string` | - | Name of the log. Required. |
+| `label` | `string` | - | Name of the log. Without it, the children are the parts. |
 | `jumpLabel` | `string` | `Jump to latest` | Text of the button. |
 | `unseenLabel` | `string` | `{count} new` | Its text with messages below. |
 | `skipOffscreen` | `boolean` | `false` | Skips messages far from view. |
