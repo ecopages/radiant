@@ -85,8 +85,8 @@ The props build the composer from its parts. Write the parts yourself to put the
 import {
 	RuiComposer,
 	RuiComposerAttachments,
-	RuiComposerBar,
-	RuiComposerField,
+	RuiComposerFooter,
+	RuiComposerInput,
 	RuiComposerSend,
 	RuiComposerStop,
 	RuiComposerTools,
@@ -96,8 +96,8 @@ import {
 	<RuiComposerAttachments>
 		<RuiAttachment name="schedule.pdf" detail="240 kB" />
 	</RuiComposerAttachments>
-	<RuiComposerField label="Message" />
-	<RuiComposerBar>
+	<RuiComposerInput label="Message" />
+	<RuiComposerFooter>
 		<RuiComposerTools>
 			<RuiButton size="sm" variant="ghost" square aria-label="Add a file">
 				<RuiIconPlus />
@@ -105,7 +105,7 @@ import {
 		</RuiComposerTools>
 		<RuiComposerSend />
 		<RuiComposerStop />
-	</RuiComposerBar>
+	</RuiComposerFooter>
 </RuiComposer>;
 ```
 
@@ -113,8 +113,8 @@ import {
 | --- | --- |
 | `RuiComposer` | The form around the parts, and the line for `error` after it. |
 | `RuiComposerAttachments` | A row for the files to send. |
-| `RuiComposerField` | The text field. Its name in the form is the `name` of `RuiComposer`. |
-| `RuiComposerBar` | The bottom row. |
+| `RuiComposerInput` | The text field. Its name in the form is the `name` of `RuiComposer`. |
+| `RuiComposerFooter` | The bottom row. |
 | `RuiComposerTools` | The start of the bottom row. |
 | `RuiComposerSend`, `RuiComposerStop` | The buttons. Place both, and the composer shows the one that fits. |
 
@@ -142,14 +142,14 @@ Leave `RuiComposerStop` out when your app cannot cancel. The send button stays, 
 
 ## Your own editor
 
-Pass it as `field`, or write it in place of `RuiComposerField`. Mark the element the reader writes in with `data-composer-field`, and keep its text in a form control with the composer's `name`, such as a hidden input. An editor that uses Enter itself, such as to pick from a menu, prevents the event's default and the composer does not send.
+Pass it as `input`, or write it in place of `RuiComposerInput`. Mark the element the reader writes in with `data-composer-input`, and keep its text in a form control with the composer's `name`, such as a hidden input. An editor that uses Enter itself, such as to pick from a menu, prevents the event's default and the composer does not send.
 
 ```tsx
 <RuiComposer
 	label="Message"
-	field={
+	input={
 		<my-editor>
-			<div contenteditable="true" role="textbox" aria-label="Message" data-composer-field />
+			<div contenteditable="true" role="textbox" aria-label="Message" data-composer-input />
 			<input type="hidden" name="message" />
 		</my-editor>
 	}
@@ -187,7 +187,7 @@ Pass it as `field`, or write it in place of `RuiComposerField`. Mark the element
 | `allowEmpty` | `boolean` | `false` | Sends with no text too. |
 | `placeholder`, `value` | `string` | - | For the text field. |
 | `action`, `method` | `string` | `post` | For the form. |
-| `field` | renderable | - | Replaces the text field. |
+| `input` | renderable | - | Replaces the text field. |
 | `attachments`, `tools` | renderable | - | Above the text field, and in the bottom row. |
 | `sendLabel`, `stopLabel` | `string` | `Send`, `Stop` | Names of the buttons. |
 

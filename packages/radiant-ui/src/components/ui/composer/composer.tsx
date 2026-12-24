@@ -20,8 +20,8 @@ export type RuiComposerPresetProps = {
 	placeholder?: string;
 	/** Text to start with. */
 	value?: string;
-	/** Replaces the text field. Mark what the reader writes in with `data-composer-field`. */
-	field?: JsxRenderable;
+	/** Replaces the text field. Mark what the reader writes in with `data-composer-input`. */
+	input?: JsxRenderable;
 	/** Above the text field, such as the files to send. */
 	attachments?: JsxRenderable;
 	/** Start of the bottom row, such as buttons that add a file. */
@@ -35,7 +35,7 @@ export type RuiComposerPresetProps = {
 
 /** The composed form: the parts, written out. */
 export type RuiComposerComposedProps = { [Key in Exclude<keyof RuiComposerPresetProps, 'children'>]?: never } & {
-	/** `RuiComposerField` and the other parts, or anything else between them. They go in the form. */
+	/** `RuiComposerInput` and the other parts, or anything else between them. They go in the form. */
 	children: JsxRenderable;
 };
 
@@ -69,7 +69,7 @@ export function RuiComposer({
 	value,
 	action,
 	method = 'post',
-	field,
+	input,
 	attachments,
 	tools,
 	sendLabel,
@@ -85,12 +85,12 @@ export function RuiComposer({
 			<form class="rui-composer__form" data-ref="form" action={action} method={method}>
 				{children ?? [
 					attachments ? <RuiComposerAttachments>{attachments}</RuiComposerAttachments> : null,
-					field ?? <ComposerTextarea name={name} label={label!} placeholder={placeholder} value={value} />,
-					<RuiComposerBar>
+					input ?? <ComposerTextarea name={name} label={label!} placeholder={placeholder} value={value} />,
+					<RuiComposerFooter>
 						<RuiComposerTools>{tools}</RuiComposerTools>
 						<RuiComposerSend aria-label={sendLabel} />
 						<RuiComposerStop aria-label={stopLabel} />
-					</RuiComposerBar>,
+					</RuiComposerFooter>,
 				]}
 			</form>
 			<p class="rui-composer__error" data-ref="error" role="alert">
@@ -116,21 +116,21 @@ type ComposerTextareaProps = NativeTextareaProps & {
 	value?: string;
 };
 
-export type RuiComposerFieldProps = ComposerTextareaProps & {
+export type RuiComposerInputProps = ComposerTextareaProps & {
 	/** Set it on `RuiComposer`, which writes it here. */
 	name?: never;
 };
 
 /**
- * Text field that grows. Stamps `[data-composer-field]`.
+ * Text field that grows. Stamps `[data-composer-input]`.
  *
  * @remarks
  * `RuiComposer` owns `name`, so the two cannot differ: the element writes its own on the text field, on the server too.
  * For an editor of your own, write that in place of this part.
  *
- * @cssclass rui-composer__field - Text field.
+ * @cssclass rui-composer__input - Text field.
  */
-export function RuiComposerField(props: RuiComposerFieldProps) {
+export function RuiComposerInput(props: RuiComposerInputProps) {
 	return <ComposerTextarea {...props} />;
 }
 
@@ -148,8 +148,8 @@ function ComposerTextarea({
 			rows={1}
 			enterkeyhint="send"
 			{...props}
-			class={cx('rui-composer__field', className)}
-			data-composer-field
+			class={cx('rui-composer__input', className)}
+			data-composer-input
 			aria-label={label}
 		>
 			{value}
@@ -160,10 +160,10 @@ function ComposerTextarea({
 /**
  * Bottom row, for the tools and the buttons.
  *
- * @cssclass rui-composer__bar - Bottom row.
+ * @cssclass rui-composer__footer - Bottom row.
  */
-export function RuiComposerBar({ class: className, ...props }: JsxElementProps<HTMLDivElement>) {
-	return <div {...props} class={cx('rui-composer__bar', className)} />;
+export function RuiComposerFooter({ class: className, ...props }: JsxElementProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rui-composer__footer', className)} />;
 }
 
 /**

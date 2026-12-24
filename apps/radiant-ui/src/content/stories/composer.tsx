@@ -1,7 +1,7 @@
 import {
 	RuiComposer,
-	RuiComposerBar,
-	RuiComposerField,
+	RuiComposerFooter,
+	RuiComposerInput,
 	RuiComposerSend,
 	type RuiComposerStatus,
 } from '@ecopages/radiant-ui/composer';
@@ -48,10 +48,10 @@ export const WithoutStop: Story = docsStory(meta, {
 			style="inline-size: min(100%, 36rem)"
 			on:submit={(event: SubmitEvent) => event.preventDefault()}
 		>
-			<RuiComposerField label="Message" placeholder={args.placeholder} value="Is the kiln free?" />
-			<RuiComposerBar>
+			<RuiComposerInput label="Message" placeholder={args.placeholder} value="Is the kiln free?" />
+			<RuiComposerFooter>
 				<RuiComposerSend />
-			</RuiComposerBar>
+			</RuiComposerFooter>
 		</RuiComposer>
 	),
 	args: { status: 'sending' },

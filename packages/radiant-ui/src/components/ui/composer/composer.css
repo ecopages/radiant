@@ -19,7 +19,7 @@ rui-composer {
 		border-radius: var(--rui-composer-radius);
 	}
 
-	.rui-composer__form:has(.rui-composer__field:focus-visible) {
+	.rui-composer__form:has(.rui-composer__input:focus-visible) {
 		outline: var(--focus-ring-width) solid var(--focus-ring);
 	}
 
@@ -28,7 +28,7 @@ rui-composer {
 		gap: var(--space-2);
 	}
 
-	.rui-composer__field {
+	.rui-composer__input {
 		@apply w-full resize-none border-0 bg-transparent text-inherit;
 		field-sizing: content;
 		min-block-size: 2lh;
@@ -39,11 +39,11 @@ rui-composer {
 		font-size: var(--text-control-input);
 	}
 
-	.rui-composer__field::placeholder {
+	.rui-composer__input::placeholder {
 		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
 	}
 
-	.rui-composer__bar {
+	.rui-composer__footer {
 		@apply flex items-end justify-end;
 		gap: var(--space-2);
 	}

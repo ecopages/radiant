@@ -1,14 +1,14 @@
 export {
 	RuiComposer,
 	RuiComposerAttachments,
-	RuiComposerBar,
-	RuiComposerField,
+	RuiComposerFooter,
+	RuiComposerInput,
 	RuiComposerSend,
 	RuiComposerStop,
 	RuiComposerTools,
 	type RuiComposerButtonProps,
 	type RuiComposerComposedProps,
-	type RuiComposerFieldProps,
+	type RuiComposerInputProps,
 	type RuiComposerPresetProps,
 	type RuiComposerViewProps,
 } from './composer';

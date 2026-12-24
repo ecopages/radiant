@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	RuiComposer,
 	RuiComposerAttachments,
-	RuiComposerBar,
-	RuiComposerField,
+	RuiComposerFooter,
+	RuiComposerInput,
 	RuiComposerSend,
 	RuiComposerStop,
 	RuiComposerTools,
@@ -38,27 +38,43 @@ describe('RuiComposer SSR', () => {
 		const composed = renderToString(
 			<RuiComposer>
 				<RuiComposerAttachments>schedule.pdf</RuiComposerAttachments>
-				<RuiComposerField label="Message" placeholder="Write" value="Hi" />
-				<RuiComposerBar>
+				<RuiComposerInput label="Message" placeholder="Write" value="Hi" />
+				<RuiComposerFooter>
 					<RuiComposerTools>Add</RuiComposerTools>
 					<RuiComposerSend />
 					<RuiComposerStop />
-				</RuiComposerBar>
+				</RuiComposerFooter>
 			</RuiComposer>,
 		);
 		expect(composed).toBe(preset);
 	});
 
-	it('names the text field after the composer in the composed form', () => {
-		const html = withRadiantServerCustomElementRenderBridge(() =>
-			renderToString(
-				<RuiComposer name="body">
-					<RuiComposerField label="Message" />
-				</RuiComposer>,
-			),
+	it('names the text field without the script or the server bridge', () => {
+		const preset = renderToString(<RuiComposer label="Message" name="body" />);
+		expect(preset).toMatch(/<textarea[^>]*name="body"/);
+		const composed = renderToString(
+			<RuiComposer>
+				<RuiComposerInput label="Message" name="body" />
+			</RuiComposer>,
 		);
-		expect(html).toMatch(/<textarea[^>]*name="body"/);
-		expect(html).not.toContain('name="message"');
+		expect(composed).toMatch(/<textarea[^>]*name="body"/);
+	});
+
+	it('leaves the send button usable without the script while the app is busy', () => {
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(<RuiComposer label="Message" status="sending" />),
+		);
+		expect(html).toMatch(/<button[^>]*data-ref="send"/);
+		expect(html).not.toMatch(/<button[^>]*(disabled| hidden)/);
+	});
+
+	it('draws only the parts it is given, also when there are none', () => {
+		expect(renderToString(<RuiComposer>{null}</RuiComposer>)).not.toContain('<textarea');
+	});
+
+	it('keeps the stop button from sending the form', () => {
+		const props = { type: 'submit' } as object;
+		expect(renderToString(<RuiComposerStop {...props} />)).toMatch(/type="button"/);
 	});
 
 	it('takes another icon and name for the buttons', () => {

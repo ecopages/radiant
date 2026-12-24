@@ -38,7 +38,7 @@ const DOUBLE_PRESS_MS = 500;
  *
  * Required:
  * - `<form data-ref="form">` — a native form, so it sends before the script runs.
- * - `[data-composer-field]` — what the reader writes in: a `<textarea>`, or an editor of your own. Host sets the `name`
+ * - `[data-composer-input]` — what the reader writes in: a `<textarea>`, or an editor of your own. Host sets the `name`
  *   of a `<textarea>`.
  * - `[data-ref="send"]` — submit button. Host sets `aria-disabled` while a send is held back, and hides it while the
  *   stop button shows.
@@ -79,7 +79,7 @@ export class RuiComposer extends RadiantElement {
 	@ref('stop') stopTarget: HTMLButtonElement | null;
 	@ref('error') errorTarget: HTMLElement | null;
 
-	@query('[data-composer-field]') fieldTarget: HTMLElement | null;
+	@query('[data-composer-input]') inputTarget: HTMLElement | null;
 
 	@event({ name: 'rui-stop', bubbles: true, composed: true })
 	stopEvent: EventEmitter<void>;
@@ -109,7 +109,7 @@ export class RuiComposer extends RadiantElement {
 	/** @remarks On the server too, so the form sends the text under this name without the script. */
 	@onUpdated('name')
 	syncName(): void {
-		this.querySelector('textarea[data-composer-field]')?.setAttribute('name', this.name);
+		this.querySelector('textarea[data-composer-input]')?.setAttribute('name', this.name);
 	}
 
 	/**
@@ -124,7 +124,7 @@ export class RuiComposer extends RadiantElement {
 			const [shown, hidden] = this.isBusy() ? [stop, send] : [send, stop];
 			const moveFocus = hidden === (this.getRootNode() as Document | ShadowRoot).activeElement;
 			shown.hidden = false;
-			if (moveFocus) this.fieldTarget?.focus();
+			if (moveFocus) this.inputTarget?.focus();
 			hidden.hidden = true;
 		}
 		for (const button of [send, stop]) button?.toggleAttribute('data-busy', this.status === 'sending');
@@ -159,8 +159,8 @@ export class RuiComposer extends RadiantElement {
 	 * An Enter that is held down since it pressed stop, or the second of two quick ones, arrives here because focus moved
 	 * to the text field. It does not send the draft in it.
 	 */
-	@onEvent({ selector: '[data-composer-field]', type: 'keydown' })
-	onFieldKeydown(event: KeyboardEvent): void {
+	@onEvent({ selector: '[data-composer-input]', type: 'keydown' })
+	onInputKeydown(event: KeyboardEvent): void {
 		const composing = event.isComposing || event.keyCode === 229;
 		if (event.key !== 'Enter' || event.shiftKey || event.altKey || composing || event.defaultPrevented) return;
 		event.preventDefault();
@@ -228,7 +228,7 @@ export class RuiComposer extends RadiantElement {
 
 	/** Grows the text field with its text where CSS cannot. */
 	private grow(): void {
-		const field = this.querySelector('textarea[data-composer-field]');
+		const field = this.querySelector('textarea[data-composer-input]');
 		if (!(field instanceof HTMLTextAreaElement) || CSS.supports(GROWS_IN_CSS, 'content')) return;
 		field.style.blockSize = 'auto';
 		field.style.blockSize = `${field.scrollHeight}px`;

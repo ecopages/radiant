@@ -4,8 +4,8 @@ import { userEvent } from 'vitest/browser';
 import './composer.css';
 import {
 	RuiComposer,
-	RuiComposerBar,
-	RuiComposerField,
+	RuiComposerFooter,
+	RuiComposerInput,
 	RuiComposerSend,
 	RuiComposerStop,
 	type RuiComposerPresetProps,
@@ -182,7 +182,7 @@ describe('RuiComposer', () => {
 						editor.querySelector('input')!.value = editor.textContent ?? '';
 					}}
 				>
-					<div contenteditable="true" role="textbox" aria-label="Message" data-composer-field />
+					<div contenteditable="true" role="textbox" aria-label="Message" data-composer-input />
 					<input type="hidden" name="message" />
 				</div>
 			),
@@ -333,6 +333,16 @@ describe('RuiComposer', () => {
 			expect(stopped).toHaveBeenCalledOnce();
 		});
 
+		it('reads an editor of the app by its text, or its value', async () => {
+			const { host, send } = await mount({
+				input: <div contenteditable="true" role="textbox" aria-label="Message" data-composer-input />,
+			});
+			expect(send.getAttribute('aria-disabled')).toBe('true');
+			await userEvent.click(host.querySelector('[role="textbox"]')!);
+			await userEvent.keyboard('Hi');
+			expect(send.getAttribute('aria-disabled')).toBe('false');
+		});
+
 		it('does not send the draft when Enter on stop is held or pressed twice, and sends it on a later Enter', async () => {
 			const { render, sent, stopped, field, stop } = await chat({ value: 'Half a dra' });
 			render('streaming');
@@ -367,7 +377,14 @@ describe('RuiComposer', () => {
 	});
 
 	describe('composed of its parts', () => {
-		type Parts = { name?: string; stop?: boolean; field?: boolean; status?: RuiComposerStatus; error?: string };
+		type Parts = {
+			name?: string;
+			placeholder?: string;
+			stop?: boolean;
+			second?: boolean;
+			status?: RuiComposerStatus;
+			error?: string;
+		};
 
 		async function compose(first: Parts = {}) {
 			const container = document.createElement('div');
@@ -378,14 +395,15 @@ describe('RuiComposer', () => {
 				event.preventDefault();
 				sent([...new FormData(event.target as HTMLFormElement)]);
 			});
-			const render = async ({ stop = true, field = true, ...props }: Parts) => {
+			const render = async ({ stop = true, second, name, placeholder, ...props }: Parts) => {
 				root.render(
 					<RuiComposer {...props}>
-						{field ? <RuiComposerField label="Message" value="Hello" /> : null}
-						<RuiComposerBar>
+						<RuiComposerInput label="Message" name={name} placeholder={placeholder} value="Hello" />
+						{second ? <RuiComposerInput label="Another" /> : null}
+						<RuiComposerFooter>
 							<RuiComposerSend />
 							{stop ? <RuiComposerStop /> : null}
-						</RuiComposerBar>
+						</RuiComposerFooter>
 					</RuiComposer>,
 				);
 				await settle();
@@ -407,19 +425,14 @@ describe('RuiComposer', () => {
 			expect(alert.textContent).toBe('No connection.');
 		});
 
-		it('sends the text under the name of the composer, also after a change and for a field added later', async () => {
-			const { render, sent, send, field } = await compose({ name: 'body' });
+		it('sends the text under the name of its field, also after a render that changes another prop', async () => {
+			const { render, sent, field, send } = await compose({ name: 'body' });
+			await render({ name: 'body', placeholder: 'Write' });
+			expect(field().placeholder).toBe('Write');
 			expect(send.getAttribute('aria-disabled')).toBe('false');
 			await userEvent.click(field());
 			await userEvent.keyboard('{Enter}');
-			await render({ name: 'text' });
-			await userEvent.click(field());
-			await userEvent.keyboard('{Enter}');
-			await render({ name: 'text', field: false });
-			await render({ name: 'text' });
-			await userEvent.click(field());
-			await userEvent.keyboard('{Enter}');
-			expect(sent.mock.calls).toEqual([[[['body', 'Hello']]], [[['text', 'Hello']]], [[['text', 'Hello']]]]);
+			expect(sent.mock.calls).toEqual([[[['body', 'Hello']]]]);
 		});
 
 		it('keeps the send button, held back, and its focus without a stop button', async () => {
@@ -450,6 +463,29 @@ describe('RuiComposer', () => {
 			await render({ stop: true, status: 'streaming' });
 			expect(stop()!.checkVisibility()).toBe(true);
 			expect(send.checkVisibility()).toBe(false);
+		});
+
+		it.each(['ready', 'streaming'] as const)(
+			'shows the send button again when the app removes the stop button while it is %s',
+			async (status) => {
+				const { render, send, stop } = await compose({ stop: false });
+				await render({ stop: true, status: 'sending' });
+				expect(stop()!.checkVisibility()).toBe(true);
+				expect(send.checkVisibility()).toBe(false);
+
+				await render({ stop: false, status });
+				expect(send.checkVisibility()).toBe(true);
+				expect(send.getAttribute('aria-disabled')).toBe(String(status === 'streaming'));
+			},
+		);
+
+		it('warns about a second text field in development', async () => {
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			await compose();
+			expect(warn).not.toHaveBeenCalled();
+			await compose({ second: true });
+			expect(warn).toHaveBeenCalledWith(expect.stringContaining('one text field'));
+			warn.mockRestore();
 		});
 
 		it('does not read the error out again when a part changes', async () => {

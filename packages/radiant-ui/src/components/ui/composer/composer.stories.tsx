@@ -5,8 +5,8 @@ import { RuiIconPlus } from '@/lib/icons';
 import {
 	RuiComposer,
 	RuiComposerAttachments,
-	RuiComposerBar,
-	RuiComposerField,
+	RuiComposerFooter,
+	RuiComposerInput,
 	RuiComposerSend,
 	RuiComposerStop,
 	RuiComposerTools,
@@ -62,8 +62,8 @@ export const Composed: Story = {
 			<RuiComposerAttachments>
 				<RuiAttachment name="schedule.pdf" detail="240 kB" />
 			</RuiComposerAttachments>
-			<RuiComposerField label="Message" placeholder="Write a message" value="Here is the schedule." />
-			<RuiComposerBar>
+			<RuiComposerInput label="Message" placeholder="Write a message" value="Here is the schedule." />
+			<RuiComposerFooter>
 				<RuiComposerTools>
 					<RuiButton size="sm" variant="ghost" square aria-label="Add a file">
 						<RuiIconPlus />
@@ -71,7 +71,7 @@ export const Composed: Story = {
 				</RuiComposerTools>
 				<RuiComposerSend square={false}>Send</RuiComposerSend>
 				<RuiComposerStop />
-			</RuiComposerBar>
+			</RuiComposerFooter>
 		</RuiComposer>
 	),
 };
@@ -84,10 +84,10 @@ export const WithoutStop: Story = {
 			style="max-inline-size: 40rem"
 			on:submit={(event: SubmitEvent) => event.preventDefault()}
 		>
-			<RuiComposerField label="Message" value="Is the kiln free?" />
-			<RuiComposerBar>
+			<RuiComposerInput label="Message" value="Is the kiln free?" />
+			<RuiComposerFooter>
 				<RuiComposerSend />
-			</RuiComposerBar>
+			</RuiComposerFooter>
 		</RuiComposer>
 	),
 };
@@ -95,14 +95,14 @@ export const WithoutStop: Story = {
 /** An editor that keeps its text in a hidden input, which the form and the composer read. */
 export const OwnEditor: Story = {
 	args: {
-		field: (
+		input: (
 			<div on:input={copyToInput}>
 				<div
 					contenteditable="true"
 					role="textbox"
 					aria-multiline="true"
 					aria-label="Message"
-					data-composer-field
+					data-composer-input
 					style="min-block-size: 3rem; padding: 0.25rem 0.5rem; outline: none"
 				/>
 				<input type="hidden" name="message" />
