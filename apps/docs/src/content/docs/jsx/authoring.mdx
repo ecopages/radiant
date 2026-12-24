@@ -53,6 +53,8 @@ A `key` prop on a function component or fragment preserves child ownership acros
 <Row key={item.id} item={item} />
 ```
 
+A single child can have a key too. When it changes, the runtime removes the element, with its listeners and state, and creates a new one. As in a list, `1` and `"1"` are different keys.
+
 `key` is consumed by the runtime and is never rendered as an attribute.
 
 ## Binding Prefixes

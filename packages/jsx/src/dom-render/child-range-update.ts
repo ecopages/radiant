@@ -13,13 +13,17 @@ import {
 	createNodesFromValue,
 	getIterableChildren,
 	getKeyedChildren,
+	hasSameKeys,
 	isIterableRenderable,
 	isReactiveChildSource,
 	isTemplateResultLike,
+	readKeys,
 	runPassOf,
 	runRangePass,
 	subscribeToReactiveChildSource,
 	unwrapKeyedValue,
+	unwrapListEntry,
+	withKeys,
 } from './runtime-helpers.ts';
 import type {
 	ChildRange,
@@ -39,6 +43,9 @@ import type {
  * This is the main child-part update engine. It handles subscriptions, keyed
  * iterables, mixed iterables, nested template instances, primitive text, and
  * generic node content through a single structural state machine.
+ *
+ * @remarks A value whose keys differ from those of the current content, or that gained or lost a key, replaces it, as
+ * a changed key does in a list.
  */
 export function updateRangeContent(
 	range: ChildRange,
@@ -47,13 +54,33 @@ export function updateRangeContent(
 	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
 ): MountedRangeContent {
-	const nextValue = unwrapKeyedValue(value);
+	const keys = readKeys(value);
+	const content = hasSameKeys(current.keys, keys) ? current : resetRange(range, current);
+	const nextContent = updateMatchedContent(range, unwrapKeyedValue(value), content, rootTarget, deferredProperties);
+	return withKeys(nextContent, keys);
+}
+
+/**
+ * Reconciles content whose keys are those of the next value.
+ *
+ * @remarks The content of a subscription has the keys of the value that its source emitted. They do not match those of
+ * a value outside the source, so keyed content is replaced when the subscription ends.
+ */
+function updateMatchedContent(
+	range: ChildRange,
+	nextValue: unknown,
+	current: MountedRangeContent,
+	rootTarget: HTMLElement,
+	deferredProperties: DeferredPropertyBinding[],
+): MountedRangeContent {
 	if (current.kind === 'subscription' && isReactiveChildSource(nextValue) && current.source === nextValue)
 		return current;
-	const currentContent = current.kind === 'subscription' ? releaseMountedSubscription(current) : current;
+	const released = current.kind === 'subscription' ? releaseMountedSubscription(current) : undefined;
 	if (isReactiveChildSource(nextValue)) {
-		return mountReactiveChildSource(range, nextValue, currentContent, rootTarget);
+		if (!released && current.keys) current.keys = undefined;
+		return mountReactiveChildSource(range, nextValue, released ?? current, rootTarget);
 	}
+	const currentContent = released?.keys ? resetRange(range, released) : (released ?? current);
 	const nextKind = classifyChildValue(nextValue);
 
 	if (nextKind === 'iterable') {
@@ -87,10 +114,6 @@ function migrateMixedListToKeyed(current: MountedMixedList): MountedRangeContent
 	return { kind: 'keyed-list', records: keyedRecords };
 }
 
-/**
- * @remarks A range that renders nothing again is not cleared: whatever it holds by then was put there by other code,
- * such as a custom element painting into an element its view left empty.
- */
 function updateSingleChildContent(
 	range: ChildRange,
 	nextValue: unknown,
@@ -109,7 +132,7 @@ function updateSingleChildContent(
 	}
 
 	if (nextKind === 'empty') {
-		return currentContent.kind === 'empty' ? currentContent : replaceMountedRangeWithEmpty(range, currentContent);
+		return resetRange(range, currentContent);
 	}
 
 	if (nextKind === 'text' && currentContent.kind === 'text') {
@@ -148,7 +171,14 @@ function classifyChildValue(value: unknown): 'empty' | 'iterable' | 'template' |
 	return canRenderAsTextNode(value) ? 'text' : 'nodes';
 }
 
-function replaceMountedRangeWithEmpty(range: ChildRange, current: MountedRangeContent): MountedRangeContent {
+/**
+ * Disposes and removes a range's content.
+ *
+ * @remarks An empty range is not cleared: whatever it holds by then was put there by other code, such as a custom
+ * element painting into an element its view left empty.
+ */
+function resetRange(range: ChildRange, current: MountedRangeContent): MountedRangeContent {
+	if (current.kind === 'empty') return current;
 	disposeMountedRangeContent(current);
 	clearRange(range);
 	return { kind: 'empty' };
@@ -298,7 +328,7 @@ function mountRangeRecord(
 			);
 			const record: MountedRangeRecord = {
 				end: element,
-				mounted: { instance, kind: 'template' },
+				mounted: withKeys({ instance, kind: 'template' }, readKeys(value)),
 				start: element,
 				value,
 			};
@@ -313,7 +343,8 @@ function mountRangeRecord(
 			rootTarget,
 			deferredProperties,
 		);
-		const record: MountedRangeRecord = { end, mounted: { instance, kind: 'template' }, start, value };
+		const mounted = withKeys<MountedRangeContent>({ instance, kind: 'template' }, readKeys(value));
+		const record: MountedRangeRecord = { end, mounted, start, value };
 		register(record);
 		parent.insertBefore(fragment, referenceNode);
 		return record;
@@ -347,7 +378,7 @@ function updateKeyedRecord(
 /**
  * Renders `value` into a record.
  *
- * @remarks A record that is one element takes a value of the same shape in place. Any other value replaces the
+ * @remarks A record that is one element takes a value of the same shape and keys in place. Any other value replaces the
  * element, so the record gets markers first: around the element, or before `referenceNode` when other code moved the
  * element out of `parent`.
  */
@@ -364,7 +395,11 @@ function updateRecordContent(
 	if (start === record.end && mounted.kind === 'template') {
 		const template = unwrapKeyedValue(value);
 
-		if (isTemplateResultLike(template) && patchTemplate(mounted.instance, template, deferredProperties)) return;
+		const isPatched =
+			isTemplateResultLike(template) &&
+			hasSameKeys(mounted.keys, readKeys(value)) &&
+			patchTemplate(mounted.instance, template, deferredProperties);
+		if (isPatched) return;
 		Object.assign(record, bracketNodes(parent, start.parentNode === parent ? [start] : [], referenceNode));
 	}
 
@@ -575,7 +610,7 @@ function updateKeyedMixedChildren(
 		}
 
 		entries.push({ key, record: record ?? createRangeRecord(parent, range.end) });
-		values.push(child);
+		values.push(unwrapListEntry(child));
 	}
 
 	let insertionPoint: ChildNode | null = range.end;
