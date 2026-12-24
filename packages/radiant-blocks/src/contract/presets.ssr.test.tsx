@@ -32,6 +32,17 @@ import {
 	RbChronicleTitle,
 } from '../blocks/chronicle/chronicle';
 import {
+	RbComparison,
+	RbComparisonCell,
+	RbComparisonColumn,
+	RbComparisonGroup,
+	RbComparisonHead,
+	RbComparisonIntro,
+	RbComparisonMark,
+	RbComparisonRow,
+	RbComparisonTable,
+} from '../blocks/comparison/comparison';
+import {
 	RbFact,
 	RbFactGroup,
 	RbFactGroupTitle,
@@ -282,6 +293,39 @@ const cases: [block: string, preset: () => JsxRenderable, composed: () => JsxRen
 					</RbChronicleEntry>
 				</RbChronicleEntries>
 			</RbChronicle>
+		),
+	],
+	[
+		'comparison',
+		() => (
+			<RbComparison
+				title="Title"
+				tableLabel="Table"
+				featureLabel="Feature"
+				yesLabel="Yes"
+				noLabel="No"
+				columns={['One', 'Two']}
+				groups={[{ title: 'Group', rows: [{ label: 'Row', values: [true, 'Words'] }] }]}
+			/>
+		),
+		() => (
+			<RbComparison>
+				<RbComparisonIntro title="Title" />
+				<RbComparisonTable label="Table">
+					<RbComparisonHead featureLabel="Feature">
+						<RbComparisonColumn>One</RbComparisonColumn>
+						<RbComparisonColumn>Two</RbComparisonColumn>
+					</RbComparisonHead>
+					<RbComparisonGroup title="Group">
+						<RbComparisonRow label="Row">
+							<RbComparisonCell>
+								<RbComparisonMark included label="Yes" />
+							</RbComparisonCell>
+							<RbComparisonCell>Words</RbComparisonCell>
+						</RbComparisonRow>
+					</RbComparisonGroup>
+				</RbComparisonTable>
+			</RbComparison>
 		),
 	],
 	[

@@ -82,6 +82,13 @@
 		"./chronicle/styles.css": {
 			"default": "./dist/blocks/chronicle/chronicle.css"
 		},
+		"./comparison": {
+			"types": "./dist/blocks/comparison/index.d.ts",
+			"import": "./dist/blocks/comparison/index.js"
+		},
+		"./comparison/styles.css": {
+			"default": "./dist/blocks/comparison/comparison.css"
+		},
 		"./facts": {
 			"types": "./dist/blocks/facts/index.d.ts",
 			"import": "./dist/blocks/facts/index.js"

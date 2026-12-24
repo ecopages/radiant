@@ -649,6 +649,10 @@
 			"types": "./dist/components/ui/table/index.d.ts",
 			"import": "./dist/components/ui/table/index.js"
 		},
+		"./table/view": {
+			"types": "./dist/components/ui/table/view.d.ts",
+			"import": "./dist/components/ui/table/view.js"
+		},
 		"./table/styles.css": {
 			"default": "./dist/components/ui/table/table.css"
 		},

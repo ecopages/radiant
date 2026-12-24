@@ -24,6 +24,19 @@
 				"@ecopages/radiant-blocks/chronicle/styles.css"
 			]
 		},
+		"comparison": {
+			"components": [
+				"table",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/checkbox/styles.css",
+				"@ecopages/radiant-ui/table/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/comparison/styles.css"
+			]
+		},
 		"facts": {
 			"components": [
 				"headline",

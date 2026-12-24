@@ -1,0 +1,111 @@
+@layer components {
+	.rb-comparison {
+		--rb-comparison-name: 2;
+		--rb-comparison-offset: 0px;
+		container: rb-comparison / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-comparison__inner {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-8);
+	}
+
+	/** Clipped and not scrolled, so the column headers can stick to the page. */
+	.rb-comparison .rb-comparison__frame {
+		overflow: clip;
+	}
+
+	/**
+	 * Rows of equal shares, so a value stays under its column header at every width. The parts state their table
+	 * roles, which the change of `display` leaves in place.
+	 */
+	.rb-comparison .rb-comparison__table {
+		display: block;
+		inline-size: 100%;
+		min-inline-size: 0;
+	}
+
+	.rb-comparison__table :is(thead, tbody) {
+		display: block;
+	}
+
+	.rb-comparison__table tr {
+		display: flex;
+	}
+
+	.rb-comparison__table :is(th, td) {
+		display: block;
+		flex: 1 1 0;
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+		text-align: center;
+	}
+
+	.rb-comparison__table :is(.rb-comparison__feature, .rb-comparison__name) {
+		flex-grow: var(--rb-comparison-name);
+		text-align: start;
+	}
+
+	.rb-comparison__table .rb-comparison__group-title {
+		background: var(--surface);
+		font-weight: var(--weight-semibold);
+		text-align: start;
+	}
+
+	.rb-comparison__head {
+		position: sticky;
+		inset-block-start: var(--rb-comparison-offset);
+		z-index: 1;
+	}
+
+	.rb-comparison__mark {
+		position: relative;
+		display: inline-flex;
+		vertical-align: middle;
+	}
+
+	.rb-comparison__mark--no {
+		color: var(--on-surface);
+	}
+
+	.rb-comparison .rb-comparison__hidden {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	@container rb-comparison (inline-size < 36rem) {
+		.rb-comparison__table tr {
+			flex-wrap: wrap;
+		}
+
+		.rb-comparison__table :is(th, td) {
+			padding-inline: var(--space-1);
+			hyphens: auto;
+		}
+
+		/** Outranks the line the table draws under the last row of a group. */
+		.rb-comparison .rb-comparison__table .rb-comparison__group .rb-comparison__row > .rb-comparison__name {
+			flex-basis: 100%;
+			border-block-end: 0;
+			border-inline-end: 0;
+		}
+
+		.rb-comparison .rb-comparison__table .rb-comparison__feature {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			padding: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+	}
+}

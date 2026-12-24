@@ -9,6 +9,7 @@ import { NoticeInThePage } from './blocks/page/notice.in-the-page';
 import { InviteExample } from './blocks/page/invite.default';
 import { InviteWithAForm } from './blocks/page/invite.with-a-form';
 import { InviteClosingAPage } from './blocks/page/invite.closing-a-page';
+import { ComparisonExample } from './blocks/showcase/comparison.default';
 import { PageHeaderExample } from './blocks/page/page-header.default';
 import { PageHeaderCentered } from './blocks/page/page-header.centered';
 import { SiteFooterExample } from './blocks/page/site-footer.default';
@@ -57,6 +58,7 @@ import { PlansOnePrice } from './blocks/showcase/plans.one-price';
 import { PlansComposed } from './blocks/showcase/plans.composed';
 import { PageNavComposed } from './blocks/lists/page-nav.composed';
 import { PageHeaderComposed } from './blocks/page/page-header.composed';
+import { ComparisonComposed } from './blocks/showcase/comparison.composed';
 import { HeroComposed } from './blocks/page/hero.composed';
 import { ArticleComposed } from './blocks/writing/article.composed';
 import { ChronicleComposed } from './blocks/lists/chronicle.composed';
@@ -107,6 +109,7 @@ export const BLOCK_EXAMPLES: Readonly<Record<string, Readonly<Record<string, () 
 	},
 	'site-footer': { default: SiteFooterExample, 'one-line': SiteFooterOneLine, composed: SiteFooterComposed },
 	'page-header': { default: PageHeaderExample, centered: PageHeaderCentered, composed: PageHeaderComposed },
+	comparison: { default: ComparisonExample, composed: ComparisonComposed },
 	article: { default: ArticleExample, 'a-product': ArticleAProduct, composed: ArticleComposed },
 	prose: { default: ProseExample },
 	figure: { default: FigureExample, composed: FigureComposed },

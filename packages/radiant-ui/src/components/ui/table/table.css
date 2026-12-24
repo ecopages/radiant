@@ -46,7 +46,22 @@ rui-table {
 	}
 
 	.rui-table__column {
-		@apply bg-surface font-semibold;
+		@apply bg-surface text-start font-semibold;
+	}
+
+	.rui-table-frame {
+		border-radius: var(--radius-container);
+		@apply max-w-full overflow-x-auto border border-border shadow-sm;
+	}
+
+	.rui-table__row-header {
+		@apply text-start font-medium;
+	}
+
+	.rui-table__caption {
+		padding-block: var(--space-control-y);
+		padding-inline: var(--space-control-x);
+		@apply text-start font-semibold text-on-background;
 	}
 
 	.rui-table__row > :last-child {
@@ -56,6 +71,10 @@ rui-table {
 	.rui-table__footer .rui-table__row:last-child > *,
 	.rui-table__body .rui-table__row:last-child > * {
 		@apply border-b-0;
+	}
+
+	.rui-table--static .rui-table__body:where(:not(:last-child)) .rui-table__row:last-child > * {
+		@apply border-b;
 	}
 
 	.rui-table__selection-cell {
