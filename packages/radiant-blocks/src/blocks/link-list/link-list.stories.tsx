@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
+import '@ecopages/radiant-ui/item/styles.css';
 import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import './link-list.css';

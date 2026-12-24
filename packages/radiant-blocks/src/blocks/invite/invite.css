@@ -12,15 +12,18 @@
 		gap: var(--space-5);
 	}
 
-	.rb-invite:is(.rb-invite--filled, .rb-invite--primary) > .rb-invite__inner {
-		padding: var(--rb-invite-padding, clamp(1.5rem, 6cqi, 4rem));
-		border: 1px solid transparent;
-		border-radius: var(--rb-invite-radius);
-		background: var(--surface-container-low);
+	/** The surface is a filled `RuiCard`, with room that grows with the block. Its content is not in card parts. */
+	.rb-invite .rb-invite__inner.rui-card {
+		--_padding: var(--rb-invite-padding, clamp(1.5rem, 6cqi, 4rem));
+		--rui-card-padding: var(--_padding);
+		--rui-card-radius: var(--rb-invite-radius);
+		--rui-card-gap: var(--space-5);
+		padding-inline: var(--_padding);
+		color: var(--on-background);
 	}
 
-	.rb-invite.rb-invite--primary > .rb-invite__inner {
-		background: var(--primary-container);
+	.rb-invite.rb-invite--primary > .rb-invite__inner.rui-card {
+		--rui-card-surface: var(--primary-container);
 		color: var(--on-primary-container);
 	}
 

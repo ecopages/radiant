@@ -1,7 +1,7 @@
 import type { JsxCustomElementAttributes, JsxElementProps, JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@/lib/cx';
-import { RuiIconChevronDown } from '@/lib/icons';
 import type { NativeButtonProps } from '@/lib/native-element-props';
+import { disclosureTriggerClass, disclosureTriggerContent, type DisclosureHeadProps } from './disclosure-parts';
 import {
 	RuiDisclosureGroup as RuiDisclosureGroupElement,
 	type RuiDisclosureGroupProps,
@@ -9,40 +9,12 @@ import {
 
 import { RuiDisclosure as RuiDisclosureElement, type RuiDisclosureProps } from './disclosure.script';
 
-export type RuiDisclosureIconProps = JsxElementProps<HTMLSpanElement> & {
-	variant?: 'chevron' | 'plus';
-};
+export { RuiDisclosureIcon, type RuiDisclosureIconProps } from './disclosure-parts';
 
-/**
- * Default disclosure indicator. Override via `RuiDisclosureTrigger` `icon` prop.
- *
- * @cssclass rui-disclosure__icon - Indicator wrapper (decorative, `aria-hidden`).
- * @cssclass rui-disclosure__icon--chevron - Rotates 180° when the disclosure is open.
- * @cssclass rui-disclosure__icon--plus - Toggles between `+` and `×`.
- */
-export function RuiDisclosureIcon({
-	variant = 'chevron',
-	class: className,
-	children,
-	...props
-}: RuiDisclosureIconProps) {
-	return (
-		<span
-			{...props}
-			class={cx('rui-disclosure__icon', `rui-disclosure__icon--${variant}`, className)}
-			data-disclosure-icon
-			aria-hidden="true"
-		>
-			{children ?? (variant === 'chevron' ? <RuiIconChevronDown /> : null)}
-		</span>
-	);
-}
-
-export type RuiDisclosureTriggerProps = NativeButtonProps & {
-	disabled?: boolean;
-	icon?: JsxRenderable | null;
-	iconPosition?: 'start' | 'end';
-};
+export type RuiDisclosureTriggerProps = NativeButtonProps &
+	DisclosureHeadProps & {
+		disabled?: boolean;
+	};
 
 /**
  * Disclosure trigger button. Stamps `[data-disclosure-trigger]`. Place before `RuiDisclosurePanel`.
@@ -56,27 +28,18 @@ export function RuiDisclosureTrigger({
 	class: className,
 	disabled,
 	icon,
-	iconPosition = 'start',
+	iconPosition,
 	...props
 }: RuiDisclosureTriggerProps) {
-	const showIcon = icon !== null;
-	const iconNode = showIcon ? (icon ?? <RuiDisclosureIcon />) : null;
-
 	return (
 		<button
 			{...props}
 			type="button"
 			data-disclosure-trigger
-			class={cx(
-				'rui-disclosure__trigger',
-				iconPosition === 'end' && 'rui-disclosure__trigger--icon-end',
-				className,
-			)}
+			class={disclosureTriggerClass(iconPosition, className)}
 			disabled={disabled}
 		>
-			{iconPosition === 'start' ? iconNode : null}
-			<span class="rui-disclosure__label">{children}</span>
-			{iconPosition === 'end' ? iconNode : null}
+			{disclosureTriggerContent(children, { icon, iconPosition })}
 		</button>
 	);
 }

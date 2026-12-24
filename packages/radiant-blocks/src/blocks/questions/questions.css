@@ -20,48 +20,16 @@
 		border-block-end: 1px solid var(--border);
 	}
 
-	.rb-questions__question {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-4);
+	/** The look is `RuiDetails`'; a question in a page is set in the size of its text. */
+	.rb-questions .rb-questions__question {
 		padding-block: var(--space-4);
-		font-weight: var(--weight-medium);
-		cursor: pointer;
-		list-style: none;
+		font-size: var(--text-body);
 	}
 
-	.rb-questions__question::-webkit-details-marker {
-		display: none;
-	}
-
-	.rb-questions__question::after {
-		flex: none;
-		inline-size: 0.5rem;
-		block-size: 0.5rem;
-		margin-inline-end: var(--space-1);
-		border: solid currentColor;
-		border-width: 0 2px 2px 0;
-		content: '';
-		rotate: 45deg;
-		translate: 0 -25%;
-	}
-
-	.rb-questions__item[open] > .rb-questions__question::after {
-		rotate: -135deg;
-		translate: 0 25%;
-	}
-
-	.rb-questions__question:focus-visible {
-		outline: var(--focus-ring-width) solid var(--focus-ring);
-		outline-offset: var(--focus-ring-offset);
-	}
-
-	.rb-questions__answer {
-		padding-block-end: var(--space-5);
-		color: var(--on-surface);
-		line-height: var(--leading-relaxed);
-		text-wrap: pretty;
+	.rb-questions .rb-questions__answer {
+		padding-block: 0 var(--space-5);
+		padding-inline: var(--space-control-x);
+		font-size: var(--text-body);
 	}
 
 	.rb-questions__answer > * {
@@ -70,12 +38,5 @@
 
 	.rb-questions__answer > * + * {
 		margin-block-start: var(--space-3);
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.rb-questions__question::after {
-			transition-duration: var(--duration-fast);
-			transition-property: rotate, translate;
-		}
 	}
 }

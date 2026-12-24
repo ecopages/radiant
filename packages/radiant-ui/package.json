@@ -347,6 +347,13 @@
 		"./date-range-picker/styles.css": {
 			"default": "./dist/components/ui/date-range-picker/date-range-picker.css"
 		},
+		"./details": {
+			"types": "./dist/components/ui/details/index.d.ts",
+			"import": "./dist/components/ui/details/index.js"
+		},
+		"./details/styles.css": {
+			"default": "./dist/components/ui/details/details.css"
+		},
 		"./dialog": {
 			"types": "./dist/components/ui/dialog/index.d.ts",
 			"import": "./dist/components/ui/dialog/index.js"

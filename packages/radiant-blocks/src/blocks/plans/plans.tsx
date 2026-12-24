@@ -1,4 +1,5 @@
 import type { JsxRenderable } from '@ecopages/jsx';
+import { RuiBadge } from '@ecopages/radiant-ui/badge';
 import { RuiCard, RuiCardContent, RuiCardFooter, RuiCardHeader } from '@ecopages/radiant-ui/card';
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
@@ -153,8 +154,12 @@ export function RbPlanName({
 }
 
 /** Why to choose this plan. Set `featured` on its `RbPlan` to make it stand out. */
-export function RbPlanBadge({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
-	return <p {...props} class={cx('rb-plans__badge', className)} />;
+export function RbPlanBadge({ class: className, children, ...props }: RbPartProps<HTMLParagraphElement>) {
+	return (
+		<p {...props} class={cx('rb-plans__badge', className)}>
+			<RuiBadge>{children}</RuiBadge>
+		</p>
+	);
 }
 
 /** The price, written the way it should read, and what it is for. */

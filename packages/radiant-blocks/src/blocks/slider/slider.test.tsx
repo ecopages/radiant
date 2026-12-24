@@ -2,6 +2,7 @@ import { createRoot } from '@ecopages/jsx/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../../contract/contract.css';
+import '@ecopages/radiant-ui/button/styles.css';
 import '@ecopages/radiant-ui/scroll-area/styles.css';
 import './slider.css';
 import '../../lib/arrows';
@@ -93,6 +94,16 @@ describe('RbSlider', () => {
 	])('has buttons only when both have a name: %o', (props, named) => {
 		mount(props);
 		expect(document.querySelectorAll('.rb-slider__button')).toHaveLength(named ? 2 : 0);
+	});
+
+	it('draws its arrows as targets for a finger, pointing the way they scroll', () => {
+		mount({ previousLabel: 'Previous', nextLabel: 'Next' }, 'rtl');
+		for (const button of document.querySelectorAll<HTMLButtonElement>('.rb-slider__button')) {
+			button.parentElement!.hidden = false;
+			const { width, height } = button.getBoundingClientRect();
+			expect([width, height]).toEqual([44, 44]);
+			expect(getComputedStyle(button.querySelector('svg')!).scale).toBe('-1 1');
+		}
 	});
 
 	it.each(['ltr', 'rtl'])('moves through the items with the buttons, in %s', async (dir) => {

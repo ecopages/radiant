@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { RuiButton } from '@ecopages/radiant-ui/button';
+import '@ecopages/radiant-ui/badge/styles.css';
 import '@ecopages/radiant-ui/button/styles.css';
 import '@ecopages/radiant-ui/card/styles.css';
 import '@ecopages/radiant-ui/heading/styles.css';

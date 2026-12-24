@@ -44,6 +44,28 @@ describe('RuiItem', () => {
 		expect(hit(root.querySelector('button')!)).toBe(root.querySelector('button'));
 	});
 
+	it('keeps a control outside the actions above the title link, and underlines the current page', () => {
+		const container = document.createElement('div');
+		container.style.inlineSize = '320px';
+		document.body.append(container);
+		createRoot(container).render(
+			<RuiItem interactive>
+				<RuiItemContent>
+					<RuiItemTitle>
+						<a href="#ada" aria-current="page">
+							Ada Lovelace
+						</a>
+					</RuiItemTitle>
+					<a href="#notes">Notes</a>
+				</RuiItemContent>
+			</RuiItem>,
+		);
+		const [title, notes] = container.querySelectorAll('a');
+
+		expect(hit(notes)).toBe(notes);
+		expect(getComputedStyle(title).textDecorationLine).toBe('underline');
+	});
+
 	it('moves the actions under the text when the row is narrow', () => {
 		const top = (root: Element, part: string) => root.querySelector(part)!.getBoundingClientRect().top;
 		const wide = mount(400);

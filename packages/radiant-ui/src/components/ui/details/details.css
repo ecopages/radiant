@@ -1,0 +1,23 @@
+@reference '../../../styles/radiant-ui.css';
+
+/**
+ * What a native `<details>` needs on top of `disclosure.css`: no marker of its own, and the indicator follows `open`
+ * where the scripted disclosure follows `aria-expanded`.
+ */
+@layer components {
+	.rui-disclosure--native > summary {
+		list-style: none;
+	}
+
+	.rui-disclosure--native > summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.rui-disclosure--native[open] > .rui-disclosure__trigger .rui-disclosure__icon--chevron {
+		transform: rotate(180deg);
+	}
+
+	.rui-disclosure--native[open] > .rui-disclosure__trigger .rui-disclosure__icon--plus::before {
+		content: '×';
+	}
+}

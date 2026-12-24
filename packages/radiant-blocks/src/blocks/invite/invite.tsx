@@ -1,4 +1,5 @@
 import type { JsxRenderable } from '@ecopages/jsx';
+import { RuiCard } from '@ecopages/radiant-ui/card';
 import { cx } from '@ecopages/radiant-ui/cx';
 import type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
@@ -42,7 +43,7 @@ export type RbInviteProps = RbRootProps &
  * @cssclass rb-invite--filled - On a quiet surface.
  * @cssclass rb-invite--primary - On the primary container color.
  * @cssclass rb-invite--center - Centered text and action.
- * @cssclass rb-invite__inner - Surface.
+ * @cssclass rb-invite__inner - Surface, a filled `RuiCard` unless the tone is plain.
  * @cssclass rb-invite__action - Links, buttons or a form.
  * @cssclass rb-invite__note - Line under the action.
  *
@@ -62,24 +63,23 @@ export function RbInvite({
 	class: className,
 	...props
 }: RbInviteProps) {
+	const content = children ?? [
+		<RbInviteIntro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} align={align} />,
+		action ? <RbInviteAction>{action}</RbInviteAction> : null,
+		note ? <RbInviteNote>{note}</RbInviteNote> : null,
+	];
 	return (
 		<section
 			{...props}
 			class={cx('rb-invite', `rb-invite--${tone}`, align === 'center' && 'rb-invite--center', className)}
 		>
-			<div class="rb-invite__inner">
-				{children ?? [
-					<RbInviteIntro
-						title={title}
-						titleAs={titleAs}
-						eyebrow={eyebrow}
-						description={description}
-						align={align}
-					/>,
-					action ? <RbInviteAction>{action}</RbInviteAction> : null,
-					note ? <RbInviteNote>{note}</RbInviteNote> : null,
-				]}
-			</div>
+			{tone === 'plain' ? (
+				<div class="rb-invite__inner">{content}</div>
+			) : (
+				<RuiCard variant="filled" class="rb-invite__inner">
+					{content}
+				</RuiCard>
+			)}
 		</section>
 	);
 }

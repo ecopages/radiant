@@ -84,31 +84,10 @@
 		gap: var(--space-2);
 	}
 
+	/** A target for a finger, whatever height the theme gives its buttons. */
 	.rb-grid-slider__button {
-		inline-size: 2.75rem;
-		block-size: 2.75rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-control);
-		background: var(--surface);
-		color: var(--on-surface);
-		font: inherit;
-		font-size: var(--text-xl);
-		line-height: 1;
-		cursor: pointer;
-	}
-
-	.rb-grid-slider__button:hover {
-		background: var(--surface-container);
-	}
-
-	.rb-grid-slider__button:focus-visible {
-		outline: var(--focus-ring-width) solid var(--focus-ring);
-		outline-offset: var(--focus-ring-offset);
-	}
-
-	.rb-grid-slider__button[aria-disabled='true'] {
-		opacity: 0.4;
-		cursor: default;
+		min-inline-size: 2.75rem;
+		min-block-size: 2.75rem;
 	}
 
 	.rb-grid-slider--center {

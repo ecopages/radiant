@@ -6,6 +6,9 @@ import { blockCases, blockNames } from './block-stories';
 
 const blocksDir = new URL('../blocks/', import.meta.url);
 const folders = readdirSync(blocksDir);
+const manifest = JSON.parse(readFileSync(new URL('../style-dependencies.json', import.meta.url), 'utf8')) as {
+	blocks: Record<string, { styles: string[] }>;
+};
 const theme = readFileSync(createRequire(import.meta.url).resolve('@ecopages/radiant-ui/radiant-ui.css'), 'utf8');
 
 describe('the contract every block follows, in its source', () => {
@@ -43,6 +46,14 @@ describe('the contract every block follows, in its source', () => {
 		for (const [rule] of css.matchAll(/\bimg \{[^}]*inline-size: 100%[^}]*\}/g)) {
 			expect(rule).toContain('block-size:');
 		}
+	});
+
+	it.each(folders)('%s: has stories that load its components, so they are tested as a page draws them', (block) => {
+		const stories = readFileSync(new URL(`${block}/${block}.stories.tsx`, blocksDir), 'utf8');
+		const needed = manifest.blocks[block].styles.filter(
+			(style) => style.startsWith('@ecopages/radiant-ui/') && !style.endsWith('/primitives.css'),
+		);
+		expect(needed.filter((style) => !stories.includes(`import '${style}';`))).toEqual([]);
 	});
 
 	it.each(folders)('%s: reads only names the theme defines', (block) => {
