@@ -175,7 +175,7 @@ describe('RuiComposer', () => {
 
 	it('takes an editor in place of the text field', async () => {
 		const { host, send, sent } = await mount({
-			field: (
+			input: (
 				<div
 					on:input={(event: InputEvent) => {
 						const editor = event.currentTarget as HTMLElement;

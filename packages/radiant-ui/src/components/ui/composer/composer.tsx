@@ -4,7 +4,9 @@ import { RuiIconArrowUp, RuiIconStop } from '@/lib/icons';
 import { cx } from '@/lib/cx';
 import type { NativeTextareaProps } from '@/lib/native-element-props';
 import { RuiButton, type RuiButtonControlProps } from '../button/button';
-import { COMPOSER_DEFAULT_NAME, RuiComposer as RuiComposerElement, type RuiComposerProps } from './composer.script';
+import { RuiComposer as RuiComposerElement, type RuiComposerProps } from './composer.script';
+
+const DEFAULT_NAME = 'message';
 
 type ComposerFormProps = {
 	/** Address the form sends to before the script runs, or without it. */
@@ -17,6 +19,8 @@ type ComposerFormProps = {
 export type RuiComposerPresetProps = {
 	/** Accessible name of the text field. */
 	label: string;
+	/** Name of the text field in the form. Default: `message`. */
+	name?: string;
 	placeholder?: string;
 	/** Text to start with. */
 	value?: string;
@@ -74,24 +78,28 @@ export function RuiComposer({
 	tools,
 	sendLabel,
 	stopLabel,
-	name = COMPOSER_DEFAULT_NAME,
+	name,
 	status = 'ready',
 	error,
 	class: className,
 	...props
 }: RuiComposerViewProps) {
 	return (
-		<RuiComposerElement {...props} name={name} status={status} error={error} class={cx('rui-composer', className)}>
+		<RuiComposerElement {...props} status={status} error={error} class={cx('rui-composer', className)}>
 			<form class="rui-composer__form" data-ref="form" action={action} method={method}>
-				{children ?? [
-					attachments ? <RuiComposerAttachments>{attachments}</RuiComposerAttachments> : null,
-					input ?? <ComposerTextarea name={name} label={label!} placeholder={placeholder} value={value} />,
-					<RuiComposerFooter>
-						<RuiComposerTools>{tools}</RuiComposerTools>
-						<RuiComposerSend aria-label={sendLabel} />
-						<RuiComposerStop aria-label={stopLabel} />
-					</RuiComposerFooter>,
-				]}
+				{label === undefined
+					? children
+					: [
+							attachments ? <RuiComposerAttachments>{attachments}</RuiComposerAttachments> : null,
+							input ?? (
+								<RuiComposerInput name={name} label={label} placeholder={placeholder} value={value} />
+							),
+							<RuiComposerFooter>
+								<RuiComposerTools>{tools}</RuiComposerTools>
+								<RuiComposerSend aria-label={sendLabel} />
+								<RuiComposerStop aria-label={stopLabel} />
+							</RuiComposerFooter>,
+						]}
 			</form>
 			<p class="rui-composer__error" data-ref="error" role="alert">
 				{status === 'error' ? error : null}
@@ -109,39 +117,29 @@ export function RuiComposerAttachments({ class: className, ...props }: JsxElemen
 	return <div {...props} class={cx('rui-composer__attachments', className)} />;
 }
 
-type ComposerTextareaProps = NativeTextareaProps & {
+export type RuiComposerInputProps = NativeTextareaProps & {
 	/** Accessible name. */
 	label: string;
+	/** Name in the form. Default: `message`. */
+	name?: string;
 	/** Text to start with. */
 	value?: string;
 };
 
-export type RuiComposerInputProps = ComposerTextareaProps & {
-	/** Set it on `RuiComposer`, which writes it here. */
-	name?: never;
-};
-
 /**
- * Text field that grows. Stamps `[data-composer-input]`.
+ * Text field that grows. A composer has one. Stamps `[data-composer-input]`.
  *
- * @remarks
- * `RuiComposer` owns `name`, so the two cannot differ: the element writes its own on the text field, on the server too.
- * For an editor of your own, write that in place of this part.
+ * @remarks For an editor of your own, write that in place of this part.
  *
  * @cssclass rui-composer__input - Text field.
  */
-export function RuiComposerInput(props: RuiComposerInputProps) {
-	return <ComposerTextarea {...props} />;
-}
-
-/** @remarks The short form knows the name, so it writes it itself. */
-function ComposerTextarea({
-	name = COMPOSER_DEFAULT_NAME,
+export function RuiComposerInput({
 	label,
+	name = DEFAULT_NAME,
 	value,
 	class: className,
 	...props
-}: ComposerTextareaProps) {
+}: RuiComposerInputProps) {
 	return (
 		<textarea
 			name={name}
@@ -176,7 +174,10 @@ export function RuiComposerTools({ class: className, ...props }: JsxElementProps
 }
 
 /** Children replace the icon. */
-export type RuiComposerButtonProps = RuiButtonControlProps;
+export type RuiComposerButtonProps = RuiButtonControlProps & {
+	/** Each button has its own. */
+	type?: never;
+};
 
 /**
  * Send button. Stamps `[data-ref="send"]`.
@@ -217,6 +218,7 @@ export function RuiComposerStop({ aria, children, class: className, ...props }: 
 			square
 			{...props}
 			aria={withDefaultAriaLabel(aria, 'Stop')}
+			type="button"
 			class={cx('rui-composer__stop', className)}
 			data-ref="stop"
 		>

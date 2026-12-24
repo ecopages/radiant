@@ -1,5 +1,6 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, customElement, event, onEvent, onUpdated, prop, query, ref } from '@ecopages/radiant';
+import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
 import { isServer } from '@ecopages/radiant/is-server';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { createMutationController } from '../../../controllers/mutation-controller';
@@ -15,13 +16,9 @@ export type RuiComposerProps = {
 	status?: RuiComposerStatus;
 	/** Why sending failed, shown while `status` is `error`. */
 	error?: string;
-	/** Name of the text field, read to tell whether there is anything to send. Default: `message`. */
-	name?: string;
 	/** Sends with no text too, such as while there are attachments. Default: `false`. */
 	allowEmpty?: boolean;
 };
-
-export const COMPOSER_DEFAULT_NAME = 'message';
 
 const GROWS_IN_CSS = 'field-sizing';
 
@@ -38,8 +35,8 @@ const DOUBLE_PRESS_MS = 500;
  *
  * Required:
  * - `<form data-ref="form">` — a native form, so it sends before the script runs.
- * - `[data-composer-input]` — what the reader writes in: a `<textarea>`, or an editor of your own. Host sets the `name`
- *   of a `<textarea>`.
+ * - `[data-composer-input]` — what the reader writes in, and the only one: a `<textarea>`, or an editor of your own. Host
+ *   reads its `value`, or its text when it has none.
  * - `[data-ref="send"]` — submit button. Host sets `aria-disabled` while a send is held back, and hides it while the
  *   stop button shows.
  *
@@ -48,13 +45,12 @@ const DOUBLE_PRESS_MS = 500;
  *   the send button stays, held back.
  * - `[data-ref="error"]` — `role="alert"`; host writes the error.
  *
- * An editor of your own takes part in the form under `name`, as a form-associated element or through a hidden input.
+ * An editor of your own takes part in the form as a form-associated element or through a hidden input.
  *
  * @element rui-composer
  *
  * @attr {('ready'|'sending'|'streaming'|'error')} status - What the app is doing with the last message. Default: `ready`.
  * @attr {string} error - Why sending failed. Default: `''`.
- * @attr {string} name - Name of the text field. Default: `message`.
  * @attr {boolean} allow-empty - Sends with no text too. Default: `false`.
  *
  * @fires rui-stop - The stop button was pressed.
@@ -71,7 +67,6 @@ export class RuiComposer extends RadiantElement {
 
 	@prop({ type: String, reflect: true, defaultValue: 'ready' }) status: RuiComposerStatus;
 	@prop({ type: String, defaultValue: '' }) error: string;
-	@prop({ type: String, defaultValue: COMPOSER_DEFAULT_NAME }) name: string;
 	@prop({ type: Boolean, defaultValue: false }) allowEmpty: boolean;
 
 	@ref('form') formTarget: HTMLFormElement | null;
@@ -101,30 +96,31 @@ export class RuiComposer extends RadiantElement {
 	}
 
 	private syncParts(): void {
-		this.syncName();
 		this.syncStatus();
 		this.grow();
-	}
-
-	/** @remarks On the server too, so the form sends the text under this name without the script. */
-	@onUpdated('name')
-	syncName(): void {
-		this.querySelector('textarea[data-composer-input]')?.setAttribute('name', this.name);
+		if (this.formTarget && this.querySelectorAll('[data-composer-input]').length !== 1) {
+			warnOnceInDevelopment('rui-composer:input', () => {
+				return '[@ecopages/radiant-ui] A rui-composer needs one text field. Place one RuiComposerInput, or mark one element with `data-composer-input`.';
+			});
+		}
 	}
 
 	/**
 	 * @remarks
 	 * Focus on the button that hides goes to the text field, not to the button that takes its place: a second press
 	 * there would stop the reply just asked for.
+	 *
+	 * Not on the server: without the script nothing can be stopped, and only send has to show.
 	 */
 	@onUpdated('status')
 	syncStatus(): void {
+		if (isServer) return;
 		const { sendTarget: send, stopTarget: stop } = this;
-		if (send && stop) {
-			const [shown, hidden] = this.isBusy() ? [stop, send] : [send, stop];
-			const moveFocus = hidden === (this.getRootNode() as Document | ShadowRoot).activeElement;
-			shown.hidden = false;
-			if (moveFocus) this.inputTarget?.focus();
+		const [shown, hidden] = stop && this.isBusy() ? [stop, send] : [send, stop];
+		if (shown) shown.hidden = false;
+		if (hidden) {
+			const { activeElement } = this.getRootNode() as Document | ShadowRoot;
+			if (hidden === activeElement) this.inputTarget?.focus();
 			hidden.hidden = true;
 		}
 		for (const button of [send, stop]) button?.toggleAttribute('data-busy', this.status === 'sending');
@@ -191,7 +187,8 @@ export class RuiComposer extends RadiantElement {
 	 * Send and stop take each other's place at once, so the second half of a double click or tap lands on the other one.
 	 * It is ignored: it would stop the reply just asked for, or send the draft after a stop. For a mouse the browser
 	 * tells it by `detail`, which follows the user's double click speed. Not every browser counts taps there, so for
-	 * those the time tells. A third press counts, so somebody who keeps pressing does stop. A key has `detail` 0.
+	 * those the time tells. Somebody who keeps pressing does stop: with the third click of a mouse, or the first tap after
+	 * half a second. A key has `detail` 0.
 	 */
 	@onEvent({ selector: '[data-ref="send"], [data-ref="stop"]', type: 'click' })
 	onButtonClick(event: PointerEvent): void {
@@ -215,8 +212,12 @@ export class RuiComposer extends RadiantElement {
 
 	private isSendable(): boolean {
 		if (this.isBusy() || !this.formTarget) return false;
-		const text = new FormData(this.formTarget).get(this.name);
-		return this.allowEmpty || (typeof text === 'string' && text.trim() !== '');
+		return this.allowEmpty || this.readText().trim() !== '';
+	}
+
+	private readText(): string {
+		const input = this.inputTarget as (HTMLElement & { value?: unknown }) | null;
+		return typeof input?.value === 'string' ? input.value : (input?.textContent ?? '');
 	}
 
 	/** @remarks Not on the server: without the script the button has to look usable, because the browser sends the form. */
