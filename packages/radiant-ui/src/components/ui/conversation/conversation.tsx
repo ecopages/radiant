@@ -1,10 +1,6 @@
 import type { JsxCustomElementAttributes } from '@ecopages/jsx';
 import { cx } from '@/lib/cx';
-import {
-	CONVERSATION_JUMP_LABEL,
-	RuiConversation as RuiConversationElement,
-	type RuiConversationProps,
-} from './conversation.script';
+import { RuiConversation as RuiConversationElement, type RuiConversationProps } from './conversation.script';
 
 export type RuiConversationViewProps = JsxCustomElementAttributes<
 	RuiConversationElement,
@@ -23,7 +19,11 @@ export type RuiConversationViewProps = JsxCustomElementAttributes<
 /**
  * Conversation view: a scrolling log for `RuiMessage` children, and a button that returns to the newest.
  *
- * @remarks Limit its height, or place it in a flex or grid area that does.
+ * @remarks
+ * Limit its height, or place it in a flex or grid area that does.
+ *
+ * The element alone sets the text and `hidden` of the button. If the view set them too, every render of the app, such as
+ * one for each piece of a reply, would put the first values back.
  *
  * @cssclass rui-conversation - Host.
  * @cssclass rui-conversation__scroller - Scrolling log.
@@ -62,9 +62,7 @@ export function RuiConversation({
 					{children}
 				</ol>
 			</div>
-			<button type="button" class="rui-conversation__jump" data-ref="jump" hidden>
-				{props.jumpLabel ?? CONVERSATION_JUMP_LABEL}
-			</button>
+			<button type="button" class="rui-conversation__jump" data-ref="jump" />
 		</RuiConversationElement>
 	);
 }

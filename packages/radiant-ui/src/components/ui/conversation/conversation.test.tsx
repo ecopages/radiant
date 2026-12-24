@@ -184,4 +184,59 @@ describe('RuiConversation', () => {
 		expect(host.querySelector('button')!.textContent).toBe('1 new');
 		expect(host.querySelector('[aria-live="polite"]')!.textContent).toBe('Theirs');
 	});
+
+	describe('in an app that renders again with every piece of a reply', () => {
+		async function stream() {
+			const container = document.createElement('div');
+			document.body.append(container);
+			const root = createRoot(container);
+			const render = (lines: number, replies = ['reply']) =>
+				root.render(
+					<RuiConversation label="Support" style="height: 200px">
+						{Array.from({ length: 20 }, (_, index) => (
+							<li key={`earlier-${index}`} style="height: 50px; flex: none">
+								Earlier {index}
+							</li>
+						))}
+						{replies.map((reply) => (
+							<li key={reply} aria-busy="true" style="flex: none">
+								<input aria-label={reply} />
+								{Array.from({ length: lines }, (_, line) => (
+									<p>Line {line}</p>
+								))}
+							</li>
+						))}
+					</RuiConversation>,
+				);
+			render(1);
+			await frames();
+			const host = container.querySelector('rui-conversation')!;
+			return {
+				render,
+				jump: host.querySelector('button')!,
+				scroller: host.querySelector<HTMLElement>('[role="log"]')!,
+			};
+		}
+
+		it('keeps the button, and its count, while the reader is away from the end', async () => {
+			const { render, jump, scroller } = await stream();
+			expect(jump.hidden).toBe(true);
+			scroller.scrollTop = 100;
+			await frames();
+			expect(jump.hidden).toBe(false);
+
+			for (let lines = 2; lines < 6; lines += 1) {
+				render(lines);
+				await frames(1);
+				expect(jump.hidden).toBe(false);
+			}
+			render(6, ['reply', 'another']);
+			await frames();
+			expect(jump.textContent).toBe('1 new');
+			render(7, ['reply', 'another']);
+			await frames();
+			expect(jump.hidden).toBe(false);
+			expect(jump.textContent).toBe('1 new');
+		});
+	});
 });

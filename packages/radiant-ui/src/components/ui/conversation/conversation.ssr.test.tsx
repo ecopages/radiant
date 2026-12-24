@@ -17,6 +17,6 @@ describe('RuiConversation SSR', () => {
 
 		expect(html).toMatch(/<div[^>]*role="log"[^>]*aria-label="Support"[^>]*tabindex="0"/);
 		expect(html).toMatch(/<ol[^>]*role="list"[^>]*>.*<li/s);
-		expect(html).toMatch(/<button[^>]*hidden[^>]*>Jump to latest<\/button>/);
+		expect(html).toMatch(/<button[^>]*data-ref="jump"[^>]*hidden/);
 	});
 });

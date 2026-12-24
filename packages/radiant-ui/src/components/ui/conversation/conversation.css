@@ -43,6 +43,7 @@ rui-conversation {
 		font-size: var(--text-sm);
 	}
 
+	rui-conversation:not(:defined) .rui-conversation__jump,
 	.rui-conversation__jump[hidden] {
 		@apply hidden;
 	}
