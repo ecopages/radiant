@@ -69,8 +69,8 @@ const afterLabel = (control: JsxRenderable) => (
 	</div>
 );
 
-/** The clock of both tests: a calendar marks today, so the markup would change every day. */
-export const renderedAt = new Date('2026-01-08T12:00:00Z');
+/** The clock of both tests, in local time: a calendar marks today, so the markup would change every day. */
+export const renderedAt = new Date(2026, 0, 8, 12);
 
 /**
  * A view of each part that generates ids. The SSR test renders them, and writes the markup the hydration test loads for
