@@ -170,17 +170,17 @@ Most app code never touches scope directly. Framework adapters use it to carry s
 
 ### Ids in server markup
 
-A custom element that points at one of its parts, with `aria-controls` or `for`, needs an id no other element has. `createRenderId()` from `@ecopages/jsx/server` gives its host one during a server render, and `undefined` outside it. The components of `@ecopages/radiant-ui` use it.
+A custom element that points at one of its parts, with `aria-controls` or `for`, needs an id no other element has. `createRenderId()` from `@ecopages/jsx/server` gives its host one during a server render, and `undefined` outside it. A Radiant host takes its ids from [`createRenderId()`](/docs/helpers/create-render-id) of `@ecopages/radiant`, which gives one in the browser too. The components of `@ecopages/radiant-ui` use it.
 
 ```tsx
 const page = renderToString(<Page />, { idPrefix: 'page' });
 const footer = renderToString(<Footer />, { idPrefix: 'footer' });
 ```
 
-- **`idPrefix`** starts the ids. `renderToString`, `renderToStringAsync` and `renderToStream` take it. Give each render in one document its own, and the same one on each request: the same view then gives the same HTML, which keeps the `ETag` of a cached page. Start it with a letter and use only letters, digits, `-` and `_`.
-- **Without `idPrefix`** the ids of a render start with a random token. They stay unique, and change with each render.
+- **`idPrefix`** starts the ids. `renderToString`, `renderToStringAsync` and `renderToStream` take it. Give each render in one document its own, and the same one on each request: the same view then gives the same HTML, which keeps the `ETag` of a cached page. Start it with a letter and use only letters, digits, `-` and `_`: the render throws for another one, such as a path.
+- **Without `idPrefix`**, or with an empty one, the ids of a render start with a random token. They stay unique, and change with each render.
 - **Async content** counts from its place in the markup, so the order in which it becomes ready changes no id of a custom element. A function component runs when its element is created, so one an async component creates after an `await` gets a unique id that can differ between renders.
-- **Nested renders** go on counting in the render around them. `withRenderIds(idPrefix, render)` includes work done before `renderToString(...)`, such as creating a component instance.
+- **Nested renders** go on counting in the render around them.
 - **In the browser** the ids are not counted along: elements hydrate in any order, and markup from several renders shares the page. Markup inserted twice, such as a fetched partial, repeats its ids until an element replaces them.
 
 ### When to use scope helpers

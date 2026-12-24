@@ -36,30 +36,23 @@ function cssSafePrefix(prefix: string): string {
 }
 
 /** The token of an id: random, or the place of the element in a server render (see `createRenderId`). */
-const TOKEN = '(?:[0-9a-f]{32}|[A-Za-z0-9_-]+_ssr\\d+(?:-\\d+)*)';
+const TOKEN = '(?:r[0-9a-f]{32}|[A-Za-z0-9_-]+_ssr\\d+(?:-\\d+)*)';
 const SERVER_TOKEN = /_ssr\d+(?:-|$)/;
 
 /**
  * Mint a document-unique, CSS-safe id: `${prefix}-${token}`.
  *
  * @remarks In a server render the token is the `idPrefix` of the render and the place of the element in it, so the same
- * render writes the same ids each time. Elsewhere it is random, from `crypto.randomUUID()` in secure contexts and random
- * bytes on HTTP: hosts upgrade in any order in the browser, among content of other renders.
- * Prefix so the id never starts with a digit.
+ * render writes the same ids each time. Elsewhere it is random: hosts upgrade in any order in the browser, among content
+ * of other renders. A `prefix` that starts with a digit gets `rui-` in front.
  *
  * @example
  * ```ts
- * uniqueId('menu'); // 'menu-' followed by 32 hex characters
+ * uniqueId('menu'); // in the browser: 'menu-r' followed by 32 hex characters
  * ```
  */
 export function uniqueId(prefix: string): string {
-	return `${cssSafePrefix(prefix)}-${createRenderId() ?? randomToken()}`;
-}
-
-function randomToken(): string {
-	return typeof crypto.randomUUID === 'function'
-		? crypto.randomUUID().replace(/-/g, '')
-		: Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+	return `${cssSafePrefix(prefix)}-${createRenderId()}`;
 }
 
 /** Matches the ids {@link uniqueId} mints for `prefix`, followed by `suffix`, a regular expression source. */

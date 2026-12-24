@@ -48,14 +48,8 @@ export function installRadiantElementSsrScopeAdapters(adapters: RadiantElementSs
 	scopeAdapters = adapters;
 }
 
-/**
- * An id no other element of the active server render gets, or `undefined` in the browser and outside a render.
- *
- * @remarks The same server render gives the same ids each time when its caller passes `idPrefix`; see `createRenderId`
- * in `@ecopages/jsx/server`. The browser cannot count along: hosts upgrade in any order, and content of several renders
- * and of its own shares the document. A host creates an id of its own there, or keeps the one in its markup.
- */
-export function createRenderId(): string | undefined {
+/** The next id of the active server render (`createRenderId` in `@ecopages/jsx/server`), or `undefined` outside one. */
+export function createServerRenderId(): string | undefined {
 	return scopeAdapters?.createRenderId();
 }
 

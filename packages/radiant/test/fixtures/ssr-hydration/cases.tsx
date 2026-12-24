@@ -18,6 +18,7 @@ import {
 	HydratedMarkerSlotParent,
 	HydratedNestedHostParent,
 	HydratedRegionParent,
+	HydratedRenderId,
 	HydratedRootSlotParent,
 	HydratedStaticView,
 	HydratedShellCard,
@@ -46,6 +47,10 @@ function withHost(tagName: string, viewMarkup: string): string {
 export const SSR_HYDRATION_CASES: Record<string, () => string> = {
 	counter: () =>
 		withHost('hydrated-counter-test', renderRadiantElementViewToString(new HydratedCounter(), { mode: 'hydrate' })),
+	'render-id': () =>
+		withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(<HydratedRenderId />, { mode: 'hydrate', idPrefix: 'page' }),
+		),
 	'slot-card': () => {
 		const element = new HydratedSlotCard();
 		element.innerHTML = '<h2>SSR header</h2><p>SSR body</p>';

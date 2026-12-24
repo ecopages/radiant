@@ -24,6 +24,7 @@ import {
 	type HydratedNestedHostParent,
 	type HydratedRegionCard,
 	type HydratedRegionParent,
+	type HydratedRenderId,
 	type HydratedRootSlotParent,
 	type HydratedStaticView,
 	type HydratedSlotCard,
@@ -107,6 +108,24 @@ describe('hydrating server-rendered markup', () => {
 
 		await waitFor(() => expect(element.querySelector('button')?.textContent).toBe('Count 1'));
 		expect(element.querySelector('button')).toBe(button);
+	});
+
+	test('gives an id and its references the same value when a host hydrates, with its markup in the page twice', async () => {
+		installRadiantHydrator();
+		const markup = serverMarkup('render-id');
+		expect(markup).toContain('for="page_ssr0"');
+		document.body.innerHTML = `${markup}${markup}`;
+		await settle();
+
+		const hosts = Array.from(document.querySelectorAll<HydratedRenderId>('hydrated-render-id-test'));
+		const ids = hosts.flatMap((host) => Array.from(host.querySelectorAll('[id]'), ({ id }) => id));
+		expect(new Set(ids).size).toBe(4);
+		for (const host of hosts) {
+			const input = host.querySelector('input') as HTMLInputElement;
+			expect(input.id).toBe(host.inputId);
+			expect(host.querySelector('label')?.control).toBe(input);
+			expect(input.getAttribute('aria-describedby')).toBe(host.querySelector('small')?.id);
+		}
 	});
 
 	test('hydrates SSR markup with slotted content, adopting the server nodes and removing their comments', async () => {

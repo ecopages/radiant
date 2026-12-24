@@ -95,7 +95,7 @@ Hosts the hook does not claim still get their children applied as usual. `test/s
 
 A host that needs an id for one of its parts, such as the list its input controls, takes it from `createRenderId()` of `@ecopages/radiant/helpers/create-render-id`. The id is the `idPrefix` of the render and the place of the host in it, so the same render writes the same ids. `renderComponent()` and `renderController()` take the prefix in `renderOptions.idPrefix`, and an integration passes it to the `@ecopages/jsx/server` render it starts. Without one, the ids start with a random token.
 
-In the browser `createRenderId()` returns `undefined`. Hosts upgrade there in any order and among markup of other renders, so a host creates a random id of its own, or keeps the server's while no other element has it.
+In the browser, and outside a render, the id is random. Hosts upgrade there in any order and among markup of other renders, so they cannot count along, and a host that hydrates has another id than its server markup. Keep the id in a field, and bind the part's `id` and every reference to it from that field in `render()`: hydration writes them all. `test/client/ssr-hydration.browser.test.tsx` covers it.
 
 ### Typed Boolean host attributes
 

@@ -23,17 +23,17 @@ describe('uniqueId', () => {
 		vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
 		try {
 			const first = uniqueId('rui-select');
-			expect(first).toMatch(/^rui-select-[0-9a-f]{32}$/);
+			expect(first).toMatch(/^rui-select-r[0-9a-f]{32}$/);
 			expect(uniqueId('rui-select')).not.toBe(first);
 		} finally {
 			vi.unstubAllGlobals();
 		}
 	});
 
-	it('returns a CSS-safe id with a 32-character hex token', () => {
+	it('returns a CSS-safe id with a random token', () => {
 		const id = uniqueId('rui-select');
 		expect(isCssSafeId(id)).toBe(true);
-		expect(id).toMatch(/^rui-select-[0-9a-f]{32}$/);
+		expect(id).toMatch(/^rui-select-r[0-9a-f]{32}$/);
 	});
 
 	it('mints a unique value on every call', () => {

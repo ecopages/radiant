@@ -73,7 +73,7 @@ describe('a description the author gave a control', () => {
 				<input
 					data-rui-control
 					name="email"
-					aria-describedby="authored-hint rui-field-0123456789abcdef0123456789abcdef-desc"
+					aria-describedby="authored-hint rui-field-r0123456789abcdef0123456789abcdef-desc"
 				/>
 				<p id="authored-hint">We never share it.</p>
 				<RuiFieldDescription>Work address.</RuiFieldDescription>
