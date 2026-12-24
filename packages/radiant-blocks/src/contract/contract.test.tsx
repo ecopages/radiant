@@ -27,7 +27,7 @@ describe('the contract every block follows, in a page', () => {
 		return { page, root: page.firstElementChild as HTMLElement };
 	}
 
-	/** Boxes of the lines of text and pictures a reader sees, and the item of a list each is in. */
+	/** Boxes of the lines of text, pictures and drawn glyphs a reader sees, and the item of a list each is in. */
 	function visibleBoxes(root: HTMLElement): Box[] {
 		const boxes: Box[] = [];
 		const add = (part: Element, rects: Iterable<DOMRect>) => {
@@ -44,6 +44,11 @@ describe('the contract every block follows, in a page', () => {
 			add(walker.currentNode.parentElement!, range.getClientRects());
 		}
 		for (const picture of root.querySelectorAll('img, svg')) add(picture, [picture.getBoundingClientRect()]);
+		for (const glyph of root.querySelectorAll(':empty')) {
+			if (!['none', 'normal', '""'].includes(getComputedStyle(glyph, '::before').content)) {
+				add(glyph, [glyph.getBoundingClientRect()]);
+			}
+		}
 		return boxes;
 	}
 

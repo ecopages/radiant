@@ -140,6 +140,18 @@
 				"@ecopages/radiant-blocks/numbers/styles.css"
 			]
 		},
+		"page-header": {
+			"components": [
+				"breadcrumb",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/breadcrumb/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/page-header/styles.css"
+			]
+		},
 		"page-nav": {
 			"components": [
 				"item",

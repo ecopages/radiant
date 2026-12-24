@@ -215,6 +215,10 @@
 			"types": "./dist/components/ui/breadcrumb/index.d.ts",
 			"import": "./dist/components/ui/breadcrumb/index.js"
 		},
+		"./breadcrumb/view": {
+			"types": "./dist/components/ui/breadcrumb/view.d.ts",
+			"import": "./dist/components/ui/breadcrumb/view.js"
+		},
 		"./breadcrumb/styles.css": {
 			"default": "./dist/components/ui/breadcrumb/breadcrumb.css"
 		},

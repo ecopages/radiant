@@ -1,6 +1,12 @@
 import { readdirSync } from 'node:fs';
 import type { JsxRenderable } from '@ecopages/jsx';
 import { renderToString } from '@ecopages/jsx/server';
+import {
+	RuiBreadcrumbItem,
+	RuiBreadcrumbLink,
+	RuiBreadcrumbPage,
+	RuiBreadcrumbSeparator,
+} from '@ecopages/radiant-ui/breadcrumb/view';
 import { describe, expect, it } from 'vitest';
 import {
 	RbArticle,
@@ -94,6 +100,14 @@ import {
 	RbNumbersIntro,
 	RbNumbersItems,
 } from '../blocks/numbers/numbers';
+import {
+	RbPageHeader,
+	RbPageHeaderActions,
+	RbPageHeaderDetail,
+	RbPageHeaderDetails,
+	RbPageHeaderIntro,
+	RbPageHeaderTrail,
+} from '../blocks/page-header/page-header';
 import {
 	RbPageNav,
 	RbPageNavGap,
@@ -561,6 +575,38 @@ const cases: [block: string, preset: () => JsxRenderable, composed: () => JsxRen
 					</RbNumber>
 				</RbNumbersItems>
 			</RbNumbers>
+		),
+	],
+	[
+		'page-header',
+		() => (
+			<RbPageHeader
+				title="Title"
+				eyebrow="Eyebrow"
+				description="Description"
+				trailLabel="Trail"
+				trail={[{ label: 'Home', href: '#home' }, { label: 'Here' }]}
+				details={['Detail']}
+				actions="Actions"
+			/>
+		),
+		() => (
+			<RbPageHeader>
+				<RbPageHeaderTrail label="Trail">
+					<RuiBreadcrumbItem>
+						<RuiBreadcrumbLink href="#home">Home</RuiBreadcrumbLink>
+					</RuiBreadcrumbItem>
+					<RuiBreadcrumbSeparator />
+					<RuiBreadcrumbItem>
+						<RuiBreadcrumbPage>Here</RuiBreadcrumbPage>
+					</RuiBreadcrumbItem>
+				</RbPageHeaderTrail>
+				<RbPageHeaderIntro title="Title" eyebrow="Eyebrow" description="Description" />
+				<RbPageHeaderActions>Actions</RbPageHeaderActions>
+				<RbPageHeaderDetails>
+					<RbPageHeaderDetail>Detail</RbPageHeaderDetail>
+				</RbPageHeaderDetails>
+			</RbPageHeader>
 		),
 	],
 	[
