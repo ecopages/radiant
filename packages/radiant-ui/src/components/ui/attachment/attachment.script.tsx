@@ -13,7 +13,7 @@ export type RuiAttachmentOutcomeProps = {
  * @remarks
  * It says an outcome that comes with a new attachment, and each later change, once. It says nothing for one that the
  * server rendered, marked `data-server`, or that is moved in the page. A new one inside `rui-conversation` is silent too,
- * since the conversation decides which of its new messages are read out.
+ * since the conversation reads its new messages out, and of the reader's own the outcomes.
  *
  * @element rui-attachment-outcome
  * @attr {string} text - The file name and how its upload ended. Default: `''`.

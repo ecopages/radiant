@@ -38,7 +38,7 @@ const MESSAGE_PART = '[data-message-text]';
  *
  * Per message:
  * - `aria-busy="true"` — while it is being written. Remove it when the message is complete.
- * - `data-own` — written by the reader, so it is not read out.
+ * - `data-own` — written by the reader, so it is not read out. Only the outcomes of its attachments are.
  * - `[data-message-text]` — what is read out, such as the text or the name of a file. Each is a sentence of its own, and
  *   one inside another is not read twice. Without any, the whole message is read. Buttons are left out, unless they are
  *   marked themselves.
@@ -164,14 +164,19 @@ export class RuiConversation extends RadiantElement {
 
 	private announceComplete(records: MutationRecord[]): void {
 		const complete = new Set<Element>();
+		const added = new Set<Element>();
 		for (const record of records) {
 			if (record.type === 'attributes') {
 				if (record.oldValue === 'true') complete.add(record.target as Element);
 			} else if (record.target === this.messagesTarget && isLastElement(record.nextSibling)) {
 				for (const node of record.addedNodes) {
-					if (node instanceof Element) complete.add(node);
+					if (node instanceof Element) added.add(node);
 				}
 			}
+		}
+		for (const message of added) {
+			if (!message.hasAttribute('data-own')) complete.add(message);
+			else if (message.parentElement === this.messagesTarget) this.announcer.announce(outcomeText(message));
 		}
 		for (const message of complete) {
 			const isMessage = message.parentElement === this.messagesTarget;
@@ -185,6 +190,12 @@ export class RuiConversation extends RadiantElement {
 function setLabel(button: HTMLElement, label: string | null): void {
 	if (label === null) button.removeAttribute('aria-label');
 	else button.setAttribute('aria-label', label);
+}
+
+/** How the uploads of the attachments in `message` ended. Each later change is read out by the attachment itself. */
+function outcomeText(message: Element): string {
+	const outcomes = Array.from(message.querySelectorAll('rui-attachment-outcome'), ({ text }) => text);
+	return joinSentences(outcomes.filter(Boolean));
 }
 
 function messageText(message: Element): string {

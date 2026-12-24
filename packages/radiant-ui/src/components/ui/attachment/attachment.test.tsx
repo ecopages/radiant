@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { ModalController } from '../../../controllers/modal-controller';
 import { RuiConversation } from '../conversation/conversation';
-import { RuiMessage } from '../message/message';
+import { RuiMessage, RuiMessageBubble } from '../message/message';
 import './attachment.css';
 import {
 	RuiAttachment,
@@ -202,6 +202,27 @@ describe('RuiAttachment', () => {
 			expect(await said()).toEqual(['plan-1.pdf']);
 			render('done', 'error');
 			expect(await said()).toEqual(['plan-1.pdf: Not uploaded']);
+		});
+
+		it("says the outcomes in the reader's own new message, and none of the history", async () => {
+			const { root } = mount();
+			const render = (count: number) =>
+				root.render(
+					<RuiConversation label="Studio">
+						{Array.from({ length: count }, (_, index) => (
+							<RuiMessage key={index} own>
+								<RuiMessageBubble>Look</RuiMessageBubble>
+								<RuiAttachment name={`plan-${index}.pdf`} state="error" />
+								<RuiAttachment name={`map-${index}.png`} state="done" />
+								<RuiAttachment name={`note-${index}.txt`} state="uploading" />
+							</RuiMessage>
+						))}
+					</RuiConversation>,
+				);
+			render(1);
+			expect(await said()).toEqual([]);
+			render(2);
+			expect(await said()).toEqual(['plan-1.pdf: Not uploaded. map-1.png: Uploaded']);
 		});
 	});
 

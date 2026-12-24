@@ -126,7 +126,7 @@ For tens of thousands of messages, the elements themselves cost too much. Render
 ## Accessibility
 
 - It is a `role="log"` with a name, and it takes focus, so the arrow keys scroll it.
-- The element reads messages out itself, because screen readers differ in whether they wait for a busy message. It leaves out the reader's own messages and those added above.
+- The element reads messages out itself, because screen readers differ in whether they wait for a busy message. It leaves out messages added above, and the reader's own, except for how the uploads of their attachments ended.
 - It reads the `RuiMessageBubble` parts of a message and the names of its attachments, or all of it when there are none. It leaves out buttons. Mark a part of your own with `data-message-text` to have it read instead of the whole message.
 
 ## API
