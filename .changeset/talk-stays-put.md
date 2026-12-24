@@ -1,0 +1,11 @@
+---
+'@ecopages/radiant-ui': patch
+---
+
+Add the parts of a chat:
+
+- `RuiMessage` and its parts, with no script.
+- `RuiConversation`, a log that follows new messages while the reader is at the end, and reads a streamed reply out once it is complete.
+- `RuiComposer`, a message form with a growing text field, tools, and send and stop.
+
+Add `RuiIconArrowUp` and `RuiIconStop`. `StickToBottomController` counts a message as unseen also when the renderer keeps a comment after its list.

@@ -3,6 +3,7 @@ import { RuiIconSearch } from '@/lib/icons';
 import { RuiButton } from '../button/button';
 import { RuiDialog, RuiDialogClose } from '../dialog/dialog';
 import { RuiInput } from '../input/input';
+import { RuiKbd } from '../kbd/kbd';
 import type { CommandPaletteGroup, CommandPaletteItem } from './command-palette-items';
 import { highlightText } from './highlight';
 
@@ -37,7 +38,7 @@ export function CommandPaletteTrigger({ label, shortcutHint }: CommandPaletteTri
 			aria-keyshortcuts={shortcutHint ? 'Control+K Meta+K' : undefined}
 		>
 			<RuiIconSearch />
-			{shortcutHint ? <kbd class="rui-command-palette__shortcut">{shortcutHint}</kbd> : null}
+			{shortcutHint ? <RuiKbd class="rui-command-palette__shortcut">{shortcutHint}</RuiKbd> : null}
 		</RuiButton>
 	);
 }
@@ -133,14 +134,14 @@ export function CommandPaletteDialog(props: CommandPaletteDialogProps) {
 				</div>
 				<div class="rui-command-palette__hints">
 					<span>
-						<kbd>{'↑'}</kbd>
-						<kbd>{'↓'}</kbd> {props.navigateHint}
+						<RuiKbd>{'↑'}</RuiKbd>
+						<RuiKbd>{'↓'}</RuiKbd> {props.navigateHint}
 					</span>
 					<span>
-						<kbd>{'↵'}</kbd> {props.selectHint}
+						<RuiKbd>{'↵'}</RuiKbd> {props.selectHint}
 					</span>
 					<span>
-						<kbd>Esc</kbd> {props.closeHint}
+						<RuiKbd>Esc</RuiKbd> {props.closeHint}
 					</span>
 				</div>
 			</div>

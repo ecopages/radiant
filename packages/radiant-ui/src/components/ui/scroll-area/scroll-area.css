@@ -1,0 +1,121 @@
+@reference '../../../styles/radiant-ui.css';
+
+@property --rui-scroll-area-block-start {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --rui-scroll-area-block-end {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --rui-scroll-area-inline-start {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --rui-scroll-area-inline-end {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@layer components {
+	.rui-scroll-area {
+		--rui-scroll-area-fade: 2rem;
+		--inline-direction: to right;
+		@apply min-w-0;
+		overscroll-behavior: auto;
+		scrollbar-width: thin;
+	}
+
+	.rui-scroll-area:dir(rtl) {
+		--inline-direction: to left;
+	}
+
+	.rui-scroll-area--vertical {
+		overflow: hidden auto;
+	}
+
+	.rui-scroll-area--horizontal {
+		overflow: auto hidden;
+	}
+
+	.rui-scroll-area--both {
+		overflow: auto;
+	}
+
+	.rui-scroll-area:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: calc(var(--focus-ring-width) * -1);
+	}
+
+	@supports (animation-timeline: scroll()) {
+		.rui-scroll-area:not(:focus-visible) {
+			mask-image:
+				linear-gradient(
+					to bottom,
+					transparent,
+					#000 var(--rui-scroll-area-block-start),
+					#000 calc(100% - var(--rui-scroll-area-block-end)),
+					transparent
+				),
+				linear-gradient(
+					var(--inline-direction),
+					transparent,
+					#000 var(--rui-scroll-area-inline-start),
+					#000 calc(100% - var(--rui-scroll-area-inline-end)),
+					transparent
+				);
+			mask-composite: intersect;
+			animation:
+				rui-scroll-area-block linear both,
+				rui-scroll-area-inline linear both;
+			animation-timeline: scroll(self block), scroll(self inline);
+		}
+	}
+
+	@keyframes rui-scroll-area-block {
+		0% {
+			--rui-scroll-area-block-start: 0px;
+		}
+
+		0%,
+		90% {
+			--rui-scroll-area-block-end: var(--rui-scroll-area-fade);
+		}
+
+		10%,
+		100% {
+			--rui-scroll-area-block-start: var(--rui-scroll-area-fade);
+		}
+
+		100% {
+			--rui-scroll-area-block-end: 0px;
+		}
+	}
+
+	@keyframes rui-scroll-area-inline {
+		0% {
+			--rui-scroll-area-inline-start: 0px;
+		}
+
+		0%,
+		90% {
+			--rui-scroll-area-inline-end: var(--rui-scroll-area-fade);
+		}
+
+		10%,
+		100% {
+			--rui-scroll-area-inline-start: var(--rui-scroll-area-fade);
+		}
+
+		100% {
+			--rui-scroll-area-inline-end: 0px;
+		}
+	}
+}

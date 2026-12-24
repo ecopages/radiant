@@ -1,0 +1,119 @@
+---
+title: Card
+description: Cards group one subject, such as a post, a plan or a setting, on its own surface.
+---
+
+import { meta as CardMeta, Default, Linked } from '@/content/stories/card';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Card
+
+<p class="docs-lede">Cards group one subject, such as a post, a plan or a setting, on its own surface.</p>
+
+## Try it
+
+<Demo of={Default} meta={CardMeta} />
+
+## Usage
+
+Every part is optional and they can go in any order.
+
+```tsx
+import {
+	RuiCard,
+	RuiCardActions,
+	RuiCardContent,
+	RuiCardDescription,
+	RuiCardFooter,
+	RuiCardHeader,
+	RuiCardTitle,
+} from '@ecopages/radiant-ui/card';
+
+<RuiCard>
+	<RuiCardHeader>
+		<RuiCardTitle as="h2">Weekly report</RuiCardTitle>
+		<RuiCardDescription>Sent every Monday to 12 people.</RuiCardDescription>
+		<RuiCardActions>
+			<RuiButton size="sm" variant="outline">Edit</RuiButton>
+		</RuiCardActions>
+	</RuiCardHeader>
+	<RuiCardContent>Visits, sign-ups and the pages people left from.</RuiCardContent>
+	<RuiCardFooter>
+		<RuiButton size="sm">Send now</RuiButton>
+	</RuiCardFooter>
+</RuiCard>;
+```
+
+## A card that is a link
+
+Set `interactive` and put one link in the title. The link covers the card, and other links and buttons in the card keep working. Do not wrap the card in an anchor: its name would be all of the card's text, and nothing inside could be pressed on its own.
+
+<Canvas of={Linked} meta={CardMeta} />
+
+```tsx
+<RuiCard as="article" interactive>
+	<RuiCardMedia>
+		<img src="/garden.jpg" width="640" height="360" alt="" />
+	</RuiCardMedia>
+	<RuiCardHeader>
+		<RuiCardTitle>
+			<a href="/posts/garden">Notes on a small garden</a>
+		</RuiCardTitle>
+	</RuiCardHeader>
+</RuiCard>
+```
+
+## Theming
+
+Override `--rui-card-*` on `.rui-card`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Surface | `--surface` (`filled`: `--surface-container-low`) | `--rui-card-surface` |
+| Border | `--border` (`filled`: transparent) | `--rui-card-border` |
+| Radius | `--radius-container` | `--rui-card-radius` |
+| Inner space | `--space-inset` | `--rui-card-padding` |
+| Space between parts | `--space-stack` | `--rui-card-gap` |
+
+## Accessibility
+
+- Choose the title's level with `as`, so it follows the heading above the card.
+- Use `as="article"` for content that makes sense on its own, and `as="li"` for cards in a list.
+- Text over an `interactive` card cannot be selected with the pointer, because the link covers it.
+
+## API
+
+Presentational views, no custom element and no script.
+
+### `RuiCard`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `as` | `div` · `article` · `section` · `aside` · `li` | `div` | Root element. |
+| `variant` | `outlined` · `filled` · `elevated` | `outlined` | How the card separates from the page. |
+| `interactive` | `boolean` | `false` | The title's link covers the card. |
+
+### Parts
+
+| View | Element | Class |
+| --- | --- | --- |
+| `RuiCardMedia` | `div`, runs to the edges | `.rui-card__media` |
+| `RuiCardHeader` | `div` | `.rui-card__header` |
+| `RuiCardTitle` | heading, `as` defaults to `h3` | `.rui-card__title` |
+| `RuiCardDescription` | `p` | `.rui-card__description` |
+| `RuiCardActions` | `div`, inside the header | `.rui-card__actions` |
+| `RuiCardContent` | `div` | `.rui-card__content` |
+| `RuiCardFooter` | `div`, stays at the bottom | `.rui-card__footer` |

@@ -1,0 +1,110 @@
+---
+title: Message
+description: Message parts show what someone wrote in a conversation, with room for a picture, files and actions.
+---
+
+import { meta as MessageMeta, Default, Answer, Marker } from '@/content/stories/message';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Message
+
+<p class="docs-lede">Message parts show what someone wrote in a conversation, with room for a picture, files and actions.</p>
+
+## Try it
+
+<Demo of={Default} meta={MessageMeta} />
+
+## Usage
+
+A message is a list item. Place it in a [conversation](/components/data-display/conversation), or in any list. Every part is optional.
+
+```tsx
+import {
+	RuiMessage,
+	RuiMessageBubble,
+	RuiMessageContent,
+	RuiMessageHeader,
+	RuiMessageMedia,
+} from '@ecopages/radiant-ui/message';
+
+<RuiMessage>
+	<RuiMessageMedia>
+		<RuiAvatar alt="" fallback="G" size="sm" />
+	</RuiMessageMedia>
+	<RuiMessageContent>
+		<RuiMessageHeader>
+			Grace <time datetime="2026-03-14T09:12">09:12</time>
+		</RuiMessageHeader>
+		<RuiMessageBubble>Shall I book the kiln?</RuiMessageBubble>
+	</RuiMessageContent>
+</RuiMessage>;
+```
+
+Set `own` on what the reader wrote: it moves to the end of the row.
+
+## A long answer
+
+Use `variant="plain"` for text that reads as a page, and `RuiMessageActions` for buttons under it.
+
+<Canvas of={Answer} meta={MessageMeta} />
+
+## Files
+
+```tsx
+<RuiMessageAttachment name="schedule.pdf" detail="240 kB" href="/files/schedule.pdf" />
+```
+
+The link covers the whole attachment, and `actions` stay on top of it.
+
+## Dates and new messages
+
+<Canvas of={Marker} meta={MessageMeta} />
+
+## While it is being written
+
+Set `streaming` until the message is complete. A conversation then reads it out once, at the end.
+
+## Theming
+
+Override `--rui-message-*` on `.rui-message`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Surface | `--surface-container`, own: `--primary-container` | `--rui-message-surface` |
+| Text | `--on-surface`, own: `--on-primary-container` | `--rui-message-on-surface` |
+| Radius | `--radius-container` | `--rui-message-radius` |
+| Space beside the picture | `--space-3` | `--rui-message-gap` |
+| Widest content | `min(100%, 44rem)` | `--rui-message-max-width` |
+
+## Accessibility
+
+- Name the author in the header, or in the `alt` of the picture. Color and side alone do not say who wrote it.
+- Give a button that shows only an icon an `aria-label`.
+
+## API
+
+Presentational views, no custom element and no script.
+
+| View | Element | Props |
+| --- | --- | --- |
+| `RuiMessage` | `li` | `own`, `streaming` |
+| `RuiMessageMedia` | `div` | - |
+| `RuiMessageContent` | `div` | - |
+| `RuiMessageHeader` | `div` | - |
+| `RuiMessageBubble` | `div` | `variant`: `filled` (default) or `plain` |
+| `RuiMessageActions` | `div` | - |
+| `RuiMessageAttachment` | `div` | `name` (required), `detail`, `media`, `href`, `actions` |
+| `RuiMessageMarker` | `li` | `highlight` |

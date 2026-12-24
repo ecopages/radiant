@@ -1,0 +1,159 @@
+---
+title: File upload
+description: A native file input with a drop area, a list of the chosen files, and room for the progress and errors your app reports.
+---
+
+import { meta as FileUploadMeta, Default } from '@/content/stories/file-upload';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# File upload
+
+<p class="docs-lede">A native file input with a drop area, a list of the chosen files, and room for the progress and errors your app reports.</p>
+
+## Try it
+
+<Demo of={Default} meta={FileUploadMeta} />
+
+## Usage
+
+The files sit in a native input, so a plain form submits them.
+
+```tsx
+import { RuiFileUpload } from '@ecopages/radiant-ui/file-upload';
+
+<form method="post" enctype="multipart/form-data">
+	<RuiFileUpload name="documents" multiple accept=".pdf" maxSize={10_000_000}>
+		Drop files here, or browse
+	</RuiFileUpload>
+	<button type="submit">Send</button>
+</form>;
+```
+
+With `multiple`, a second choice adds to the first. `accept`, `maxSize` and `maxFiles` apply to dropped files too; check them again on the server.
+
+## In a field
+
+In a [field](/docs/forms/field) the value is an array of `File`, also without `multiple`.
+
+```tsx
+<RuiField>
+	<RuiLabel>Attachments</RuiLabel>
+	<RuiFileUpload name="documents" multiple required>
+		Drop files here, or browse
+	</RuiFileUpload>
+</RuiField>
+```
+
+## Upload as files are chosen
+
+The component sends nothing. Upload the files yourself and report back per file.
+
+```tsx
+async function upload(event: Event) {
+	const host = event.currentTarget as RuiFileUploadElement;
+	for (const file of host.files) {
+		host.report(file, { progress: null });
+		try {
+			await send(file, (percent) => host.report(file, { progress: percent }));
+			host.report(file, {});
+		} catch {
+			host.report(file, { error: 'The connection was lost.' });
+		}
+	}
+}
+
+<RuiFileUpload name="documents" multiple on:change={upload}>
+	Drop files here, or browse
+</RuiFileUpload>;
+```
+
+`change` also follows a removal, so remember which files you have sent.
+
+## Custom markup
+
+```tsx
+import '@ecopages/radiant-ui/file-upload';
+
+<rui-file-upload name="documents">
+	<label data-ref="dropzone">
+		<input type="file" data-ref="input" data-rui-control name="documents" />
+		Drop files here, or browse
+	</label>
+	<p data-ref="message" role="status"></p>
+	<ul data-ref="list"></ul>
+</rui-file-upload>
+```
+
+## Theming
+
+Override these on `rui-file-upload`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Drop area | `--background` | `--rui-file-upload-surface` |
+| Drop area with files over it | `--primary-container` | `--rui-file-upload-surface-active` |
+| Corner radius | `--radius-container` | `--rui-file-upload-radius` |
+| Inner space | `--space-6` | `--rui-file-upload-padding` |
+
+## Accessibility
+
+- The native input covers the drop area: Tab reaches it, and Enter or Space opens the file dialog.
+- The children name the input, together with the field's label.
+- Refused files and failed uploads are announced. Progress is not; announce the end of an upload yourself.
+- After a removal, focus moves to the next file, or back to the input.
+
+## API
+
+`rui-file-upload` is a behavior host: it reads the markup below and renders the list items.
+
+### Attributes
+
+| Attribute | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | | Name the files are submitted under. |
+| `multiple` | `boolean` | `false` | Takes several files. |
+| `accept` | `string` | | Accepted types, as on a native file input. |
+| `max-size` | `number` | `0` | Largest file in bytes; `0` is no limit. |
+| `max-files` | `number` | `0` | Most files with `multiple`; `0` is no limit. |
+| `required` · `disabled` | `boolean` | `false` | As on a native input. |
+| `locale` | `string` | browser's | Language of the file sizes. |
+| `remove-label` | `string` | `Remove {label}` | Name of a remove button. |
+| `type-error-text` | `string` | `{name} is not an accepted type.` | Message for a refused type. |
+| `size-error-text` | `string` | `{name} is larger than {size}.` | Message for a file that is too large. |
+| `count-error-text` | `string` | `{name} was not added. The limit is {count}.` | Message for too many files. |
+
+### Light-DOM contract
+
+| Target | Required | Description |
+| --- | --- | --- |
+| `[data-ref="input"]` | Yes | Native `input type="file"` with `data-rui-control`. |
+| `[data-ref="list"]` | Yes | Empty list; the host renders its items. |
+| `[data-ref="dropzone"]` | No | Gets `data-dragging` while files are over it. |
+| `[data-ref="message"]` | No | Live region for refused files and failed uploads. |
+
+### Properties and methods
+
+| Member | Description |
+| --- | --- |
+| `files` | The chosen files. Assign to replace them without an event. |
+| `report(file, { progress, error })` | Replaces what is shown for a file. `progress` is a percentage, or `null` when unknown. |
+| `removeFile(file)` | Takes a file out and sends `input` and `change`. |
+
+### Events
+
+| Event | Detail | Description |
+| --- | --- | --- |
+| `input` · `change` | | From the native input, on a choice, a drop or a removal. |
+| `rui-file-reject` | `{ rejected: { file, reason }[] }` | `reason` is `type`, `size` or `count`. |

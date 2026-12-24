@@ -1,0 +1,130 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-progress {
+		--rui-progress-fill-color: var(--primary);
+		--rui-progress-track-color: color-mix(in oklab, var(--on-background) 12%, transparent);
+		--rui-progress-radius: var(--radius-pill);
+		--rui-progress-thickness: 0.5rem;
+		--rui-progress-size: 2.5rem;
+	}
+
+	.rui-progress--sm {
+		--rui-progress-thickness: 0.25rem;
+		--rui-progress-size: 1.5rem;
+	}
+
+	.rui-progress--lg {
+		--rui-progress-thickness: 0.75rem;
+		--rui-progress-size: 4rem;
+	}
+
+	.rui-progress--circular {
+		--rui-progress-thickness: 0.25rem;
+		@apply inline-block shrink-0;
+		inline-size: var(--rui-progress-size);
+		block-size: var(--rui-progress-size);
+	}
+
+	.rui-progress--circular.rui-progress--sm {
+		--rui-progress-thickness: 0.1875rem;
+	}
+
+	.rui-progress--circular.rui-progress--lg {
+		--rui-progress-thickness: 0.375rem;
+	}
+
+	.rui-progress--linear {
+		@apply w-full overflow-hidden;
+		block-size: var(--rui-progress-thickness);
+		border-radius: var(--rui-progress-radius);
+		background-color: var(--rui-progress-track-color);
+	}
+
+	.rui-progress--linear > .rui-progress__fill {
+		@apply h-full;
+		inline-size: calc(var(--rui-progress-value) * 100%);
+		border-radius: inherit;
+		background-color: var(--rui-progress-fill-color);
+		transition: inline-size var(--duration-normal) var(--ease-out-strong);
+	}
+
+	.rui-progress__ring {
+		@apply block size-full -rotate-90;
+	}
+
+	.rui-progress__ring > circle {
+		r: calc((var(--rui-progress-size) - var(--rui-progress-thickness)) / 2);
+		fill: none;
+		stroke: var(--rui-progress-track-color);
+		stroke-width: var(--rui-progress-thickness);
+	}
+
+	.rui-progress__ring > .rui-progress__fill {
+		stroke: var(--rui-progress-fill-color);
+		stroke-dasharray: var(--rui-progress-value) 1;
+		transition: stroke-dasharray var(--duration-normal) var(--ease-out-strong);
+	}
+
+	.rui-progress--indeterminate .rui-progress__fill {
+		--rui-progress-value: 0.3;
+	}
+
+	.rui-progress--linear.rui-progress--indeterminate > .rui-progress__fill {
+		--inline-sign: 1;
+		animation: rui-progress-slide 1.4s ease-in-out infinite;
+	}
+
+	.rui-progress--linear.rui-progress--indeterminate > .rui-progress__fill:dir(rtl) {
+		--inline-sign: -1;
+	}
+
+	.rui-progress--indeterminate > .rui-progress__ring {
+		animation: rui-progress-turn 1s linear infinite;
+	}
+
+	@keyframes rui-progress-slide {
+		from {
+			transform: translateX(calc(var(--inline-sign) * -100%));
+		}
+
+		to {
+			transform: translateX(calc(var(--inline-sign) * 334%));
+		}
+	}
+
+	@keyframes rui-progress-turn {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rui-progress--indeterminate :is(.rui-progress__fill, .rui-progress__ring) {
+			animation: none;
+		}
+
+		.rui-progress--indeterminate .rui-progress__fill {
+			--rui-progress-value: 1;
+			opacity: 0.5;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.rui-progress--linear {
+			border: 1px solid;
+		}
+
+		.rui-progress--linear > .rui-progress__fill {
+			background-color: Highlight;
+		}
+
+		.rui-progress__ring > .rui-progress__track {
+			stroke: GrayText;
+		}
+
+		.rui-progress__ring > .rui-progress__fill {
+			stroke: Highlight;
+		}
+	}
+}

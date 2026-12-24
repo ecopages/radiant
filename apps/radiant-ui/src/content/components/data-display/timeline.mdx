@@ -1,0 +1,83 @@
+---
+title: Timeline
+description: A timeline lists events in the order they happened, along a line.
+---
+
+import { meta as TimelineMeta, Default, Markers } from '@/content/stories/timeline';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Timeline
+
+<p class="docs-lede">A timeline lists events in the order they happened, along a line.</p>
+
+## Try it
+
+<Demo of={Default} meta={TimelineMeta} />
+
+## Usage
+
+```tsx
+import {
+	RuiTimeline,
+	RuiTimelineContent,
+	RuiTimelineItem,
+	RuiTimelineTime,
+	RuiTimelineTitle,
+} from '@ecopages/radiant-ui/timeline';
+
+<RuiTimeline>
+	<RuiTimelineItem>
+		<RuiTimelineTime dateTime="2026-03">March 2026</RuiTimelineTime>
+		<RuiTimelineTitle as="h2">Opened the second workshop</RuiTimelineTitle>
+		<RuiTimelineContent>Twice the space.</RuiTimelineContent>
+	</RuiTimelineItem>
+</RuiTimeline>;
+```
+
+## Markers
+
+Pass an icon or an avatar as `marker`. Items with and without one share the same line.
+
+<Canvas of={Markers} meta={TimelineMeta} />
+
+## Theming
+
+Override `--rui-timeline-*` on `.rui-timeline`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Dot | `--primary` | `--rui-timeline-marker-color` |
+| Line | `--border` | `--rui-timeline-line-color` |
+| Marker diameter | `0.75rem`, `2rem` with content | `--rui-timeline-marker-size` |
+| Space between events | `--space-6` | `--rui-timeline-gap` |
+
+## Accessibility
+
+- It is an ordered list. Set `reversed` when the newest event comes first.
+- A marker is hidden from screen readers, so say what it means in the text.
+- `dateTime` takes a date a machine can read, and the text can be written as people say it.
+
+## API
+
+Presentational views, no custom element and no script.
+
+| View | Element | Props |
+| --- | --- | --- |
+| `RuiTimeline` | `ol` | - |
+| `RuiTimelineItem` | `li` | `marker`: an icon or avatar in place of the dot |
+| `RuiTimelineTime` | `time` | `dateTime` (required) |
+| `RuiTimelineTitle` | heading | `as`: the heading level, `h3` by default |
+| `RuiTimelineContent` | `div` | - |

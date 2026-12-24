@@ -40,6 +40,18 @@ test('published declarations do not expose source path aliases', () => {
 	assert.deepEqual(aliasImports, [], `Declaration files contain unresolved @/ imports:\n${aliasImports.join('\n')}`);
 });
 
+test('every file the exports map names is in the build', () => {
+	const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+	const files = Object.values(packageJson.exports).flatMap((entry) =>
+		typeof entry === 'string' ? [entry] : Object.values(entry),
+	);
+
+	assert.deepEqual(
+		files.filter((file) => !existsSync(new URL(`../${file}`, import.meta.url))),
+		[],
+	);
+});
+
 test('built custom-element declarations expose tag props to package consumers', () => {
 	const here = fileURLToPath(new URL('.', import.meta.url));
 	const packageRoot = resolve(here, '..');

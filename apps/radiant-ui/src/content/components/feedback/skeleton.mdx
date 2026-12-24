@@ -1,0 +1,77 @@
+---
+title: Skeleton
+description: Skeletons hold the shape of content while it loads, so the page does not move when it arrives.
+---
+
+import { meta as SkeletonMeta, Default, Person } from '@/content/stories/skeleton';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Skeleton
+
+<p class="docs-lede">Skeletons hold the shape of content while it loads, so the page does not move when it arrives.</p>
+
+## Try it
+
+<Demo of={Default} meta={SkeletonMeta} />
+
+## Usage
+
+A `text` skeleton takes the height of the text around it. Size a `block` or `circle` to match what replaces it.
+
+```tsx
+import { RuiSkeleton } from '@ecopages/radiant-ui/skeleton';
+
+<section aria-busy="true">
+	<RuiSkeleton shape="block" class="aspect-video" />
+	<RuiSkeleton lines={3} />
+</section>;
+```
+
+## Compose a shape
+
+<Canvas of={Person} meta={SkeletonMeta} />
+
+## When to use it
+
+Use a skeleton when the layout is known and the wait is more than a moment. Use a [spinner](/docs/feedback/spinner) for a single control, and progress when you can say how much is left.
+
+## Theming
+
+Override these on `.rui-skeleton`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Fill | 12% of `--on-background` | `--rui-skeleton-color` |
+| Radius of lines and blocks | `--radius-control` | `--rui-skeleton-radius` |
+
+## Accessibility
+
+- Skeletons are hidden from assistive technology. Set `aria-busy="true"` on the region while it loads, and remove it when the content is in place.
+- The pulse stops when the user prefers reduced motion.
+
+## API
+
+`RuiSkeleton` is a presentational view, no custom element and no script. It takes no children.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `shape` | `text` · `block` · `circle` | `text` | What it stands for. |
+| `lines` | `number` | `1` | Lines of `text`; the last of several is shorter. |
+
+| Class | Description |
+| --- | --- |
+| `.rui-skeleton` · `--text` · `--block` · `--circle` | Root and shapes. |
+| `.rui-skeleton__line` | One line of text. |

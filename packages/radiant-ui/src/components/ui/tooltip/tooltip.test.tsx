@@ -178,6 +178,24 @@ describe('RuiTooltip', () => {
 		expect(surface.hidden).toBe(true);
 	});
 
+	it('waits the close delay before it hides', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		createRoot(container).render(
+			<RuiTooltip content="Save your changes" delay={0} closeDelay={0}>
+				<button type="button">Save</button>
+			</RuiTooltip>,
+		);
+		const host = container.querySelector('rui-tooltip')!;
+		const surface = container.querySelector<HTMLElement>('[role="tooltip"]')!;
+		await rendered(host);
+
+		host.dispatchEvent(new PointerEvent('pointerenter'));
+		expect(surface.hidden).toBe(false);
+		host.dispatchEvent(new PointerEvent('pointerleave'));
+		expect(surface.hidden).toBe(true);
+	});
+
 	it('hides when the pointer leaves a button it pressed', async () => {
 		const container = document.createElement('div');
 		document.body.append(container);

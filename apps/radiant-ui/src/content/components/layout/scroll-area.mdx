@@ -1,0 +1,74 @@
+---
+title: Scroll Area
+description: A scroll area is a region that scrolls on its own, with edges that fade while there is more to see.
+---
+
+import { meta as ScrollAreaMeta, Default, Horizontal } from '@/content/stories/scroll-area';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Scroll Area
+
+<p class="docs-lede">A scroll area is a region that scrolls on its own, with edges that fade while there is more to see.</p>
+
+## Try it
+
+<Demo of={Default} meta={ScrollAreaMeta} />
+
+## Usage
+
+Give it a `label` and a limited size.
+
+```tsx
+import { RuiScrollArea } from '@ecopages/radiant-ui/scroll-area';
+
+<RuiScrollArea label="Release notes" style="max-block-size: 14rem">
+	…
+</RuiScrollArea>;
+```
+
+The browser does the scrolling and draws the scrollbar, so touch, momentum and the user's scrollbar settings work as everywhere else.
+
+## Sideways
+
+<Canvas of={Horizontal} meta={ScrollAreaMeta} />
+
+```tsx
+<RuiScrollArea label="Photos" orientation="horizontal">
+	…
+</RuiScrollArea>
+```
+
+## Faded edges
+
+An edge fades while something is hidden behind it. The fade follows the scroll position in CSS, so a browser without scroll-driven animations shows none and scrolls the same. Set `--rui-scroll-area-fade: 0px` to turn it off.
+
+## Accessibility
+
+- It is a `region` with a name, and it takes focus, so the arrow keys, Page Up, Page Down, Home and End scroll it.
+- Avoid a scroll area for a page's main content: the page already scrolls.
+
+## API
+
+A presentational view, no custom element and no script.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | - | What is in the area. Required. |
+| `orientation` | `vertical` · `horizontal` · `both` | `vertical` | Directions it scrolls in. |
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `--rui-scroll-area-fade` | `2rem` | Length of the faded edge. |

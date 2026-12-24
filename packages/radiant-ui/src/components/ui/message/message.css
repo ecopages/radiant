@@ -1,0 +1,139 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-message {
+		--rui-message-gap: var(--space-3);
+		--rui-message-max-width: min(100%, 44rem);
+		@apply flex list-none text-on-background;
+		gap: var(--rui-message-gap);
+	}
+
+	.rui-message[data-own] {
+		@apply flex-row-reverse;
+	}
+
+	.rui-message__media {
+		@apply shrink-0;
+	}
+
+	.rui-message__content {
+		@apply flex min-w-0 flex-col items-start;
+		gap: var(--space-2);
+		max-inline-size: var(--rui-message-max-width);
+	}
+
+	.rui-message[data-own] > .rui-message__content {
+		@apply items-end;
+	}
+
+	.rui-message[data-own]:not(:has(> .rui-message__media)) > .rui-message__content {
+		max-inline-size: min(85%, 36rem);
+	}
+
+	.rui-message__header {
+		@apply flex flex-wrap items-baseline font-medium;
+		column-gap: var(--space-2);
+		font-size: var(--text-sm);
+	}
+
+	.rui-message__header > time {
+		@apply font-normal;
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+	}
+
+	.rui-message__bubble {
+		@apply max-w-full;
+		overflow-wrap: anywhere;
+	}
+
+	.rui-message__bubble > :first-child {
+		margin-block-start: 0;
+	}
+
+	.rui-message__bubble > :last-child {
+		margin-block-end: 0;
+	}
+
+	.rui-message__bubble--filled {
+		padding: var(--space-2) var(--space-3);
+		background-color: var(--rui-message-surface, var(--surface-container));
+		color: var(--rui-message-on-surface, var(--on-surface));
+		border: 1px solid transparent;
+		border-radius: var(--rui-message-radius, var(--radius-container));
+	}
+
+	.rui-message[data-own] .rui-message__bubble--filled {
+		background-color: var(--rui-message-surface, var(--primary-container));
+		color: var(--rui-message-on-surface, var(--on-primary-container));
+	}
+
+	.rui-message__actions {
+		@apply flex flex-wrap items-center;
+		gap: var(--space-1);
+	}
+
+	.rui-message-attachment {
+		@apply relative inline-flex max-w-full items-center border border-border bg-background text-on-background;
+		gap: var(--space-2);
+		padding: var(--space-2);
+		border-radius: var(--radius-control);
+		font-size: var(--text-sm);
+	}
+
+	.rui-message-attachment__media {
+		@apply flex shrink-0 items-center justify-center overflow-hidden;
+		border-radius: calc(var(--radius-control) / 2);
+	}
+
+	.rui-message-attachment__text {
+		@apply flex min-w-0 flex-col;
+	}
+
+	.rui-message-attachment__name {
+		@apply truncate font-medium text-inherit;
+	}
+
+	a.rui-message-attachment__name::after {
+		@apply absolute inset-0;
+		content: '';
+		border-radius: var(--radius-control);
+	}
+
+	a.rui-message-attachment__name:focus-visible {
+		outline: none;
+	}
+
+	a.rui-message-attachment__name:focus-visible::after {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	.rui-message-attachment__detail {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+	}
+
+	.rui-message-attachment__actions {
+		@apply relative z-1 flex shrink-0;
+	}
+
+	.rui-message-marker {
+		--rui-message-marker-line: var(--border);
+		@apply flex list-none items-center text-center;
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		gap: var(--space-3);
+		font-size: var(--text-sm);
+	}
+
+	.rui-message-marker::before,
+	.rui-message-marker::after {
+		@apply flex-1;
+		content: '';
+		border-block-start: 1px solid var(--rui-message-marker-line);
+	}
+
+	.rui-message-marker--highlight {
+		--rui-message-marker-line: currentcolor;
+		@apply font-medium;
+		color: var(--link);
+	}
+}

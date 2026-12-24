@@ -1,5 +1,6 @@
 export { RuiIconAlertCircle } from './alert-circle';
 export { RuiIconAlertTriangle } from './alert-triangle';
+export { RuiIconArrowUp } from './arrow-up';
 export { RuiIconCalendar } from './calendar';
 export { RuiIconCheck } from './check';
 export { RuiIconChevronDown } from './chevron-down';
@@ -9,5 +10,6 @@ export { RuiIconInfo } from './info';
 export { RuiIconMinus } from './minus';
 export { RuiIconPlus } from './plus';
 export { RuiIconSearch } from './search';
+export { RuiIconStop } from './stop';
 export { RuiIconX } from './x';
 export type { RuiIconProps } from './types';

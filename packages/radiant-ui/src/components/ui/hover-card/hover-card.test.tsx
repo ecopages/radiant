@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot, type JsxRenderable } from '@ecopages/jsx';
-import { resetPreviewTimingForTests, resolvePreviewOpenDelay } from '../shared/preview-timing';
+import { resetPreviewTimingForTests, resolvePreviewOpenDelay } from '../../../controllers/hover-warmup';
 import { RuiHoverCard, RuiHoverCardContent, RuiHoverCardTrigger } from './hover-card';
 import { RuiHoverCard as RuiHoverCardElement } from './hover-card.script';
 import { expectPopupFoundAcrossPortalCycle } from '../../../controllers/exit-transition.fixture';

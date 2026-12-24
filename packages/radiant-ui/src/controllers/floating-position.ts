@@ -89,6 +89,27 @@ function isAnchorShown(anchor: HTMLElement, rect: DOMRect): boolean {
 }
 
 /**
+ * A spot in an element that a surface opens at, such as where a pointer pressed.
+ *
+ * @remarks `x` and `y` are pixels from the element's top left corner, so the surface follows the element on scroll.
+ */
+export type FloatingPoint = { element: HTMLElement; x: number; y: number };
+
+/** What a floating surface is placed against: an element, or a point in one. */
+export type FloatingAnchor = HTMLElement | FloatingPoint;
+
+/** The element of an anchor: itself, or the one its point is in. */
+export function getAnchorElement(anchor: FloatingAnchor): HTMLElement {
+	return anchor instanceof HTMLElement ? anchor : anchor.element;
+}
+
+function getAnchorRect(anchor: FloatingAnchor): DOMRect {
+	if (anchor instanceof HTMLElement) return anchor.getBoundingClientRect();
+	const { left, top } = anchor.element.getBoundingClientRect();
+	return new DOMRect(left + anchor.x, top + anchor.y, 0, 0);
+}
+
+/**
  * Applies fixed coords to a floating element.
  *
  * @remarks Coordinates are corrected for an ancestor that acts as the containing block of fixed elements; see `fixedOrigin`.
@@ -106,19 +127,20 @@ function isAnchorShown(anchor: HTMLElement, rect: DOMRect): boolean {
  * It shows again on the next update with the anchor in view.
  */
 export function applyFloatingPosition(
-	anchor: HTMLElement,
+	anchor: FloatingAnchor,
 	floating: HTMLElement,
 	placement: RuiPlacement,
 	gap: number,
 	options: { matchAnchorWidth?: boolean } = {},
 ): RuiPhysicalPlacement {
 	const matchAnchorWidth = options.matchAnchorWidth === true;
-	const direction = isRtl(anchor) ? 'rtl' : 'ltr';
+	const anchorElement = getAnchorElement(anchor);
+	const direction = isRtl(anchorElement) ? 'rtl' : 'ltr';
 	if (!floating.hasAttribute('data-placement')) {
 		floating.setAttribute('data-placement', toPhysicalPlacement(placement, direction));
 	}
 	const origin = fixedOrigin(floating);
-	const anchorWidth = anchor.offsetWidth;
+	const anchorWidth = anchorElement.offsetWidth;
 	const size = {
 		width: (matchAnchorWidth ? anchorWidth : floating.offsetWidth) * origin.scale,
 		height: floating.offsetHeight * origin.scale,
@@ -134,8 +156,8 @@ export function applyFloatingPosition(
 		clearMatchAnchorWidthStyles(floating);
 	}
 
-	const anchorRect = anchor.getBoundingClientRect();
-	const anchorShown = isAnchorShown(anchor, anchorRect);
+	const anchorRect = getAnchorRect(anchor);
+	const anchorShown = isAnchorShown(anchorElement, anchorRect);
 	const { coords, placement: resolved } = computeFloatingPosition(
 		anchorRect,
 		size,
@@ -159,7 +181,7 @@ export function applyFloatingPosition(
 
 /** What `attachFloating` needs: the anchor and floating elements, the placement and the gap. */
 export type AttachFloatingOptions = {
-	anchor: HTMLElement;
+	anchor: FloatingAnchor;
 	floating: HTMLElement;
 	getPlacement: () => RuiPlacement;
 	gap: number;
@@ -193,7 +215,7 @@ export function attachFloating({
 			listener: update,
 			options: { capture: true },
 		}),
-		new ResizeController({ getTargets: () => [anchor, floating], onResize: update }),
+		new ResizeController({ getTargets: () => [getAnchorElement(anchor), floating], onResize: update }),
 		new EventListenerController({
 			getTarget: () => window,
 			type: ['transitionend', 'transitioncancel'],

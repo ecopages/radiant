@@ -30,6 +30,27 @@ describe('applyFloatingPosition', () => {
 	});
 });
 
+describe('applyFloatingPosition at a point', () => {
+	it('places the surface at the point, and follows the element it is in', () => {
+		const element = document.createElement('div');
+		element.style.cssText = 'position: absolute; left: 50px; top: 40px; width: 300px; height: 200px';
+		const floating = document.createElement('div');
+		floating.style.cssText = 'width: 60px; height: 30px';
+		document.body.append(element, floating);
+		const place = () => {
+			applyFloatingPosition({ element, x: 100, y: 20 }, floating, 'right-start', 2);
+			const { left, top } = floating.getBoundingClientRect();
+			return { left, top };
+		};
+
+		expect(place()).toEqual({ left: 152, top: 60 });
+		element.style.top = '90px';
+		expect(place()).toEqual({ left: 152, top: 110 });
+		element.remove();
+		floating.remove();
+	});
+});
+
 describe('floating position inside a containing block for fixed elements', () => {
 	afterEach(() => {
 		document.body.replaceChildren();
