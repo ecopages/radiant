@@ -569,14 +569,30 @@ export class RuiField extends RadiantElement {
 		};
 	}
 
-	/** A field in a form registers under its control's name, so a control with no name is never validated or submitted. */
-	private warnUnnamedControl(): void {
-		const control = findFieldControl(this);
-		if (control) {
+	/**
+	 * Warns about a control that still has no name once the running render is over. A field in a form registers under
+	 * its control's name, so a control with no name is never validated or submitted.
+	 *
+	 * @remarks A render inserts a control before it assigns the control's properties, `name` included, and a field that
+	 * leaves in the same render publishes the form context in between. The render is synchronous, so a microtask runs
+	 * after it has assigned them all.
+	 */
+	private warnIfControlStaysUnnamed(): void {
+		queueMicrotask(() => {
+			const control = findFieldControl(this);
+			if (
+				!control ||
+				!this.isConnected ||
+				this.registeredWithForm ||
+				!this.currentFormContext?.ready ||
+				readControlName(control)
+			) {
+				return;
+			}
 			warnOnceInDevelopment(`rui-field:unnamed:${this.uid}`, () => {
 				return `[@ecopages/radiant-ui] A <${control.localName}> inside rui-form has no name, so its field is not registered with the form. Set \`name\` on the control.`;
 			});
-		}
+		});
 	}
 
 	/**
@@ -601,7 +617,7 @@ export class RuiField extends RadiantElement {
 		}
 
 		if (!this.resolveFieldName()) {
-			this.warnUnnamedControl();
+			this.warnIfControlStaysUnnamed();
 			this.syncField();
 			return;
 		}
