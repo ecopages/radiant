@@ -438,6 +438,72 @@ describe('StickToBottomController', () => {
 			controller.destroy();
 		});
 
+		it('keeps following after scrollToBottom() when the window loses focus and gets it back', async () => {
+			const { scroller, content, item, controller, max, first } = mountWithControls();
+			first.focus();
+			controller.scrollToBottom();
+			first.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+			first.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+			content.append(item('New'));
+			await frame();
+			expect(document.activeElement).toBe(first);
+			expect(scroller.scrollTop).toBe(max());
+
+			controller.destroy();
+		});
+
+		it('stops again when they come back to the control they were in at scrollToBottom()', async () => {
+			const { scroller, content, item, controller, first, outside } = mountWithControls();
+			first.focus();
+			controller.scrollToBottom();
+			outside.focus();
+			first.focus({ preventScroll: true });
+			const reading = scroller.scrollTop;
+			content.append(item('New'));
+			await frame();
+			expect(scroller.scrollTop).toBe(reading);
+
+			controller.destroy();
+		});
+
+		it('leaves them in place in an embedded page, which sends no focus event, and follows once they left', async () => {
+			const { scroller, content, item, controller, max, outside } = mountWithControls();
+			const embedded = document.createElement('iframe');
+			embedded.style.cssText = 'display: block; height: 60px; border: 0';
+			const loaded = new Promise((resolve) => embedded.addEventListener('load', resolve, { once: true }));
+			embedded.srcdoc = '<button>Play</button>';
+			content.lastElementChild!.replaceChildren(embedded);
+			(content.lastElementChild as HTMLElement).style.height = 'auto';
+			await loaded;
+			await frame();
+			const focusIn = vi.fn();
+			scroller.addEventListener('focusin', focusIn);
+			embedded.contentDocument!.querySelector('button')!.focus();
+			expect(document.activeElement).toBe(embedded);
+			expect(focusIn).not.toHaveBeenCalled();
+			const reading = scroller.scrollTop;
+			expect(reading).toBe(max());
+
+			content.append(item('New'));
+			await frame();
+			content.append(item('Newer'));
+			await frame();
+			expect(scroller.scrollTop).toBe(reading);
+			expect(controller.state).toEqual({ following: false, atBottom: false, unseen: 2 });
+
+			controller.scrollToBottom();
+			content.append(item('Newest'));
+			await frame();
+			expect(scroller.scrollTop).toBe(max());
+
+			outside.focus();
+			content.append(item('Last'));
+			await frame();
+			expect(scroller.scrollTop).toBe(max());
+
+			controller.destroy();
+		});
+
 		it('keeps following while the scroller itself has focus', async () => {
 			const { scroller, content, item, controller, max } = mountWithControls();
 			scroller.focus();

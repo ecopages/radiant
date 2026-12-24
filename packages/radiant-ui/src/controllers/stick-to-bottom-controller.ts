@@ -57,7 +57,8 @@ const BORDER_BOX: ResizeObserverOptions = { box: 'border-box' };
  * content that arrives does not move what the reader works in. Following starts again when focus leaves the scroller's
  * content while the end is in view. When content arrived below in the meantime it does not, because that would move
  * the reader for leaving a field: they reach the end or `scrollToBottom()` is called, as after a scroll up. Focus on
- * the scroller itself does not stop it.
+ * the scroller itself does not stop it. An embedded page (`iframe`) counts too. It sends no focus event, so the
+ * controller looks for it when the content changes.
  *
  * It does that anchoring itself and sets `overflow-anchor: none` on the scroller while attached, restoring the
  * previous inline value on `destroy()`, because native scroll anchoring is missing in some browsers and would add
@@ -90,6 +91,8 @@ export class StickToBottomController implements Controller {
 	private atBottom = false;
 	/** Following stopped for focus inside, not for a scroll up, so it starts again once focus has left the end. */
 	private pausedByFocus = false;
+	/** What had focus inside when `scrollToBottom()` was called. It does not stop following until focus moves. */
+	private overruled: Element | null = null;
 	private unseen = 0;
 	private lastOffset = 0;
 	private lastScrollHeight = 0;
@@ -178,6 +181,7 @@ export class StickToBottomController implements Controller {
 		}
 		this.following = true;
 		this.pausedByFocus = false;
+		this.overruled = this.focusedInside();
 		this.unseen = 0;
 		if (behavior === 'smooth') {
 			this.scroller.scrollTo({ top: this.scroller.scrollHeight, behavior });
@@ -203,9 +207,9 @@ export class StickToBottomController implements Controller {
 	}
 
 	private readonly onFocusIn = (): void => {
-		if (this.following && this.hasFocusInside()) {
-			this.release();
-			this.pausedByFocus = true;
+		if (this.syncFocus()) {
+			this.record();
+			this.report();
 		}
 	};
 
@@ -215,7 +219,7 @@ export class StickToBottomController implements Controller {
 	 */
 	private readonly onFocusOut = ({ relatedTarget }: FocusEvent): void => {
 		if (!this.isInside(relatedTarget as Element | null)) {
-			this.resumeAfterFocus();
+			this.syncFocus();
 			this.report();
 		}
 	};
@@ -236,8 +240,7 @@ export class StickToBottomController implements Controller {
 	};
 
 	private onMutation(records: MutationRecord[]): void {
-		this.resumeAfterFocus();
-		const released = this.releaseIfScrolledUp();
+		const released = this.syncFocus() || this.releaseIfScrolledUp();
 		for (const record of records) {
 			for (const node of record.addedNodes) {
 				if (node instanceof Element) {
@@ -258,32 +261,52 @@ export class StickToBottomController implements Controller {
 
 	/** Follows from the end the reader is at, or waits to while focus is inside. */
 	private follow(): void {
-		this.pausedByFocus = this.hasFocusInside();
-		this.following = !this.pausedByFocus;
+		this.following = true;
+		this.pausedByFocus = false;
+		this.overruled = null;
 		this.unseen = 0;
+		this.syncFocus();
 	}
 
-	/** @remarks Content changes ask too, because browsers differ in whether removing the focused element sends an event. */
-	private resumeAfterFocus(): void {
-		if (this.pausedByFocus && !this.hasFocusInside()) {
+	/**
+	 * Stops following while focus is inside, and starts again once it has left the end.
+	 *
+	 * @remarks
+	 * Content changes ask too, because no event tells that focus went into an embedded page, and browsers differ in
+	 * whether removing the focused element sends one.
+	 *
+	 * @returns Whether it stopped following.
+	 */
+	private syncFocus(): boolean {
+		const focused = this.focusedInside();
+		if (focused !== this.overruled) {
+			this.overruled = null;
+		}
+		if (this.following && focused && !this.overruled) {
+			this.following = false;
+			this.pausedByFocus = true;
+			return true;
+		}
+		if (this.pausedByFocus && !focused) {
 			this.pausedByFocus = false;
 			this.following = this.atBottom;
 		}
+		return false;
 	}
 
-	private hasFocusInside(): boolean {
-		return this.isInside((this.scroller!.getRootNode() as Document | ShadowRoot).activeElement);
+	private focusedInside(): Element | null {
+		const { activeElement } = this.scroller!.getRootNode() as Document | ShadowRoot;
+		return this.isInside(activeElement) ? activeElement : null;
 	}
 
 	private isInside(element: Element | null): boolean {
 		return element !== this.scroller && this.scroller!.contains(element);
 	}
 
-	/** @param released - The caller already stopped following for a scroll up, so the remembered anchor is stale. */
+	/** @param released - The caller already stopped following for focus inside or a scroll up, so the remembered anchor is stale. */
 	private reconcile(released = false): void {
 		const scroller = this.scroller!;
-		this.resumeAfterFocus();
-		const stale = this.releaseIfScrolledUp() || released;
+		const stale = this.syncFocus() || this.releaseIfScrolledUp() || released;
 		if (!this.following && scroller.scrollHeight <= scroller.clientHeight) {
 			this.follow();
 		}

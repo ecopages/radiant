@@ -43,7 +43,8 @@ export const CONVERSATION_UNSEEN_LABEL = '{count} new';
  * @remarks
  * It follows new messages, and text that streams into one, while the reader is at the end. A scroll up stops that, and
  * reaching the end again, or `scrollToEnd()`, resumes it. Focus on a control in a message stops it too, until focus
- * leaves the messages with the end still in view, so typing in a form is not interrupted. Messages added above keep the ones in view in place.
+ * leaves the messages with the end still in view, so typing in a form is not interrupted. Messages added above keep the
+ * ones in view in place.
  *
  * The log's own live region is off, because screen readers differ in whether they wait for a busy message. The element
  * reads each message out itself, once, when it is added complete or when it stops being busy. It reads nothing that was

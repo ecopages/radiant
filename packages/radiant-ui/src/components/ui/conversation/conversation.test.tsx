@@ -215,6 +215,7 @@ describe('RuiConversation', () => {
 				render,
 				jump: host.querySelector('button')!,
 				scroller: host.querySelector<HTMLElement>('[role="log"]')!,
+				field: host.querySelector('input')!,
 			};
 		}
 
@@ -237,6 +238,28 @@ describe('RuiConversation', () => {
 			await frames();
 			expect(jump.hidden).toBe(false);
 			expect(jump.textContent).toBe('1 new');
+		});
+
+		it('does not move a reader who types in a form while the reply grows below it', async () => {
+			const { render, jump, scroller, field } = await stream();
+			await userEvent.click(field);
+			const reading = scroller.scrollTop;
+			for (const [index, letter] of [...'Lisbon'].entries()) {
+				await userEvent.keyboard(letter);
+				render(index + 2);
+				await frames(1);
+			}
+			await frames();
+			expect(scroller.scrollTop).toBe(reading);
+			expect(field.value).toBe('Lisbon');
+			expect(document.activeElement).toBe(field);
+			expect(jump.hidden).toBe(false);
+
+			await userEvent.click(jump);
+			await expect.poll(() => jump.hidden).toBe(true);
+			render(12);
+			await frames();
+			expect(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop).toBeLessThan(2);
 		});
 	});
 });
