@@ -1,0 +1,131 @@
+---
+title: Composer
+description: A composer is a form for writing a message, with a text field that grows, tools, and send and stop.
+---
+
+import { meta as ComposerMeta, Default, Failed } from '@/content/stories/composer';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Composer
+
+<p class="docs-lede">A composer is a form for writing a message, with a text field that grows, tools, and send and stop.</p>
+
+## Try it
+
+<Demo of={Default} meta={ComposerMeta} />
+
+## Usage
+
+It is a native form, so it sends before its script loads. In the browser, listen to `submit` and prevent it.
+
+```tsx
+import { RuiComposer } from '@ecopages/radiant-ui/composer';
+
+<RuiComposer label="Message" placeholder="Write a message" action="/messages" />;
+```
+
+```ts
+composer.addEventListener('submit', async (event) => {
+	event.preventDefault();
+	const text = new FormData(event.target).get('message');
+	event.target.reset();
+	composer.status = 'sending';
+	await send(text);
+	composer.status = 'ready';
+});
+```
+
+A form with only spaces is not sent, and your listener does not hear of it. Set `allowEmpty` while there are attachments.
+
+## Status
+
+| `status` | What it does |
+| --- | --- |
+| `ready` | Sends. |
+| `sending` | Holds back another send. The text field stays open. |
+| `streaming` | Also shows the stop button, which dispatches `rui-stop`. |
+| `error` | Shows `error`, and sends again. |
+
+<Canvas of={Failed} meta={ComposerMeta} />
+
+Keep the text until you know it was sent, and reset the form then, if a failure should leave it in place.
+
+## Tools and attachments
+
+```tsx
+<RuiComposer
+	label="Message"
+	attachments={<RuiMessageAttachment name="schedule.pdf" detail="240 kB" />}
+	tools={
+		<RuiButton size="sm" variant="ghost" square aria-label="Add a file">
+			<RuiIconPlus />
+		</RuiButton>
+	}
+/>
+```
+
+## Your own editor
+
+Pass it as `field`. Mark the element the reader writes in with `data-composer-field`, and keep its text in a form control called `message`, such as a hidden input. An editor that uses Enter itself, such as to pick from a menu, prevents the event's default and the composer does not send.
+
+```tsx
+<RuiComposer
+	label="Message"
+	field={
+		<my-editor>
+			<div contenteditable="true" role="textbox" aria-label="Message" data-composer-field />
+			<input type="hidden" name="message" />
+		</my-editor>
+	}
+/>
+```
+
+## Theming
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `--rui-composer-surface` | `--background` | Background. |
+| `--rui-composer-radius` | `--radius-container` | Corner radius. |
+| `--rui-composer-max-height` | `12rem` | Height at which the text field scrolls. |
+
+## Accessibility
+
+- Enter sends and Shift+Enter adds a line. Enter that ends a composition, as in Japanese, only ends it.
+- A held back send button keeps focus and says it is disabled with `aria-disabled`.
+- When send and stop swap, focus moves to the one that shows.
+- The error is a `role="alert"`.
+
+## API
+
+### `RuiComposer`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | - | Name of the text field. Required. |
+| `status` | `ready` · `sending` · `streaming` · `error` | `ready` | What the app is doing. |
+| `error` | `string` | - | Shown with `status="error"`. |
+| `name` | `string` | `message` | Name of the text field in the form. |
+| `allowEmpty` | `boolean` | `false` | Sends with no text too. |
+| `placeholder`, `value` | `string` | - | For the text field. |
+| `action`, `method` | `string` | `post` | For the form. |
+| `field` | renderable | - | Replaces the text field. |
+| `attachments`, `tools` | renderable | - | Above the text field, and in the bottom row. |
+| `sendLabel`, `stopLabel` | `string` | `Send`, `Stop` | Names of the buttons. |
+
+| Event | When |
+| --- | --- |
+| `submit` | From the form, when there is something to send. |
+| `rui-stop` | The stop button was pressed. |

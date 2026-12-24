@@ -9,15 +9,14 @@ import {
 	registerSsrPreparationCallback,
 } from '@ecopages/radiant';
 import { uniqueId } from '@/lib/unique-id';
-import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
+import { syncFieldLabel } from '../shared/field-label';
 import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
 import { bindController } from '../../../controllers/controller';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
-import { createListboxPopoverController } from '../shared/listbox-popover-controller';
+import { createListboxPopoverController, type ListboxActivation } from '../shared/listbox-popover-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
-import { linkListboxOptionDescriptions } from '../shared/option-description';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import {
 	portalContainerPropOptions,
@@ -142,7 +141,7 @@ export class RuiSelect extends MultiValueFormControl {
 	constructor() {
 		super();
 		stopInnerValueEvents(this, { except: '[data-autocomplete-input]' });
-		registerSsrPreparationCallback(this, () => this.linkDescriptions());
+		registerSsrPreparationCallback(this, () => this.collection.linkDescriptions());
 	}
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
@@ -167,7 +166,7 @@ export class RuiSelect extends MultiValueFormControl {
 			getContainer: () => this.querySelector<HTMLElement>('[data-select-value] [data-tag-group]'),
 			isDisabled: () => this.effectiveDisabled,
 			getFocusFallback: () => this.getTrigger(),
-			onLoad: () => this.syncTagGroup(),
+			onLoad: () => this.collection.syncChips(),
 		}),
 	);
 	private readonly collection = new ListboxHost({
@@ -177,8 +176,9 @@ export class RuiSelect extends MultiValueFormControl {
 		setValue: (value) => {
 			this.value = value;
 		},
-		getPopup: () => this.getListboxPopup(),
+		getPopup: () => this.popupTarget,
 		chips: this.chips,
+		commit: () => this.commitSelection(),
 	});
 	private readonly listboxPopover = createListboxPopoverController(this, {
 		getAnchor: () => this.rootTarget,
@@ -189,6 +189,7 @@ export class RuiSelect extends MultiValueFormControl {
 		getOptionIdPrefix: () => `${this.uid}-option`,
 		getPortalContainer: () => resolvePortalContainer(this.portalContainer),
 		onDismiss: () => this.setOpen(false),
+		onPick: (option) => this.selectOption(option),
 	});
 
 	@ref('root') rootTarget: HTMLElement | null;
@@ -198,25 +199,23 @@ export class RuiSelect extends MultiValueFormControl {
 		return this.listboxPopover.getFloatingElement();
 	}
 
-	/**
-	 * The popup is a separate listener target, not host delegation, because a portaled popup is outside the host
-	 * and its events never bubble through it.
-	 *
-	 * @remarks They first attach as the element connects, which can be before its children exist (markup added
-	 * after the element is in the document), so each opening attaches them again to resolve the popup that exists now.
-	 */
-	private readonly popupListeners = [
+	/** @remarks On the popup, not the host, which a portaled popup is outside of. Each opening attaches them again. */
+	private readonly searchListeners = [
 		createEventListenerController(this, {
 			getTarget: () => this.popupTarget,
-			type: ['pointerover', 'mousedown', 'click', 'input'],
-			listener: (event) => this.onPopupEvent(event),
+			type: 'input',
+			listener: (event) => {
+				if (this.open && isSearchInput(event.target)) {
+					this.listboxPopover.clearActiveOption();
+				}
+			},
 		}),
 		createEventListenerController(this, {
 			getTarget: () => this.popupTarget,
 			type: 'keydown',
 			options: { capture: true },
 			listener: (event) => {
-				if (event.target instanceof Element && event.target.matches('[data-autocomplete-input]')) {
+				if (isSearchInput(event.target)) {
 					this.handleListboxKeydown(event);
 				}
 			},
@@ -227,18 +226,8 @@ export class RuiSelect extends MultiValueFormControl {
 	private readonly descriptionObserver = createMutationController(this, {
 		getTarget: () => this.popupTarget,
 		options: { childList: true, subtree: true, attributeFilter: ['id'] },
-		onMutate: () => this.linkDescriptions(),
+		onMutate: () => this.collection.linkDescriptions(),
 	});
-
-	private linkDescriptions(): void {
-		linkListboxOptionDescriptions(this.collection.getOptions());
-	}
-
-	private attachPopupListeners(): void {
-		for (const listener of this.popupListeners) {
-			listener.attach();
-		}
-	}
 
 	private get listboxId(): string {
 		return `${this.uid}-list`;
@@ -298,7 +287,7 @@ export class RuiSelect extends MultiValueFormControl {
 			search.setAttribute('role', 'combobox');
 			search.setAttribute('aria-autocomplete', 'list');
 			search.setAttribute('aria-expanded', 'true');
-			search.setAttribute('aria-controls', this.listboxId);
+			search.setAttribute('aria-controls', listbox.id);
 			trigger.removeAttribute('aria-activedescendant');
 			return;
 		}
@@ -314,19 +303,6 @@ export class RuiSelect extends MultiValueFormControl {
 		queueMicrotask(() => {
 			this.getSearchInput()?.focus();
 		});
-	}
-
-	private hasTagGroup(): boolean {
-		return this.collection.hasChips();
-	}
-
-	private syncTagGroup(): void {
-		const valueElement = this.getValueElement();
-		this.collection.syncChips();
-		if (!valueElement || !this.hasTagGroup()) {
-			return;
-		}
-		this.syncTagGroupPlaceholder(valueElement, this.collection.getSelectedValues().length);
 	}
 
 	private syncTagGroupPlaceholder(valueElement: HTMLElement, selectedCount: number): void {
@@ -351,18 +327,12 @@ export class RuiSelect extends MultiValueFormControl {
 		if (this.effectiveDisabled || !this.collection.removeValue(value)) {
 			return;
 		}
-		this.syncValueDisplay();
-		this.collection.syncOptionSelection();
-		this.syncTagGroup();
-		this.commitSelection();
+		this.collection.applyChange(() => this.syncValueDisplay());
 	}
 
 	private clearSelection(): void {
 		if (this.effectiveDisabled || !this.collection.clearValues()) return;
-		this.syncValueDisplay();
-		this.collection.syncOptionSelection();
-		this.syncTagGroup();
-		this.commitSelection();
+		this.collection.applyChange(() => this.syncValueDisplay());
 		this.getTrigger()?.focus();
 	}
 
@@ -393,20 +363,6 @@ export class RuiSelect extends MultiValueFormControl {
 		return this.querySelector<HTMLElement>('[data-select-value]');
 	}
 
-	private getListboxPopup(): HTMLElement | null {
-		return this.popupTarget;
-	}
-
-	private ensureOptionIds(): void {
-		this.listboxPopover.ensureOptionIds();
-		this.linkDescriptions();
-	}
-
-	private getAccessibleName(): string {
-		const labelElement = findAssociatedLabel(this);
-		return labelElement?.textContent?.trim() || this.label || 'Options';
-	}
-
 	private syncLabel(): void {
 		const trigger = this.getTrigger();
 		syncFieldLabel(this, trigger, {
@@ -432,7 +388,6 @@ export class RuiSelect extends MultiValueFormControl {
 		const clear = this.querySelector<HTMLButtonElement>('[data-select-clear]');
 		if (clear) clear.disabled = disabled;
 		const listbox = this.collection.getListbox();
-		const popup = this.getListboxPopup();
 		if (!trigger || !listbox) {
 			return;
 		}
@@ -441,24 +396,13 @@ export class RuiSelect extends MultiValueFormControl {
 			trigger.id = this.triggerId;
 		}
 
-		if (!listbox.id) {
-			listbox.id = this.listboxId;
-		}
-
-		trigger.setAttribute('role', 'combobox');
-		trigger.setAttribute('aria-haspopup', 'listbox');
-		trigger.setAttribute('aria-autocomplete', 'none');
-		trigger.setAttribute('aria-expanded', String(this.open));
-		trigger.setAttribute('aria-controls', this.listboxId);
-		listbox.setAttribute('aria-label', this.getAccessibleName());
-		this.collection.syncMultiselectable(listbox);
-
-		if (popup) {
-			popup.removeAttribute('role');
-			popup.removeAttribute('aria-label');
-			popup.removeAttribute('aria-multiselectable');
-		}
-
+		this.collection.syncCombobox(trigger, listbox, {
+			owner: this,
+			listboxId: this.listboxId,
+			label: this.label || 'Options',
+			autocomplete: 'none',
+			open: this.open,
+		});
 		this.syncToggle();
 		this.syncSearchInput();
 	}
@@ -473,17 +417,17 @@ export class RuiSelect extends MultiValueFormControl {
 	}
 
 	private syncValueDisplay(): void {
-		if (this.hasTagGroup()) {
-			this.syncTagGroup();
+		const valueElement = this.getValueElement();
+		const selected = this.collection.getSelectedValues();
+		if (valueElement && this.collection.hasChips()) {
+			this.syncTagGroupPlaceholder(valueElement, selected.length);
 			return;
 		}
 
-		const valueElement = this.getValueElement();
 		if (!valueElement || valueElement.childElementCount > 0) {
 			return;
 		}
 
-		const selected = this.collection.getSelectedValues();
 		if (selected.length === 0) {
 			valueElement.textContent = '';
 			valueElement.toggleAttribute('data-placeholder', true);
@@ -502,52 +446,31 @@ export class RuiSelect extends MultiValueFormControl {
 		valueElement.textContent = this.collection.labelForValue(selected[0]);
 	}
 
-	private setOpen(next: boolean, options: { activate?: 'first' | 'last' | 'none' } = {}): void {
+	private setOpen(next: boolean, activation?: ListboxActivation): void {
 		if (next && this.effectiveDisabled) return;
-		const activate = options.activate ?? 'none';
 		this.open = next;
 		const trigger = this.getTrigger();
-		const popup = this.getListboxPopup();
-		if (!trigger || !popup) {
+		if (!trigger || !this.popupTarget) {
 			return;
 		}
 
 		trigger.setAttribute('aria-expanded', String(next));
-		popup.toggleAttribute('hidden', !next);
-		if (next) {
-			this.attachPopupListeners();
-			this.descriptionObserver.attach();
-		}
-
 		if (!next) {
-			this.listboxPopover.clearActiveOption();
 			this.resetSearchFilter();
 			this.syncSearchInput();
-			this.listboxPopover.syncPopoverPosition();
+			this.listboxPopover.hide();
 			return;
 		}
 
-		this.ensureOptionIds();
+		for (const listener of [...this.searchListeners, this.descriptionObserver]) {
+			listener.attach();
+		}
+		this.collection.linkDescriptions();
 		this.syncSearchInput();
-		this.listboxPopover.syncPopoverPosition();
-
+		this.listboxPopover.show(activation);
 		if (this.hasSearchInput()) {
 			this.focusPopupInput();
 		}
-
-		if (activate === 'first') {
-			const visible = this.listboxPopover.getVisibleOptions();
-			this.listboxPopover.setActiveOption(visible.length ? 0 : -1);
-			return;
-		}
-
-		if (activate === 'last') {
-			const visible = this.listboxPopover.getVisibleOptions();
-			this.listboxPopover.setActiveOption(visible.length ? visible.length - 1 : -1);
-			return;
-		}
-
-		this.listboxPopover.clearActiveOption();
 	}
 
 	private selectOption(option: HTMLElement): void {
@@ -556,9 +479,7 @@ export class RuiSelect extends MultiValueFormControl {
 		}
 
 		this.collection.toggleValue(getListboxOptionValue(option));
-		this.syncValueDisplay();
-		this.collection.syncOptionSelection();
-		this.commitSelection();
+		this.collection.applyChange(() => this.syncValueDisplay());
 
 		if (this.closesOnSelect()) {
 			this.resetSearchFilter();
@@ -576,19 +497,14 @@ export class RuiSelect extends MultiValueFormControl {
 			enterWhenClosed: 'open',
 			enterWithoutActive: 'ignore',
 			getOptionLabel: this.disabled || this.hasSearchInput() ? undefined : getListboxOptionLabel,
-			onOpen: (activation = 'none') => this.setOpen(true, { activate: activation }),
+			onOpen: (activation) => this.setOpen(true, activation),
 			onClose: (reason) => {
 				this.setOpen(false);
 				if (reason === 'arrow' || reason === 'escape') {
 					this.getTrigger()?.focus();
 				}
 			},
-			onSelectActive: () => {
-				const option = this.listboxPopover.getVisibleOptions()[this.listboxPopover.activeOptionIndex];
-				if (option) {
-					this.selectOption(option);
-				}
-			},
+			onSelectActive: () => this.listboxPopover.pickActive(),
 		});
 	}
 
@@ -602,11 +518,12 @@ export class RuiSelect extends MultiValueFormControl {
 
 	private initialize(): void {
 		this.syncPortal();
-		this.ensureOptionIds();
+		this.listboxPopover.ensureOptionIds();
+		this.collection.linkDescriptions();
 		this.syncLabel();
 		this.syncTrigger();
+		this.collection.syncSelection();
 		this.syncValueDisplay();
-		this.collection.syncOptionSelection();
 		this.setOpen(false);
 	}
 
@@ -630,8 +547,8 @@ export class RuiSelect extends MultiValueFormControl {
 		this.syncPortal();
 		this.syncLabel();
 		this.syncTrigger();
+		this.collection.syncSelection();
 		this.syncValueDisplay();
-		this.collection.syncOptionSelection();
 	}
 
 	@onEvent({ selector: '[data-select-trigger], [data-select-toggle]', type: 'pointerdown' })
@@ -706,33 +623,6 @@ export class RuiSelect extends MultiValueFormControl {
 		event.stopPropagation();
 	}
 
-	private onPopupEvent(event: Event): void {
-		const target = event.target;
-		if (!(target instanceof Element)) {
-			return;
-		}
-		if (event.type === 'input') {
-			if (this.open && target.matches('[data-autocomplete-input]')) {
-				this.listboxPopover.clearActiveOption();
-			}
-			return;
-		}
-		const option = this.collection.findOption(target);
-		if (!option) {
-			return;
-		}
-		if (event.type === 'mousedown') {
-			event.preventDefault();
-		} else if (event.type === 'click') {
-			this.selectOption(option);
-		} else if (this.open && this.collection.isSelectableOption(option)) {
-			const index = this.listboxPopover.getVisibleOptions().indexOf(option);
-			if (index >= 0) {
-				this.listboxPopover.setActiveOption(index);
-			}
-		}
-	}
-
 	/**
 	 * @remarks With `trigger-kind="focus"`, only focus arriving from outside the host
 	 * opens the listbox. Focus the host moves back itself (option select, clear,
@@ -749,15 +639,14 @@ export class RuiSelect extends MultiValueFormControl {
 			return;
 		}
 
-		if (
-			event.relatedTarget instanceof Node &&
-			(this.contains(event.relatedTarget) || this.popupTarget?.contains(event.relatedTarget))
-		) {
-			return;
+		if (!this.collection.contains(event.relatedTarget)) {
+			this.setOpen(true);
 		}
-
-		this.setOpen(true);
 	}
+}
+
+function isSearchInput(target: EventTarget | null): boolean {
+	return target instanceof Element && target.matches('[data-autocomplete-input]');
 }
 
 declare global {

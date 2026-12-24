@@ -1,4 +1,5 @@
 import type { JsxCustomElementAttributes } from '@ecopages/jsx';
+import { RuiStaticField } from './field-static';
 import { RuiField as RuiFieldElement, type RuiFieldProps } from './field.script';
 
 /**
@@ -25,9 +26,7 @@ export function RuiField({
 					defaultValueData ?? (defaultValue !== undefined ? JSON.stringify(defaultValue) : undefined),
 			}}
 		>
-			<div class="rui-field" data-ref="field">
-				{children}
-			</div>
+			<RuiStaticField data-ref="field">{children}</RuiStaticField>
 		</RuiFieldElement>
 	);
 }

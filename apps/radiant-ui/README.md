@@ -1,6 +1,6 @@
 # Radiant UI Docs
 
-Documentation app for Radiant UI: landing page at `/`, component reference under `/docs`.
+Documentation app for Radiant UI: landing page at `/`, component reference under `/docs`, page sections under `/blocks`.
 
 The default Open Graph and Twitter preview is `src/public/assets/images/default-og.png`, set as `site.image` in `src/docs.config.ts`.
 
@@ -48,6 +48,18 @@ Component pages combine three layers. Keep them separate — do not generate usa
 - `src/content/components/` — MDX pages
 
 `Demo` renders `Canvas` (preview mount) and `Controls` (arg panel). It does not render example source code.
+
+## Blocks
+
+`/blocks` documents [`@ecopages/radiant-blocks`](../../packages/radiant-blocks/README.md). It is a second content collection, `src/content/blocks`, with its own sidebar and search index and the same shell as `/docs`. The overview is `src/pages/blocks/index.tsx` and a block's page `src/pages/blocks/[block]/index.tsx`. The section folder groups the sidebar and is not part of the URL.
+
+To add a block's page:
+
+1. Write `src/content/blocks/<section>/<block>.mdx`.
+2. Write each example as `<block>.<example>.tsx` beside it, and list it in `src/content/block-examples.ts`. `<BlockExample>` renders the example and shows its file as the code, so the two cannot differ. The first example is also the picture on the overview.
+3. Import the block's stylesheet in `src/components/block-docs/blocks.css`.
+
+`<BlockStyles>` lists the stylesheets from the package's manifest; do not write them by hand. `test/block-pages.test.ts` fails when an exported block has no page, an example is not shown, or a stylesheet is not loaded.
 
 ## Authoring a component page
 

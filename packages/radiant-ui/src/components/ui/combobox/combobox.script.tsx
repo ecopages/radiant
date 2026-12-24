@@ -4,16 +4,14 @@ import { customElement, onEvent, onUpdated, prop, ref, registerSsrPreparationCal
 import { textContains } from '@/lib/text-filter';
 import { uniqueId } from '@/lib/unique-id';
 import type { RuiAutocomplete } from '../autocomplete/autocomplete.script';
-import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
+import { syncFieldLabel } from '../shared/field-label';
 import { SELECTION_TEXT_ATTRIBUTE, readFilterQuery } from '../shared/filter-query';
 import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
 import { bindController } from '../../../controllers/controller';
 import { getListboxOptionLabel, getListboxOptionValue } from '../shared/listbox-option';
-import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
-import { createListboxPopoverController } from '../shared/listbox-popover-controller';
-import { linkListboxOptionDescriptions } from '../shared/option-description';
+import { createListboxPopoverController, type ListboxActivation } from '../shared/listbox-popover-controller';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
 import {
 	portalContainerPropOptions,
@@ -139,7 +137,7 @@ export class RuiCombobox extends MultiValueFormControl {
 	constructor() {
 		super();
 		stopInnerValueEvents(this, { except: '[data-combobox-input]' });
-		registerSsrPreparationCallback(this, () => this.linkDescriptions());
+		registerSsrPreparationCallback(this, () => this.collection.linkDescriptions());
 	}
 
 	@prop({ ...multiValuePropOptions, defaultValue: [] })
@@ -181,8 +179,9 @@ export class RuiCombobox extends MultiValueFormControl {
 		setValue: (value) => {
 			this.value = value;
 		},
-		getPopup: () => this.getListboxPopup(),
+		getPopup: () => this.popupTarget,
 		chips: this.chips,
+		commit: () => this.commitSelection(),
 	});
 	private readonly listboxPopover = createListboxPopoverController(this, {
 		getAnchor: () => this.rootTarget,
@@ -193,6 +192,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		getOptionIdPrefix: () => `${this.uid}-option`,
 		getPortalContainer: () => resolvePortalContainer(this.portalContainer),
 		onDismiss: () => this.setOpen(false),
+		onPick: (option) => this.select(option),
 	});
 
 	@ref('root') rootTarget: HTMLElement | null;
@@ -201,19 +201,6 @@ export class RuiCombobox extends MultiValueFormControl {
 	private get popupTarget(): HTMLElement | null {
 		return this.listboxPopover.getFloatingElement();
 	}
-
-	/**
-	 * The popup is a separate listener target, not host delegation, because a portaled popup is outside the host
-	 * and its events never bubble through it.
-	 *
-	 * @remarks It first attaches as the element connects, which can be before its children exist (markup added
-	 * after the element is in the document), so each opening attaches it again to resolve the popup that exists now.
-	 */
-	private readonly popupListener = createEventListenerController(this, {
-		getTarget: () => this.popupTarget,
-		type: ['pointerover', 'mousedown', 'click'],
-		listener: (event) => this.onPopupEvent(event),
-	});
 
 	/**
 	 * Keeps the selection marks and the input's label in step with the options. Also wires options added to the popup
@@ -235,11 +222,12 @@ export class RuiCombobox extends MultiValueFormControl {
 			this.collection.syncOptionSelection();
 			this.syncFromValue();
 			if (records.some((record) => Array.from(record.addedNodes).some(containsOption))) {
-				this.ensureOptionIds();
+				this.listboxPopover.ensureOptionIds();
+				this.collection.linkDescriptions();
 				this.openForTypedText(this.awaitingOptions);
 				return;
 			}
-			this.linkDescriptions();
+			this.collection.linkDescriptions();
 		},
 	});
 
@@ -269,24 +257,6 @@ export class RuiCombobox extends MultiValueFormControl {
 
 	private getClear(): HTMLButtonElement | null {
 		return this.querySelector<HTMLButtonElement>('[data-combobox-clear]');
-	}
-
-	private getListboxPopup(): HTMLElement | null {
-		return this.popupTarget;
-	}
-
-	private ensureOptionIds(): void {
-		this.listboxPopover.ensureOptionIds();
-		this.linkDescriptions();
-	}
-
-	private linkDescriptions(): void {
-		linkListboxOptionDescriptions(this.collection.getOptions());
-	}
-
-	private getAccessibleName(): string {
-		const labelElement = findAssociatedLabel(this);
-		return labelElement?.textContent?.trim() || this.label || 'Suggestions';
 	}
 
 	private isComboboxInput(target: EventTarget | null): target is HTMLInputElement {
@@ -321,7 +291,6 @@ export class RuiCombobox extends MultiValueFormControl {
 	private syncInput(): void {
 		const input = this.getInput();
 		const listbox = this.collection.getListbox();
-		const popup = this.getListboxPopup();
 		if (!input || !listbox) {
 			return;
 		}
@@ -330,22 +299,13 @@ export class RuiCombobox extends MultiValueFormControl {
 			input.id = this.inputId;
 		}
 
-		if (!listbox.id) {
-			listbox.id = this.listboxId;
-		}
-
-		input.setAttribute('role', 'combobox');
-		input.setAttribute('aria-haspopup', 'listbox');
-		input.setAttribute('aria-autocomplete', 'list');
-		input.setAttribute('aria-expanded', String(this.open));
-		input.setAttribute('aria-controls', listbox.id);
-		listbox.setAttribute('aria-label', this.getAccessibleName());
-		this.collection.syncMultiselectable(listbox);
-
-		if (popup) {
-			popup.removeAttribute('role');
-			popup.removeAttribute('aria-label');
-		}
+		this.collection.syncCombobox(input, listbox, {
+			owner: this,
+			listboxId: this.listboxId,
+			label: this.label || 'Suggestions',
+			autocomplete: 'list',
+			open: this.open,
+		});
 
 		if (this.placeholder) {
 			input.placeholder = this.isMultiple() && this.collection.getSelectedValues().length ? '' : this.placeholder;
@@ -370,47 +330,24 @@ export class RuiCombobox extends MultiValueFormControl {
 		this.collection.syncOptionSelection();
 	}
 
-	private setOpen(next: boolean, options: { activate?: 'first' | 'last' | 'none' } = {}): void {
+	private setOpen(next: boolean, activation?: ListboxActivation): void {
 		if (next && this.effectiveDisabled) return;
-		const activate = options.activate ?? 'none';
 		this.awaitingOptions = false;
 		this.open = next;
 		const input = this.getInput();
-		const popup = this.getListboxPopup();
-		if (!input || !popup) {
+		if (!input || !this.popupTarget) {
 			return;
 		}
 
 		input.setAttribute('aria-expanded', String(next));
-		popup.toggleAttribute('hidden', !next);
-		if (next) {
-			this.popupListener.attach();
-		}
 		this.optionsObserver.attach();
 		this.syncTrigger();
-
-		if (!next) {
-			this.listboxPopover.clearActiveOption();
-			this.listboxPopover.syncPopoverPosition();
-			return;
+		if (next) {
+			this.collection.linkDescriptions();
+			this.listboxPopover.show(activation);
+		} else {
+			this.listboxPopover.hide();
 		}
-
-		this.ensureOptionIds();
-		this.listboxPopover.syncPopoverPosition();
-
-		if (activate === 'first') {
-			const visible = this.listboxPopover.getVisibleOptions();
-			this.listboxPopover.setActiveOption(visible.length ? 0 : -1);
-			return;
-		}
-
-		if (activate === 'last') {
-			const visible = this.listboxPopover.getVisibleOptions();
-			this.listboxPopover.setActiveOption(visible.length ? visible.length - 1 : -1);
-			return;
-		}
-
-		this.listboxPopover.clearActiveOption();
 	}
 
 	private getAutocomplete(): RuiAutocomplete | null {
@@ -453,13 +390,10 @@ export class RuiCombobox extends MultiValueFormControl {
 		}
 
 		this.collection.toggleValue(getListboxOptionValue(option));
-		const input = this.getInput();
-		this.syncFromValue(true);
-
-		this.collection.syncChips();
-		this.syncInput();
-		this.collection.syncOptionSelection();
-		this.commitSelection();
+		this.collection.applyChange(() => {
+			this.syncFromValue(true);
+			this.syncInput();
+		});
 		if (this.closesOnSelect()) {
 			this.setOpen(false);
 		}
@@ -467,7 +401,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		if (this.open && this.listboxPopover.hasVisualFocus) {
 			this.listboxPopover.setActiveOption(this.listboxPopover.getVisibleOptions().indexOf(option));
 		}
-		input?.focus();
+		this.getInput()?.focus();
 	}
 
 	/** Writes text the host chose: the selected label in single mode, which is not a filter query, or nothing. */
@@ -523,10 +457,7 @@ export class RuiCombobox extends MultiValueFormControl {
 	/** @remarks The chips move focus when the removed chip held it; the input takes it only when focus is nowhere. */
 	private removeSelectedValue(value: string): void {
 		if (this.effectiveDisabled || !this.collection.removeValue(value)) return;
-		this.collection.syncChips();
-		this.syncInput();
-		this.collection.syncOptionSelection();
-		this.commitSelection();
+		this.collection.applyChange(() => this.syncInput());
 		if (!document.activeElement || document.activeElement === document.body) {
 			this.getInput()?.focus();
 		}
@@ -535,15 +466,18 @@ export class RuiCombobox extends MultiValueFormControl {
 	private clearSelection(): void {
 		if (this.effectiveDisabled) return;
 		const input = this.getInput();
-		const hadValue = this.value.length > 0;
 		const hadInput = Boolean(input?.value);
-		this.collection.clearValues();
-		if (input) this.writeInput(input, '');
-		this.syncFilter();
-		this.syncInput();
-		this.collection.syncChips();
-		this.collection.syncOptionSelection();
-		if (hadValue) this.commitSelection();
+		const hadValue = this.collection.clearValues();
+		const show = () => {
+			if (input) this.writeInput(input, '');
+			this.syncFilter();
+			this.syncInput();
+		};
+		if (hadValue) {
+			this.collection.applyChange(show);
+		} else {
+			show();
+		}
 		if (hadInput || hadValue) input?.focus();
 	}
 
@@ -553,12 +487,12 @@ export class RuiCombobox extends MultiValueFormControl {
 
 	private initialize(): void {
 		this.syncPortal();
-		this.ensureOptionIds();
+		this.listboxPopover.ensureOptionIds();
+		this.collection.linkDescriptions();
 		this.syncLabel();
 		this.syncInput();
 		this.syncFromValue();
-		this.collection.syncOptionSelection();
-		this.collection.syncChips();
+		this.collection.syncSelection();
 		this.setOpen(false);
 		this.openForTypedText(true);
 		const query = readFilterQuery(this.getInput());
@@ -612,8 +546,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		this.syncInput();
 		this.syncFromValue();
 		this.syncFilterWithoutQuery();
-		this.collection.syncOptionSelection();
-		this.collection.syncChips();
+		this.collection.syncSelection();
 	}
 
 	protected override restoreFormState(state: FormValue): void {
@@ -637,13 +570,10 @@ export class RuiCombobox extends MultiValueFormControl {
 	 */
 	@onEvent({ ref: 'root', type: 'focusin' })
 	onRootFocusIn(event: FocusEvent): void {
-		if (this.triggerKind !== 'focus' || !this.isComboboxInput(event.target)) {
-			return;
-		}
-
 		if (
-			event.relatedTarget instanceof Node &&
-			(this.contains(event.relatedTarget) || this.popupTarget?.contains(event.relatedTarget))
+			this.triggerKind !== 'focus' ||
+			!this.isComboboxInput(event.target) ||
+			this.collection.contains(event.relatedTarget)
 		) {
 			return;
 		}
@@ -726,17 +656,12 @@ export class RuiCombobox extends MultiValueFormControl {
 			tabSelectsActive: !this.isMultiple(),
 			enterWhenClosed: 'ignore',
 			enterWithoutActive: 'close',
-			onOpen: (activation = 'none') => {
+			onOpen: (activation) => {
 				this.syncFilter();
-				this.setOpen(true, { activate: activation });
+				this.setOpen(true, activation);
 			},
 			onClose: () => this.setOpen(false),
-			onSelectActive: () => {
-				const option = this.listboxPopover.getVisibleOptions()[this.listboxPopover.activeOptionIndex];
-				if (option) {
-					this.select(option);
-				}
-			},
+			onSelectActive: () => this.listboxPopover.pickActive(),
 			onEscapeWhenClosed: () => {
 				const input = this.getInput();
 				if (!input || !(input.value || (!this.isMultiple() && this.value.length > 0))) {
@@ -793,23 +718,6 @@ export class RuiCombobox extends MultiValueFormControl {
 		}
 
 		input.focus();
-	}
-
-	private onPopupEvent(event: Event): void {
-		const option = this.collection.findOption(event.target);
-		if (!option) {
-			return;
-		}
-		if (event.type === 'mousedown') {
-			event.preventDefault();
-		} else if (event.type === 'click') {
-			this.select(option);
-		} else if (this.open && this.collection.isSelectableOption(option)) {
-			const index = this.listboxPopover.getVisibleOptions().indexOf(option);
-			if (index >= 0) {
-				this.listboxPopover.setActiveOption(index);
-			}
-		}
 	}
 
 	@onEvent({ selector: '[data-combobox-value] [data-tag-group]', type: 'rui-remove' })

@@ -1,0 +1,86 @@
+---
+title: Link list
+description: 'A named group of links, each with a few words about it.'
+order: 2
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Link list
+
+<p class="docs-lede">A named group of links, each with a few words about it.</p>
+
+<BlockExample block="link-list" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="link-list" />
+
+## More examples
+
+### Centered
+
+<BlockExample block="link-list" example="centered" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a line after the links.
+
+<BlockExample block="link-list" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbLinkListIntro` | Title, eyebrow and description. |
+| `RbLinkListItems`, `RbLinkListItem` | The list and one link in it. |
+| `RbLinkListMedia` | An icon or a small picture. |
+| `RbLinkListText` | The link and its note. |
+| `RbLinkListLink`, `RbLinkListNote` | The link and a few words about it. |
+
+`RbLinkListIntro` draws the eyebrow, title and description in that order, and takes `titleId` for `aria-labelledby` on the block. To put them in another order or to add to them, write a [`RuiHeading`](/docs/layout/heading) with its parts in its place.
+
+A part you leave out is not drawn.
+
+## Accessibility
+
+- Each link covers its item, and the note is not part of its name.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-link-list-gap` | Space between the heading and the links. Default: `--space-5`. |
+
+## API
+
+### `RbLinkList`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `links` | `RbLinkListItemData[]` | Required | In the order they appear. Without any, the block renders nothing. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbLinkListItemData`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `href` | `string` | Required | Where it leads. |
+| `label` | `JsxRenderable` | Required | Text of the link. |
+| `current` | `boolean` |  | The page the reader is on. |
+| `media` | `JsxRenderable` |  | Icon or small picture. |
+| `note` | `JsxRenderable` |  | A few words about where the link leads. |

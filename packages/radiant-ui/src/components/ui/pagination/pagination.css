@@ -63,8 +63,9 @@ rui-pagination {
 		}
 	}
 
+	/* The numbers and gaps make way for the position, so only in a list that has one. */
 	.rui-pagination__list > li.rui-pagination__page,
-	.rui-pagination__list > li.rui-pagination__ellipsis {
+	.rui-pagination__list:has(> .rui-pagination__status) > li.rui-pagination__ellipsis {
 		@variant rui-pagination-compact {
 			display: none;
 		}

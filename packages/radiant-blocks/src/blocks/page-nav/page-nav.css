@@ -1,0 +1,77 @@
+@layer components {
+	.rb-page-nav {
+		--rb-page-nav-justify: flex-start;
+		container: rb-page-nav / inline-size;
+		color: var(--on-background);
+	}
+
+	/** Dense, so the link back takes the start of the row even when it is written after the link on. */
+	.rb-page-nav__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-auto-flow: dense;
+		gap: var(--space-6);
+	}
+
+	.rb-page-nav__next {
+		text-align: end;
+	}
+
+	.rb-page-nav__direction {
+		display: block;
+		color: var(--on-surface);
+		font-weight: var(--weight-regular);
+	}
+
+	.rb-page-nav__title {
+		display: block;
+		color: var(--link);
+		font-size: var(--text-body);
+		text-wrap: balance;
+	}
+
+	/** Wraps where the numbers do not fit, instead of running out of the block. */
+	.rb-page-nav .rb-page-nav__pages {
+		flex-wrap: wrap;
+		justify-content: var(--rb-page-nav-justify);
+	}
+
+	/** Wider than tall when the number needs it. */
+	.rb-page-nav .rb-page-nav__page {
+		inline-size: auto;
+		min-inline-size: var(--size-control-sm);
+		padding-inline: var(--space-1);
+		font-variant-numeric: tabular-nums;
+	}
+
+	@container rb-page-nav (inline-size < 30rem) {
+		/** No size and no gap, so only the arrow shows, and a screen reader still reads the word. */
+		.rb-page-nav__word {
+			font-size: 0;
+		}
+
+		.rb-page-nav .rb-page-nav__step {
+			gap: 0;
+			min-inline-size: var(--size-control-sm);
+			padding-inline: var(--space-1);
+		}
+	}
+
+	@container rb-page-nav (inline-size >= 36rem) {
+		.rb-page-nav__inner {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.rb-page-nav__inner > * {
+			grid-column: 1 / -1;
+		}
+
+		.rb-page-nav__inner > .rb-page-nav__previous {
+			grid-column: 1;
+		}
+
+		.rb-page-nav__inner > .rb-page-nav__next {
+			grid-column: 2;
+		}
+	}
+}

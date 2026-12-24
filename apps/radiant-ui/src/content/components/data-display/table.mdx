@@ -59,6 +59,42 @@ import {
 </RuiTable>
 ```
 
+## A table that is only read
+
+`RuiTable` is a keyboard grid with a custom element. For values that are only read, such as a comparison, draw a native table from the `/view` entry, which registers nothing and needs no script:
+
+```tsx
+import {
+  RuiStaticTable,
+  RuiStaticTableBody,
+  RuiStaticTableCaption,
+  RuiStaticTableCell,
+  RuiStaticTableColumn,
+  RuiStaticTableFrame,
+  RuiStaticTableHeader,
+  RuiStaticTableRow,
+  RuiStaticTableRowHeader,
+} from '@ecopages/radiant-ui/table/view';
+
+<RuiStaticTableFrame>
+  <RuiStaticTable>
+    <RuiStaticTableCaption>Plants</RuiStaticTableCaption>
+    <RuiStaticTableHeader>
+      <RuiStaticTableColumn>Plant</RuiStaticTableColumn>
+      <RuiStaticTableColumn>Cycle</RuiStaticTableColumn>
+    </RuiStaticTableHeader>
+    <RuiStaticTableBody>
+      <RuiStaticTableRow>
+        <RuiStaticTableRowHeader>Aloe</RuiStaticTableRowHeader>
+        <RuiStaticTableCell>Perennial</RuiStaticTableCell>
+      </RuiStaticTableRow>
+    </RuiStaticTableBody>
+  </RuiStaticTable>
+</RuiStaticTableFrame>;
+```
+
+Every part states its table role, so a layout that changes the `display` of a part keeps the table a screen reader hears. `RuiStaticTableHeader` draws its own row. A table may have several bodies, and a `RuiStaticTableRowHeader` with `scope="rowgroup"` titles one. The [comparison block](/blocks/comparison) is built from these.
+
 ## Custom markup
 
 `<rui-table>` coordinates any light-DOM tree that matches its query contract. The

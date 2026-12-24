@@ -29,6 +29,7 @@ const listboxCssPath = path.join(uiRoot, 'dist/components/ui/listbox/listbox.css
 const tabsCssPath = path.join(uiRoot, 'dist/components/ui/tabs/tabs.css');
 const switchCssPath = path.join(uiRoot, 'dist/components/ui/switch/switch.css');
 const disclosureCssPath = path.join(uiRoot, 'dist/components/ui/disclosure/disclosure.css');
+const detailsCssPath = path.join(uiRoot, 'dist/components/ui/details/details.css');
 const treegridCssPath = path.join(uiRoot, 'dist/components/ui/treegrid/treegrid.css');
 const contrastPairs = [
 	['on-background', 'background'],
@@ -943,12 +944,21 @@ test('Mac OS Classic disclosure triangles turn down from the inline end in both 
 	try {
 		const page = await browser.newPage();
 		const css = await readThemeCss('macos-classic');
-		const componentCss = `${await readFile(disclosureCssPath, 'utf8')}\n${await readFile(treegridCssPath, 'utf8')}`;
+		const componentCss = (
+			await Promise.all(
+				[disclosureCssPath, detailsCssPath, treegridCssPath].map((file) => readFile(file, 'utf8')),
+			)
+		).join('\n');
 		const markup = (dir) => `
 			<div dir="${dir}">
 				<button class="rui-disclosure__trigger" aria-expanded="true">
 					<span class="rui-disclosure__icon rui-disclosure__icon--chevron"></span>
 				</button>
+				<details class="rui-disclosure rui-disclosure--native" open>
+					<summary class="rui-disclosure__trigger">
+						<span class="rui-disclosure__icon rui-disclosure__icon--chevron"></span>
+					</summary>
+				</details>
 				<div class="rui-treegrid__row" aria-expanded="true"><div class="rui-treegrid__cell">Folder</div></div>
 			</div>
 		`;
@@ -960,6 +970,9 @@ test('Mac OS Classic disclosure triangles turn down from the inline end in both 
 					disclosure: sine(
 						getComputedStyle(section.querySelector('.rui-disclosure__icon--chevron')).transform,
 					),
+					native: sine(
+						getComputedStyle(section.querySelector('details .rui-disclosure__icon--chevron')).transform,
+					),
 					treegrid: sine(
 						getComputedStyle(section.querySelector('.rui-treegrid__cell'), '::before').transform,
 					),
@@ -967,8 +980,8 @@ test('Mac OS Classic disclosure triangles turn down from the inline end in both 
 			}),
 		);
 		assert.deepEqual(turns, [
-			{ disclosure: 1, treegrid: 1 },
-			{ disclosure: -1, treegrid: -1 },
+			{ disclosure: 1, native: 1, treegrid: 1 },
+			{ disclosure: -1, native: -1, treegrid: -1 },
 		]);
 	} finally {
 		await browser.close();

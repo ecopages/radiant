@@ -1,0 +1,125 @@
+@reference '../../../styles/radiant-ui.css';
+
+rui-file-upload {
+	--rui-file-upload-surface: var(--background);
+	--rui-file-upload-surface-active: var(--primary-container);
+	--rui-file-upload-radius: var(--radius-container);
+	--rui-file-upload-padding: var(--space-6);
+	@apply flex w-full flex-col;
+	gap: var(--space-2);
+}
+
+@layer components {
+	.rui-file-upload__dropzone {
+		@apply relative flex flex-col items-center justify-center border border-dashed border-border text-center text-on-surface transition-colors;
+		gap: var(--space-1);
+		padding: var(--rui-file-upload-padding);
+		font-size: var(--text-sm);
+		background-color: var(--rui-file-upload-surface);
+		border-radius: var(--rui-file-upload-radius);
+		transition-duration: var(--duration-fast);
+	}
+
+	/** The input covers the area, so a press, a drop and the keyboard all reach the native control. */
+	.rui-file-upload__input {
+		@apply absolute inset-0 size-full cursor-pointer opacity-0;
+	}
+
+	.rui-file-upload__dropzone:has(.rui-file-upload__input:focus-visible) {
+		@apply ring-2 ring-focus-ring;
+	}
+
+	.rui-file-upload__dropzone[data-dragging] {
+		@apply border-primary text-on-primary-container;
+		background-color: var(--rui-file-upload-surface-active);
+	}
+
+	.rui-file-upload__dropzone:has(.rui-file-upload__input[aria-invalid='true']) {
+		@apply border-error;
+	}
+
+	.rui-file-upload__dropzone:has(.rui-file-upload__input:disabled) {
+		@apply opacity-disabled;
+	}
+
+	.rui-file-upload__input:disabled {
+		@apply cursor-not-allowed;
+	}
+
+	@media (hover: hover) {
+		.rui-file-upload__dropzone:has(.rui-file-upload__input:hover:not(:disabled)) {
+			@apply border-on-surface;
+		}
+	}
+
+	.rui-file-upload__message {
+		@apply m-0 text-error;
+		font-size: var(--text-sm);
+	}
+
+	/** Stays in the page while empty, because a status region shown together with its text may not be announced. */
+	.rui-file-upload__message:empty {
+		margin-block-end: calc(-1 * var(--space-2));
+	}
+
+	.rui-file-upload__list[hidden] {
+		@apply hidden;
+	}
+
+	.rui-file-upload__list {
+		@apply m-0 flex list-none flex-col p-0;
+		gap: var(--space-2);
+	}
+
+	.rui-file-upload__item {
+		@apply grid items-center border border-border text-on-surface;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		column-gap: var(--space-inline);
+		row-gap: var(--space-1);
+		padding: var(--space-2) var(--space-3);
+		font-size: var(--text-sm);
+		border-radius: var(--radius-control);
+	}
+
+	.rui-file-upload__item[data-error] {
+		@apply border-error;
+	}
+
+	.rui-file-upload__name {
+		@apply truncate text-on-background;
+	}
+
+	.rui-file-upload__size {
+		@apply tabular-nums;
+		font-size: var(--text-xs);
+	}
+
+	.rui-file-upload__error,
+	.rui-file-upload__progress {
+		grid-column: 1 / -1;
+	}
+
+	.rui-file-upload__error {
+		@apply text-error;
+	}
+
+	.rui-file-upload__remove {
+		@apply inline-flex cursor-pointer items-center justify-center rounded-control border-0 bg-transparent p-0 text-on-surface;
+		inline-size: 1.5rem;
+		block-size: 1.5rem;
+	}
+
+	.rui-file-upload__remove:focus-visible {
+		@apply outline-none ring-2 ring-focus-ring;
+	}
+
+	.rui-file-upload__remove:disabled {
+		@apply cursor-not-allowed opacity-disabled;
+	}
+
+	@media (hover: hover) {
+		.rui-file-upload__remove:hover:not(:disabled) {
+			@apply bg-surface-container text-on-background;
+		}
+	}
+}

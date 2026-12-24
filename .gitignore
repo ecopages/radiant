@@ -192,3 +192,6 @@ __screenshots__/
 
 # Claude Code local state and agent worktrees
 .claude/
+
+# Static Storybook build
+apps/storybook/storybook-static/

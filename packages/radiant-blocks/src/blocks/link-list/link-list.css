@@ -1,0 +1,40 @@
+@layer components {
+	.rb-link-list {
+		--rb-link-list-gap: var(--space-5);
+		container: rb-link-list / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-link-list__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--rb-link-list-gap);
+	}
+
+	/** The rows are `RuiItem`'s; the list closes itself off from what is above and below it. */
+	.rb-link-list__items {
+		border-block: 1px solid var(--border);
+	}
+
+	.rb-link-list .rui-item__title {
+		font-size: var(--text-body);
+	}
+
+	.rb-link-list--center .rb-link-list__item {
+		flex-direction: column;
+		text-align: center;
+	}
+
+	.rb-link-list--center .rui-item__content {
+		flex-basis: auto;
+	}
+
+	.rb-link-list--center {
+		text-align: center;
+	}
+
+	.rb-link-list--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}

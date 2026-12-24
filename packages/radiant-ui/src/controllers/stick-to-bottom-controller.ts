@@ -13,7 +13,7 @@ export type StickToBottomState = {
 /** The elements and callback of a `StickToBottomController`. */
 export type StickToBottomControllerConfig = {
 	/** The scrolling element. Read on `attach()`. */
-	getScroller: () => HTMLElement;
+	getScroller: () => HTMLElement | null;
 	/** The element whose element children are the items, in order along the block axis. Read on `attach()`. Defaults to the scroller. */
 	getContent?: () => HTMLElement;
 	/** How far from the end, in px, still counts as at the bottom. Default 16. */
@@ -23,6 +23,19 @@ export type StickToBottomControllerConfig = {
 };
 
 const DEFAULT_THRESHOLD_PX = 16;
+
+/**
+ * Whether no element follows, given the node after an inserted one.
+ *
+ * @remarks A renderer can keep a comment or empty text after the items it manages.
+ */
+export function isLastElement(next: Node | null): boolean {
+	let node = next;
+	while (node && !(node instanceof Element)) {
+		node = node.nextSibling;
+	}
+	return node === null;
+}
 
 /** Items are observed by their border box, so padding or a border that grows them keeps the end in view too. */
 const BORDER_BOX: ResizeObserverOptions = { box: 'border-box' };
@@ -85,7 +98,7 @@ export class StickToBottomController implements Controller {
 	/**
 	 * @remarks
 	 * Attaching again with the same scroller and content changes nothing; with others it moves there and starts
-	 * following again.
+	 * following again. Without a scroller yet it attaches to nothing: attach again once there is one.
 	 */
 	attach(): void {
 		const scroller = this.config.getScroller();
@@ -94,6 +107,9 @@ export class StickToBottomController implements Controller {
 			return;
 		}
 		this.destroy();
+		if (!scroller || !content) {
+			return;
+		}
 		this.scroller = scroller;
 		this.content = content;
 		this.previousOverflowAnchor = scroller.style.overflowAnchor;
@@ -186,7 +202,7 @@ export class StickToBottomController implements Controller {
 			for (const node of record.addedNodes) {
 				if (node instanceof Element) {
 					this.resize!.observe(node, BORDER_BOX);
-					if (!this.following && record.nextSibling === null) {
+					if (!this.following && isLastElement(record.nextSibling)) {
 						this.unseen += 1;
 					}
 				}

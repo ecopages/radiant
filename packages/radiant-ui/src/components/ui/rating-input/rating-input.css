@@ -1,0 +1,80 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-rating-input {
+		--rui-rating-size: 2rem;
+		--rui-rating-color: var(--primary);
+		--rui-rating-empty-color: color-mix(in oklab, var(--on-background) 20%, transparent);
+		@apply inline-flex flex-row gap-0;
+	}
+
+	.rui-rating-input--sm {
+		--rui-rating-size: 1.5rem;
+	}
+
+	.rui-rating-input--lg {
+		--rui-rating-size: 2.5rem;
+	}
+
+	.rui-rating-input__option {
+		@apply relative block cursor-pointer;
+		inline-size: var(--rui-rating-size);
+		block-size: var(--rui-rating-size);
+		border-radius: var(--radius-xs);
+	}
+
+	.rui-rating-input__option::before {
+		@apply absolute inset-0;
+		content: '';
+		background-color: var(--rui-rating-empty-color);
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+			center / 85% no-repeat;
+		transition: background-color var(--duration-fast);
+	}
+
+	.rui-rating-input__option:has(:checked)::before,
+	.rui-rating-input__option:has(~ .rui-rating-input__option :checked)::before {
+		background-color: var(--rui-rating-color);
+	}
+
+	@media (hover: hover) {
+		.rui-rating-input:has(.rui-rating-input__option:hover :enabled) > .rui-rating-input__option::before {
+			background-color: var(--rui-rating-empty-color);
+		}
+
+		.rui-rating-input > .rui-rating-input__option:has(:enabled):hover::before,
+		.rui-rating-input > .rui-rating-input__option:has(:enabled):has(~ .rui-rating-input__option:hover)::before {
+			background-color: var(--rui-rating-color);
+		}
+	}
+
+	.rui-rating-input__option:has(:disabled) {
+		@apply cursor-not-allowed opacity-disabled;
+	}
+
+	.rui-rating-input__option:has(:focus-visible) {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+	}
+
+	.rui-rating-input__radio,
+	.rui-rating-input__label {
+		@apply sr-only;
+	}
+
+	.rui-rating-input[aria-invalid='true'] {
+		border-radius: var(--radius-control);
+		outline: 1px solid var(--error);
+		outline-offset: var(--space-1);
+	}
+
+	@media (forced-colors: active) {
+		.rui-rating-input {
+			--rui-rating-color: Highlight;
+			--rui-rating-empty-color: GrayText;
+		}
+
+		.rui-rating-input__option::before {
+			forced-color-adjust: none;
+		}
+	}
+}

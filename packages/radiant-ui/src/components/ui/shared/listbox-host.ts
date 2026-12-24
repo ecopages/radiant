@@ -1,6 +1,8 @@
 import type { RuiListboxSelectionMode } from '../listbox/listbox.script';
 import type { ChipList } from './chip-list';
+import { findAssociatedLabel } from './field-label';
 import { getListboxOptionLabel, getListboxOptionValue } from './listbox-option';
+import { linkListboxOptionDescriptions } from './option-description';
 
 export type ListboxHostConfig = {
 	getRoot: () => ParentNode | null;
@@ -15,6 +17,8 @@ export type ListboxHostConfig = {
 	getPopup?: () => HTMLElement | null;
 	/** The chips the owner paints for a multiple selection, when its view stamps a `[data-tag-group]`. */
 	chips?: Pick<ChipList, 'getContainer' | 'sync'>;
+	/** Updates the form and dispatches the owner's value events. Runs last in `applyChange()`. */
+	commit?: () => void;
 };
 
 /**
@@ -22,8 +26,8 @@ export type ListboxHostConfig = {
  *
  * @remarks Popup open state, filtering, and trigger-kind policy stay on the
  * owning custom element. This controller owns the contract both hosts must
- * agree on: the listbox without a host of its own, the `string[]` value property, option
- * `aria-selected`, and optional chips. The comma-separated attribute
+ * agree on: the listbox without a host of its own and its name, the `string[]` value property, option
+ * `aria-selected` and descriptions, optional chips, and the order in which a change is shown and committed. The comma-separated attribute
  * protocol is handled by `multiValueTransform` on each host.
  */
 export class ListboxHost {
@@ -89,12 +93,61 @@ export class ListboxHost {
 		return true;
 	}
 
-	findOption(eventTarget: EventTarget | null): HTMLElement | null {
-		if (!(eventTarget instanceof Element)) {
-			return null;
+	/**
+	 * Shows the values just set and then commits them, so a listener of the value events finds the whole control
+	 * up to date.
+	 *
+	 * @param show - Writes the owner's own text for the values.
+	 */
+	applyChange(show: () => void): void {
+		this.syncSelection();
+		show();
+		this.config.commit?.();
+	}
+
+	/** Paints the values as chips and as the options' `aria-selected`. */
+	syncSelection(): void {
+		this.syncChips();
+		this.syncOptionSelection();
+	}
+
+	/** Whether `target` is in the owner or in its popup, which is outside the owner while it is portaled. */
+	contains(target: EventTarget | null): boolean {
+		return (
+			target instanceof Node &&
+			Boolean(this.config.getRoot()?.contains(target) || this.config.getPopup?.()?.contains(target))
+		);
+	}
+
+	linkDescriptions(): void {
+		linkListboxOptionDescriptions(this.getOptions());
+	}
+
+	/**
+	 * Gives the listbox an id and a name, and wires `combobox`, the element that keeps focus, to it.
+	 *
+	 * @remarks The name is the text of the owner's visible label, else `label`. The popup shell around the listbox
+	 * gives up a role and name of its own, so only the listbox is announced.
+	 */
+	syncCombobox(
+		combobox: HTMLElement,
+		listbox: HTMLElement,
+		options: { owner: HTMLElement; listboxId: string; label: string; autocomplete: 'none' | 'list'; open: boolean },
+	): void {
+		if (!listbox.id) {
+			listbox.id = options.listboxId;
 		}
-		const option = eventTarget.closest<HTMLElement>('[role="option"]');
-		return option ?? null;
+		combobox.setAttribute('role', 'combobox');
+		combobox.setAttribute('aria-haspopup', 'listbox');
+		combobox.setAttribute('aria-autocomplete', options.autocomplete);
+		combobox.setAttribute('aria-expanded', String(options.open));
+		combobox.setAttribute('aria-controls', listbox.id);
+		listbox.setAttribute('aria-label', findAssociatedLabel(options.owner)?.textContent?.trim() || options.label);
+		this.syncMultiselectable(listbox);
+
+		const popup = this.config.getPopup?.();
+		popup?.removeAttribute('role');
+		popup?.removeAttribute('aria-label');
 	}
 
 	isSelectableOption(option: HTMLElement | null): option is HTMLElement {

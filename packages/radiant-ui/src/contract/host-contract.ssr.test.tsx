@@ -55,11 +55,19 @@ describe('host defaulting', () => {
 		expect(html).not.toContain('role="img"');
 	});
 
-	it('does not write an undefined role onto an image avatar', () => {
-		const html = renderToString(<RuiAvatar src="/ada.png" alt="Ada" />);
+	it('does not write an undefined role or label onto an image avatar without a name', () => {
+		const html = renderToString(<RuiAvatar src="/ada.png" />);
 
 		expect(html).not.toContain('role=');
 		expect(html).not.toContain('aria-label=');
+	});
+
+	it('names an image avatar once, on its root', () => {
+		const html = renderToString(<RuiAvatar src="/ada.png" alt="Ada" />);
+
+		expect(html).toMatch(/^<span[^>]*role="img"/);
+		expect(html).toMatch(/^<span[^>]*aria-label="Ada"/);
+		expect(html).toMatch(/<img[^>]*alt=""/);
 	});
 
 	it('defaults image-less avatars to role="img"', () => {

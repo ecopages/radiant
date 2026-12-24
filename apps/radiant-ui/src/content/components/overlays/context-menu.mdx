@@ -1,0 +1,144 @@
+---
+title: Context menu
+description: Opens a menu of actions for what is under the pointer, in place of the browser's own menu.
+---
+
+import { meta as ContextMenuMeta, Default } from '@/content/stories/context-menu';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Context menu
+
+<p class="docs-lede">Opens a menu of actions for what is under the pointer, in place of the browser's own menu.</p>
+
+## Try it
+
+<Demo of={Default} meta={ContextMenuMeta} />
+
+## Usage
+
+Wrap the area and pass `items`. The element emits `rui-change` with the chosen value and what the menu was opened on.
+
+```tsx
+import { RuiContextMenu } from '@ecopages/radiant-ui/context-menu';
+
+<RuiContextMenu
+	label="File"
+	items={[
+		{ value: 'open', label: 'Open' },
+		{ value: 'share', label: 'Share', items: [{ value: 'mail', label: 'Mail' }] },
+		{ type: 'separator' },
+		{ value: 'delete', label: 'Delete' },
+	]}
+	on:rui-change={({ detail }) => run(detail.value, detail.target)}
+>
+	<FileList />
+</RuiContextMenu>;
+```
+
+## Compose the menu
+
+Use the parts when an item needs an icon or its own markup.
+
+```tsx
+<RuiContextMenu>
+	<RuiContextMenuRegion>
+		<FileList />
+	</RuiContextMenuRegion>
+	<RuiContextMenuContent aria-label="File">
+		<RuiContextMenuItem value="open">
+			<OpenIcon /> Open
+		</RuiContextMenuItem>
+	</RuiContextMenuContent>
+</RuiContextMenu>
+```
+
+## Always offer another way
+
+Nothing on the page says a context menu is there. Offer the same actions somewhere visible too, such as in a [menu button](/docs/navigation/menu-button) on each row.
+
+## Custom markup
+
+```tsx
+import '@ecopages/radiant-ui/context-menu';
+
+<rui-context-menu>
+	<div data-ref="region" tabindex="0">notes.txt</div>
+	<div data-ref="menu" role="menu" aria-label="File" hidden>
+		<button type="button" role="menuitem" data-value="open" tabindex="-1">Open</button>
+	</div>
+</rui-context-menu>
+```
+
+## Theming
+
+The menu has the look and the classes of the [menu button](/docs/navigation/menu-button)'s menu. Override `--rui-menu-item-hover` for the highlighted item.
+
+## Accessibility
+
+| Input | Result |
+| --- | --- |
+| Secondary click | Opens beside the pointer. |
+| Touch held for half a second | Opens beside the finger. |
+| Context menu key, Shift + F10 | Opens under the focused element. |
+| Arrow keys, Home, End, a letter | Move between items. |
+| Arrow Right / Left | Open and close a submenu. |
+| Enter, Space | Choose the item. |
+| Escape | Closes, and returns focus to where it was. |
+
+- A keyboard opens the menu only from something focusable. Set `tabindex="0"` on the region when nothing in it takes focus.
+- Name the menu with `label`, or `aria-label` on `RuiContextMenuContent`.
+- It takes the browser's menu away, with copy, paste and open in a new tab. Keep the area small, and off text fields and links.
+
+## API
+
+`rui-context-menu` is a behavior host: it reads the markup below and renders nothing.
+
+### Attributes
+
+| Attribute | Type | Default | Description |
+| --- | --- | --- | --- |
+| `disabled` | `boolean` | `false` | Leaves the browser's own menu in place. |
+
+### Light-DOM contract
+
+| Target | Required | Description |
+| --- | --- | --- |
+| `[data-ref="region"]` | Yes | The area the menu belongs to. |
+| `[data-ref="menu"]` | Yes | `role="menu"`, beside the region. The host sets `hidden` and `tabindex`. |
+| `[role="menuitem"]` | Per item | `data-value`, or its text, is the value. |
+| `[data-ref="submenu-menu"]` | No | Nested `role="menu"`, right after its item. |
+
+### View helpers
+
+| Helper | Target stamped |
+| --- | --- |
+| `RuiContextMenu` | The host; with `items`, also the region and the menu |
+| `RuiContextMenuRegion` | `[data-ref="region"]` |
+| `RuiContextMenuContent` | `[data-ref="menu"]` |
+| `RuiContextMenuItem` | `[role="menuitem"]` |
+| `RuiContextMenuSubmenuContent` | `[data-ref="submenu-menu"]` |
+
+### Methods
+
+| Method | Description |
+| --- | --- |
+| `close({ returnFocus })` | Closes the menu. `returnFocus` is `true` by default. |
+
+### Events
+
+| Event | Detail | Description |
+| --- | --- | --- |
+| `rui-change` | `{ value, target }` | An item was chosen; `target` is what the menu was opened on. |
+| `rui-close` | | The menu closed. |

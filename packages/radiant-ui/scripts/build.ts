@@ -31,8 +31,8 @@ const externalPackages = [
 function listComponentEntries(): string[] {
 	return readdirSync(UI_DIR, { withFileTypes: true })
 		.filter((entry) => entry.isDirectory())
-		.map((entry) => path.join(UI_DIR, entry.name, 'index.ts'))
-		.filter((indexPath) => existsSync(indexPath))
+		.flatMap((entry) => ['index.ts', 'view.ts'].map((file) => path.join(UI_DIR, entry.name, file)))
+		.filter((entryPath) => existsSync(entryPath))
 		.sort();
 }
 
@@ -95,6 +95,7 @@ try {
 			{ in: path.join(SRC, 'lib', 'cx.ts'), out: 'cx' },
 			path.join(SRC, 'controllers.ts'),
 			path.join(SRC, 'helpers.ts'),
+			path.join(SRC, 'lib', 'icons', 'index.ts'),
 			...listComponentEntries(),
 		],
 		external: externalPackages,

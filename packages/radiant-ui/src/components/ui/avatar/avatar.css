@@ -5,7 +5,8 @@
 		--rui-avatar-size: var(--space-10);
 		--rui-avatar-radius: var(--radius-pill);
 		--rui-avatar-surface: var(--surface-container);
-		@apply relative inline-flex shrink-0 items-center justify-center overflow-hidden font-medium text-on-surface;
+		@apply inline-grid shrink-0 overflow-hidden align-middle font-medium text-on-surface;
+		grid-template: 100% / 100%;
 		inline-size: var(--rui-avatar-size);
 		block-size: var(--rui-avatar-size);
 		border-radius: var(--rui-avatar-radius);
@@ -27,8 +28,23 @@
 		@apply text-body;
 	}
 
-	.rui-avatar__image {
-		@apply size-full object-cover;
+	.rui-avatar > * {
+		grid-area: 1 / 1;
+	}
+
+	span.rui-avatar__image,
+	.rui-avatar__image > picture {
+		@apply grid size-full;
+		grid-template: 100% / 100%;
+	}
+
+	/**
+	 * Stretched by the grid, with no width, height or ratio of its own: given one, Chrome draws its broken-image icon
+	 * over the fallback, even with an empty `alt`.
+	 */
+	img.rui-avatar__image,
+	.rui-avatar__image img {
+		@apply block h-auto min-h-0 w-auto min-w-0 max-w-none self-stretch justify-self-stretch object-cover;
 	}
 
 	.rui-avatar__fallback {

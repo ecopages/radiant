@@ -19,6 +19,7 @@ export const docs = defineDocs({
 		description: 'Accessible UI components for the web.',
 		nav: [
 			{ label: 'Docs', href: '/docs/getting-started/introduction' },
+			{ label: 'Blocks', href: '/blocks' },
 			{ label: 'Themes', href: '/themes' },
 		],
 		social: [{ label: 'GitHub repository', href: RADIANT_GITHUB, icon: 'github' }],
@@ -46,6 +47,7 @@ export const docs = defineDocs({
 			summary: 'Accessible, framework-agnostic UI components built on the Radiant reactive model.',
 			preambleFile: 'content/llms-preamble.md',
 			extraSections: [
+				{ title: 'Blocks', links: [{ title: 'Page sections', path: '/blocks' }] },
 				{
 					title: 'Agent Skill',
 					links: [

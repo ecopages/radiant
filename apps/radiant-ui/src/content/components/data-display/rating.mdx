@@ -1,0 +1,65 @@
+---
+title: Rating
+description: A rating shows a score in stars.
+---
+
+import { meta as RatingMeta, Default } from '@/content/stories/rating';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Rating
+
+<p class="docs-lede">A rating shows a score in stars.</p>
+
+## Try it
+
+<Demo of={Default} meta={RatingMeta} />
+
+## Usage
+
+```tsx
+import { RuiRating } from '@ecopages/radiant-ui/rating';
+
+<RuiRating value={4.3} />;
+```
+
+The stars show the nearest half. The text alternative keeps the exact number: `4.3 out of 5`. Pass `label` to translate it or to add to it, such as `4.3 out of 5, from 128 reviews`.
+
+To ask for a rating, use [Rating Input](/components/forms/rating-input).
+
+## Theming
+
+Override `--rui-rating-*` on `.rui-rating`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Filled stars | `--primary` | `--rui-rating-color` |
+| Empty stars | 20% of `--on-background` | `--rui-rating-empty-color` |
+| Star size | `1.25rem` (`sm`: `1rem`, `lg`: `1.75rem`) | `--rui-rating-size` |
+
+## Accessibility
+
+- It is one image with a text alternative, so a screen reader does not count the stars.
+
+## API
+
+A presentational view, no custom element and no script.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `number` | - | The rating. |
+| `max` | `number` | `5` | Number of stars. |
+| `label` | `string` | `<value> out of <max>` | Text alternative. |
+| `size` | `sm` · `md` · `lg` | `md` | Star size. |

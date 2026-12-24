@@ -29,12 +29,23 @@ export const config = {
 
 ## Usage
 
-Set `src` and `alt` when a photo is available. Use `fallback` for initials when the image fails to load or is not provided.
+Set `src` and `alt` when a photo is available. The initials sit behind it, so they show while it loads and when it fails, with no script. Safari draws its small broken-image icon over them.
 
 ```tsx
 import { RuiAvatar } from '@ecopages/radiant-ui/avatar';
 
 <RuiAvatar src="/avatars/jane.jpg" alt="Jane Cooper" fallback="JC" size="md" />
+```
+
+## Your own image
+
+Pass `image` to set `srcset`, dimensions or an image component. Give it an empty `alt`: the avatar's own `alt` names it.
+
+```tsx
+<RuiAvatar
+	alt="Jane Cooper"
+	image={<img src="/jane-40.jpg" srcset="/jane-80.jpg 2x" width="40" height="40" alt="" />}
+/>
 ```
 
 ## Meaningful fallback text
@@ -63,7 +74,7 @@ Avatar chrome maps to **semantic surface roles**, never Tailwind palette steps. 
 
 ## Accessibility
 
-- Always provide `alt` text when `src` is set so the image is described to screen readers.
+- The avatar is one image named by `alt`. Leave `alt` empty when the name is written beside it, so it is not read twice.
 - When showing only initials, ensure surrounding text names the person; the avatar itself may be decorative.
 - Do not use avatar color as the sole indicator of user role or status.
 
@@ -75,9 +86,10 @@ Avatar chrome maps to **semantic surface roles**, never Tailwind palette steps. 
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `src` | `string` | | Image URL. When omitted, initials from `alt` / `fallback` are shown. |
-| `alt` | `string` | `''` | Accessible name for the image; also derives initials. |
-| `fallback` | `string` | | Explicit fallback initials / text when there is no image. |
+| `src` | `string` | | Image URL. The fallback shows without one, while it loads and when it fails. |
+| `image` | `JsxRenderable` | | Your own `img` or `picture` in place of `src`. |
+| `alt` | `string` | `''` | Accessible name; also derives initials. |
+| `fallback` | `string` | | Initials or text in place of those from `alt`. |
 | `size` | `sm` · `md` · `lg` | `md` | Avatar size. |
 
 ### CSS classes
@@ -87,7 +99,7 @@ Public BEM classes (documented via `@cssclass`):
 | Class | Description |
 | --- | --- |
 | `.rui-avatar` · `--sm` · `--md` · `--lg` | Root + size variants. |
-| `.rui-avatar__image` | `<img>` fill. |
+| `.rui-avatar__image` | The image; covers the fallback. |
 | `.rui-avatar__fallback` | Initials / text fallback. |
 
 ### Theme roles

@@ -1,0 +1,357 @@
+{
+	"blocks": {
+		"article": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/article/styles.css"
+			]
+		},
+		"auth": {
+			"components": [
+				"alert",
+				"button",
+				"input",
+				"one-time-code",
+				"separator",
+				"field",
+				"label",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/alert/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/input/styles.css",
+				"@ecopages/radiant-ui/one-time-code/styles.css",
+				"@ecopages/radiant-ui/separator/styles.css",
+				"@ecopages/radiant-ui/field/styles.css",
+				"@ecopages/radiant-ui/label/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/auth/styles.css"
+			]
+		},
+		"chronicle": {
+			"components": [
+				"chip",
+				"details",
+				"timeline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/chip/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/disclosure/styles.css",
+				"@ecopages/radiant-ui/details/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/timeline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/chronicle/styles.css"
+			]
+		},
+		"comparison": {
+			"components": [
+				"table",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/table/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/comparison/styles.css"
+			]
+		},
+		"contact": {
+			"components": [
+				"alert",
+				"button",
+				"input",
+				"textarea",
+				"field",
+				"label",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/alert/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/input/styles.css",
+				"@ecopages/radiant-ui/textarea/styles.css",
+				"@ecopages/radiant-ui/field/styles.css",
+				"@ecopages/radiant-ui/label/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/contact/styles.css"
+			]
+		},
+		"facts": {
+			"components": [
+				"headline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/facts/styles.css"
+			]
+		},
+		"figure": {
+			"components": [],
+			"styles": [
+				"@ecopages/radiant-blocks/figure/styles.css"
+			]
+		},
+		"gallery": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/gallery/styles.css"
+			]
+		},
+		"grid": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/grid/styles.css"
+			]
+		},
+		"grid-slider": {
+			"components": [
+				"heading",
+				"button",
+				"scroll-area"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/scroll-area/styles.css",
+				"@ecopages/radiant-blocks/grid-slider/styles.css"
+			]
+		},
+		"hero": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/hero/styles.css"
+			]
+		},
+		"invite": {
+			"components": [
+				"card",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/card/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/invite/styles.css"
+			]
+		},
+		"link-list": {
+			"components": [
+				"item",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/item/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/link-list/styles.css"
+			]
+		},
+		"listing": {
+			"components": [
+				"card",
+				"chip",
+				"headline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/card/styles.css",
+				"@ecopages/radiant-ui/chip/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/listing/styles.css"
+			]
+		},
+		"logos": {
+			"components": [],
+			"styles": [
+				"@ecopages/radiant-blocks/logos/styles.css"
+			]
+		},
+		"notice": {
+			"components": [],
+			"styles": [
+				"@ecopages/radiant-blocks/notice/styles.css"
+			]
+		},
+		"numbers": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/numbers/styles.css"
+			]
+		},
+		"page-header": {
+			"components": [
+				"breadcrumb",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/breadcrumb/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/page-header/styles.css"
+			]
+		},
+		"page-nav": {
+			"components": [
+				"item",
+				"pagination"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/item/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/pagination/styles.css",
+				"@ecopages/radiant-blocks/page-nav/styles.css"
+			]
+		},
+		"people": {
+			"components": [
+				"headline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/people/styles.css"
+			]
+		},
+		"plans": {
+			"components": [
+				"badge",
+				"card",
+				"headline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/badge/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/card/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/plans/styles.css"
+			]
+		},
+		"points": {
+			"components": [
+				"headline",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/points/styles.css"
+			]
+		},
+		"profile": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/profile/styles.css"
+			]
+		},
+		"prose": {
+			"components": [],
+			"styles": [
+				"@ecopages/radiant-blocks/prose/styles.css"
+			]
+		},
+		"questions": {
+			"components": [
+				"details",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/disclosure/styles.css",
+				"@ecopages/radiant-ui/details/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/questions/styles.css"
+			]
+		},
+		"quotes": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/quotes/styles.css"
+			]
+		},
+		"site-footer": {
+			"components": [
+				"headline"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-blocks/site-footer/styles.css"
+			]
+		},
+		"site-header": {
+			"components": [],
+			"styles": [
+				"@ecopages/radiant-blocks/site-header/styles.css"
+			]
+		},
+		"slider": {
+			"components": [
+				"heading",
+				"button",
+				"scroll-area"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/scroll-area/styles.css",
+				"@ecopages/radiant-blocks/slider/styles.css"
+			]
+		},
+		"spotlight": {
+			"components": [
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/spotlight/styles.css"
+			]
+		}
+	}
+}

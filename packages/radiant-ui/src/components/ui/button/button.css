@@ -12,7 +12,11 @@
 		transition-timing-function: var(--ease-out-strong);
 	}
 
-	.rui-button:active:not(:disabled):not(.rui-button--link):not(.rui-button--none) {
+	.rui-button[hidden] {
+		display: none;
+	}
+
+	.rui-button:active:not(:disabled, [aria-disabled='true']):not(.rui-button--link):not(.rui-button--none) {
 		transform: translateY(var(--press-shift));
 	}
 
@@ -24,7 +28,9 @@
 		@apply ring-2 ring-focus-ring outline-hidden;
 	}
 
-	.rui-button:disabled {
+	/** `aria-disabled` looks the same but keeps the button in the tab order; ignoring the press is up to the page. */
+	.rui-button:disabled,
+	.rui-button[aria-disabled='true'] {
 		@apply opacity-50 cursor-not-allowed;
 	}
 
@@ -39,12 +45,12 @@
 	}
 
 	@media (hover: hover) {
-		.rui-button--filled:hover:not(:disabled) {
+		.rui-button--filled:hover:not(:disabled, [aria-disabled='true']) {
 			@apply border-primary/90 bg-primary/90;
 		}
 	}
 
-	.rui-button--filled:active:not(:disabled) {
+	.rui-button--filled:active:not(:disabled, [aria-disabled='true']) {
 		@apply border-primary-dark bg-primary-dark;
 	}
 
@@ -57,12 +63,12 @@
 	}
 
 	@media (hover: hover) {
-		.rui-button--outline:hover:not(:disabled) {
+		.rui-button--outline:hover:not(:disabled, [aria-disabled='true']) {
 			@apply bg-surface;
 		}
 	}
 
-	.rui-button--outline:active:not(:disabled) {
+	.rui-button--outline:active:not(:disabled, [aria-disabled='true']) {
 		@apply bg-surface/80;
 	}
 
@@ -75,12 +81,12 @@
 	}
 
 	@media (hover: hover) {
-		.rui-button--ghost:hover:not(:disabled) {
+		.rui-button--ghost:hover:not(:disabled, [aria-disabled='true']) {
 			@apply bg-surface-container-low;
 		}
 	}
 
-	.rui-button--ghost:active:not(:disabled) {
+	.rui-button--ghost:active:not(:disabled, [aria-disabled='true']) {
 		@apply bg-surface-container;
 	}
 
@@ -93,12 +99,12 @@
 	}
 
 	@media (hover: hover) {
-		.rui-button--destructive:hover:not(:disabled) {
+		.rui-button--destructive:hover:not(:disabled, [aria-disabled='true']) {
 			@apply border-error/90 bg-error/90;
 		}
 	}
 
-	.rui-button--destructive:active:not(:disabled) {
+	.rui-button--destructive:active:not(:disabled, [aria-disabled='true']) {
 		@apply border-error-dark bg-error-dark;
 	}
 
@@ -106,12 +112,12 @@
 		@apply bg-transparent font-normal text-link no-underline underline-offset-2;
 	}
 
-	.rui-button--link:hover:not(:disabled),
-	.rui-button--link:focus-visible:not(:disabled) {
+	.rui-button--link:hover:not(:disabled, [aria-disabled='true']),
+	.rui-button--link:focus-visible:not(:disabled, [aria-disabled='true']) {
 		@apply underline;
 	}
 
-	.rui-button--link:active:not(:disabled) {
+	.rui-button--link:active:not(:disabled, [aria-disabled='true']) {
 		@apply underline;
 	}
 
