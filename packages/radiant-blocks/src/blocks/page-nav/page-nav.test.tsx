@@ -1,4 +1,5 @@
 import { createRoot } from '@ecopages/jsx/client';
+import '../../contract/contract.css';
 import '@ecopages/radiant-ui/button/styles.css';
 import '@ecopages/radiant-ui/item/styles.css';
 import '@ecopages/radiant-ui/pagination/styles.css';
@@ -6,7 +7,6 @@ import '@ecopages/radiant-ui/primitives.css';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page as screen, userEvent } from 'vitest/browser';
 import type { JsxRenderable } from '@ecopages/jsx';
-import '../../contract/contract.css';
 import './page-nav.css';
 import { RbPageNav, RbPageNavNext, RbPageNavPrevious } from './page-nav';
 

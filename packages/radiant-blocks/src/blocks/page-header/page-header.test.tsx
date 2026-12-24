@@ -1,5 +1,6 @@
 import { createRoot } from '@ecopages/jsx/client';
 import { RuiButton } from '@ecopages/radiant-ui/button';
+import '../../contract/contract.css';
 import '@ecopages/radiant-ui/breadcrumb/styles.css';
 import '@ecopages/radiant-ui/button/styles.css';
 import '@ecopages/radiant-ui/heading/styles.css';
@@ -7,7 +8,6 @@ import '@ecopages/radiant-ui/headline/styles.css';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page as screen, userEvent } from 'vitest/browser';
 import type { JsxRenderable } from '@ecopages/jsx';
-import '../../contract/contract.css';
 import './page-header.css';
 import { RbPageHeader, RbPageHeaderActions, RbPageHeaderIntro } from './page-header';
 
