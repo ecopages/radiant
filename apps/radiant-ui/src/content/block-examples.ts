@@ -62,6 +62,8 @@ import { GridSliderComposed } from './blocks/layout/grid-slider.composed';
 import { InviteComposed } from './blocks/page/invite.composed';
 import { LinkListComposed } from './blocks/lists/link-list.composed';
 import { ListingComposed } from './blocks/lists/listing.composed';
+import { ListingComposedCards } from './blocks/lists/listing.composed-cards';
+import { ListingComposedGroups } from './blocks/lists/listing.composed-groups';
 import { LogosComposed } from './blocks/people/logos.composed';
 import { NoticeComposed } from './blocks/page/notice.composed';
 import { NumbersComposed } from './blocks/showcase/numbers.composed';
@@ -102,7 +104,14 @@ export const BLOCK_EXAMPLES: Readonly<Record<string, Readonly<Record<string, () 
 	prose: { default: ProseExample },
 	figure: { default: FigureExample, composed: FigureComposed },
 	gallery: { default: GalleryExample, composed: GalleryComposed },
-	listing: { default: ListingExample, 'as-cards': ListingAsCards, events: ListingEvents, composed: ListingComposed },
+	listing: {
+		default: ListingExample,
+		'as-cards': ListingAsCards,
+		events: ListingEvents,
+		composed: ListingComposed,
+		'composed-cards': ListingComposedCards,
+		'composed-groups': ListingComposedGroups,
+	},
 	'link-list': { default: LinkListExample, centered: LinkListCentered, composed: LinkListComposed },
 	chronicle: { default: ChronicleExample, 'a-changelog': ChronicleAChangelog, composed: ChronicleComposed },
 	facts: { default: FactsExample, 'in-groups': FactsInGroups, composed: FactsComposed },
