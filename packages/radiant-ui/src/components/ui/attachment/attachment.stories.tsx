@@ -5,9 +5,9 @@ import {
 	RuiAttachment,
 	RuiAttachmentActions,
 	RuiAttachmentContent,
-	RuiAttachmentDetail,
+	RuiAttachmentDescription,
 	RuiAttachmentGroup,
-	RuiAttachmentName,
+	RuiAttachmentTitle,
 	RuiAttachmentTrigger,
 } from './attachment';
 
@@ -15,7 +15,7 @@ const meta = {
 	title: 'Components/Attachment',
 	component: RuiAttachment,
 	parameters: { radiant: { cssImports: ['./attachment.css', '../button/button.css', '../progress/progress.css'] } },
-	args: { name: 'schedule.pdf', detail: '240 kB' },
+	args: { name: 'schedule.pdf', description: '240 kB' },
 } satisfies Meta<typeof RuiAttachment>;
 
 export default meta;
@@ -31,14 +31,14 @@ export const States: Story = {
 			<RuiAttachment
 				as="li"
 				name="glaze.jpg"
-				detail="1.2 MB"
+				description="1.2 MB"
 				state="waiting"
 				actions={<Remove name="glaze.jpg" />}
 			/>
 			<RuiAttachment
 				as="li"
 				name="kiln.mp4"
-				detail="48 MB"
+				description="48 MB"
 				state="uploading"
 				progress={64}
 				actions={<Remove name="kiln.mp4" />}
@@ -46,8 +46,8 @@ export const States: Story = {
 			<RuiAttachment
 				as="li"
 				name="shelves.jpg"
-				detail="2 MB"
-				state="failed"
+				description="2 MB"
+				state="error"
 				stateText="The connection was lost."
 				actions={[
 					<RuiButton size="sm" variant="ghost" aria-label="Try again: shelves.jpg">
@@ -59,7 +59,7 @@ export const States: Story = {
 			<RuiAttachment
 				as="li"
 				name="schedule.pdf"
-				detail="240 kB"
+				description="240 kB"
 				state="done"
 				actions={<Remove name="schedule.pdf" />}
 			/>
@@ -72,10 +72,10 @@ export const Composed: Story = {
 	render: () => (
 		<RuiAttachment name="schedule.pdf">
 			<RuiAttachmentContent>
-				<RuiAttachmentName>
+				<RuiAttachmentTitle>
 					<RuiAttachmentTrigger>schedule.pdf</RuiAttachmentTrigger>
-				</RuiAttachmentName>
-				<RuiAttachmentDetail>240 kB, added by Grace</RuiAttachmentDetail>
+				</RuiAttachmentTitle>
+				<RuiAttachmentDescription>240 kB, added by Grace</RuiAttachmentDescription>
 			</RuiAttachmentContent>
 			<RuiAttachmentActions>
 				<Remove name="schedule.pdf" />

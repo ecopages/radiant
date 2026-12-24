@@ -4,10 +4,10 @@ import {
 	RuiAttachment,
 	RuiAttachmentActions,
 	RuiAttachmentContent,
-	RuiAttachmentDetail,
+	RuiAttachmentDescription,
 	RuiAttachmentGroup,
 	RuiAttachmentMedia,
-	RuiAttachmentName,
+	RuiAttachmentTitle,
 	RuiAttachmentTrigger,
 } from './attachment';
 
@@ -16,7 +16,7 @@ describe('RuiAttachment SSR', () => {
 		const bare = renderToString(<RuiAttachment name="plan.pdf" />);
 		expect(bare).not.toMatch(/__media|__detail|__actions|__state|<a|data-state/);
 
-		const linked = renderToString(<RuiAttachment name="plan.pdf" detail="2 MB" href="/plan.pdf" />);
+		const linked = renderToString(<RuiAttachment name="plan.pdf" description="2 MB" href="/plan.pdf" />);
 		expect(linked).toMatch(/<a[^>]*href="\/plan.pdf"[^>]*>plan.pdf<\/a>/);
 		expect(linked).toContain('2 MB');
 	});
@@ -26,21 +26,21 @@ describe('RuiAttachment SSR', () => {
 			<RuiAttachment
 				name="plan.pdf"
 				media="icon"
-				detail="2 MB"
+				description="2 MB"
 				href="/plan.pdf"
 				actions="Remove"
-				state="failed"
+				state="error"
 				stateText="Too slow."
 			/>,
 		);
 		const composed = renderToString(
-			<RuiAttachment name="plan.pdf" state="failed" stateText="Too slow.">
+			<RuiAttachment name="plan.pdf" state="error" stateText="Too slow.">
 				<RuiAttachmentMedia>icon</RuiAttachmentMedia>
 				<RuiAttachmentContent>
-					<RuiAttachmentName>
+					<RuiAttachmentTitle>
 						<RuiAttachmentTrigger href="/plan.pdf">plan.pdf</RuiAttachmentTrigger>
-					</RuiAttachmentName>
-					<RuiAttachmentDetail>2 MB</RuiAttachmentDetail>
+					</RuiAttachmentTitle>
+					<RuiAttachmentDescription>2 MB</RuiAttachmentDescription>
 				</RuiAttachmentContent>
 				<RuiAttachmentActions>Remove</RuiAttachmentActions>
 			</RuiAttachment>,
@@ -50,7 +50,7 @@ describe('RuiAttachment SSR', () => {
 
 	it.each([
 		['waiting', 'Waiting'],
-		['failed', 'Not uploaded'],
+		['error', 'Not uploaded'],
 		['done', 'Uploaded'],
 	] as const)('says %s in words', (state, text) => {
 		expect(renderToString(<RuiAttachment name="plan.pdf" state={state} />)).toContain(text);
@@ -69,5 +69,16 @@ describe('RuiAttachment SSR', () => {
 				</RuiAttachmentGroup>,
 			),
 		).toMatch(/^<ul[^>]*role="list"[^>]*><li/);
+	});
+
+	it('draws only the parts it is given, also when there are none', () => {
+		expect(renderToString(<RuiAttachment name="plan.pdf">{null}</RuiAttachment>)).not.toContain('__title');
+	});
+
+	it('keeps a button that opens it from sending the form', () => {
+		const props = { type: 'submit' } as object;
+		expect(renderToString(<RuiAttachmentTrigger {...props}>plan.pdf</RuiAttachmentTrigger>)).toContain(
+			'type="button"',
+		);
 	});
 });

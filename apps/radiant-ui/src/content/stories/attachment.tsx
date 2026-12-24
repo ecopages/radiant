@@ -2,16 +2,16 @@ import { RuiAttachment, RuiAttachmentGroup, type RuiAttachmentState } from '@eco
 import { RuiButton } from '@ecopages/radiant-ui/button';
 import { docsStory, type DocsMeta, type DocsStory } from '@/lib/docs-stories';
 
-export type AttachmentArgs = { name: string; detail: string; state: RuiAttachmentState; progress: number };
+export type AttachmentArgs = { name: string; description: string; state: RuiAttachmentState; progress: number };
 
 export const meta = {
-	args: { name: 'schedule.pdf', detail: '240 kB', state: 'uploading', progress: 40 },
+	args: { name: 'schedule.pdf', description: '240 kB', state: 'uploading', progress: 40 },
 	argTypes: {
 		name: { control: { type: 'text' } },
-		detail: { control: { type: 'text' } },
+		description: { control: { type: 'text' } },
 		state: {
 			control: { type: 'select' },
-			options: ['waiting', 'uploading', 'failed', 'done'] as const satisfies readonly RuiAttachmentState[],
+			options: ['waiting', 'uploading', 'error', 'done'] as const satisfies readonly RuiAttachmentState[],
 		},
 		progress: { control: { type: 'number' } },
 	},
@@ -26,13 +26,13 @@ export const States: Story = docsStory(meta, {
 	parameters: { docs: { id: 'attachment/states' } },
 	render: () => (
 		<RuiAttachmentGroup aria-label="Files to send">
-			<RuiAttachment as="li" name="glaze.jpg" detail="1.2 MB" state="waiting" />
-			<RuiAttachment as="li" name="kiln.mp4" detail="48 MB" state="uploading" progress={64} />
+			<RuiAttachment as="li" name="glaze.jpg" description="1.2 MB" state="waiting" />
+			<RuiAttachment as="li" name="kiln.mp4" description="48 MB" state="uploading" progress={64} />
 			<RuiAttachment
 				as="li"
 				name="shelves.jpg"
-				detail="2 MB"
-				state="failed"
+				description="2 MB"
+				state="error"
 				stateText="The connection was lost."
 				actions={
 					<RuiButton size="sm" variant="ghost" aria-label="Try again: shelves.jpg">
@@ -40,7 +40,7 @@ export const States: Story = docsStory(meta, {
 					</RuiButton>
 				}
 			/>
-			<RuiAttachment as="li" name="schedule.pdf" detail="240 kB" state="done" />
+			<RuiAttachment as="li" name="schedule.pdf" description="240 kB" state="done" />
 		</RuiAttachmentGroup>
 	),
 });

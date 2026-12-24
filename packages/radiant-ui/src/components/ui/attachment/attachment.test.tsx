@@ -7,7 +7,7 @@ import {
 	RuiAttachmentActions,
 	RuiAttachmentContent,
 	RuiAttachmentGroup,
-	RuiAttachmentName,
+	RuiAttachmentTitle,
 	RuiAttachmentTrigger,
 	type RuiAttachmentProps,
 } from './attachment';
@@ -26,11 +26,11 @@ describe('RuiAttachment', () => {
 		const open = vi.fn();
 		const remove = vi.fn();
 		root.render(
-			<RuiAttachment name="plan.pdf" state="failed">
+			<RuiAttachment name="plan.pdf" state="error">
 				<RuiAttachmentContent>
-					<RuiAttachmentName>
+					<RuiAttachmentTitle>
 						<RuiAttachmentTrigger on:click={open}>plan.pdf</RuiAttachmentTrigger>
-					</RuiAttachmentName>
+					</RuiAttachmentTitle>
 				</RuiAttachmentContent>
 				<RuiAttachmentActions>
 					<button type="button" on:click={remove}>
@@ -63,7 +63,7 @@ describe('RuiAttachment', () => {
 		expect(container.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('100');
 		expect(said).toEqual([]);
 
-		render({ state: 'failed', stateText: 'The connection was lost.' });
+		render({ state: 'error', stateText: 'The connection was lost.' });
 		await Promise.resolve();
 		expect(said).toEqual(['plan.pdf: The connection was lost.']);
 
@@ -75,7 +75,7 @@ describe('RuiAttachment', () => {
 		observer.disconnect();
 	});
 
-	it('shortens a long name in a narrow row, such as the one of a composer', () => {
+	it('wraps a long name in a narrow row, so all of it can be read', () => {
 		const { container, root } = mount();
 		container.style.cssText = 'display: flex; flex-wrap: wrap; inline-size: 240px';
 		root.render(
@@ -85,12 +85,14 @@ describe('RuiAttachment', () => {
 		);
 		const card = container.querySelector('.rui-attachment')!;
 		expect(card.getBoundingClientRect().right).toBeLessThanOrEqual(container.getBoundingClientRect().right);
+		const title = container.querySelector('.rui-attachment__title')!;
+		expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
 	});
 
 	it('wraps a long reason inside the card', () => {
 		const { container, root } = mount();
 		const width = (stateText: string) => {
-			root.render(<RuiAttachment name="plan.pdf" state="failed" stateText={stateText} />);
+			root.render(<RuiAttachment name="plan.pdf" state="error" stateText={stateText} />);
 			return container.querySelector('.rui-attachment')!.getBoundingClientRect().width;
 		};
 		expect(

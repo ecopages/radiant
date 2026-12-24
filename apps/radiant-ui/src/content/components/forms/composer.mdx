@@ -94,7 +94,7 @@ import {
 
 <RuiComposer action="/messages">
 	<RuiComposerAttachments>
-		<RuiAttachment name="schedule.pdf" detail="240 kB" />
+		<RuiAttachment name="schedule.pdf" description="240 kB" />
 	</RuiComposerAttachments>
 	<RuiComposerInput label="Message" />
 	<RuiComposerFooter>
@@ -131,7 +131,7 @@ Leave `RuiComposerStop` out when your app cannot cancel. The send button stays, 
 ```tsx
 <RuiComposer
 	label="Message"
-	attachments={<RuiAttachment name="schedule.pdf" detail="240 kB" />}
+	attachments={<RuiAttachment name="schedule.pdf" description="240 kB" />}
 	tools={
 		<RuiButton size="sm" variant="ghost" square aria-label="Add a file">
 			<RuiIconPlus />

@@ -90,7 +90,7 @@ export const Attachments: Story = {
 		own: true,
 		children: (
 			<RuiMessageContent>
-				<RuiAttachment name="firing-schedule-for-the-large-kiln.pdf" detail="240 kB" href="#file" />
+				<RuiAttachment name="firing-schedule-for-the-large-kiln.pdf" description="240 kB" href="#file" />
 				<RuiMessageBubble>Here is last year's schedule.</RuiMessageBubble>
 			</RuiMessageContent>
 		),

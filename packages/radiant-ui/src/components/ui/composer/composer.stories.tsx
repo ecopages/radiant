@@ -38,7 +38,7 @@ export const Default: Story = {};
 export const WithTools: Story = {
 	args: {
 		value: 'Here is the schedule.',
-		attachments: <RuiAttachment name="schedule.pdf" detail="240 kB" />,
+		attachments: <RuiAttachment name="schedule.pdf" description="240 kB" />,
 		tools: (
 			<RuiButton size="sm" variant="ghost" square aria-label="Add a file">
 				<RuiIconPlus />
@@ -60,7 +60,7 @@ export const Composed: Story = {
 	render: () => (
 		<RuiComposer style="max-inline-size: 40rem" on:submit={(event: SubmitEvent) => event.preventDefault()}>
 			<RuiComposerAttachments>
-				<RuiAttachment name="schedule.pdf" detail="240 kB" />
+				<RuiAttachment name="schedule.pdf" description="240 kB" />
 			</RuiComposerAttachments>
 			<RuiComposerInput label="Message" placeholder="Write a message" value="Here is the schedule." />
 			<RuiComposerFooter>

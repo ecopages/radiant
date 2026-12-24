@@ -4,7 +4,8 @@
 	.rui-attachment {
 		--rui-attachment-surface: var(--background);
 		--rui-attachment-radius: var(--radius-control);
-		@apply relative box-border inline-flex max-w-full list-none flex-wrap content-start items-center border border-border text-on-background;
+		@apply relative box-border inline-flex list-none flex-wrap content-start items-center border border-border text-on-background;
+		max-inline-size: min(100%, 20rem);
 		gap: var(--space-2);
 		padding: var(--space-2);
 		background-color: var(--rui-attachment-surface);
@@ -16,7 +17,7 @@
 		min-inline-size: min(100%, 14rem);
 	}
 
-	.rui-attachment[data-state='failed'] {
+	.rui-attachment[data-state='error'] {
 		@apply border-error;
 	}
 
@@ -25,16 +26,23 @@
 		border-radius: calc(var(--rui-attachment-radius) / 2);
 	}
 
+	.rui-attachment__picture {
+		@apply block object-cover;
+		inline-size: 2.5rem;
+		block-size: 2.5rem;
+	}
+
 	.rui-attachment__content {
 		@apply flex min-w-0 flex-1 flex-col;
 	}
 
-	.rui-attachment__name {
-		@apply truncate font-medium;
+	.rui-attachment__title {
+		@apply font-medium;
+		overflow-wrap: anywhere;
 		unicode-bidi: isolate;
 	}
 
-	.rui-attachment__detail,
+	.rui-attachment__description,
 	.rui-attachment__state-text {
 		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
 	}
@@ -46,10 +54,6 @@
 
 	a.rui-attachment__trigger {
 		@apply underline;
-	}
-
-	button.rui-attachment__trigger {
-		@apply max-w-full truncate;
 	}
 
 	.rui-attachment__trigger::after {
@@ -83,7 +87,7 @@
 		@apply absolute;
 	}
 
-	.rui-attachment[data-state='failed'] .rui-attachment__state-text {
+	.rui-attachment[data-state='error'] .rui-attachment__state-text {
 		@apply text-error;
 	}
 

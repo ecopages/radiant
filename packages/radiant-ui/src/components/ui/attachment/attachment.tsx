@@ -4,7 +4,7 @@ import { Intrinsic } from '@/lib/intrinsic';
 import { RuiProgress } from '../progress/progress';
 
 /** Where the upload of a file is. */
-export type RuiAttachmentState = 'waiting' | 'uploading' | 'failed' | 'done';
+export type RuiAttachmentState = 'waiting' | 'uploading' | 'error' | 'done';
 
 type AttachmentRootProps = Omit<JsxElementProps<HTMLElement>, 'children'> & {
 	/** File name. */
@@ -16,7 +16,7 @@ type AttachmentRootProps = Omit<JsxElementProps<HTMLElement>, 'children'> & {
 	/** Percentage uploaded. Leave it out while the amount is unknown. */
 	progress?: number | null;
 	/**
-	 * Says the state in words. Give the reason when it failed.
+	 * Says the state in words. Give the reason after an error.
 	 *
 	 * @remarks Default: `Waiting`, `Uploading`, `Not uploaded` or `Uploaded`.
 	 */
@@ -28,7 +28,7 @@ export type RuiAttachmentPresetProps = {
 	/** Icon or small picture. */
 	media?: JsxRenderable;
 	/** A second line, such as the size. */
-	detail?: JsxRenderable;
+	description?: JsxRenderable;
 	/** Makes the name a link that covers the attachment. */
 	href?: string;
 	/** Buttons, such as one that removes it. */
@@ -47,17 +47,18 @@ export type RuiAttachmentProps = AttachmentRootProps & (RuiAttachmentPresetProps
 const STATE_TEXT: Record<RuiAttachmentState, string> = {
 	waiting: 'Waiting',
 	uploading: 'Uploading',
-	failed: 'Not uploaded',
+	error: 'Not uploaded',
 	done: 'Uploaded',
 };
 
 /**
- * A file that belongs to a message, to one being written, or to a form. Pass `detail` and the other props for the whole
+ * A file that belongs to a message, to one being written, or to a form. Pass `description` and the other props for the whole
  * attachment, or write its parts as children.
  *
  * @remarks
  * Both ways end with the line for `state`, so a composed one cannot leave a failure to color alone. A screen reader
- * hears the name with the text when the upload fails or is done, and nothing for each step of `progress`.
+ * hears the name with the text when the upload fails or is done, and nothing for each step of `progress`. That needs a
+ * card that was there before the outcome, so render it first as `waiting` or `uploading`.
  *
  * @cssclass rui-attachment - Row; `data-state` is the state.
  * @cssclass rui-attachment__state - Line that says the state.
@@ -66,49 +67,78 @@ const STATE_TEXT: Record<RuiAttachmentState, string> = {
  * @cssprop --rui-attachment-surface - Background. Default: `--background`.
  * @cssprop --rui-attachment-radius - Corner radius. Default: `--radius-control`.
  */
-export function RuiAttachment({
+export function RuiAttachment(props: RuiAttachmentProps) {
+	return <AttachmentCard {...props} announces />;
+}
+
+/** @remarks `rui-file-upload` and `rui-attachment-list` read the outcomes out themselves, so theirs do not announce. */
+export function AttachmentCard({
+	announces,
 	as = 'div',
 	name,
 	state,
 	progress,
 	stateText,
 	media,
-	detail,
+	description,
 	href,
 	actions,
 	children,
 	class: className,
 	...props
-}: RuiAttachmentProps) {
+}: RuiAttachmentProps & { announces?: boolean }) {
 	return (
-		<Intrinsic as={as} {...props} class={cx('rui-attachment', className)} data-state={state}>
-			{children ?? [
-				media ? <RuiAttachmentMedia>{media}</RuiAttachmentMedia> : null,
-				<RuiAttachmentContent>
-					<RuiAttachmentName>
-						{href ? <RuiAttachmentTrigger href={href}>{name}</RuiAttachmentTrigger> : name}
-					</RuiAttachmentName>
-					{detail ? <RuiAttachmentDetail>{detail}</RuiAttachmentDetail> : null}
-				</RuiAttachmentContent>,
-				actions ? <RuiAttachmentActions>{actions}</RuiAttachmentActions> : null,
-			]}
+		<Intrinsic
+			as={as}
+			{...props}
+			class={cx('rui-attachment', className)}
+			data-state={state}
+			data-message-label={name}
+		>
+			{children !== undefined
+				? children
+				: [
+						media ? <RuiAttachmentMedia>{media}</RuiAttachmentMedia> : null,
+						<RuiAttachmentContent>
+							<RuiAttachmentTitle>
+								{href ? <RuiAttachmentTrigger href={href}>{name}</RuiAttachmentTrigger> : name}
+							</RuiAttachmentTitle>
+							{description ? <RuiAttachmentDescription>{description}</RuiAttachmentDescription> : null}
+						</RuiAttachmentContent>,
+						actions ? <RuiAttachmentActions>{actions}</RuiAttachmentActions> : null,
+					]}
 			{state ? (
-				<State name={name} state={state} progress={progress} text={stateText ?? STATE_TEXT[state]} />
+				<State
+					announces={announces}
+					name={name}
+					state={state}
+					progress={progress}
+					text={stateText ?? STATE_TEXT[state]}
+				/>
 			) : null}
 		</Intrinsic>
 	);
 }
 
-type StateProps = { name: string; state: RuiAttachmentState; progress?: number | null; text: string };
+type StateProps = {
+	announces?: boolean;
+	name: string;
+	state: RuiAttachmentState;
+	progress?: number | null;
+	text: string;
+};
 
 /** @remarks The live region is there from the start and holds only the outcome, so progress is never read out. */
-function State({ name, state, progress, text }: StateProps) {
+function State({ announces, name, state, progress, text }: StateProps) {
 	return (
 		<div class="rui-attachment__state">
 			{state === 'waiting' ? <span class="rui-attachment__state-text">{text}</span> : null}
 			{state === 'uploading' ? <RuiProgress size="sm" value={progress} label={`${name}: ${text}`} /> : null}
-			<span role="status" class={cx('rui-attachment__state-text', state === 'done' && 'sr-only')}>
-				{state === 'failed' || state === 'done' ? (
+			<span
+				role={announces ? 'status' : undefined}
+				class={cx('rui-attachment__state-text', state === 'done' && 'sr-only')}
+			>
+				{state === 'error' || state === 'done' ? (
 					<>
 						<span class="sr-only">{name}: </span>
 						{text}
@@ -133,7 +163,7 @@ export function RuiAttachmentMedia({ children, class: className, ...props }: Jsx
 }
 
 /**
- * Column of the name and the detail.
+ * Column of the title and the description.
  *
  * @cssclass rui-attachment__content - Column.
  */
@@ -146,13 +176,13 @@ export function RuiAttachmentContent({ children, class: className, ...props }: J
 }
 
 /**
- * File name, on one line. Place `RuiAttachmentTrigger` in it to open the file.
+ * File name. A long one wraps, so its end stays readable. Place `RuiAttachmentTrigger` in it to open the file.
  *
- * @cssclass rui-attachment__name - File name.
+ * @cssclass rui-attachment__title - File name.
  */
-export function RuiAttachmentName({ children, class: className, ...props }: JsxElementProps<HTMLSpanElement>) {
+export function RuiAttachmentTitle({ children, class: className, ...props }: JsxElementProps<HTMLSpanElement>) {
 	return (
-		<span {...props} class={cx('rui-attachment__name', className)}>
+		<span {...props} class={cx('rui-attachment__title', className)}>
 			{children}
 		</span>
 	);
@@ -161,11 +191,11 @@ export function RuiAttachmentName({ children, class: className, ...props }: JsxE
 /**
  * Second line, such as the size.
  *
- * @cssclass rui-attachment__detail - Second line.
+ * @cssclass rui-attachment__description - Second line.
  */
-export function RuiAttachmentDetail({ children, class: className, ...props }: JsxElementProps<HTMLSpanElement>) {
+export function RuiAttachmentDescription({ children, class: className, ...props }: JsxElementProps<HTMLSpanElement>) {
 	return (
-		<span {...props} class={cx('rui-attachment__detail', className)}>
+		<span {...props} class={cx('rui-attachment__description', className)}>
 			{children}
 		</span>
 	);
@@ -189,7 +219,11 @@ export type RuiAttachmentTriggerProps =
 			/** Address of the file. */
 			href: string;
 	  })
-	| (JsxElementProps<HTMLButtonElement> & { href?: undefined });
+	| (JsxElementProps<HTMLButtonElement> & {
+			href?: undefined;
+			/** It is a button of the attachment, and sends no form. */
+			type?: never;
+	  });
 
 /**
  * Link, or button without `href`, that covers the attachment. Its children name it, so place it around the file name.
@@ -211,7 +245,7 @@ export function RuiAttachmentTrigger(props: RuiAttachmentTriggerProps) {
 	}
 	const { children, class: className, href: _, ...button } = props;
 	return (
-		<button type="button" {...button} class={cx('rui-attachment__trigger', className)}>
+		<button {...button} type="button" class={cx('rui-attachment__trigger', className)}>
 			{children}
 		</button>
 	);

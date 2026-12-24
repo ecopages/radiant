@@ -32,7 +32,7 @@ export const config = {
 ```tsx
 import { RuiAttachment } from '@ecopages/radiant-ui/attachment';
 
-<RuiAttachment name="schedule.pdf" detail="240 kB" href="/files/schedule.pdf" />;
+<RuiAttachment name="schedule.pdf" description="240 kB" href="/files/schedule.pdf" />;
 ```
 
 The link covers the whole attachment, and `actions` stay on top of it. For several, put them in a `RuiAttachmentGroup`, each with `as="li"`.
@@ -47,7 +47,7 @@ Set `state` and render again when it changes. It shows files, and does not uploa
 | --- | --- |
 | `waiting` | A word. |
 | `uploading` | A bar at `progress`, or a moving one while the amount is unknown. |
-| `failed` | `stateText`. Say why, and place a button that tries again in `actions`. |
+| `error` | `stateText`. Say why, and place a button that tries again in `actions`. |
 | `done` | Nothing more. A screen reader hears it. |
 
 Leave `state` out for a file that is already there, such as one in a message.
@@ -59,10 +59,10 @@ The props build the attachment from its parts. Write the parts yourself when you
 ```tsx
 <RuiAttachment name="schedule.pdf">
 	<RuiAttachmentContent>
-		<RuiAttachmentName>
+		<RuiAttachmentTitle>
 			<RuiAttachmentTrigger on:click={openPreview}>schedule.pdf</RuiAttachmentTrigger>
-		</RuiAttachmentName>
-		<RuiAttachmentDetail>240 kB, added by Grace</RuiAttachmentDetail>
+		</RuiAttachmentTitle>
+		<RuiAttachmentDescription>240 kB, added by Grace</RuiAttachmentDescription>
 	</RuiAttachmentContent>
 	<RuiAttachmentActions>{removeButton}</RuiAttachmentActions>
 </RuiAttachment>
@@ -72,9 +72,9 @@ The props build the attachment from its parts. Write the parts yourself when you
 | --- | --- |
 | `RuiAttachment` | The card, and the line for `state` after the parts. |
 | `RuiAttachmentMedia` | An icon or a small picture. |
-| `RuiAttachmentContent` | The column of name and detail. |
-| `RuiAttachmentName` | The file name, on one line. |
-| `RuiAttachmentDetail` | A second line. |
+| `RuiAttachmentContent` | The column of title and description. |
+| `RuiAttachmentTitle` | The file name. A long one wraps. |
+| `RuiAttachmentDescription` | A second line. |
 | `RuiAttachmentTrigger` | A link with `href`, or a button. It covers the card and is named by its children. |
 | `RuiAttachmentActions` | Buttons, on top of the trigger. |
 | `RuiAttachmentGroup` | A list of attachments. |
@@ -91,7 +91,8 @@ Do not open a file that somebody chose at an object URL. A document there, such 
 ## Accessibility
 
 - Each state has words or a bar, so color alone does not say it.
-- A screen reader hears the file name and the outcome once, when the upload fails or is done. It does not hear each step of the progress.
+- A screen reader hears the file name and the outcome once, when the upload fails or is done. It does not hear each step of the progress. Render the attachment first as `waiting` or `uploading`: an outcome that comes together with its card may not be read out.
+- Give a picture in `media` an empty `alt`, since the name stands beside it.
 - Name the buttons after the file, such as `Remove schedule.pdf`. Start with the words on the button, such as `Try again: schedule.pdf`.
 - A button that goes away when it is pressed, such as one that tries again, loses focus. Move focus to another one in the card.
 
@@ -104,9 +105,9 @@ Presentational views, no custom element and no script.
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | `string` | - | File name. Required. |
-| `state` | `waiting` · `uploading` · `failed` · `done` | - | Where the upload is. |
+| `state` | `waiting` · `uploading` · `error` · `done` | - | Where the upload is. |
 | `progress` | `number` | - | Percentage uploaded. |
 | `stateText` | `string` | `Waiting`, `Uploading`, `Not uploaded`, `Uploaded` | Says the state. |
-| `detail`, `media`, `actions` | renderable | - | The parts of the short form. |
+| `description`, `media`, `actions` | renderable | - | The parts of the short form. |
 | `href` | `string` | - | Makes the name a link. |
 | `as` | `div` · `li` | `div` | Root element. |
