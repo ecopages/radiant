@@ -2,15 +2,22 @@ import { createRoot } from '@ecopages/jsx/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './composer.css';
-import { RuiComposer, type RuiComposerViewProps } from './composer';
-import type { RuiComposerStatus } from './composer.script';
+import {
+	RuiComposer,
+	RuiComposerBar,
+	RuiComposerField,
+	RuiComposerSend,
+	RuiComposerStop,
+	type RuiComposerPresetProps,
+} from './composer';
+import type { RuiComposerProps, RuiComposerStatus } from './composer.script';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe('RuiComposer', () => {
 	afterEach(() => document.body.replaceChildren());
 
-	async function mount(props: Partial<RuiComposerViewProps> = {}) {
+	async function mount(props: Partial<RuiComposerPresetProps> & RuiComposerProps = {}) {
 		const container = document.createElement('div');
 		document.body.append(container);
 		const sent = vi.fn();
@@ -356,6 +363,100 @@ describe('RuiComposer', () => {
 			await userEvent.fill(field, 'Shorter');
 			await userEvent.keyboard('{Enter}');
 			expect(sent.mock.calls).toEqual([['Shorter']]);
+		});
+	});
+
+	describe('composed of its parts', () => {
+		type Parts = { name?: string; stop?: boolean; field?: boolean; status?: RuiComposerStatus; error?: string };
+
+		async function compose(first: Parts = {}) {
+			const container = document.createElement('div');
+			document.body.append(container);
+			const root = createRoot(container);
+			const sent = vi.fn();
+			container.addEventListener('submit', (event) => {
+				event.preventDefault();
+				sent([...new FormData(event.target as HTMLFormElement)]);
+			});
+			const render = async ({ stop = true, field = true, ...props }: Parts) => {
+				root.render(
+					<RuiComposer {...props}>
+						{field ? <RuiComposerField label="Message" value="Hello" /> : null}
+						<RuiComposerBar>
+							<RuiComposerSend />
+							{stop ? <RuiComposerStop /> : null}
+						</RuiComposerBar>
+					</RuiComposer>,
+				);
+				await settle();
+			};
+			await render(first);
+			return {
+				render,
+				sent,
+				field: () => container.querySelector('textarea')!,
+				send: container.querySelector<HTMLButtonElement>('[aria-label="Send"]')!,
+				stop: () => container.querySelector<HTMLButtonElement>('[aria-label="Stop"]'),
+				alert: container.querySelector('[role="alert"]')!,
+			};
+		}
+
+		it('says why a send failed, with no part for it', async () => {
+			const { render, alert } = await compose();
+			await render({ status: 'error', error: 'No connection.' });
+			expect(alert.textContent).toBe('No connection.');
+		});
+
+		it('sends the text under the name of the composer, also after a change and for a field added later', async () => {
+			const { render, sent, send, field } = await compose({ name: 'body' });
+			expect(send.getAttribute('aria-disabled')).toBe('false');
+			await userEvent.click(field());
+			await userEvent.keyboard('{Enter}');
+			await render({ name: 'text' });
+			await userEvent.click(field());
+			await userEvent.keyboard('{Enter}');
+			await render({ name: 'text', field: false });
+			await render({ name: 'text' });
+			await userEvent.click(field());
+			await userEvent.keyboard('{Enter}');
+			expect(sent.mock.calls).toEqual([[[['body', 'Hello']]], [[['text', 'Hello']]], [[['text', 'Hello']]]]);
+		});
+
+		it('keeps the send button, held back, and its focus without a stop button', async () => {
+			const { render, sent, send } = await compose({ stop: false });
+			send.focus();
+			for (const status of ['sending', 'streaming'] as const) {
+				await render({ stop: false, status });
+				expect(send.checkVisibility()).toBe(true);
+				expect(send.getAttribute('aria-disabled')).toBe('true');
+				expect(send.hasAttribute('data-busy')).toBe(status === 'sending');
+				expect(document.activeElement).toBe(send);
+				await userEvent.keyboard('{Enter}');
+			}
+			expect(sent).not.toHaveBeenCalled();
+
+			await render({ stop: false, status: 'ready' });
+			await userEvent.keyboard('{Enter}');
+			expect(sent).toHaveBeenCalledOnce();
+		});
+
+		it('shows one of the two when the app adds the stop button later', async () => {
+			const { render, send, stop } = await compose({ stop: false });
+			await render({ stop: true });
+			expect(stop()!.checkVisibility()).toBe(false);
+			expect(send.checkVisibility()).toBe(true);
+
+			await render({ stop: false, status: 'streaming' });
+			await render({ stop: true, status: 'streaming' });
+			expect(stop()!.checkVisibility()).toBe(true);
+			expect(send.checkVisibility()).toBe(false);
+		});
+
+		it('does not read the error out again when a part changes', async () => {
+			const { render, alert } = await compose({ status: 'error', error: 'No connection.' });
+			const text = alert.firstChild;
+			await render({ status: 'error', error: 'No connection.', stop: false });
+			expect(alert.firstChild).toBe(text);
 		});
 	});
 });

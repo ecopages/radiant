@@ -3,7 +3,7 @@ title: Composer
 description: A composer is a form for writing a message, with a text field that grows, tools, and send and stop.
 ---
 
-import { meta as ComposerMeta, Default, Failed } from '@/content/stories/composer';
+import { meta as ComposerMeta, Default, Failed, WithoutStop } from '@/content/stories/composer';
 import Canvas from '@/components/component-docs/canvas';
 import Demo from '@/components/component-docs/demo';
 
@@ -77,6 +77,55 @@ The stop button dispatches `rui-stop` in both. Stop the work then and set the st
 
 Keep the text until you know it was sent, and reset the form then, if a failure should leave it in place.
 
+## Composing
+
+The props build the composer from its parts. Write the parts yourself to put them in another order, to add something between them, or to leave one out.
+
+```tsx
+import {
+	RuiComposer,
+	RuiComposerAttachments,
+	RuiComposerBar,
+	RuiComposerField,
+	RuiComposerSend,
+	RuiComposerStop,
+	RuiComposerTools,
+} from '@ecopages/radiant-ui/composer';
+
+<RuiComposer action="/messages">
+	<RuiComposerAttachments>
+		<RuiMessageAttachment name="schedule.pdf" detail="240 kB" />
+	</RuiComposerAttachments>
+	<RuiComposerField label="Message" />
+	<RuiComposerBar>
+		<RuiComposerTools>
+			<RuiButton size="sm" variant="ghost" square aria-label="Add a file">
+				<RuiIconPlus />
+			</RuiButton>
+		</RuiComposerTools>
+		<RuiComposerSend />
+		<RuiComposerStop />
+	</RuiComposerBar>
+</RuiComposer>;
+```
+
+| Part | What it draws |
+| --- | --- |
+| `RuiComposer` | The form around the parts, and the line for `error` after it. |
+| `RuiComposerAttachments` | A row for the files to send. |
+| `RuiComposerField` | The text field. Its name in the form is the `name` of `RuiComposer`. |
+| `RuiComposerBar` | The bottom row. |
+| `RuiComposerTools` | The start of the bottom row. |
+| `RuiComposerSend`, `RuiComposerStop` | The buttons. Place both, and the composer shows the one that fits. |
+
+`RuiComposerSend` and `RuiComposerStop` take the props of a [`RuiButton`](/docs/actions/button), and children replace the icon. If the children are words, give the same words as `aria-label`.
+
+### Without a stop button
+
+Leave `RuiComposerStop` out when your app cannot cancel. The send button stays, and is held back until the reply is there.
+
+<Canvas of={WithoutStop} meta={ComposerMeta} />
+
 ## Tools and attachments
 
 ```tsx
@@ -93,7 +142,7 @@ Keep the text until you know it was sent, and reset the form then, if a failure 
 
 ## Your own editor
 
-Pass it as `field`. Mark the element the reader writes in with `data-composer-field`, and keep its text in a form control called `message`, such as a hidden input. An editor that uses Enter itself, such as to pick from a menu, prevents the event's default and the composer does not send.
+Pass it as `field`, or write it in place of `RuiComposerField`. Mark the element the reader writes in with `data-composer-field`, and keep its text in a form control with the composer's `name`, such as a hidden input. An editor that uses Enter itself, such as to pick from a menu, prevents the event's default and the composer does not send.
 
 ```tsx
 <RuiComposer
@@ -130,7 +179,8 @@ Pass it as `field`. Mark the element the reader writes in with `data-composer-fi
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `label` | `string` | - | Name of the text field. Required. |
+| `label` | `string` | - | Accessible name of the text field. Required without children. |
+| `children` | renderable | - | The parts. Then the props of the parts, such as `label` and `tools`, are not taken. |
 | `status` | `ready` · `sending` · `streaming` · `error` | `ready` | What the app is doing. |
 | `error` | `string` | - | Shown with `status="error"`. |
 | `name` | `string` | `message` | Name of the text field in the form. |
