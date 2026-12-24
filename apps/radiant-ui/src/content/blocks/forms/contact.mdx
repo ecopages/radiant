@@ -1,0 +1,97 @@
+---
+title: Contact
+description: 'A form to write to the owner of a page, sent without a script.'
+order: 2
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Contact
+
+<p class="docs-lede">A form to write to the owner of a page, sent without a script.</p>
+
+<BlockExample block="contact" example="default" />
+
+The block posts `name`, `email` and `message` to `action` as a native form. Your server takes the post, checks it again, stops abuse and answers. The block writes no text of its own, so give it every label.
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="contact" />
+
+## More examples
+
+### Refused, with a field of your own
+
+`error` says why nothing was sent, `errors` why each field was refused, and `values` fills in what was typed again. `fields` is drawn after the message: more fields, hidden inputs, a trap for bots or a check of your own.
+
+<BlockExample block="contact" example="refused" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as other fields than these three, or a `maxlength` your server has.
+
+<BlockExample block="contact" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbContactIntro` | Title, eyebrow and description. |
+| `RbContactStatus` | Good news, or why nothing was sent with `tone="error"`. |
+| `RbContactForm` | The form, sent with `post`. |
+| `RbContactField` | A labelled input, or a text area with `multiline`, with its hint and error. |
+| `RbContactActions` | The row of the button that sends the form. |
+| `RbContactNote` | A line under the button. |
+
+For a control these do not cover, such as a select or a checkbox, write it in the form with [`radiant-ui`](/docs/forms/input)'s own parts.
+
+`RbContactIntro` draws the eyebrow, title and description in that order, and takes `titleId` for `aria-labelledby` on the block. To put them in another order or to add to them, write a [`RuiHeading`](/docs/layout/heading) with its parts in its place.
+
+A part you leave out is not drawn.
+
+## Accessibility
+
+- Every control needs a label. Give the label and its control the same `htmlFor` and `id`.
+- The fields of the props form are all required. Say so in `description` or in the labels, and mark a field of your own that is not.
+- With two contact blocks on one page, give each an `id`: the controls take theirs from it.
+- An error on a field is read with it, and the field is announced as invalid.
+- `error` is an `alert` and `status` a `status`. A page that loads with them may not announce them on its own, so keep them near the top of the block, as the block does.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-contact-measure` | Widest form. Default: `36rem`. |
+
+## API
+
+### `RbContact`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `align` | `start` · `center` | `start` | Side the text and actions line up on. |
+| `action` | `string` | Required | Address the form posts to. |
+| `nameLabel` | `JsxRenderable` | Required | Label of the name field. |
+| `emailLabel` | `JsxRenderable` | Required | Label of the email address field. |
+| `messageLabel` | `JsxRenderable` | Required | Label of the message field. |
+| `submitLabel` | `JsxRenderable` | Required | Text of the button that sends the form. |
+| `fields` | `JsxRenderable` |  | Drawn after the message. |
+| `values` | `{ name?, email?, message? }` |  | What was typed, to fill in again. |
+| `errors` | `{ name?, email?, message? }` |  | Why each field was refused. |
+| `status` | `JsxRenderable` |  | Good news. |
+| `error` | `JsxRenderable` |  | Why the message was not sent. |
+| `note` | `JsxRenderable` |  | A line under the button. |
+
+Other attributes go to the root element, and so does `class`.

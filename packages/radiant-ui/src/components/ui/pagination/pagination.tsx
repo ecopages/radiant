@@ -1,31 +1,14 @@
 import type { JsxCustomElementAttributes, JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@/lib/cx';
 import { RuiIconChevronLeft, RuiIconChevronRight } from '@/lib/icons';
-import { RuiButton } from '../button';
+import { getPageItems } from './page-items';
+import { RuiPaginationEllipsis, RuiPaginationLink, RuiPaginationList } from './pagination-parts';
 import {
 	PAGINATION_DEFAULT_LABEL,
 	clampPage,
 	RuiPagination as RuiPaginationElement,
 	type RuiPaginationProps,
 } from './pagination.script';
-
-type PageItem = number | 'start-ellipsis' | 'end-ellipsis';
-
-function getPageItems(page: number, pageCount: number, siblingCount: number): PageItem[] {
-	const visibleCount = siblingCount * 2 + 5;
-	if (pageCount <= visibleCount) {
-		return Array.from({ length: pageCount }, (_, index) => index + 1);
-	}
-
-	const start = Math.max(2, page - siblingCount);
-	const end = Math.min(pageCount - 1, page + siblingCount);
-	const items: PageItem[] = [1];
-	if (start > 2) items.push('start-ellipsis');
-	for (let current = start; current <= end; current += 1) items.push(current);
-	if (end < pageCount - 1) items.push('end-ellipsis');
-	items.push(pageCount);
-	return items;
-}
 
 /**
  * Copy for the default navigation chrome. Defaults are English; pass translations to localize.
@@ -102,19 +85,17 @@ export function RuiPaginationNav({
 
 	return (
 		<nav class="rui-pagination__nav" aria-label={label}>
-			<ul class="rui-pagination__list">
+			<RuiPaginationList>
 				<li>
-					<RuiButton
-						variant="ghost"
-						size="sm"
-						class="rui-pagination__link rui-pagination__link--previous"
+					<RuiPaginationLink
+						class="rui-pagination__link--previous"
 						data-pagination-page={resolvedPage - 1}
 						aria-label={previousLabel}
 						{...controlTarget(getHref, resolvedPage - 1, resolvedPageCount, disabled)}
 					>
 						<RuiIconChevronLeft />
 						<span>{previousText}</span>
-					</RuiButton>
+					</RuiPaginationLink>
 				</li>
 				{items.map((item) =>
 					typeof item === 'number' ? (
@@ -122,42 +103,35 @@ export function RuiPaginationNav({
 							key={item}
 							class={cx('rui-pagination__page', item === resolvedPage && 'rui-pagination__page--current')}
 						>
-							<RuiButton
-								variant={item === resolvedPage ? 'filled' : 'ghost'}
-								size="sm"
+							<RuiPaginationLink
+								current={item === resolvedPage}
 								square
-								class="rui-pagination__link"
 								data-pagination-page={item}
 								aria-label={pageLabel(item)}
-								aria-current={item === resolvedPage ? 'page' : undefined}
 								{...controlTarget(getHref, item, resolvedPageCount, disabled)}
 							>
 								{item}
-							</RuiButton>
+							</RuiPaginationLink>
 						</li>
 					) : (
-						<li key={item} class="rui-pagination__ellipsis" aria-hidden="true">
-							…
-						</li>
+						<RuiPaginationEllipsis key={item} />
 					),
 				)}
 				<li class="rui-pagination__status" aria-live="polite">
 					<span class="rui-pagination__status-label">{statusLabel(resolvedPage, resolvedPageCount)}</span>
 				</li>
 				<li>
-					<RuiButton
-						variant="ghost"
-						size="sm"
-						class="rui-pagination__link rui-pagination__link--next"
+					<RuiPaginationLink
+						class="rui-pagination__link--next"
 						data-pagination-page={resolvedPage + 1}
 						aria-label={nextLabel}
 						{...controlTarget(getHref, resolvedPage + 1, resolvedPageCount, disabled)}
 					>
 						<span>{nextText}</span>
 						<RuiIconChevronRight />
-					</RuiButton>
+					</RuiPaginationLink>
 				</li>
-			</ul>
+			</RuiPaginationList>
 		</nav>
 	);
 }

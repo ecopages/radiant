@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect } from 'storybook/test';
+import { RuiBreadcrumb } from './breadcrumb';
 import {
-	RuiBreadcrumb,
 	RuiBreadcrumbEllipsis,
 	RuiBreadcrumbItem,
 	RuiBreadcrumbLink,
 	RuiBreadcrumbList,
 	RuiBreadcrumbPage,
 	RuiBreadcrumbSeparator,
-} from './breadcrumb';
+} from './view';
 import { RuiBreadcrumb as RuiBreadcrumbElement } from './breadcrumb.script';
 import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 

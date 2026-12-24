@@ -3,7 +3,7 @@ title: Disclosure
 description: Disclosures progressively reveal content behind a trigger, such as FAQs, filter panels, or advanced settings that most users can skip.
 ---
 
-import { meta as DisclosureMeta, Accordion, Default, IconEnd } from '@/content/stories/disclosure';
+import { meta as DisclosureMeta, Accordion, Default, IconEnd, Native } from '@/content/stories/disclosure';
 import Canvas from '@/components/component-docs/canvas';
 import Demo from '@/components/component-docs/demo';
 
@@ -82,6 +82,23 @@ import '@ecopages/radiant-ui/disclosure';
 ```
 
 BEM classes are presentation-only. Do not set `aria-expanded`, `aria-controls`, `hidden`, or `data-state` — the host owns those.
+
+## Without a script
+
+`RuiDetails` is a `<details>` in the disclosure's classes, for server HTML that ships no script: a list of questions, or text behind a few words. The browser opens it, find in page reaches into it, and disclosures that share a `name` are exclusive. `RuiDetailsSummary` takes the same `icon` and `iconPosition` as `RuiDisclosureTrigger`. Use `RuiDisclosure` for an animated panel, the toggle event or arrow-key movement across a group.
+
+<Canvas of={Native} meta={DisclosureMeta} />
+
+```tsx
+import { RuiDetails, RuiDetailsPanel, RuiDetailsSummary } from '@ecopages/radiant-ui/details';
+
+<RuiDetails name="faq">
+  <RuiDetailsSummary iconPosition="end">Returns</RuiDetailsSummary>
+  <RuiDetailsPanel>Free returns within 30 days.</RuiDetailsPanel>
+</RuiDetails>
+```
+
+Its stylesheets are `@ecopages/radiant-ui/disclosure/styles.css` and `@ecopages/radiant-ui/details/styles.css`.
 
 ## Accordion groups
 
@@ -176,6 +193,7 @@ Public BEM classes on the composed light-DOM surface (documented via `@cssclass`
 | Class | Description |
 | --- | --- |
 | `.rui-disclosure` | Root wrapper around trigger and panel regions. |
+| `.rui-disclosure--native` | Root of `RuiDetails`, a `<details>`. |
 | `.rui-disclosure__trigger` | Trigger button; reflects `aria-expanded`. |
 | `.rui-disclosure__trigger--icon-end` | Layout when `iconPosition="end"`. |
 | `.rui-disclosure__icon` | Indicator wrapper (decorative, `aria-hidden`). |

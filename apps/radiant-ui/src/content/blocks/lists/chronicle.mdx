@@ -1,0 +1,101 @@
+---
+title: Chronicle
+description: 'Dated entries, each with its own text: a career, a changelog, or a day of short notes.'
+order: 3
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Chronicle
+
+<p class="docs-lede">Dated entries, each with its own text: a career, a changelog, or a day of short notes.</p>
+
+<BlockExample block="chronicle" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="chronicle" />
+
+## More examples
+
+### A changelog
+
+`fold` hides a long text behind a few words. It is a [`RuiDetails`](/docs/layout/disclosure), a native `<details>`, so it needs no script.
+
+<BlockExample block="chronicle" example="a-changelog" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a link under the text of one entry.
+
+<BlockExample block="chronicle" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbChronicleIntro` | Title, eyebrow and description. |
+| `RbChronicleEntries` | The timeline. |
+| `RbChronicleEntry` | One entry. |
+| `RbChronicleDate` | Its date, or the span from `date` to `until`. |
+| `RbChronicleTitle`, `RbChronicleBody` | Its title and text. |
+| `RbChronicleFold` | Text the reader opens, inside the body. Set `open` to start it open. |
+| `RbChronicleMedia` | A picture. |
+| `RbChronicleLabels`, `RbChronicleLabel` | Its labels. |
+
+`RbChronicleIntro` draws the eyebrow, title and description in that order, and takes `titleId` for `aria-labelledby` on the block. To put them in another order or to add to them, write a [`RuiHeading`](/docs/layout/heading) with its parts in its place.
+
+A part you leave out is not drawn.
+
+## Accessibility
+
+- Dates are `<time>` elements: `value` is the form a machine reads.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-chronicle-gap` | Space between the heading and the entries. Default: `--space-8`. |
+| `--rb-chronicle-measure` | Widest text. Default: `42rem`. |
+
+## API
+
+### `RbChronicle`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `entries` | `RbChronicleEntryData[]` | Required | In the order they appear. Without any, the block renders nothing. |
+| `entryTitleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h3` | Level of the entry titles. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbDate`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | Required | The date in a form a machine reads, such as `2026-03`. |
+| `label` | `JsxRenderable` | Required | The date as it should read. |
+
+### `RbChronicleEntryData`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `date` | `RbDate` | Required | When it happened: a day or a span. |
+| `until` | `RbDate` |  | End of a span that began on `date`. |
+| `title` | `JsxRenderable` |  | Title of the entry. |
+| `body` | `JsxRenderable` |  | Text of the entry. |
+| `fold` | `JsxRenderable` |  | Hides the body behind these words until the reader opens it, such as "What changed". Needs no script. |
+| `media` | `JsxRenderable` |  | A picture, such as an `<img>`. |
+| `labels` | `JsxRenderable[]` |  | Short words, drawn as badges. |

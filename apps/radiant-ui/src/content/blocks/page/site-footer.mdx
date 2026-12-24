@@ -1,0 +1,93 @@
+---
+title: Site footer
+description: 'The end of every page: groups of links, a free area and a last line.'
+order: 5
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Site footer
+
+<p class="docs-lede">The end of every page: groups of links, a free area and a last line.</p>
+
+<BlockExample block="site-footer" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="site-footer" />
+
+## More examples
+
+### One line
+
+Everything but the line you need can be left out.
+
+<BlockExample block="site-footer" example="one-line" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a row of its own above the last line.
+
+<BlockExample block="site-footer" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbSiteFooterMain` | Brand and groups. |
+| `RbSiteFooterAbout`, `RbSiteFooterBrand` | The brand and what is under it. |
+| `RbSiteFooterGroups`, `RbSiteFooterGroup` | The columns of links. |
+| `RbSiteFooterTitle`, `RbSiteFooterLinks`, `RbSiteFooterLink` | A column: title and links. |
+| `RbSiteFooterNote` | The last line. |
+
+A part you leave out is not drawn.
+
+## Accessibility
+
+- Each group is a title and a list of links. It is not a landmark; wrap it in a named `<nav>` if you need one.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-site-footer-gap` | Space between the parts. Default: `--space-10`. |
+| `--rb-site-footer-column` | Narrowest column of links. Default: `9rem`. |
+
+## API
+
+### `RbSiteFooter`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `brand` | `JsxRenderable` |  | Name or logo. |
+| `aside` | `JsxRenderable` |  | Under the brand, for anything: a sentence, an address, a form. |
+| `groups` | `RbSiteFooterGroupData[]` |  | Links under a title each. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the group titles. |
+| `note` | `JsxRenderable` |  | Last line, such as the copyright. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbSiteFooterGroupData`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` | Required | Title of the group. |
+| `links` | `RbLink[]` | Required | The links under it, in order. |
+
+### `RbLink`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `href` | `string` | Required | Where it leads. |
+| `label` | `JsxRenderable` | Required | Text of the link. |
+| `current` | `boolean` |  | The page the reader is on. |
+
+Other attributes, such as `rel`, go to the `<a>`.

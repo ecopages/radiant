@@ -1,0 +1,48 @@
+@layer components {
+	.rb-article {
+		--rb-article-gap: var(--space-8);
+		--rb-article-measure: 42rem;
+		container: rb-article / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-article__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--rb-article-gap);
+	}
+
+	.rb-article__header {
+		display: grid;
+		gap: var(--space-4);
+		max-inline-size: var(--rb-article-measure);
+	}
+
+	.rb-article__details {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-4);
+		margin: 0;
+		padding: 0;
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+		list-style: none;
+	}
+
+	.rb-article__media {
+		overflow: hidden;
+		border-radius: var(--radius-container);
+	}
+
+	.rb-article__media > *,
+	.rb-article__media img {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+
+	.rb-article__body {
+		min-inline-size: 0;
+		max-inline-size: var(--rb-article-measure);
+	}
+}

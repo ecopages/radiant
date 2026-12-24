@@ -1,0 +1,101 @@
+@layer components {
+	.rb-slider {
+		--rb-slider-column: 18rem;
+		--rb-slider-gap: var(--space-5);
+		container: rb-slider / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-slider__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-6);
+	}
+
+	.rb-slider__viewport {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--space-2);
+	}
+
+	/**
+	 * The padding keeps the focus ring of an item from being cut off. The space kept at the end makes the browser scroll
+	 * to an item that only peeks when focus moves into it.
+	 */
+	.rb-slider__track {
+		--_ring: calc(var(--focus-ring-width) + var(--focus-ring-offset));
+		flex: 0 0 100%;
+		container-type: inline-size;
+		overscroll-behavior-inline: contain;
+		padding: var(--_ring);
+		scroll-padding-inline: var(--_ring) 15cqi;
+		scroll-snap-type: inline mandatory;
+	}
+
+	/** The faded edge would cover the focused item and its ring. */
+	.rb-slider .rb-slider__track:focus-within {
+		mask-image: none;
+	}
+
+	.rb-slider__items {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: min(var(--rb-slider-column), 85cqi);
+		gap: var(--rb-slider-gap);
+		inline-size: max-content;
+		min-inline-size: 100%;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rb-slider__item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		scroll-snap-align: start;
+	}
+
+	.rb-slider__item :where(img, video) {
+		max-inline-size: 100%;
+		block-size: auto;
+	}
+
+	.rb-slider--center .rb-slider__viewport {
+		justify-content: center;
+	}
+
+	.rb-slider--center .rb-slider__items {
+		justify-content: center;
+	}
+
+	.rb-slider--center .rb-slider__item {
+		text-align: center;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.rb-slider__track {
+			scroll-behavior: smooth;
+		}
+	}
+
+	.rb-slider__buttons:not([hidden]) {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	/** A target for a finger, whatever height the theme gives its buttons. */
+	.rb-slider__button {
+		min-inline-size: 2.75rem;
+		min-block-size: 2.75rem;
+	}
+
+	.rb-slider--center {
+		text-align: center;
+	}
+
+	.rb-slider--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}

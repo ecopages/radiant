@@ -1,0 +1,66 @@
+@layer components {
+	.rb-invite {
+		--rb-invite-radius: var(--radius-container);
+		container: rb-invite / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-invite__inner {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-5);
+	}
+
+	/** The surface is a filled `RuiCard`, with room that grows with the block. Its content is not in card parts. */
+	.rb-invite .rb-invite__inner.rui-card {
+		--_padding: var(--rb-invite-padding, clamp(1.5rem, 6cqi, 4rem));
+		--rui-card-padding: var(--_padding);
+		--rui-card-radius: var(--rb-invite-radius);
+		--rui-card-gap: var(--space-5);
+		padding-inline: var(--_padding);
+		color: var(--on-background);
+	}
+
+	.rb-invite.rb-invite--primary > .rb-invite__inner.rui-card {
+		--rui-card-surface: var(--primary-container);
+		color: var(--on-primary-container);
+	}
+
+	.rb-invite--primary :is(.rui-heading, .rui-heading__title, .rui-heading__eyebrow, .rui-heading__description),
+	.rb-invite--primary .rb-invite__note {
+		color: inherit;
+	}
+
+	.rb-invite__action {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+		max-inline-size: 100%;
+	}
+
+	.rb-invite__note {
+		margin: 0;
+		color: var(--on-surface);
+		font-size: var(--text-sm);
+	}
+
+	.rb-invite--center .rb-invite__inner {
+		align-items: center;
+		text-align: center;
+	}
+
+	.rb-invite--center .rb-invite__action {
+		justify-content: center;
+	}
+
+	.rb-invite--center {
+		text-align: center;
+	}
+
+	.rb-invite--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}

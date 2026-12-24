@@ -79,6 +79,36 @@ A listing that pages by URL needs links: they work without JavaScript, a router 
 
 The browser, or your router, handles a click on a link: `rui-page-change` is not emitted for it. A previous or next control with no page to go to, and every control while `disabled`, stays a disabled button, because a link cannot be disabled.
 
+## Links without the element
+
+`RuiPagination` is a custom element, for a collection your script pages through. A page that only needs links can draw the row from its parts, with no script:
+
+```tsx
+import {
+  RuiPaginationEllipsis,
+  RuiPaginationLink,
+  RuiPaginationList,
+} from '@ecopages/radiant-ui/pagination/view';
+
+<nav aria-label="Search result pages">
+  <RuiPaginationList>
+    <li>
+      <RuiPaginationLink href="/list/page/1" square>
+        1
+      </RuiPaginationLink>
+    </li>
+    <li>
+      <RuiPaginationLink href="/list/page/2" square current>
+        2
+      </RuiPaginationLink>
+    </li>
+    <RuiPaginationEllipsis />
+  </RuiPaginationList>
+</nav>
+```
+
+`getPageItems(page, pageCount, siblingCount)` gives the numbers `RuiPagination` shows, with `start-ellipsis` and `end-ellipsis` where it leaves some out. The `/view` entry registers no custom element, so it loads on a server or in a page with no script; `@ecopages/radiant-ui/pagination` exports the same parts. The [page nav block](/blocks/page-nav) is built from these.
+
 ## Custom markup
 
 `<rui-pagination>` coordinates any light-DOM tree that matches its query contract. The `Rui*` helpers stamp these targets; they are not required.
@@ -158,6 +188,9 @@ Nested hosts: none.
 | --- | --- | --- |
 | `RuiPagination` | `<rui-pagination>` | Renders `RuiPaginationNav` by default. |
 | `RuiPaginationNav` | `[data-pagination-page]` on each link | Previous, numbered, and next controls. |
+| `RuiPaginationList` | | The `<ul>` of page controls. |
+| `RuiPaginationLink` | | A page control. Takes the props of `RuiButton`, and `current`. |
+| `RuiPaginationEllipsis` | | The `<li>` that stands for pages left out. |
 
 ### CSS classes
 

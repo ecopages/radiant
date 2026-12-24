@@ -142,8 +142,8 @@ export type FieldRegistration = RegisterOptions & {
 export type FormFieldRegistration = Omit<FieldRegistration, 'name'> & {
 	/**
 	 * The name the control carries now. The form reads it whenever it needs the key: on `change()`, `blur()`,
-	 * `updateOptions()` and `refresh()`, on every store change, at submission and in `focusField`. A name that changed
-	 * moves the registration; `''` releases it.
+	 * `updateOptions()` and `refresh()`, at submission and in `focusField`. A name that changed moves the registration;
+	 * `''` releases it. A store change moves it too, but does not release it: a render can still be assigning the name.
 	 */
 	getName: () => string;
 };
