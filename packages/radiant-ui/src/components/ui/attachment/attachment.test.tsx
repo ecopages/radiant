@@ -1,6 +1,10 @@
-import { createRoot } from '@ecopages/jsx/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import '@ecopages/radiant/client/install-hydrator';
+import { createRoot, hydrate } from '@ecopages/jsx/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { ModalController } from '../../../controllers/modal-controller';
+import { RuiConversation } from '../conversation/conversation';
+import { RuiMessage } from '../message/message';
 import './attachment.css';
 import {
 	RuiAttachment,
@@ -11,6 +15,13 @@ import {
 	RuiAttachmentTrigger,
 	type RuiAttachmentProps,
 } from './attachment';
+
+/** Real SSR output written by `attachment.ssr.test.tsx`. */
+const fixtures = import.meta.glob<string>('./__snapshots__/attachment.hydration/*.html', {
+	query: '?raw',
+	import: 'default',
+	eager: true,
+});
 
 describe('RuiAttachment', () => {
 	afterEach(() => document.body.replaceChildren());
@@ -48,31 +59,150 @@ describe('RuiAttachment', () => {
 		expect(open).toHaveBeenCalledOnce();
 	});
 
-	it('says the outcome with the file name, and nothing for each step of the progress', async () => {
-		const { container, root } = mount();
-		const render = (props: Partial<Pick<RuiAttachmentProps, 'state' | 'progress' | 'stateText'>>) =>
-			root.render(<RuiAttachment name="plan.pdf" {...props} />);
-		render({ state: 'waiting' });
-		const region = container.querySelector('[role="status"]')!;
-		const said: string[] = [];
-		const observer = new MutationObserver(() => said.push(region.textContent ?? ''));
-		observer.observe(region, { childList: true, characterData: true, subtree: true });
+	describe('reading out', () => {
+		const heard: string[] = [];
+		const REGION = '[aria-live="polite"], [role="status"]';
+		const observer = new MutationObserver((records) => {
+			const regions = records.map(({ target }) => (target as Element).closest?.(REGION)?.textContent);
+			heard.push(...regions.filter((text) => !!text).map(String));
+		});
+		/** Longer than the gap after which the announcer writes. */
+		const said = async () => {
+			await new Promise((resolve) => setTimeout(resolve, 250));
+			return heard.splice(0);
+		};
 
-		for (const progress of [0, 20, 40, 60, 80, 100]) render({ state: 'uploading', progress });
-		await Promise.resolve();
-		expect(container.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('100');
-		expect(said).toEqual([]);
+		beforeEach(() => {
+			heard.length = 0;
+			observer.observe(document.body, { childList: true, subtree: true });
+			return () => observer.disconnect();
+		});
 
-		render({ state: 'error', stateText: 'The connection was lost.' });
-		await Promise.resolve();
-		expect(said).toEqual(['plan.pdf: The connection was lost.']);
+		it('says an outcome with the file name, and nothing for each step of the progress', async () => {
+			const { container, root } = mount();
+			const render = (props: Partial<Pick<RuiAttachmentProps, 'state' | 'progress' | 'stateText'>>) =>
+				root.render(<RuiAttachment name="plan.pdf" {...props} />);
+			render({ state: 'waiting' });
+			for (const progress of [0, 50, 100]) render({ state: 'uploading', progress });
+			expect(container.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('100');
+			expect(await said()).toEqual([]);
 
-		render({ state: 'uploading' });
-		render({ state: 'done' });
-		await Promise.resolve();
-		expect(said.at(-1)).toBe('plan.pdf: Uploaded');
-		expect(container.querySelector('[role="status"]')).toBe(region);
-		observer.disconnect();
+			render({ state: 'error', stateText: 'The connection was lost.' });
+			expect(await said()).toEqual(['plan.pdf: The connection was lost.']);
+			render({ state: 'error', stateText: 'The connection was lost.' });
+			expect(await said()).toEqual([]);
+
+			render({ state: 'uploading' });
+			await said();
+			render({ state: 'done' });
+			expect(await said()).toEqual(['plan.pdf: Uploaded']);
+		});
+
+		it('says every outcome that arrives with its attachment', async () => {
+			mount().root.render([
+				<RuiAttachment name="plan.pdf" state="done" />,
+				<RuiAttachment name="kiln.png" state="error" />,
+				<RuiAttachment name="old.pdf" />,
+			]);
+			const [all, ...others] = await said();
+			expect(all).toContain('plan.pdf: Uploaded');
+			expect(all).toContain('kiln.png: Not uploaded');
+			expect(all).not.toContain('old.pdf');
+			expect(others).toEqual([]);
+		});
+
+		it('says nothing for a page of the server without its view', async () => {
+			const { container } = mount();
+			container.innerHTML = fixtures['./__snapshots__/attachment.hydration/plain.html']!;
+			expect(container.querySelector('.rui-attachment')).not.toBeNull();
+			expect(await said()).toEqual([]);
+		});
+
+		it('says nothing when the page of the server hydrates, and says what changes there later', async () => {
+			const { container, root } = mount();
+			container.innerHTML = fixtures['./__snapshots__/attachment.hydration/hydrate.html']!;
+			const card = container.querySelector('.rui-attachment');
+			hydrate(<RuiAttachment name="plan.pdf" state="error" />, container);
+			expect(await said()).toEqual([]);
+			root.render(<RuiAttachment name="plan.pdf" state="done" />);
+			expect(await said()).toEqual(['plan.pdf: Uploaded']);
+			expect(container.querySelector('.rui-attachment')).toBe(card);
+		});
+
+		it('says nothing again for an attachment that is taken out and put back', async () => {
+			const { container, root } = mount();
+			root.render(<RuiAttachment name="plan.pdf" state="done" />);
+			expect(await said()).toHaveLength(1);
+			container.remove();
+			await said();
+			document.body.append(container);
+			expect(await said()).toEqual([]);
+		});
+
+		it('is heard while a modal dialog is open, and after it closes', async () => {
+			mount().root.render(<RuiAttachment name="plan.pdf" state="done" />);
+			await said();
+			const dialog = document.createElement('dialog');
+			document.body.append(dialog);
+			dialog.showModal();
+			createRoot(dialog).render(<RuiAttachment name="kiln.png" state="done" />);
+			expect(await said()).toEqual(['kiln.png: Uploaded']);
+			expect(dialog.querySelector('[aria-live="polite"]')!.textContent).toBe('kiln.png: Uploaded');
+
+			dialog.remove();
+			mount().root.render(<RuiAttachment name="map.png" state="done" />);
+			expect(await said()).toEqual(['map.png: Uploaded']);
+			expect(document.querySelectorAll(REGION)).toHaveLength(1);
+		});
+
+		it('is heard behind a dialog of the kit, which leaves the page inert', async () => {
+			const { container, root } = mount();
+			root.render(<RuiAttachment name="plan.pdf" state="uploading" />);
+			const surface = document.createElement('div');
+			surface.innerHTML = '<button type="button">Close</button>';
+			document.body.append(surface);
+			await said();
+			const modal = new ModalController({
+				getSurface: () => surface,
+				getFocusable: () => [surface.querySelector('button')!],
+				onEscape: () => {},
+			});
+			modal.attach();
+			expect(container.inert).toBe(true);
+			root.render(<RuiAttachment name="plan.pdf" state="done" />);
+			expect(await said()).toEqual(['plan.pdf: Uploaded']);
+			expect(document.querySelector(REGION)!.closest('[inert]')).toBeNull();
+			modal.destroy();
+		});
+
+		it('is heard after a navigation that replaced the page around it', async () => {
+			const { container, root } = mount();
+			root.render(<RuiAttachment name="plan.pdf" state="uploading" />);
+			await said();
+			document.body.replaceChildren(container);
+			root.render(<RuiAttachment name="plan.pdf" state="done" />);
+			expect(await said()).toEqual(['plan.pdf: Uploaded']);
+		});
+
+		it('leaves a new message to its conversation, and says what changes in it later', async () => {
+			const { root } = mount();
+			const render = (...states: RuiAttachmentProps['state'][]) =>
+				root.render(
+					<RuiConversation label="Studio">
+						{states.map((state, index) => (
+							<RuiMessage key={index}>
+								<RuiAttachment name={`plan-${index}.pdf`} state={state} />
+							</RuiMessage>
+						))}
+					</RuiConversation>,
+				);
+			render('done');
+			expect(await said()).toEqual([]);
+			render('done', 'uploading');
+			expect(await said()).toEqual(['plan-1.pdf']);
+			render('done', 'error');
+			expect(await said()).toEqual(['plan-1.pdf: Not uploaded']);
+		});
 	});
 
 	it('wraps a long name in a narrow row, so all of it can be read', () => {

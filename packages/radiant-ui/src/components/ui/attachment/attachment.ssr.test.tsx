@@ -1,4 +1,6 @@
+import '@ecopages/radiant/server/install-ssr-runtime';
 import { renderToString } from '@ecopages/jsx/server';
+import { withRadiantServerCustomElementRenderBridge } from '@ecopages/radiant/server/radiant-element-ssr';
 import { describe, expect, it } from 'vitest';
 import {
 	RuiAttachment,
@@ -54,6 +56,15 @@ describe('RuiAttachment SSR', () => {
 		['done', 'Uploaded'],
 	] as const)('says %s in words', (state, text) => {
 		expect(renderToString(<RuiAttachment name="plan.pdf" state={state} />)).toContain(text);
+	});
+
+	it.each(['plain', 'hydrate'] as const)('marks an outcome as part of the page in %s mode', async (mode) => {
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(<RuiAttachment name="plan.pdf" state="error" />, { mode }),
+		);
+		expect(html).toMatch(/<rui-attachment-outcome[^>]* data-server/);
+		expect(html).not.toMatch(/role="status"|aria-live/);
+		await expect(html).toMatchFileSnapshot(`./__snapshots__/attachment.hydration/${mode}.html`);
 	});
 
 	it('writes a file name as text', () => {

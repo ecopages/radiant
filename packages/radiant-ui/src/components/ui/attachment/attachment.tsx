@@ -1,7 +1,9 @@
 import type { JsxElementProps, JsxRenderable } from '@ecopages/jsx';
+import { isServer } from '@ecopages/radiant/is-server';
 import { cx } from '@/lib/cx';
 import { Intrinsic } from '@/lib/intrinsic';
 import { RuiProgress } from '../progress/progress';
+import { RuiAttachmentOutcome } from './attachment.script';
 
 /** Where the upload of a file is. */
 export type RuiAttachmentState = 'waiting' | 'uploading' | 'error' | 'done';
@@ -57,8 +59,8 @@ const STATE_TEXT: Record<RuiAttachmentState, string> = {
  *
  * @remarks
  * Both ways end with the line for `state`, so a composed one cannot leave a failure to color alone. A screen reader
- * hears the name with the text when the upload fails or is done, and nothing for each step of `progress`. That needs a
- * card that was there before the outcome, so render it first as `waiting` or `uploading`.
+ * hears the name with the text when the upload fails or is done, and nothing for each step of `progress`. An attachment
+ * that is new and brings its outcome along is read out too, but not one in the page the server sent.
  *
  * @cssclass rui-attachment - Row; `data-state` is the state.
  * @cssclass rui-attachment__state - Line that says the state.
@@ -122,23 +124,22 @@ type StateProps = {
 	text: string;
 };
 
-/** @remarks The live region is there from the start and holds only the outcome, so progress is never read out. */
 function State({ announces, name, state, progress, text }: StateProps) {
+	const isOutcome = state === 'error' || state === 'done';
 	return (
 		<div class="rui-attachment__state">
-			{state === 'waiting' ? <span class="rui-attachment__state-text">{text}</span> : null}
-			{state === 'uploading' ? <RuiProgress size="sm" value={progress} label={`${name}: ${text}`} /> : null}
-			<span
-				role={announces ? 'status' : undefined}
-				class={cx('rui-attachment__state-text', state === 'done' && 'sr-only')}
-			>
-				{state === 'error' || state === 'done' ? (
-					<>
-						<span class="sr-only">{name}: </span>
-						{text}
-					</>
-				) : null}
-			</span>
+			{state === 'uploading' ? (
+				<RuiProgress size="sm" value={progress} label={`${name}: ${text}`} />
+			) : (
+				<span class={cx('rui-attachment__state-text', state === 'done' && 'sr-only')}>{text}</span>
+			)}
+			{announces ? (
+				<RuiAttachmentOutcome
+					hidden
+					data-server={isServer ? '' : undefined}
+					text={isOutcome ? `${name}: ${text}` : ''}
+				/>
+			) : null}
 		</div>
 	);
 }

@@ -91,14 +91,15 @@ Do not open a file that somebody chose at an object URL. A document there, such 
 ## Accessibility
 
 - Each state has words or a bar, so color alone does not say it.
-- A screen reader hears the file name and the outcome once, when the upload fails or is done. It does not hear each step of the progress. Render the attachment first as `waiting` or `uploading`: an outcome that comes together with its card may not be read out.
+- A screen reader hears the file name and the outcome once, when the upload fails or is done. It does not hear each step of the progress.
+- An attachment you add to the page together with its outcome is read out too. One that the server rendered is not, and neither is one that arrives with a message of a [conversation](/docs/data-display/conversation), which reads out its messages itself. Leave `state` out for a file that has been there for a while.
 - Give a picture in `media` an empty `alt`, since the name stands beside it.
 - Name the buttons after the file, such as `Remove schedule.pdf`. Start with the words on the button, such as `Try again: schedule.pdf`.
 - A button that goes away when it is pressed, such as one that tries again, loses focus. Move focus to another one in the card.
 
 ## API
 
-Presentational views, no custom element and no script.
+Presentational views. With a `state`, the attachment holds a `rui-attachment-outcome`, an element that shows nothing and reads the outcome out.
 
 ### `RuiAttachment`
 

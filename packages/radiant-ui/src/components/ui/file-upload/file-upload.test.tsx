@@ -106,7 +106,7 @@ describe('rui-file-upload', () => {
 		const text = (error: unknown) => (error as Error).message;
 		const { host, input } = await mount({ upload, uploadTexts: { error: text } });
 		const said = () =>
-			[...host.querySelectorAll('[role="status"], [aria-live]')].map((node) => node.textContent).join('');
+			[...document.querySelectorAll('[role="status"], [aria-live]')].map((node) => node.textContent).join('');
 		await settled();
 		choose(input, file('a.txt'));
 		end.report(40);

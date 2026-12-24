@@ -1,4 +1,8 @@
 export {
+	RuiAttachmentOutcome as RuiAttachmentOutcomeElement,
+	type RuiAttachmentOutcomeProps,
+} from './attachment.script';
+export {
 	RuiAttachment,
 	RuiAttachmentActions,
 	RuiAttachmentContent,
