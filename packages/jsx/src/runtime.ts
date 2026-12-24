@@ -1,5 +1,5 @@
 import { ensureDomRendererInstalled } from './dom-renderer-install.ts';
-import { createJsxElement, createMarkupNodeLike, fragmentSymbol, type JsxFragment } from './factory/jsx-factory.ts';
+import { createJsxElement, createMarkupNodeLike, fragmentSymbol } from './factory/jsx-factory.ts';
 import { isSubscribableJsxValue } from './types/renderable-guards.ts';
 import { SUBSCRIBABLE_JSX_VALUE_SYMBOL } from './types/index.ts';
 import type {
@@ -112,11 +112,16 @@ type JsxDomIntrinsicElements = {
 	>;
 };
 
-/** Internal fragment marker type used by the automatic JSX runtime. */
-export type { JsxFragment };
+/**
+ * Type of {@link Fragment}.
+ *
+ * @remarks The call signature lets TypeScript check `<Fragment key={id}>` as it does a component. The value is a symbol
+ * and cannot be called. `children` is `unknown`, so `<>` and a direct `jsx(Fragment, ...)` call take what they always did.
+ */
+export type JsxFragment = typeof fragmentSymbol & ((props: { children?: unknown }) => JsxRenderable);
 
-/** Fragment marker used by the automatic JSX runtime. */
-export const Fragment: JsxFragment = fragmentSymbol;
+/** Groups children without an element around them. Write it out as `<Fragment key={id}>` to give the group a key. */
+export const Fragment = fragmentSymbol as JsxFragment;
 
 /**
  * Creates a JSX element where the `children` slot is treated as a single
