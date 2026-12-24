@@ -15,7 +15,7 @@ export type StickToBottomControllerConfig = {
 	/** The scrolling element. Read on `attach()`. */
 	getScroller: () => HTMLElement | null;
 	/** The element whose element children are the items, in order along the block axis. Read on `attach()`. Defaults to the scroller. */
-	getContent?: () => HTMLElement;
+	getContent?: () => HTMLElement | null;
 	/** How far from the end, in px, still counts as at the bottom. Default 16. */
 	threshold?: number;
 	/** Receives the state on `attach()` and each time it changes. */
@@ -47,8 +47,9 @@ const BORDER_BOX: ResizeObserverOptions = { box: 'border-box' };
  * `attach()` scrolls to the end and starts following. A scroll up that leaves the bottom stops following; a scroll
  * down that reaches the bottom, or `scrollToBottom()`, starts it again. A scroll up that stays within `threshold`
  * keeps following. While following, appended items, items that grow (streamed text) and a scroller that shrinks
- * keep the end in view: a `MutationObserver` sees children come and go and a `ResizeObserver` watches the
- * scroller, the content and each item. While not following, element children appended at the end of the content
+ * keep the end in view, and so does what stands beside the content in the scroller, such as a line that says a reply is
+ * on its way: a `MutationObserver` sees children come and go and a `ResizeObserver` watches the scroller, its children
+ * and each item. While not following, element children appended at the end of the content
  * count as `unseen`, and the controller keeps the first visible item where it was when content above it is
  * prepended or changes size. When the content fits without scrolling there is nothing to scroll back to, so the
  * controller follows.
@@ -132,12 +133,13 @@ export class StickToBottomController implements Controller {
 		const resize = new ResizeObserver(() => this.reconcile());
 		resize.observe(scroller);
 		resize.observe(content);
-		for (const item of content.children) {
+		for (const item of [...scroller.children, ...content.children]) {
 			resize.observe(item, BORDER_BOX);
 		}
 		this.resize = resize;
 		this.mutation = new MutationObserver((records) => this.onMutation(records));
 		this.mutation.observe(content, { childList: true });
+		this.mutation.observe(scroller, { childList: true });
 		this.follow();
 		if (this.following) {
 			this.pin();
@@ -245,7 +247,7 @@ export class StickToBottomController implements Controller {
 			for (const node of record.addedNodes) {
 				if (node instanceof Element) {
 					this.resize!.observe(node, BORDER_BOX);
-					if (!this.following && isLastElement(record.nextSibling)) {
+					if (record.target === this.content && !this.following && isLastElement(record.nextSibling)) {
 						this.unseen += 1;
 					}
 				}

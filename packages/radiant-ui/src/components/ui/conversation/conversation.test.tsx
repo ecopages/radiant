@@ -1,8 +1,10 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { createRoot } from '@ecopages/jsx/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './conversation.css';
+import { RuiAttachment } from '../attachment';
+import { RuiMessageBubble } from '../message';
 import {
 	RuiConversation,
 	RuiConversationJump,
@@ -357,5 +359,156 @@ describe('RuiConversation', () => {
 			await render(<RuiConversationJump />);
 			expect(jump()!.checkVisibility()).toBe(true);
 		});
+
+		it('keeps the text the app gives the button', async () => {
+			const { scroller, list, jump } = await compose(<RuiConversationJump>Go down</RuiConversationJump>);
+			scroller.scrollTop = 100;
+			await frames();
+			list.append(message('Theirs'));
+			await frames();
+			expect(jump()!.textContent).toBe('Go down');
+			expect(jump()!.hasAttribute('aria-label')).toBe(false);
+		});
+
+		it('keeps the name the app gives the button, and takes its own back when the button gets a text', async () => {
+			const { render, scroller, jump } = await compose(
+				<RuiConversationJump aria-label="Go down">
+					<svg />
+				</RuiConversationJump>,
+			);
+			scroller.scrollTop = 100;
+			await frames();
+			expect(jump()!.getAttribute('aria-label')).toBe('Go down');
+
+			await render(null);
+			const icon = (
+				<RuiConversationJump>
+					<svg />
+				</RuiConversationJump>
+			);
+			await render(icon);
+			expect(jump()!.getAttribute('aria-label')).toBe('Jump to latest');
+			const text = document.createElement('span');
+			text.dataset.ref = 'jump-text';
+			jump()!.append(text);
+			await frames();
+			expect(jump()!.hasAttribute('aria-label')).toBe(false);
+			expect(jump()!.textContent).toBe('Jump to latest');
+		});
+
+		it('sets up a button that comes later inside another element', async () => {
+			const { scroller, jump } = await compose(<div data-actions />);
+			const actions = scroller.parentElement!.querySelector('[data-actions]')!;
+			createRoot(actions as HTMLElement).render(<RuiConversationJump />);
+			await frames();
+			expect(jump()!.checkVisibility()).toBe(false);
+			expect(jump()!.textContent).toBe('Jump to latest');
+		});
+	});
+
+	describe('in an app that changes the list', () => {
+		async function open() {
+			const container = document.createElement('div');
+			document.body.append(container);
+			const root = createRoot(container);
+			const render = async (chat: string | null, count = 20) => {
+				root.render(
+					<RuiConversation style="height: 200px">
+						<RuiConversationScroller label="Support">
+							{chat === null ? (
+								<p>No messages yet</p>
+							) : (
+								<RuiConversationMessages key={chat}>
+									{Array.from({ length: count }, (_, index) => (
+										<li key={index} style="height: 50px; flex: none">
+											{chat} {index}
+										</li>
+									))}
+								</RuiConversationMessages>
+							)}
+						</RuiConversationScroller>
+						<RuiConversationJump />
+					</RuiConversation>,
+				);
+				await frames();
+			};
+			const scroller = () => container.querySelector<HTMLElement>('[role="log"]')!;
+			return {
+				render,
+				scroller,
+				jump: () => container.querySelector('button')!,
+				gapToEnd: () => scroller().scrollHeight - scroller().clientHeight - scroller().scrollTop,
+				spoken: () => container.querySelector('[aria-live="polite"]')!.textContent,
+			};
+		}
+
+		it('follows, counts and reads out the messages of another chat', async () => {
+			const { render, scroller, jump, gapToEnd, spoken } = await open();
+			await render('Ada');
+			await render('Grace');
+			expect(gapToEnd()).toBeLessThan(2);
+			await render('Grace', 21);
+			expect(gapToEnd()).toBeLessThan(2);
+			await announced();
+			expect(spoken()).toBe('Grace 20');
+
+			scroller().scrollTop = 100;
+			await frames();
+			expect(jump().hidden).toBe(false);
+			await render('Grace', 22);
+			expect(jump().textContent).toBe('1 new');
+		});
+
+		it('reads out messages that come after an empty state', async () => {
+			const { render, spoken } = await open();
+			await render(null);
+			await render('Ada', 1);
+			await render('Ada', 2);
+			await announced();
+			expect(spoken()).toBe('Ada 1');
+		});
+
+		it('keeps a line below the messages in view', async () => {
+			const { render, scroller, gapToEnd } = await open();
+			await render('Ada');
+			const line = document.createElement('p');
+			line.style.cssText = 'height: 60px; flex: none';
+			scroller().append(line);
+			await frames();
+			expect(gapToEnd()).toBeLessThan(2);
+			line.style.height = '90px';
+			await frames();
+			expect(gapToEnd()).toBeLessThan(2);
+		});
+	});
+
+	it('reads the files of a message and its text apart from each other, and no buttons', async () => {
+		const { list, spoken } = await mount();
+		const say = async (content: JsxRenderable) => {
+			const item = document.createElement('li');
+			createRoot(item).render(content);
+			list.append(item);
+			await announced();
+			return spoken();
+		};
+		const plan = <RuiAttachment name="plan.pdf" description="2 MB" actions={<button type="button">Open</button>} />;
+		expect(await say(plan)).toBe('plan.pdf');
+		expect(await say([plan, <RuiMessageBubble>Here it is</RuiMessageBubble>])).toBe('plan.pdf. Here it is');
+		const plain = [<b>Hel</b>, 'lo', <button type="button">Copy</button>];
+		expect(await say(plain)).toBe('Hello');
+	});
+
+	it('names what is missing when a conversation has no label and no parts', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const container = document.createElement('div');
+		document.body.append(container);
+		createRoot(container).render(
+			<RuiConversation>
+				<li>Hello</li>
+			</RuiConversation>,
+		);
+		await frames();
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('`label`'));
+		warn.mockRestore();
 	});
 });

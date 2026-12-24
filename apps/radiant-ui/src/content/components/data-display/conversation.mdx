@@ -29,7 +29,7 @@ export const config = {
 
 ## Usage
 
-Limit its height, and give it a `label`. Its children are [messages](/components/data-display/message), oldest first.
+Limit its height, and give it a `label`. Its children are [messages](/docs/data-display/message), oldest first.
 
 ```tsx
 import { RuiConversation } from '@ecopages/radiant-ui/conversation';
@@ -84,10 +84,10 @@ import {
 | --- | --- |
 | `RuiConversationScroller` | The log that scrolls. Takes `label`. |
 | `RuiConversationMessages` | The list of messages. Takes `skipOffscreen`. |
-| `RuiConversationJump` | The button that returns to the end. Without children it shows its text. With children, that text is its name. |
+| `RuiConversationJump` | The button that returns to the end. Without children it shows its text, and an icon alone gets that text as its name. Your own text or `aria-label` stays. |
 | `RuiConversationJumpText` | The text, among other content of the button. |
 
-The scroller and the list are required. The button sits over the end of the messages. Give it `style="position: static"` to place it in the flow, after the scroller.
+The scroller is required. The list can come later, after an empty state, or give its place to another one when the reader changes the chat. What stands beside the list in the scroller, such as a line that says a reply is on its way, stays in view too. The button sits over the end of the messages. Give it `style="position: static"` to place it in the flow, after the scroller.
 
 ## A reply that streams in
 
@@ -97,7 +97,7 @@ Set `streaming` on the message, or `aria-busy="true"` on its element, and remove
 
 `skipOffscreen` leaves messages far from view out of layout and painting. They stay in the page, so find in page and screen readers reach all of them.
 
-For tens of thousands of messages, the elements themselves cost too much. Render a window of them with the [virtualizer controller](/components/controllers/virtualizer).
+For tens of thousands of messages, the elements themselves cost too much. Render a window of them with the [virtualizer controller](/docs/controllers/virtualizer).
 
 ## Theming
 
@@ -110,7 +110,7 @@ For tens of thousands of messages, the elements themselves cost too much. Render
 
 - It is a `role="log"` with a name, and it takes focus, so the arrow keys scroll it.
 - The element reads messages out itself, because screen readers differ in whether they wait for a busy message. It leaves out the reader's own messages and those added above.
-- It reads the `RuiMessageBubble` parts of a message, or all of it when there are none.
+- It reads the `RuiMessageBubble` parts of a message and the names of its attachments, or all of it when there are none. It leaves out buttons.
 
 ## API
 

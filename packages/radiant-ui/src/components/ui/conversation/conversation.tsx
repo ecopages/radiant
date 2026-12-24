@@ -130,8 +130,8 @@ export function RuiConversationMessages({
  * Button that returns to the end, shown while the reader is away from it. Stamps `[data-ref="jump"]`.
  *
  * @remarks
- * Without children the element writes its text. With children, such as an icon, that text becomes the button's name, and
- * `RuiConversationJumpText` shows it among them.
+ * Without children the element writes its text. An icon alone gets that text as its name, and `RuiConversationJumpText`
+ * shows it beside the icon. Text or an `aria-label` of your own stays as it is.
  *
  * The element alone sets the text and `hidden`. If the view set them too, every render of the app, such as one for each
  * piece of a reply, would put the first values back.

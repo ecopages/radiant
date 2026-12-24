@@ -1,6 +1,7 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop, ref, state } from '@ecopages/radiant';
-import { createAnnouncerController } from '../../../controllers/announcer-controller';
+import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
+import { createAnnouncerController, joinSentences } from '../../../controllers/announcer-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
 import { createStickToBottomController, isLastElement } from '../../../controllers/stick-to-bottom-controller';
 
@@ -13,6 +14,7 @@ export type RuiConversationProps = {
 
 export const CONVERSATION_JUMP_LABEL = 'Jump to latest';
 export const CONVERSATION_UNSEEN_LABEL = '{count} new';
+const MESSAGE_PARTS = '[data-message-text], [data-message-label]';
 
 /**
  * `<rui-conversation>` — a scrolling log of messages that follows the newest one.
@@ -25,17 +27,20 @@ export const CONVERSATION_UNSEEN_LABEL = '{count} new';
  *
  * Required:
  * - `[data-ref="scroller"]` — scrolling element: `role="log"`, `aria-live="off"`, `tabindex="0"` and a name.
- * - `[data-ref="messages"]` — list whose children are the messages, oldest first.
+ * - `[data-ref="messages"]` — in the scroller, list whose children are the messages, oldest first. It can come later, or
+ *   give its place to another list, as for another chat.
  *
  * Optional:
- * - `[data-ref="jump"]` — button that returns to the end. Host sets `hidden` and, when it has no elements of its own, its
- *   text. Otherwise that text is its `aria-label`.
+ * - `[data-ref="jump"]` — button that returns to the end. Host sets `hidden`, and its text when it is empty. With content
+ *   but no text or `aria-label` of its own, such as an icon, that text becomes its `aria-label`.
  * - `[data-ref="jump-text"]` — in the button: host writes the text here instead.
  *
  * Per message:
  * - `aria-busy="true"` — while it is being written. Remove it when the message is complete.
  * - `data-own` — written by the reader, so it is not read out.
- * - `[data-message-text]` — what is read out. Without one, the whole message is.
+ * - `[data-message-text]` — what is read out, without its buttons.
+ * - `data-message-label="plan.pdf"` — read out as this value, such as the name of a file. Each of these is a sentence of
+ *   its own. Without any, the whole message is read.
  *
  * @element rui-conversation
  *
@@ -65,15 +70,15 @@ export class RuiConversation extends RadiantElement {
 
 	@state unseen = 0;
 
-	@ref('scroller', { required: true }) scrollerTarget: HTMLElement | null;
-	@ref('messages', { required: true }) messagesTarget: HTMLElement | null;
+	@ref('scroller') scrollerTarget: HTMLElement | null;
+	@ref('messages') messagesTarget: HTMLElement | null;
 	@ref('jump') jumpTarget: HTMLElement | null;
 	@ref('jump-text') jumpTextTarget: HTMLElement | null;
 
 	private readonly announcer = createAnnouncerController(this, { getContainer: () => this });
 	private readonly stick = createStickToBottomController(this, {
 		getScroller: () => this.scrollerTarget,
-		getContent: () => this.messagesTarget!,
+		getContent: () => this.messagesTarget,
 		onState: ({ atBottom, unseen }) => {
 			this.atEnd = atBottom;
 			this.unseen = unseen;
@@ -86,19 +91,29 @@ export class RuiConversation extends RadiantElement {
 		onMutate: (records) => this.announceComplete(records),
 	});
 
-	/** @remarks Watches its children for parts, and not all descendants, because messages change often. */
+	/** What the element itself wrote on the jump button. Anything else there is the app's. */
+	private written: { jump: Element; text: string; label: string | null } | null = null;
+
+	/** @remarks Changes in the messages come often, and hold no part. */
 	constructor() {
 		super();
 		createMutationController(this, {
 			getTarget: () => this,
-			options: { childList: true },
-			onMutate: () => this.syncParts(),
+			options: { childList: true, subtree: true },
+			onMutate: (records) => {
+				if (records.some(({ target }) => !this.messagesTarget?.contains(target))) this.syncParts();
+			},
 		});
 	}
 
 	protected override onConnected(): void {
 		this.announcer.prepare();
 		this.syncParts();
+		if (!this.scrollerTarget) {
+			warnOnceInDevelopment('rui-conversation:scroller', () => {
+				return '[@ecopages/radiant-ui] A rui-conversation has no scroller. Give RuiConversation a `label` to build it around its messages, or place them in a RuiConversationScroller and RuiConversationMessages.';
+			});
+		}
 	}
 
 	/** @remarks The element can connect before its parts are in it, and the app can add or replace one at any time. */
@@ -107,6 +122,11 @@ export class RuiConversation extends RadiantElement {
 		this.messageChanges.attach();
 		this.jumpTarget?.toggleAttribute('hidden', this.atEnd);
 		this.syncJumpText();
+		if (this.querySelectorAll('[data-ref="jump"]').length > 1) {
+			warnOnceInDevelopment('rui-conversation:jump', () => {
+				return '[@ecopages/radiant-ui] A rui-conversation keeps one button that returns to the end up to date. Remove the other RuiConversationJump.';
+			});
+		}
 	}
 
 	/** Scrolls to the newest message and follows from there, such as after the reader sends one. */
@@ -119,9 +139,14 @@ export class RuiConversation extends RadiantElement {
 		const { jumpTarget: jump, jumpTextTarget } = this;
 		if (!jump) return;
 		const text = this.unseen > 0 ? this.unseenLabel.replaceAll('{count}', String(this.unseen)) : this.jumpLabel;
-		const target = jumpTextTarget ?? (jump.childElementCount === 0 ? jump : null);
-		if (target) target.textContent = text;
-		else jump.setAttribute('aria-label', text);
+		const last = this.written?.jump === jump ? this.written : { text: '', label: null };
+		const isEmpty = jump.childElementCount === 0 && ['', last.text].includes(jump.textContent!.trim());
+		const target = jumpTextTarget ?? (isEmpty ? jump : null);
+		if (target && target.textContent !== text) target.textContent = text;
+
+		const label = jump.textContent!.trim() === '' ? text : null;
+		if (jump.getAttribute('aria-label') === last.label) setLabel(jump, label);
+		this.written = { jump, text: isEmpty ? text : '', label };
 	}
 
 	/** @remarks Focus moves to the log, because the button hides at the end and would drop it. */
@@ -152,9 +177,26 @@ export class RuiConversation extends RadiantElement {
 	}
 }
 
+function setLabel(button: HTMLElement, label: string | null): void {
+	if (label === null) button.removeAttribute('aria-label');
+	else button.setAttribute('aria-label', label);
+}
+
 function messageText(message: Element): string {
-	const parts = message.querySelectorAll('[data-message-text]');
-	return Array.from(parts.length > 0 ? parts : [message], (part) => part.textContent?.trim() ?? '').join(' ');
+	const parts = message.querySelectorAll(MESSAGE_PARTS);
+	const texts = Array.from(parts, (part) => part.getAttribute('data-message-label') ?? readText(part));
+	return joinSentences(parts.length > 0 ? texts.filter(Boolean) : [readText(message)]);
+}
+
+/** The text in `root`, without its buttons and the parts in it that are read on their own. */
+function readText(root: Element): string {
+	const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) => {
+		if (!(node instanceof Element)) return NodeFilter.FILTER_ACCEPT;
+		return node.matches(`button, ${MESSAGE_PARTS}`) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+	});
+	let text = '';
+	while (walker.nextNode()) text += walker.currentNode.textContent;
+	return text.trim();
 }
 
 declare global {
