@@ -105,6 +105,21 @@ At nested custom-element boundaries, the parent hydration root still owns the cu
 
 If you only call `renderToString(...)` once for a root, you do not need these helpers.
 
+### Ids in server markup
+
+A custom element that points at one of its parts, with `aria-controls` or `for`, needs an id no other element has. `createRenderId()` from `@ecopages/jsx/server` gives its host one during a server render, and `undefined` outside it. The components of `@ecopages/radiant-ui` use it.
+
+```tsx
+const page = renderToString(<Page />, { idPrefix: 'page' });
+const footer = renderToString(<Footer />, { idPrefix: 'footer' });
+```
+
+- **`idPrefix`** starts the ids. `renderToString`, `renderToStringAsync` and `renderToStream` take it. Give each render in one document its own, and the same one on each request: the same view then gives the same HTML, which keeps the `ETag` of a cached page. Start it with a letter and use only letters, digits, `-` and `_`.
+- **Without `idPrefix`** the ids of a render start with a random token. They stay unique, and change with each render.
+- **Async content** counts from its place in the markup, so the order in which it becomes ready changes no id of a custom element. A function component runs when its element is created, so one an async component creates after an `await` gets a unique id that can differ between renders.
+- **Nested renders** go on counting in the render around them. `withRenderIds(idPrefix, render)` includes work done before `renderToString(...)`, such as creating a component instance.
+- **In the browser** the ids are not counted along: elements hydrate in any order, and markup from several renders shares the page. Markup inserted twice, such as a fetched partial, repeats its ids until an element replaces them.
+
 ### Framework render scope
 
 When framework code needs shared server state beyond hydration binding indexes, attach symbol-keyed values to the active JSX SSR scope:
@@ -584,7 +599,7 @@ for await (const { id, html } of chunks) {
 - **The shell** waits for async content outside a `<Loading>`, and rejects with its original error. Content that needs no I/O goes inline, with no fallback.
 - **Order.** The content of a nested `<Loading>` always comes after the content that holds it. Keep that order, and send `before`, `html` and `after` together. `html` may be a bare `<tr>` or `<option>`, so do not parse it as body content.
 - **Errors.** `onError(error, id)` runs for each failure in a `<Loading>`, before `chunks` ends. When `signal` aborts, each `<Loading>` still waiting counts as failed with the abort reason: its `error` view is sent, then `chunks` ends. A shell that is not ready rejects. When the signal has aborted before the render, content that needs no I/O still renders, nested or not. `onError` also runs when the signal aborts because the client left, so abort with a distinct reason for a time limit if you log errors.
-- **`idPrefix`** keeps ids apart when one document holds several renders.
+- **`idPrefix`** keeps ids apart when one document holds several renders, those of `<Loading>` and those of [`createRenderId()`](#ids-in-server-markup).
 - **Scope.** Late content renders in the scope where it was placed: context providers, `withActiveSsrScopeValue(...)` and the caller's own `AsyncLocalStorage`.
 - **Rejected, with an error that names the position:** attributes, the text of `title`, `textarea` and raw-text elements, `<Loading>` inside `svg` or `math`, a custom element's own `render()`, `renderToString(...)`, and the browser.
 - **Hydration.** Page-level `hydrate(...)` cannot run a view that holds async components. Custom elements in late content hydrate on their own. Load the scripts that define them deferred, as `type="module"` is by default: an element that hydrates before late content reaches its children can lose it on its next update.

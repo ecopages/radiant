@@ -155,7 +155,7 @@ for await (const { id, html } of chunks) {
 - **The shell** waits for async content outside a `<Loading>`, and rejects with its original error. Content that needs no I/O goes inline, with no fallback.
 - **Order.** The content of a nested `<Loading>` always comes after the content that holds it. Keep that order, and send `before`, `html` and `after` together. `html` may be a bare `<tr>` or `<option>`, so do not parse it as body content.
 - **Errors.** `onError(error, id)` runs for each failure in a `<Loading>`, before `chunks` ends. When `signal` aborts, each `<Loading>` still waiting counts as failed with the abort reason: its `error` view is sent, then `chunks` ends. A shell that is not ready rejects. `onError` also runs when the signal aborts because the client left, so abort with a distinct reason for a time limit if you log errors.
-- **`idPrefix`** keeps ids apart when one document holds several renders.
+- **`idPrefix`** keeps ids apart when one document holds several renders, those of `<Loading>` and those of [`createRenderId()`](#ids-in-server-markup).
 - **Scope.** Late content renders in the scope where it was placed: context providers, `withActiveSsrScopeValue(...)` and the caller's own `AsyncLocalStorage`.
 - **Rejected, with an error that names the position:** attributes, the text of `title`, `textarea` and raw-text elements, `<Loading>` inside `svg` or `math`, a custom element's own `render()`, `renderToString(...)`, and the browser.
 - **Hydration.** Page-level `hydrate(...)` cannot run a view that holds async components. Custom elements in late content hydrate on their own. Load the scripts that define them deferred, as `type="module"` is by default: an element that hydrates before late content reaches its children can lose it on its next update.
@@ -168,11 +168,27 @@ An async component whose element is created but never rendered fails silently.
 
 Most app code never touches scope directly. Framework adapters use it to carry shared server state across nested `renderToString(...)` calls or split entrypoints.
 
+### Ids in server markup
+
+A custom element that points at one of its parts, with `aria-controls` or `for`, needs an id no other element has. `createRenderId()` from `@ecopages/jsx/server` gives its host one during a server render, and `undefined` outside it. The components of `@ecopages/radiant-ui` use it.
+
+```tsx
+const page = renderToString(<Page />, { idPrefix: 'page' });
+const footer = renderToString(<Footer />, { idPrefix: 'footer' });
+```
+
+- **`idPrefix`** starts the ids. `renderToString`, `renderToStringAsync` and `renderToStream` take it. Give each render in one document its own, and the same one on each request: the same view then gives the same HTML, which keeps the `ETag` of a cached page. Start it with a letter and use only letters, digits, `-` and `_`.
+- **Without `idPrefix`** the ids of a render start with a random token. They stay unique, and change with each render.
+- **Async content** counts from its place in the markup, so the order in which it becomes ready changes no id of a custom element. A function component runs when its element is created, so one an async component creates after an `await` gets a unique id that can differ between renders.
+- **Nested renders** go on counting in the render around them. `withRenderIds(idPrefix, render)` includes work done before `renderToString(...)`, such as creating a component instance.
+- **In the browser** the ids are not counted along: elements hydrate in any order, and markup from several renders shares the page. Markup inserted twice, such as a fetched partial, repeats its ids until an element replaces them.
+
 ### When to use scope helpers
 
 | Need | API |
 | --- | --- |
 | Share hydrate binding indexes across sibling `renderToString(...)` calls | `createServerHydrationBindingState()` + `withServerHydrationBindingState(...)` |
+| Give the elements of a render ids that are the same each time | `idPrefix` + `createRenderId()` |
 | Share other framework-owned SSR state (asset frames, runtime bridges, etc.) | `withActiveSsrScopeValue(...)` + `getActiveSsrScopeValue(...)` |
 
 Prefer `Symbol.for('@your-package.namespace')` keys so scope values survive entrypoint boundaries. Await I/O outside the scope when you only need scoped state during a synchronous render snapshot.

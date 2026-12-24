@@ -9,6 +9,8 @@ export type AsyncView = () => JsxRenderable | Promise<JsxRenderable>;
 export type AsyncRenderOptions = {
 	/** Output mode, as in `renderToString`. */
 	mode?: RenderToStringMode;
+	/** Starts the ids of this render, as in `renderToString`. Give each render in one document its own. */
+	idPrefix?: string;
 	/**
 	 * Stops the render, for example at a time limit or when the client disconnects.
 	 *
@@ -26,10 +28,7 @@ export type AsyncRenderOptions = {
 	onError?: (error: unknown, boundaryId: string) => void;
 };
 
-export type StreamOptions = AsyncRenderOptions & {
-	/** Prefix for boundary ids. Give each render in one document its own. */
-	idPrefix?: string;
-};
+export type StreamOptions = AsyncRenderOptions;
 
 /** Content of one `Loading` element that was not ready with the shell. */
 export type StreamChunk = { id: string; html: string };
@@ -103,7 +102,7 @@ function untilAborted<T>(work: Promise<T>, signal: AbortSignal | undefined): Pro
 /**
  * Renders a view and waits for all of its async content.
  *
- * @remarks The output has no ids or scripts, so it suits a page cache, a static export or client navigation. By default
+ * @remarks The output has no ids or scripts of its own, so it suits a page cache, a static export or client navigation. By default
  * it rejects with the first error, also when a `Loading` element has an `error` view, so a failure is not cached as a
  * page. With `onError`, a failed `Loading` element shows its `error` view, or its fallback when there is none, and the
  * rest of the page renders: do not cache a result for which it ran. An error outside a `Loading` element always rejects.
