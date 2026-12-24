@@ -59,9 +59,9 @@ The props build the block from its parts. Write the parts yourself for a way in 
 | --- | --- |
 | `RbAuthIntro` | Title, eyebrow and description. |
 | `RbAuthMessage` | An error, or good news with `tone="success"` or `tone="info"`. |
-| `RbAuthPassword` | The form with email and password. |
-| `RbAuthEmailLink` | The form that asks for a link or a code by email. |
-| `RbAuthCode` | The form for a one-time code. |
+| `RbAuthPassword` | The form with email and password. Needs an `id`. |
+| `RbAuthEmailLink` | The form that asks for a link or a code by email. Needs an `id`. |
+| `RbAuthCode` | The form for a one-time code. Needs an `id`. |
 | `RbAuthProvider` | A provider's button: a form with `action`, a link with `href`. |
 | `RbAuthPasskey` | The passkey button. |
 | `RbAuthDivider` | A line between ways in, with a word in it. |
@@ -84,6 +84,10 @@ Every form is sent with `post` to its `action`. Give hidden inputs such as a CSR
 | `emailLink` | `email`. |
 | `code` | `code`. |
 
+The names are fixed. For a server that expects others, such as `user[email]`, write the form with `RbAuthForm` and `RbAuthField`.
+
+For a checkbox such as "Remember me", put [`radiant-ui`'s own](/docs/forms/checkbox) in `children`.
+
 ## Passkeys
 
 `passkey` draws a button that is hidden until this script finds that the browser supports passkeys:
@@ -101,7 +105,7 @@ The script asks for no credential itself.
 ## Accessibility
 
 - Each field has a label, and its hint and error are read with it.
-- A refused attempt is an `alert` and good news a `status`.
+- A refused attempt is an `alert` and good news a `status`. A page that loads with them may not announce them on its own, so begin the page's title with the error too.
 - Fields carry the `autocomplete` values password managers use.
 - A password is never written back into the page, so a refused form asks for it again.
 - Echo back a name or address with `values`, so nobody types it twice.
@@ -134,4 +138,4 @@ Set these on the block, with `style` or a class of yours.
 | `dividerLabel` | `string` |  | Said between the password or code and the other ways in. |
 | `footer` | `JsxRenderable` |  | Links under the screen. |
 
-Other attributes go to the root element, and so does `class`. Two of these screens on one page need an `id` each, which names their fields apart.
+Other attributes go to the root element, and so does `class`. Two of these screens on one page need an `id` each, which names their fields apart. Composed forms take theirs from the `id` you give each part.

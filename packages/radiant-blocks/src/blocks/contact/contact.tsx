@@ -6,7 +6,7 @@ import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiInput, type RuiInputProps } from '@ecopages/radiant-ui/input';
 import { RuiTextarea, type RuiTextareaProps } from '@ecopages/radiant-ui/textarea';
 import type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
-import { Field } from '../../lib/field';
+import { Field, initialValue, type FieldAriaProps } from '../../lib/field';
 import { Intro } from '../../lib/intro';
 
 /** A native form that posts to the caller's address. Its method is always `post`. */
@@ -15,19 +15,20 @@ export type RbContactFormProps = JSX.IntrinsicElements['form'] & {
 	action: string;
 };
 
-export type RbContactFieldProps = RuiInputProps & {
-	/** `id` of the control, one of a kind on the page. */
-	id: string;
-	name: string;
-	label: JsxRenderable;
-	hint?: JsxRenderable;
-	/** Why the server refused what was sent. */
-	error?: JsxRenderable;
-	/** A text area in place of a one-line input. */
-	multiline?: boolean;
-	/** Lines a text area shows. */
-	rows?: number;
-};
+export type RbContactFieldProps = RuiInputProps &
+	FieldAriaProps & {
+		/** `id` of the control, one of a kind on the page. */
+		id: string;
+		name: string;
+		label: JsxRenderable;
+		hint?: JsxRenderable;
+		/** Why the server refused what was sent. */
+		error?: JsxRenderable;
+		/** A text area in place of a one-line input. */
+		multiline?: boolean;
+		/** Lines a text area shows. */
+		rows?: number;
+	};
 
 export type RbContactStatusTone = 'success' | 'error' | 'info';
 
@@ -215,8 +216,10 @@ export function RbContactIntro(props: RbIntroPartProps) {
 }
 
 /**
- * Good news, or with `tone="error"` why nothing was sent. An error is announced at once and other tones politely.
+ * Good news, or with `tone="error"` why nothing was sent: an `alert` for an error and a `status` for other tones.
  * Renders nothing without content.
+ *
+ * @remarks Screen readers announce a message that is added to the page. One the page loads with may not be announced.
  */
 export function RbContactStatus({
 	tone = 'success',
@@ -243,7 +246,7 @@ export function RbContactForm({ class: className, ...props }: RbContactFormProps
 	return <form {...props} method="post" class={cx('rb-contact__form', className as string)} />;
 }
 
-/** A labelled input or text area, with its hint and error. */
+/** A labelled input or text area, with its hint and error. A password is never written into the page. */
 export function RbContactField({
 	id,
 	label,
@@ -252,10 +255,13 @@ export function RbContactField({
 	multiline,
 	type = 'text',
 	value,
+	defaultValue,
 	class: className,
+	'aria-describedby': describedBy,
+	'aria-invalid': invalid,
 	...props
 }: RbContactFieldProps) {
-	const shown = type === 'password' ? undefined : (value as string | undefined);
+	const shown = initialValue(type, value, defaultValue);
 	return (
 		<Field
 			id={id as string}
@@ -263,6 +269,8 @@ export function RbContactField({
 			hint={hint as JsxRenderable}
 			error={error as JsxRenderable}
 			class="rb-contact__field"
+			aria-describedby={describedBy}
+			aria-invalid={invalid}
 			control={(aria) =>
 				multiline ? (
 					<RuiTextarea

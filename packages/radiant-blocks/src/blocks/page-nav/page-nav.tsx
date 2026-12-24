@@ -136,14 +136,14 @@ export function RbPageNav({
 	);
 }
 
-type NeighbourProps = JSX.IntrinsicElements['a'] & {
+export type RbPageNavNeighbourProps = JSX.IntrinsicElements['a'] & {
 	href: string;
 	/** The word for this way, such as `Previous`. */
 	label: JsxRenderable;
 };
 
 /** The word and title of a neighbour, in one link that covers its box, so the link is named after both. */
-function NeighbourLink({ label, children, ...props }: NeighbourProps) {
+function NeighbourLink({ label, children, ...props }: RbPageNavNeighbourProps) {
 	return (
 		<RuiItemContent>
 			<RuiItemTitle>
@@ -160,7 +160,7 @@ function NeighbourLink({ label, children, ...props }: NeighbourProps) {
  * A link to the page before, with its title as `children`, in a `RuiItem`. `class` goes to the box, the other
  * attributes to its link.
  */
-export function RbPageNavPrevious({ class: className, ...props }: NeighbourProps) {
+export function RbPageNavPrevious({ class: className, ...props }: RbPageNavNeighbourProps) {
 	return (
 		<RuiItem variant="outlined" interactive class={cx('rb-page-nav__previous', className as string | undefined)}>
 			<RuiItemMedia>
@@ -175,7 +175,7 @@ export function RbPageNavPrevious({ class: className, ...props }: NeighbourProps
  * A link to the page after, with its title as `children`, in a `RuiItem`. `class` goes to the box, the other
  * attributes to its link.
  */
-export function RbPageNavNext({ class: className, ...props }: NeighbourProps) {
+export function RbPageNavNext({ class: className, ...props }: RbPageNavNeighbourProps) {
 	return (
 		<RuiItem variant="outlined" interactive class={cx('rb-page-nav__next', className as string | undefined)}>
 			<NeighbourLink rel="next" {...props} />
@@ -193,14 +193,14 @@ export function RbPageNavPages({ class: className, ...props }: RbPartProps<HTMLU
 	return <RuiPaginationList {...props} class={cx('rb-page-nav__pages', className)} />;
 }
 
-type PageProps = RbPartProps<HTMLAnchorElement> & {
+export type RbPageNavPageProps = RbPartProps<HTMLAnchorElement> & {
 	href: string;
 	/** The page the reader is on. */
 	current?: boolean;
 };
 
 /** A link to a numbered page, a `RuiPaginationLink`, as an item of `RbPageNavPages`. */
-export function RbPageNavPage({ class: className, ...props }: PageProps) {
+export function RbPageNavPage({ class: className, ...props }: RbPageNavPageProps) {
 	return (
 		<li class="rb-page-nav__item">
 			<RuiPaginationLink {...props} square class={cx('rb-page-nav__page', className)} />
@@ -208,7 +208,7 @@ export function RbPageNavPage({ class: className, ...props }: PageProps) {
 	);
 }
 
-type StepProps = RbPartProps<HTMLAnchorElement> & {
+export type RbPageNavStepProps = RbPartProps<HTMLAnchorElement> & {
 	href: string;
 	direction: 'previous' | 'next';
 };
@@ -217,15 +217,11 @@ type StepProps = RbPartProps<HTMLAnchorElement> & {
  * A link one page back or on, a `RuiPaginationLink`, as an item of `RbPageNavPages`. Its `children` are the word for
  * the way, shown beside an arrow. Leave it out on the first or the last page.
  */
-export function RbPageNavStep({ direction, children, class: className, ...props }: StepProps) {
+export function RbPageNavStep({ direction, children, class: className, ...props }: RbPageNavStepProps) {
 	const previous = direction === 'previous';
 	return (
 		<li class="rb-page-nav__item">
-			<RuiPaginationLink
-				{...props}
-				rel={previous ? 'prev' : 'next'}
-				class={cx(`rui-pagination__link--${direction}`, 'rb-page-nav__step', className)}
-			>
+			<RuiPaginationLink {...props} rel={previous ? 'prev' : 'next'} class={cx('rb-page-nav__step', className)}>
 				{previous ? <RuiIconChevronLeft /> : null}
 				<span class="rb-page-nav__word">{children}</span>
 				{previous ? null : <RuiIconChevronRight />}

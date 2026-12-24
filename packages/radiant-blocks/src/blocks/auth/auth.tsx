@@ -7,7 +7,7 @@ import { RuiInput, type RuiInputProps } from '@ecopages/radiant-ui/input';
 import { RuiOneTimeCodeInput, type RuiOneTimeCodeCharacters } from '@ecopages/radiant-ui/one-time-code/view';
 import { RuiSeparator } from '@ecopages/radiant-ui/separator';
 import type { RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
-import { Field } from '../../lib/field';
+import { Field, initialValue, type FieldAriaProps } from '../../lib/field';
 import { Intro } from '../../lib/intro';
 
 /** A native form that posts to the caller's address. Its method is always `post`. */
@@ -16,15 +16,23 @@ export type RbAuthFormProps = JSX.IntrinsicElements['form'] & {
 	action: string;
 };
 
-export type RbAuthFieldProps = RuiInputProps & {
-	/** `id` of the input, one of a kind on the page. */
-	id: string;
-	name: string;
-	label: JsxRenderable;
-	hint?: JsxRenderable;
-	/** Why the server refused what was sent. */
-	error?: JsxRenderable;
-};
+/**
+ * The native props of a form for one way in, and its address.
+ *
+ * @remarks `action` is named again because `Omit` drops the named props of a type that also has an index signature.
+ */
+type WayInFormProps = Omit<RbAuthFormProps, 'children'> & Pick<RbAuthFormProps, 'action'>;
+
+export type RbAuthFieldProps = RuiInputProps &
+	FieldAriaProps & {
+		/** `id` of the input, one of a kind on the page. */
+		id: string;
+		name: string;
+		label: JsxRenderable;
+		hint?: JsxRenderable;
+		/** Why the server refused what was sent. */
+		error?: JsxRenderable;
+	};
 
 export type RbAuthSubmitProps = RbPartProps<HTMLButtonElement> & {
 	variant?: RuiButtonVariant;
@@ -33,7 +41,7 @@ export type RbAuthSubmitProps = RbPartProps<HTMLButtonElement> & {
 	disabled?: boolean;
 };
 
-export type RbAuthPasswordProps = Omit<RbAuthFormProps, 'children'> & {
+type PasswordProps = WayInFormProps & {
 	submitLabel: string;
 	passwordLabel: string;
 	/** Adds an email field. */
@@ -58,7 +66,7 @@ export type RbAuthPasswordProps = Omit<RbAuthFormProps, 'children'> & {
 	children?: JsxRenderable;
 };
 
-export type RbAuthEmailLinkProps = Omit<RbAuthFormProps, 'children'> & {
+type EmailLinkProps = WayInFormProps & {
 	emailLabel: string;
 	submitLabel: string;
 	/** What was typed, to fill in again. */
@@ -71,7 +79,7 @@ export type RbAuthEmailLinkProps = Omit<RbAuthFormProps, 'children'> & {
 	children?: JsxRenderable;
 };
 
-export type RbAuthCodeProps = Omit<RbAuthFormProps, 'children'> & {
+type CodeProps = WayInFormProps & {
 	codeLabel: string;
 	submitLabel: string;
 	/** Number of characters in the code. Default: `6`. */
@@ -83,6 +91,13 @@ export type RbAuthCodeProps = Omit<RbAuthFormProps, 'children'> & {
 	/** Hidden inputs such as a CSRF token. */
 	children?: JsxRenderable;
 };
+
+/** `id` of the form, one of a kind on the page. Its fields take theirs from it. */
+type FormId = { id: string };
+
+export type RbAuthPasswordProps = PasswordProps & FormId;
+export type RbAuthEmailLinkProps = EmailLinkProps & FormId;
+export type RbAuthCodeProps = CodeProps & FormId;
 
 export type RbAuthProviderProps = {
 	/** Text of the button, such as `Continue with GitHub`. */
@@ -101,15 +116,18 @@ export type RbAuthProviderProps = {
 
 export type RbAuthMessageTone = 'error' | 'success' | 'info';
 
+/** A form of the preset takes its `id` from the block's when it has none of its own. */
+type OptionalFormId = Partial<FormId>;
+
 /** The preset: the whole screen from its props. */
 export type RbAuthPresetProps = Omit<RbIntroProps, 'align'> & {
 	/** Why the last attempt was refused. */
 	error?: JsxRenderable;
 	/** Good news, such as a link that was sent. */
 	success?: JsxRenderable;
-	password?: RbAuthPasswordProps;
-	code?: RbAuthCodeProps;
-	emailLink?: RbAuthEmailLinkProps;
+	password?: PasswordProps & OptionalFormId;
+	code?: CodeProps & OptionalFormId;
+	emailLink?: EmailLinkProps & OptionalFormId;
 	providers?: RbAuthProviderProps[];
 	/** Needs `@ecopages/radiant-blocks/passkey`; hidden without it. */
 	passkey?: { label: JsxRenderable };
@@ -241,8 +259,10 @@ export function RbAuthIntro({ titleAs = 'h1', class: className, ...props }: RbIn
 }
 
 /**
- * Why an attempt was refused, or good news. An error is announced at once and other tones politely. Renders nothing
+ * Why an attempt was refused, or good news: an `alert` for an error and a `status` for other tones. Renders nothing
  * without content.
+ *
+ * @remarks Screen readers announce a message that is added to the page. One the page loads with may not be announced.
  */
 export function RbAuthMessage({
 	tone = 'error',
@@ -269,7 +289,7 @@ export function RbAuthForm({ class: className, ...props }: RbAuthFormProps) {
 	return <form {...props} method="post" class={cx('rb-auth__form', className as string)} />;
 }
 
-/** A labelled input. A password is never written back into the page, whatever `value` says. */
+/** A labelled input. A password is never written into the page, whatever `value` and `defaultValue` say. */
 export function RbAuthField({
 	id,
 	label,
@@ -279,9 +299,10 @@ export function RbAuthField({
 	value,
 	defaultValue,
 	class: className,
+	'aria-describedby': describedBy,
+	'aria-invalid': invalid,
 	...props
 }: RbAuthFieldProps) {
-	const secret = type === 'password';
 	return (
 		<Field
 			id={id as string}
@@ -289,13 +310,14 @@ export function RbAuthField({
 			hint={hint as JsxRenderable}
 			error={error as JsxRenderable}
 			class="rb-auth__field"
+			aria-describedby={describedBy}
+			aria-invalid={invalid}
 			control={(aria) => (
 				<RuiInput
 					{...props}
 					{...aria}
 					type={type as string}
-					value={secret ? undefined : (value as string | undefined)}
-					defaultValue={secret ? undefined : defaultValue}
+					value={initialValue(type, value, defaultValue)}
 					class={className as string | undefined}
 				/>
 			)}
@@ -310,7 +332,7 @@ export function RbAuthSubmit({ class: className, ...props }: RbAuthSubmitProps) 
 
 /** Email and password, for sign in, sign up and reset. */
 export function RbAuthPassword({
-	id = 'rb-auth-password',
+	id,
 	submitLabel,
 	passwordLabel,
 	emailLabel,
@@ -394,7 +416,7 @@ export function RbAuthPassword({
 
 /** An email address to send a link or a code to, also for a forgotten password. */
 export function RbAuthEmailLink({
-	id = 'rb-auth-email-link',
+	id,
 	emailLabel,
 	submitLabel,
 	email,
@@ -425,7 +447,7 @@ export function RbAuthEmailLink({
 
 /** The code from a message or an authenticator app, sent as `code`. */
 export function RbAuthCode({
-	id = 'rb-auth-code',
+	id,
 	codeLabel,
 	submitLabel,
 	length = 6,

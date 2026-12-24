@@ -13,15 +13,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { page as screen, userEvent } from 'vitest/browser';
 import type { JsxRenderable } from '@ecopages/jsx';
 import './auth.css';
-import { RbAuth, RbAuthForm, type RbAuthPasswordProps } from './auth';
+import { RbAuth, RbAuthForm, type RbAuthPresetProps } from './auth';
 
-const signIn: RbAuthPasswordProps = {
+type PasswordScreen = NonNullable<RbAuthPresetProps['password']>;
+
+const signIn: PasswordScreen = {
 	action: '/sign-in',
 	emailLabel: 'Email',
 	passwordLabel: 'Password',
 	submitLabel: 'Sign in',
 };
-const signUp: RbAuthPasswordProps = {
+const signUp: PasswordScreen = {
 	...signIn,
 	action: '/sign-up',
 	nameLabel: 'Name',

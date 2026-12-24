@@ -4,7 +4,7 @@ import '@ecopages/radiant-ui/button/styles.css';
 import '@ecopages/radiant-ui/item/styles.css';
 import '@ecopages/radiant-ui/pagination/styles.css';
 import '@ecopages/radiant-ui/primitives.css';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page as screen, userEvent } from 'vitest/browser';
 import type { JsxRenderable } from '@ecopages/jsx';
 import './page-nav.css';
@@ -18,6 +18,8 @@ const neighbours = {
 };
 
 describe('RbPageNav', () => {
+	/** A wide window, so only the width of the block itself can make it narrow. */
+	beforeEach(() => screen.viewport(1280, 800));
 	afterEach(() => document.body.replaceChildren());
 
 	function mount(view: JsxRenderable, width = 800) {
@@ -100,6 +102,16 @@ describe('RbPageNav', () => {
 			expect(previous.width).toBe(width);
 			expect(next.width).toBe(width);
 		}
+	});
+
+	it('shows the words of the steps where the block is wide, also in a narrow window', async () => {
+		await screen.viewport(600, 800);
+		const container = mount(numbers(10), 560);
+		const words = Array.from(container.querySelectorAll('.rb-page-nav__word'), (word) =>
+			Math.round(word.getBoundingClientRect().width),
+		);
+		expect(words).toHaveLength(2);
+		expect(Math.min(...words)).toBeGreaterThan(20);
 	});
 
 	it('keeps only the arrows of the steps in a narrow place, with their names, on one row', () => {

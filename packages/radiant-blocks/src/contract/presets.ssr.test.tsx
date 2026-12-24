@@ -342,10 +342,10 @@ const cases: [block: string, preset: () => JsxRenderable, composed: () => JsxRen
 				<RbAuthIntro title="Title" />
 				<RbAuthMessage tone="error">Refused</RbAuthMessage>
 				<RbAuthMessage tone="success">Sent</RbAuthMessage>
-				<RbAuthPassword {...authPassword} />
-				<RbAuthCode {...authCode} />
+				<RbAuthPassword id="rb-auth-password" {...authPassword} />
+				<RbAuthCode id="rb-auth-code" {...authCode} />
 				<RbAuthDivider label="or" />
-				<RbAuthEmailLink {...authLink} variant="outline" />
+				<RbAuthEmailLink id="rb-auth-email-link" {...authLink} variant="outline" />
 				<RbAuthProvider action="/provider" label="Provider" />
 				<RbAuthPasskey label="Passkey" />
 				<RbAuthFooter>Footer</RbAuthFooter>

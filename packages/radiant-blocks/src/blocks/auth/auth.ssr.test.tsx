@@ -34,4 +34,25 @@ describe('RbAuth on the server', () => {
 		expect(screen).toContain('value="sam@example.com"');
 		expect(screen).not.toContain('hunter2');
 	});
+
+	it('fills a field from defaultValue, which has no attribute of its own', () => {
+		const field = renderToString(<RbAuthField id="n" name="name" label="Name" defaultValue="sam" />);
+
+		expect(field).toContain('value="sam"');
+		expect(field).not.toContain('defaultValue');
+	});
+
+	it('keeps what the caller says about a field beside its own hint and error', () => {
+		const plain = renderToString(
+			<RbAuthField id="n" name="name" label="Name" aria-describedby="rules" aria-invalid="true" />,
+		);
+		const refused = renderToString(
+			<RbAuthField id="n" name="name" label="Name" hint="Short" error="Taken" aria-describedby="rules" />,
+		);
+
+		expect(plain).toContain('aria-describedby="rules"');
+		expect(plain).toContain('aria-invalid="true"');
+		expect(refused).toContain('aria-describedby="n-error n-hint rules"');
+		expect(refused).toContain('aria-invalid="true"');
+	});
 });
