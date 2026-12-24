@@ -9,7 +9,7 @@ export type RuiComposerProps = {
 	/**
 	 * What the app is doing with the last message. Default: `ready`.
 	 *
-	 * @remarks `sending` and `streaming` hold back another send, `streaming` shows the stop button, and `error` shows `error`.
+	 * @remarks `sending` and `streaming` hold back another send and show the stop button, and `error` shows `error`.
 	 */
 	status?: RuiComposerStatus;
 	/** Why sending failed, shown while `status` is `error`. */
@@ -33,10 +33,11 @@ const GROWS_IN_CSS = 'field-sizing';
  * Required:
  * - `<form data-ref="form">` — a native form, so it sends before the script runs.
  * - `[data-composer-field]` — what the reader writes in: a `<textarea>`, or an editor of your own.
- * - `[data-ref="send"]` — submit button. Host sets `aria-disabled` while a send is held back, and hides it while streaming.
+ * - `[data-ref="send"]` — submit button. Host sets `aria-disabled` while a send is held back, and hides it while there is
+ *   something to stop.
  *
  * Optional:
- * - `[data-ref="stop"]` — button shown while streaming.
+ * - `[data-ref="stop"]` — button shown while sending and streaming. Leave it out when a send cannot be stopped.
  * - `[data-ref="error"]` — `role="alert"`; host writes the error.
  *
  * An editor of your own takes part in the form under `name`, as a form-associated element or through a hidden input.
@@ -87,16 +88,15 @@ export class RuiComposer extends RadiantElement {
 	 */
 	@onUpdated(['status', 'error'])
 	syncStatus(): void {
-		const streaming = this.status === 'streaming';
 		const { sendTarget: send, stopTarget: stop, errorTarget: error } = this;
 		if (send && stop) {
-			const [shown, hidden] = streaming ? [stop, send] : [send, stop];
+			const [shown, hidden] = this.isBusy() ? [stop, send] : [send, stop];
 			const moveFocus = hidden === document.activeElement;
 			shown.hidden = false;
 			if (moveFocus) this.fieldTarget?.focus();
 			hidden.hidden = true;
 		}
-		send?.toggleAttribute('data-busy', this.status === 'sending');
+		for (const button of [send, stop]) button?.toggleAttribute('data-busy', this.status === 'sending');
 		if (error) error.textContent = this.status === 'error' ? this.error : '';
 		this.syncSendable();
 	}
@@ -148,8 +148,12 @@ export class RuiComposer extends RadiantElement {
 		this.stopEvent.emit();
 	}
 
+	private isBusy(): boolean {
+		return this.status === 'sending' || this.status === 'streaming';
+	}
+
 	private isSendable(): boolean {
-		if (this.status === 'sending' || this.status === 'streaming' || !this.formTarget) return false;
+		if (this.isBusy() || !this.formTarget) return false;
 		const text = new FormData(this.formTarget).get(this.name);
 		return this.allowEmpty || (typeof text === 'string' && text.trim() !== '');
 	}

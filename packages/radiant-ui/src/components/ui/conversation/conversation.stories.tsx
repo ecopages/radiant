@@ -104,6 +104,10 @@ async function answer(root: HTMLElement, form: HTMLFormElement): Promise<void> {
 	conversation.scrollToEnd();
 	composer.status = 'sending';
 	await pause(600);
+	if (stopped) {
+		composer.status = 'ready';
+		return;
+	}
 
 	const reply = add('.rui-message:not([data-own])', '');
 	reply.ariaBusy = 'true';

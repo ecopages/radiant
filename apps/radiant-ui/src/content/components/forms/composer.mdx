@@ -55,11 +55,13 @@ A form with only spaces is not sent, and your listener does not hear of it. Set 
 | `status` | What it does |
 | --- | --- |
 | `ready` | Sends. |
-| `sending` | Holds back another send. The text field stays open. |
-| `streaming` | Also shows the stop button, which dispatches `rui-stop`. |
+| `sending` | Holds back another send, and shows the stop button, which dispatches `rui-stop`. Its icon pulses. The text field stays open. |
+| `streaming` | The same, while the reply arrives. |
 | `error` | Shows `error`, and sends again. |
 
 <Canvas of={Failed} meta={ComposerMeta} />
+
+The wait for the first word can be long, so handle `rui-stop` in both, such as by aborting the request.
 
 Keep the text until you know it was sent, and reset the form then, if a failure should leave it in place.
 

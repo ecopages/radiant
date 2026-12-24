@@ -111,6 +111,21 @@ describe('RuiComposer', () => {
 		expect(document.activeElement).toBe(field);
 	});
 
+	it('offers to stop from the moment of sending, before the reply has a first word', async () => {
+		const { host, send, stop } = await mount({ value: 'Next', status: 'sending' });
+		const stopped = vi.fn();
+		host.addEventListener('rui-stop', stopped);
+		expect([send.hidden, stop.hidden]).toEqual([true, false]);
+		expect(stop.hasAttribute('data-busy')).toBe(true);
+		await userEvent.click(stop);
+		expect(stopped).toHaveBeenCalledOnce();
+
+		host.status = 'streaming';
+		await settle();
+		expect(stop.hidden).toBe(false);
+		expect(stop.hasAttribute('data-busy')).toBe(false);
+	});
+
 	it('shows why a send failed, keeps the text, and sends again', async () => {
 		const { host, field, alert, sent } = await mount({ value: 'Hello' });
 		host.error = 'No connection.';

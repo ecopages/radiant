@@ -63,7 +63,7 @@ rui-composer {
 		@apply cursor-not-allowed opacity-disabled;
 	}
 
-	.rui-composer__send[data-busy] > svg {
+	:is(.rui-composer__send, .rui-composer__stop)[data-busy] > svg {
 		animation: rui-composer-sending 1s ease-in-out infinite alternate;
 	}
 
@@ -78,7 +78,7 @@ rui-composer {
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.rui-composer__send[data-busy] > svg {
+		:is(.rui-composer__send, .rui-composer__stop)[data-busy] > svg {
 			animation: none;
 		}
 	}

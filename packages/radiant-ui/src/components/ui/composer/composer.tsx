@@ -42,8 +42,8 @@ export type RuiComposerViewProps = JsxCustomElementAttributes<
  * @cssclass rui-composer__field - Text field.
  * @cssclass rui-composer__bar - Bottom row.
  * @cssclass rui-composer__tools - Start of the bottom row.
- * @cssclass rui-composer__send - Send button; `aria-disabled` while a send is held back, `data-busy` while sending.
- * @cssclass rui-composer__stop - Stop button.
+ * @cssclass rui-composer__send - Send button; `aria-disabled` while a send is held back.
+ * @cssclass rui-composer__stop - Stop button; `data-busy` while sending.
  * @cssclass rui-composer__error - Why sending failed.
  *
  * @cssprop --rui-composer-surface - Background. Default: `--background`.
