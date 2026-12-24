@@ -14,4 +14,4 @@ export {
 	type RbPeopleProps,
 	type RbPersonData,
 } from './people';
-export type { RbAlign, RbLink, RbTitleLevel } from '../../lib/block-props';
+export type { RbAlign, RbIntroPartProps, RbIntroProps, RbLink, RbPartProps, RbTitleLevel } from '../../lib/block-props';

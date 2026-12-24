@@ -8,4 +8,4 @@ export {
 	type RbInviteProps,
 	type RbInviteTone,
 } from './invite';
-export type { RbAlign, RbTitleLevel } from '../../lib/block-props';
+export type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbTitleLevel } from '../../lib/block-props';

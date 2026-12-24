@@ -24,6 +24,18 @@ export type RbIntroProps = {
 /** Native props of one part of a block, its content included. */
 export type RbPartProps<Part extends HTMLElement = HTMLElement> = Omit<JsxElementProps<Part>, 'title'>;
 
+/**
+ * Native props of a block's intro part, which go to its `RuiHeading`, beside the words of the intro.
+ *
+ * @remarks
+ * To put the words in another order, or to add to them, write a `RuiHeading` with its parts in place of the intro.
+ */
+export type RbIntroPartProps = Partial<RbIntroProps> &
+	Omit<RbPartProps<HTMLDivElement>, 'align' | 'children'> & {
+		/** `id` of the title, for `aria-labelledby` on the block. */
+		titleId?: string;
+	};
+
 /** A link of a list. Other attributes go to its `<a>`. */
 export type RbLink = Omit<JsxElementProps<HTMLAnchorElement>, 'children' | 'href'> & {
 	href: string;

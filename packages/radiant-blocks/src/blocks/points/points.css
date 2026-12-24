@@ -71,4 +71,13 @@
 	.rb-points--center .rb-points__media {
 		justify-self: center;
 	}
+
+	.rb-points--center {
+		text-align: center;
+	}
+
+	.rb-points--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
 }

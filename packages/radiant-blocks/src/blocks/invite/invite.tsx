@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbInviteTone = 'plain' | 'filled' | 'primary';
@@ -18,7 +18,7 @@ export type RbInvitePresetProps = RbIntroProps & {
 export type RbInviteComposedProps = {
 	/** `RbInviteIntro`, `RbInviteAction` and `RbInviteNote`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbInviteIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbInviteIntro` included. Default: `start`. */
 	align?: RbAlign;
 	title?: never;
 	titleAs?: never;
@@ -85,7 +85,7 @@ export function RbInvite({
 }
 
 /** Title, eyebrow and description. */
-export function RbInviteIntro(props: Partial<RbIntroProps>) {
+export function RbInviteIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 

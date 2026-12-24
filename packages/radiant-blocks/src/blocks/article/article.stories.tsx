@@ -25,7 +25,7 @@ const meta = {
 		description: 'Opening the door an hour early costs a week of work. I have done it twice.',
 		details: [<time datetime="2026-03-14">14 March 2026</time>, 'Four minutes to read'],
 		media: <StoryPicture label="A kiln with its door closed" ratio="21 / 9" />,
-		children: (
+		body: (
 			<RbProse>
 				<p>
 					The dial says it is done. The room says it is not: you can still feel the heat from the doorway. So
@@ -49,7 +49,7 @@ export const Product: Story = {
 		title: 'Morning cup',
 		description: 'Holds a quarter of a litre, and warms the hand but does not burn it.',
 		details: ['28 euro', 'Ships in three days'],
-		children: undefined,
+		body: undefined,
 		action: (
 			<RuiButton href="#buy" size="lg">
 				Buy the cup
@@ -67,6 +67,7 @@ export const Composed: Story = {
 		details: undefined,
 		media: undefined,
 		action: undefined,
+		body: undefined,
 		children: [
 			<RbArticleHeader>
 				<RbArticleIntro title="Morning cup" />

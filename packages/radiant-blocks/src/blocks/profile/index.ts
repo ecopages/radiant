@@ -9,4 +9,4 @@ export {
 	type RbProfilePresetProps,
 	type RbProfileProps,
 } from './profile';
-export type { RbAlign, RbLink, RbTitleLevel } from '../../lib/block-props';
+export type { RbAlign, RbIntroPartProps, RbIntroProps, RbLink, RbPartProps, RbTitleLevel } from '../../lib/block-props';

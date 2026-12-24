@@ -51,4 +51,13 @@
 	.rb-invite--center .rb-invite__action {
 		justify-content: center;
 	}
+
+	.rb-invite--center {
+		text-align: center;
+	}
+
+	.rb-invite--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
 }

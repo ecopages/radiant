@@ -10,4 +10,4 @@ export {
 	type RbNumbersPresetProps,
 	type RbNumbersProps,
 } from './numbers';
-export type { RbAlign, RbTitleLevel } from '../../lib/block-props';
+export type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbTitleLevel } from '../../lib/block-props';

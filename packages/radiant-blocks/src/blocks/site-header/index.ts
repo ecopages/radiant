@@ -9,4 +9,4 @@ export {
 	type RbSiteHeaderPresetProps,
 	type RbSiteHeaderProps,
 } from './site-header';
-export type { RbLink } from '../../lib/block-props';
+export type { RbLink, RbPartProps } from '../../lib/block-props';

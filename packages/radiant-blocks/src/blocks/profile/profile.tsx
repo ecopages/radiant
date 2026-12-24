@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbIntroProps, RbLink, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroPartProps, RbIntroProps, RbLink, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 import { Link } from '../../lib/link';
 
@@ -9,16 +9,17 @@ export type RbProfilePresetProps = RbIntroProps & {
 	/** Portrait. */
 	media?: JsxRenderable;
 	/** More about the person, usually an `RbProse`. */
-	children?: JsxRenderable;
+	body?: JsxRenderable;
 	/** Where else to find them. */
 	links?: RbLink[];
+	children?: never;
 };
 
-/** The composed form: the parts, written out. It is the form without a `title`. */
+/** The composed form: the parts, written out. */
 export type RbProfileComposedProps = {
 	/** `RbProfileMedia` and `RbProfileContent`. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbProfileIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbProfileIntro` included. Default: `start`. */
 	align?: RbAlign;
 	title?: never;
 	titleAs?: never;
@@ -26,6 +27,7 @@ export type RbProfileComposedProps = {
 	description?: never;
 	media?: never;
 	links?: never;
+	body?: never;
 };
 
 export type RbProfileProps = RbRootProps & (RbProfilePresetProps | RbProfileComposedProps);
@@ -51,6 +53,7 @@ export function RbProfile({
 	align = 'start',
 	media,
 	children,
+	body,
 	links = [],
 	class: className,
 	...props
@@ -58,28 +61,26 @@ export function RbProfile({
 	return (
 		<section {...props} class={cx('rb-profile', align === 'center' && 'rb-profile--center', className)}>
 			<div class="rb-profile__inner">
-				{title === undefined
-					? children
-					: [
-							media ? <RbProfileMedia>{media}</RbProfileMedia> : null,
-							<RbProfileContent>
-								<RbProfileIntro
-									title={title}
-									titleAs={titleAs}
-									eyebrow={eyebrow}
-									description={description}
-									align={align}
-								/>
-								{children}
-								{links.length > 0 ? (
-									<RbProfileLinks>
-										{links.map((link) => (
-											<RbProfileLink {...link} />
-										))}
-									</RbProfileLinks>
-								) : null}
-							</RbProfileContent>,
-						]}
+				{children ?? [
+					media ? <RbProfileMedia>{media}</RbProfileMedia> : null,
+					<RbProfileContent>
+						<RbProfileIntro
+							title={title}
+							titleAs={titleAs}
+							eyebrow={eyebrow}
+							description={description}
+							align={align}
+						/>
+						{body}
+						{links.length > 0 ? (
+							<RbProfileLinks>
+								{links.map((link) => (
+									<RbProfileLink {...link} />
+								))}
+							</RbProfileLinks>
+						) : null}
+					</RbProfileContent>,
+				]}
 			</div>
 		</section>
 	);
@@ -96,7 +97,7 @@ export function RbProfileContent({ class: className, ...props }: RbPartProps<HTM
 }
 
 /** Name, eyebrow and description. */
-export function RbProfileIntro(props: Partial<RbIntroProps>) {
+export function RbProfileIntro(props: RbIntroPartProps) {
 	return <Intro size="md" {...props} />;
 }
 

@@ -11,4 +11,4 @@ export {
 	type RbArticlePresetProps,
 	type RbArticleProps,
 } from './article';
-export type { RbTitleLevel } from '../../lib/block-props';
+export type { RbIntroPartProps, RbIntroProps, RbPartProps, RbTitleLevel } from '../../lib/block-props';

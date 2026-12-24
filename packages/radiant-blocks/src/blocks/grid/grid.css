@@ -43,4 +43,13 @@
 	.rb-grid--center .rb-grid__item {
 		text-align: center;
 	}
+
+	.rb-grid--center {
+		text-align: center;
+	}
+
+	.rb-grid--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
 }

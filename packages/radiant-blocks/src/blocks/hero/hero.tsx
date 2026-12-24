@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbHeroLayout = 'stacked' | 'split';
@@ -20,7 +20,7 @@ export type RbHeroPresetProps = RbIntroProps & {
 export type RbHeroComposedProps = {
 	/** `RbHeroContent` and `RbHeroMedia`. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbHeroIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbHeroIntro` included. Default: `start`. */
 	align?: RbAlign;
 	title?: never;
 	titleAs?: never;
@@ -104,7 +104,7 @@ export function RbHeroContent({ class: className, ...props }: RbPartProps<HTMLDi
 }
 
 /** The title of the page, with the words around it. */
-export function RbHeroIntro({ titleAs = 'h1', ...props }: Partial<RbIntroProps>) {
+export function RbHeroIntro({ titleAs = 'h1', ...props }: RbIntroPartProps) {
 	return <Intro size="xl" titleAs={titleAs} {...props} />;
 }
 

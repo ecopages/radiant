@@ -68,4 +68,13 @@
 	.rb-quotes--center .rb-quotes__source {
 		flex-direction: column;
 	}
+
+	.rb-quotes--center {
+		text-align: center;
+	}
+
+	.rb-quotes--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
 }

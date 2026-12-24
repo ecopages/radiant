@@ -45,9 +45,11 @@ The props build the block from its parts. Write the parts yourself when you need
 | `RbChronicleEntry` | One entry. |
 | `RbChronicleDate` | Its date, or the span from `date` to `until`. |
 | `RbChronicleTitle`, `RbChronicleBody` | Its title and text. |
-| `RbChronicleFold` | Text the reader opens, inside the body. |
+| `RbChronicleFold` | Text the reader opens, inside the body. Set `open` to start it open. |
 | `RbChronicleMedia` | A picture. |
 | `RbChronicleLabels`, `RbChronicleLabel` | Its labels. |
+
+`RbChronicleIntro` draws the eyebrow, title and description in that order, and takes `titleId` for `aria-labelledby` on the block. To put them in another order or to add to them, write a [`RuiHeading`](/docs/layout/heading) with its parts in its place.
 
 A part you leave out is not drawn.
 

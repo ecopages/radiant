@@ -13,4 +13,4 @@ export {
 	type RbFactsPresetProps,
 	type RbFactsProps,
 } from './facts';
-export type { RbTitleLevel } from '../../lib/block-props';
+export type { RbIntroPartProps, RbIntroProps, RbPartProps, RbTitleLevel } from '../../lib/block-props';

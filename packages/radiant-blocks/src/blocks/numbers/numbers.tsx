@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbNumberData = {
@@ -21,7 +21,7 @@ export type RbNumbersPresetProps = Partial<RbIntroProps> & {
 export type RbNumbersComposedProps = {
 	/** `RbNumbersIntro` and `RbNumbersItems`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbNumbersIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbNumbersIntro` included. Default: `start`. */
 	align?: RbAlign;
 	numbers?: never;
 	title?: never;
@@ -84,7 +84,7 @@ export function RbNumbers({
 }
 
 /** The heading over the figures, or nothing when it has no part of one. */
-export function RbNumbersIntro(props: Partial<RbIntroProps>) {
+export function RbNumbersIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 

@@ -17,13 +17,20 @@
 		list-style: none;
 	}
 
+	/** Isolated, so what the item raises over the link stays under what is around the item. */
 	.rb-link-list__item {
 		position: relative;
+		isolation: isolate;
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
 		padding-block: var(--space-3);
 		border-block-start: 1px solid var(--border);
+	}
+
+	.rb-link-list__item :is(a, button, input, select, textarea, summary, label, [tabindex]):not(.rb-link-list__link) {
+		position: relative;
+		z-index: 1;
 	}
 
 	.rb-link-list__item:last-child {
@@ -73,6 +80,15 @@
 
 	.rb-link-list--center .rb-link-list__item {
 		flex-direction: column;
+		text-align: center;
+	}
+
+	.rb-link-list--center {
+		text-align: center;
+	}
+
+	.rb-link-list--center .rui-heading {
+		align-items: center;
 		text-align: center;
 	}
 }

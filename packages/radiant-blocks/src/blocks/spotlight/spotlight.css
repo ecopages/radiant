@@ -67,13 +67,18 @@
 	}
 
 	@container rb-spotlight (inline-size >= 44rem) {
-		.rb-spotlight__inner {
+		.rb-spotlight__inner:has(> .rb-spotlight__media) {
 			grid-template-columns: minmax(0, var(--rb-spotlight-media)) minmax(0, 1fr);
 			align-items: center;
 		}
 
-		.rb-spotlight--media-end > .rb-spotlight__inner {
+		.rb-spotlight--media-end > .rb-spotlight__inner:has(> .rb-spotlight__media) {
 			grid-template-columns: minmax(0, 1fr) minmax(0, var(--rb-spotlight-media));
+		}
+
+		/** `mediaSide` says where the picture is, whichever part is written first. */
+		.rb-spotlight__media {
+			order: -1;
 		}
 
 		.rb-spotlight--media-end .rb-spotlight__media {

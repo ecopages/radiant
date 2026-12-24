@@ -111,6 +111,15 @@
 		cursor: default;
 	}
 
+	.rb-grid-slider--center {
+		text-align: center;
+	}
+
+	.rb-grid-slider--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+
 	@container rb-grid-slider (inline-size >= 40rem) {
 		/** Without a box, the region takes no focus, since nothing is left to scroll. */
 		.rb-grid-slider__buttons {

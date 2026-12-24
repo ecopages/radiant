@@ -3,7 +3,14 @@ import { RuiCard, RuiCardContent, RuiCardHeader, RuiCardMedia, RuiCardTitle } fr
 import { RuiChip } from '@ecopages/radiant-ui/chip';
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type {
+	RbAlign,
+	RbIntroPartProps,
+	RbIntroProps,
+	RbPartProps,
+	RbRootProps,
+	RbTitleLevel,
+} from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbListingItemData = {
@@ -44,7 +51,7 @@ export type RbListingPresetProps = Partial<RbIntroProps> & {
 export type RbListingComposedProps = {
 	/** `RbListingIntro`, `RbListingItems`, `RbListingGroup` and `RbListingMore`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbListingIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbListingIntro` included. Default: `start`. */
 	align?: RbAlign;
 	items?: never;
 	groups?: never;
@@ -144,21 +151,27 @@ export function RbListing({
 }
 
 /** The heading over the items, or nothing when it has no part of one. */
-export function RbListingIntro(props: Partial<RbIntroProps>) {
+export function RbListingIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 
-/** A title and its items. */
+/**
+ * A title and its items.
+ *
+ * @remarks
+ * The title of a group and the titles of its items are both `h3` unless told otherwise. Set `as="h4"` on each
+ * `RbListingTitle` or `RbListingCardTitle` under it, so the items sit below their group in the outline.
+ */
 export function RbListingGroup({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
 	return <div {...props} class={cx('rb-listing__group', className)} />;
 }
 
-export function RbListingGroupTitle({ as = 'h3', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
-	return (
-		<RuiHeadline as={as} size={false} class="rb-listing__group-title">
-			{children}
-		</RuiHeadline>
-	);
+export function RbListingGroupTitle({
+	as = 'h3',
+	class: className,
+	...props
+}: RbPartProps<HTMLHeadingElement> & { as?: RbTitleLevel }) {
+	return <RuiHeadline {...props} as={as} size={false} class={cx('rb-listing__group-title', className)} />;
 }
 
 /** The list or grid. Holds `RbListingItem` or `RbListingCard` parts. */
@@ -181,18 +194,16 @@ export function RbListingText({ class: className, ...props }: RbPartProps<HTMLDi
 	return <div {...props} class={cx('rb-listing__text', className)} />;
 }
 
-/** The title of an `RbListingItem`, a link with `href`. */
+/** The title of an `RbListingItem`, a link with `href`. Default: `h3`; set `as="h4"` under a group title. */
 export function RbListingTitle({
 	as = 'h3',
 	href,
+	class: className,
 	children,
-}: {
-	as?: RbTitleLevel;
-	href?: string;
-	children: JsxRenderable;
-}) {
+	...props
+}: RbPartProps<HTMLHeadingElement> & { as?: RbTitleLevel; href?: string }) {
 	return (
-		<RuiHeadline as={as} size={false} class="rb-listing__title">
+		<RuiHeadline {...props} as={as} size={false} class={cx('rb-listing__title', className)}>
 			{itemLink(children, href)}
 		</RuiHeadline>
 	);
@@ -202,49 +213,39 @@ export function RbListingTitle({
 export function RbListingCard({
 	interactive = false,
 	class: className,
-	children,
-}: {
-	interactive?: boolean;
-	class?: string;
-	children: JsxRenderable;
-}) {
-	return (
-		<RuiCard as="li" interactive={interactive} class={cx('rb-listing__item', className)}>
-			{children}
-		</RuiCard>
-	);
+	...props
+}: RbPartProps<HTMLLIElement> & { interactive?: boolean }) {
+	return <RuiCard {...props} as="li" interactive={interactive} class={cx('rb-listing__item', className)} />;
 }
 
 /** The picture of an `RbListingCard`. */
-export function RbListingCardMedia({ children }: { children: JsxRenderable }) {
-	return <RuiCardMedia class="rb-listing__media">{children}</RuiCardMedia>;
+export function RbListingCardMedia({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <RuiCardMedia {...props} class={cx('rb-listing__media', className)} />;
 }
 
 /** The top of an `RbListingCard`: title and details. */
-export function RbListingCardHeader({ children }: { children: JsxRenderable }) {
-	return <RuiCardHeader>{children}</RuiCardHeader>;
+export function RbListingCardHeader(props: RbPartProps<HTMLDivElement>) {
+	return <RuiCardHeader {...props} />;
 }
 
-/** The title of an `RbListingCard`, a link with `href`. */
+/** The title of an `RbListingCard`, a link with `href`. Default: `h3`; set `as="h4"` under a group title. */
 export function RbListingCardTitle({
 	as = 'h3',
 	href,
+	class: className,
 	children,
-}: {
-	as?: RbTitleLevel;
-	href?: string;
-	children: JsxRenderable;
-}) {
+	...props
+}: RbPartProps<HTMLHeadingElement> & { as?: RbTitleLevel; href?: string }) {
 	return (
-		<RuiCardTitle as={as} class="rb-listing__title">
+		<RuiCardTitle {...props} as={as} class={cx('rb-listing__title', className)}>
 			{itemLink(children, href)}
 		</RuiCardTitle>
 	);
 }
 
 /** The text of an `RbListingCard`: summary and labels. */
-export function RbListingCardContent({ children }: { children: JsxRenderable }) {
-	return <RuiCardContent class="rb-listing__text">{children}</RuiCardContent>;
+export function RbListingCardContent({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <RuiCardContent {...props} class={cx('rb-listing__text', className)} />;
 }
 
 /** A date, a price or a place. */
@@ -261,9 +262,9 @@ export function RbListingLabels({ class: className, ...props }: RbPartProps<HTML
 	return <ul {...props} class={cx('rb-listing__labels', className)} role="list" />;
 }
 
-export function RbListingLabel({ children }: { children: JsxRenderable }) {
+export function RbListingLabel({ children, ...props }: RbPartProps<HTMLLIElement>) {
 	return (
-		<li>
+		<li {...props}>
 			<RuiChip variant="muted">{children}</RuiChip>
 		</li>
 	);

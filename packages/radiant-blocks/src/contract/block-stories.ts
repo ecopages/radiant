@@ -27,8 +27,7 @@ export const blockCases: BlockCase[] = Object.entries(modules).flatMap(([file, {
 	Object.entries(stories).map(([name, story]) => ({
 		block: file.split('/').at(-2)!,
 		name,
-		/** A composed story sets `align` on each part, so turning the root alone proves nothing. */
-		alignable: meta.argTypes !== undefined && 'align' in meta.argTypes && !story.args?.children,
+		alignable: meta.argTypes !== undefined && 'align' in meta.argTypes,
 		render: (args) => meta.component({ ...meta.args, ...story.args, ...args }),
 	})),
 );

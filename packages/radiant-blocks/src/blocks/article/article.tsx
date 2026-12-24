@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 /** The preset: the whole block from its props. */
@@ -10,12 +10,13 @@ export type RbArticlePresetProps = Omit<RbIntroProps, 'align'> & {
 	/** A picture or a video, between the heading and the body. */
 	media?: JsxRenderable;
 	/** Body, usually an `RbProse`. */
-	children?: JsxRenderable;
+	body?: JsxRenderable;
 	/** After the body, such as a link to buy or to book. */
 	action?: JsxRenderable;
+	children?: never;
 };
 
-/** The composed form: the parts, written out. It is the form without a `title`. */
+/** The composed form: the parts, written out. */
 export type RbArticleComposedProps = {
 	/** `RbArticleHeader`, `RbArticleMedia`, `RbArticleBody` and `RbArticleAction`, or anything else between them. */
 	children: JsxRenderable;
@@ -26,6 +27,7 @@ export type RbArticleComposedProps = {
 	details?: never;
 	media?: never;
 	action?: never;
+	body?: never;
 };
 
 export type RbArticleProps = RbRootProps & (RbArticlePresetProps | RbArticleComposedProps);
@@ -52,6 +54,7 @@ export function RbArticle({
 	details = [],
 	media,
 	children,
+	body,
 	action,
 	class: className,
 	...props
@@ -59,28 +62,21 @@ export function RbArticle({
 	return (
 		<article {...props} class={cx('rb-article', className)}>
 			<div class="rb-article__inner">
-				{title === undefined
-					? children
-					: [
-							<RbArticleHeader>
-								<RbArticleIntro
-									title={title}
-									titleAs={titleAs}
-									eyebrow={eyebrow}
-									description={description}
-								/>
-								{details.length > 0 ? (
-									<RbArticleDetails>
-										{details.map((detail) => (
-											<RbArticleDetail>{detail}</RbArticleDetail>
-										))}
-									</RbArticleDetails>
-								) : null}
-							</RbArticleHeader>,
-							media ? <RbArticleMedia>{media}</RbArticleMedia> : null,
-							children ? <RbArticleBody>{children}</RbArticleBody> : null,
-							action ? <RbArticleAction>{action}</RbArticleAction> : null,
-						]}
+				{children ?? [
+					<RbArticleHeader>
+						<RbArticleIntro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} />
+						{details.length > 0 ? (
+							<RbArticleDetails>
+								{details.map((detail) => (
+									<RbArticleDetail>{detail}</RbArticleDetail>
+								))}
+							</RbArticleDetails>
+						) : null}
+					</RbArticleHeader>,
+					media ? <RbArticleMedia>{media}</RbArticleMedia> : null,
+					body ? <RbArticleBody>{body}</RbArticleBody> : null,
+					action ? <RbArticleAction>{action}</RbArticleAction> : null,
+				]}
 			</div>
 		</article>
 	);
@@ -92,7 +88,7 @@ export function RbArticleHeader({ class: className, ...props }: RbPartProps) {
 }
 
 /** The title of the page, with the words around it. */
-export function RbArticleIntro({ titleAs = 'h1', ...props }: Partial<Omit<RbIntroProps, 'align'>>) {
+export function RbArticleIntro({ titleAs = 'h1', ...props }: Omit<RbIntroPartProps, 'align'>) {
 	return <Intro size="xl" titleAs={titleAs} {...props} />;
 }
 

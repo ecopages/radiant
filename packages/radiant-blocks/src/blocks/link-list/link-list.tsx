@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbIntroProps, RbLink, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroPartProps, RbIntroProps, RbLink, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 import { Link } from '../../lib/link';
 
@@ -22,7 +22,7 @@ export type RbLinkListPresetProps = Partial<RbIntroProps> & {
 export type RbLinkListComposedProps = {
 	/** `RbLinkListIntro` and `RbLinkListItems`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbLinkListIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbLinkListIntro` included. Default: `start`. */
 	align?: RbAlign;
 	links?: never;
 	title?: never;
@@ -89,7 +89,7 @@ export function RbLinkList({
 }
 
 /** The heading over the links, or nothing when it has no part of one. */
-export function RbLinkListIntro(props: Partial<RbIntroProps>) {
+export function RbLinkListIntro(props: RbIntroPartProps) {
 	return <Intro size="sm" {...props} />;
 }
 

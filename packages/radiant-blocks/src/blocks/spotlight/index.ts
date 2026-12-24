@@ -11,4 +11,4 @@ export {
 	type RbSpotlightPresetProps,
 	type RbSpotlightProps,
 } from './spotlight';
-export type { RbTitleLevel } from '../../lib/block-props';
+export type { RbIntroPartProps, RbIntroProps, RbPartProps, RbTitleLevel } from '../../lib/block-props';

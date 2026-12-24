@@ -78,5 +78,9 @@
 		.rb-site-footer__main:has(> .rb-site-footer__about):has(> .rb-site-footer__groups) {
 			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 		}
+
+		.rb-site-footer__main:has(> .rb-site-footer__groups ~ .rb-site-footer__about) {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		}
 	}
 }

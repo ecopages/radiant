@@ -1,7 +1,15 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
-import type { RbAlign, RbIntroProps, RbLink, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type {
+	RbAlign,
+	RbIntroPartProps,
+	RbIntroProps,
+	RbLink,
+	RbPartProps,
+	RbRootProps,
+	RbTitleLevel,
+} from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 import { Link } from '../../lib/link';
 
@@ -30,7 +38,7 @@ export type RbPeoplePresetProps = Partial<RbIntroProps> & {
 export type RbPeopleComposedProps = {
 	/** `RbPeopleIntro` and `RbPeopleItems`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbPeopleIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbPeopleIntro` included. Default: `start`. */
 	align?: RbAlign;
 	people?: never;
 	nameAs?: never;
@@ -95,7 +103,7 @@ export function RbPeople({
 }
 
 /** The heading over the people, or nothing when it has no part of one. */
-export function RbPeopleIntro(props: Partial<RbIntroProps>) {
+export function RbPeopleIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 
@@ -114,12 +122,12 @@ export function RbPersonMedia({ class: className, ...props }: RbPartProps<HTMLDi
 	return <div {...props} class={cx('rb-people__media', className)} />;
 }
 
-export function RbPersonName({ as = 'h3', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
-	return (
-		<RuiHeadline as={as} size={false} class="rb-people__name">
-			{children}
-		</RuiHeadline>
-	);
+export function RbPersonName({
+	as = 'h3',
+	class: className,
+	...props
+}: RbPartProps<HTMLHeadingElement> & { as?: RbTitleLevel }) {
+	return <RuiHeadline {...props} as={as} size={false} class={cx('rb-people__name', className)} />;
 }
 
 /** What they do. */

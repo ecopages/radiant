@@ -6,4 +6,4 @@ export {
 	type RbNoticePresetProps,
 	type RbNoticeProps,
 } from './notice';
-export type { RbAlign } from '../../lib/block-props';
+export type { RbAlign, RbPartProps } from '../../lib/block-props';
