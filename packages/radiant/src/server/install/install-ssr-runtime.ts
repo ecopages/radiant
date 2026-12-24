@@ -15,7 +15,7 @@
  *
  * @packageDocumentation
  */
-import { getActiveSsrScopeValue, withActiveSsrScopeValue } from '@ecopages/jsx/server';
+import { createRenderId, getActiveSsrScopeValue, withActiveSsrScopeValue } from '@ecopages/jsx/server';
 import { installRadiantElementSsrScopeAdapters } from '../../core/radiant-element-ssr-registry';
 import { installLightDomShim } from '../shim/light-dom-shim';
 import '../shim/minimal-dom/html';
@@ -24,6 +24,7 @@ import '@ecopages/jsx/jsx-runtime';
 installRadiantElementSsrScopeAdapters({
 	get: getActiveSsrScopeValue,
 	withValue: withActiveSsrScopeValue,
+	createRenderId,
 });
 installLightDomShim();
 

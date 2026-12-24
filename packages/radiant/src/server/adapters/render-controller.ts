@@ -1,6 +1,6 @@
 import '../install/install-ssr-runtime';
 import { createMarkupNodeLike } from '@ecopages/jsx';
-import { renderToString as renderJsxToString, type RenderToStringOptions } from '@ecopages/jsx/server';
+import { renderToString as renderJsxToString, type RenderToStringOptions, withRenderIds } from '@ecopages/jsx/server';
 import { getControllerIdentifier } from '../../core/controller-metadata';
 import { withRadiantElementSsrRuntime } from '../../core/radiant-element-ssr-registry';
 import type { RadiantController } from '../../core/radiant-controller';
@@ -153,35 +153,37 @@ async function renderResolvedController<TController extends RadiantController>(
 	const generatedAt = (options.now ?? createDefaultRenderTimestamp)().toISOString();
 	const renderOptions = normalizeRenderOptions(options.renderOptions);
 
-	return withRadiantElementSsrRuntime(getOrCreateRadiantElementSsrRuntime(), () =>
-		runWithSsrProviderStack(() => {
-			const host = createRenderedControllerHost(
-				tagName,
-				normalizeRenderedControllerHostAttributes(Controller, options),
-			);
-			const controller = new Controller(host);
-			ensureLegacyHostReady(controller, 'ssr');
+	return withRenderIds(renderOptions.idPrefix, () =>
+		withRadiantElementSsrRuntime(getOrCreateRadiantElementSsrRuntime(), () =>
+			runWithSsrProviderStack(() => {
+				const host = createRenderedControllerHost(
+					tagName,
+					normalizeRenderedControllerHostAttributes(Controller, options),
+				);
+				const controller = new Controller(host);
+				ensureLegacyHostReady(controller, 'ssr');
 
-			try {
-				controller.runWithSsrLifecycle(() => runSsrPreparationCallbacks(controller, 'beforeOnUpdated'));
-				options.initialize?.(controller);
-				controller.runWithSsrLifecycle(() => controller.connect());
-				const markup = renderRenderedControllerHost(controller, tagName, renderOptions);
+				try {
+					controller.runWithSsrLifecycle(() => runSsrPreparationCallbacks(controller, 'beforeOnUpdated'));
+					options.initialize?.(controller);
+					controller.runWithSsrLifecycle(() => controller.connect());
+					const markup = renderRenderedControllerHost(controller, tagName, renderOptions);
 
-				return {
-					markup,
-					metadata: {
-						assets,
-						clientModuleUrl: clientModuleSrc,
-						generatedAt,
-						tagName,
-					},
-					preview: createMarkupNodeLike(markup),
-				};
-			} finally {
-				controller.disconnect();
-			}
-		}),
+					return {
+						markup,
+						metadata: {
+							assets,
+							clientModuleUrl: clientModuleSrc,
+							generatedAt,
+							tagName,
+						},
+						preview: createMarkupNodeLike(markup),
+					};
+				} finally {
+					controller.disconnect();
+				}
+			}),
+		),
 	);
 }
 

@@ -30,6 +30,7 @@ export type RadiantElementSsrRuntime = {
 export type RadiantElementSsrScopeAdapters = {
 	get<T>(key: symbol): T | undefined;
 	withValue<TValue, T>(key: symbol, value: TValue, render: () => T): T;
+	createRenderId(): string | undefined;
 };
 
 const RADIANT_ELEMENT_SSR_RUNTIME_SYMBOL = Symbol.for('@ecopages/radiant.element-ssr-runtime');
@@ -45,6 +46,17 @@ let scopeAdapters: RadiantElementSsrScopeAdapters | undefined;
  */
 export function installRadiantElementSsrScopeAdapters(adapters: RadiantElementSsrScopeAdapters): void {
 	scopeAdapters = adapters;
+}
+
+/**
+ * An id no other element of the active server render gets, or `undefined` in the browser and outside a render.
+ *
+ * @remarks The same server render gives the same ids each time when its caller passes `idPrefix`; see `createRenderId`
+ * in `@ecopages/jsx/server`. The browser cannot count along: hosts upgrade in any order, and content of several renders
+ * and of its own shares the document. A host creates an id of its own there, or keeps the one in its markup.
+ */
+export function createRenderId(): string | undefined {
+	return scopeAdapters?.createRenderId();
 }
 
 export function getRadiantElementSsrRuntime(): RadiantElementSsrRuntime | undefined {

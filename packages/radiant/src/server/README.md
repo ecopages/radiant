@@ -91,6 +91,12 @@ withServerCustomElementRenderHook(
 
 Hosts the hook does not claim still get their children applied as usual. `test/server/custom-element-hook-children.test.tsx` covers both shapes. Without the change the page is still correct after hydration, because a consumer resolves its provider when it connects; the server HTML is what differs.
 
+### Ids of a host's parts
+
+A host that needs an id for one of its parts, such as the list its input controls, takes it from `createRenderId()` of `@ecopages/radiant/helpers/create-render-id`. The id is the `idPrefix` of the render and the place of the host in it, so the same render writes the same ids. `renderComponent()` and `renderController()` take the prefix in `renderOptions.idPrefix`, and an integration passes it to the `@ecopages/jsx/server` render it starts. Without one, the ids start with a random token.
+
+In the browser `createRenderId()` returns `undefined`. Hosts upgrade there in any order and among markup of other renders, so a host creates a random id of its own, or keeps the server's while no other element has it.
+
 ### Typed Boolean host attributes
 
 `@prop({ type: Boolean })` follows the rule in [`resolveHostAttributes`](element-ssr/host-attribute-serialization.ts): omit `false` unless the declared default is `true`; otherwise write `"true"` / `"false"`. A true-default prop therefore round-trips explicit `false` through SSR so a client upgrade cannot restore the default before hydration. A false-default prop omits `false` and writes `name="true"` when true. That is not HTML presence (`name` with an empty value).

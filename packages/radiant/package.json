@@ -212,6 +212,10 @@
 			"types": "./dist/helpers/create-event.d.ts",
 			"import": "./dist/helpers/create-event.js"
 		},
+		"./helpers/create-render-id": {
+			"types": "./dist/helpers/create-render-id.d.ts",
+			"import": "./dist/helpers/create-render-id.js"
+		},
 		"./helpers/create-agent-tool": {
 			"types": "./dist/helpers/create-agent-tool.d.ts",
 			"import": "./dist/helpers/create-agent-tool.js"
