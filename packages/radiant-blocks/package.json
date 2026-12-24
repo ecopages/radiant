@@ -166,6 +166,13 @@
 		"./numbers/styles.css": {
 			"default": "./dist/blocks/numbers/numbers.css"
 		},
+		"./page-nav": {
+			"types": "./dist/blocks/page-nav/index.d.ts",
+			"import": "./dist/blocks/page-nav/index.js"
+		},
+		"./page-nav/styles.css": {
+			"default": "./dist/blocks/page-nav/page-nav.css"
+		},
 		"./people": {
 			"types": "./dist/blocks/people/index.d.ts",
 			"import": "./dist/blocks/people/index.js"

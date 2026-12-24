@@ -19,6 +19,8 @@ import { GalleryExample } from './blocks/writing/gallery.default';
 import { ListingExample } from './blocks/lists/listing.default';
 import { ListingAsCards } from './blocks/lists/listing.as-cards';
 import { ListingEvents } from './blocks/lists/listing.events';
+import { PageNavExample } from './blocks/lists/page-nav.default';
+import { PageNavNumbered } from './blocks/lists/page-nav.numbered';
 import { LinkListExample } from './blocks/lists/link-list.default';
 import { LinkListCentered } from './blocks/lists/link-list.centered';
 import { ChronicleExample } from './blocks/lists/chronicle.default';
@@ -51,6 +53,7 @@ import { NumbersWithATitle } from './blocks/showcase/numbers.with-a-title';
 import { PlansExample } from './blocks/showcase/plans.default';
 import { PlansOnePrice } from './blocks/showcase/plans.one-price';
 import { PlansComposed } from './blocks/showcase/plans.composed';
+import { PageNavComposed } from './blocks/lists/page-nav.composed';
 import { HeroComposed } from './blocks/page/hero.composed';
 import { ArticleComposed } from './blocks/writing/article.composed';
 import { ChronicleComposed } from './blocks/lists/chronicle.composed';
@@ -120,6 +123,7 @@ export const BLOCK_EXAMPLES: Readonly<Record<string, Readonly<Record<string, () 
 		'one-open-at-a-time': QuestionsOneOpenAtATime,
 		composed: QuestionsComposed,
 	},
+	'page-nav': { default: PageNavExample, numbered: PageNavNumbered, composed: PageNavComposed },
 	grid: { default: GridExample, 'narrow-columns': GridNarrowColumns, composed: GridComposed },
 	slider: { default: SliderExample, pictures: SliderPictures, composed: SliderComposed },
 	'grid-slider': { default: GridSliderExample, centered: GridSliderCentered, composed: GridSliderComposed },

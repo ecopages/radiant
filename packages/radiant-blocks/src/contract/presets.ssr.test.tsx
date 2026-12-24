@@ -95,6 +95,15 @@ import {
 	RbNumbersItems,
 } from '../blocks/numbers/numbers';
 import {
+	RbPageNav,
+	RbPageNavGap,
+	RbPageNavNext,
+	RbPageNavPage,
+	RbPageNavPages,
+	RbPageNavPrevious,
+	RbPageNavStep,
+} from '../blocks/page-nav/page-nav';
+import {
 	RbPeople,
 	RbPeopleIntro,
 	RbPeopleItems,
@@ -552,6 +561,56 @@ const cases: [block: string, preset: () => JsxRenderable, composed: () => JsxRen
 					</RbNumber>
 				</RbNumbersItems>
 			</RbNumbers>
+		),
+	],
+	[
+		'page-nav',
+		() => (
+			<RbPageNav
+				label="Label"
+				previousLabel="Previous"
+				nextLabel="Next"
+				previous={{ href: '#before', title: 'Before' }}
+				next={{ href: '#after', title: 'After' }}
+				page={3}
+				pageCount={9}
+				getHref={(page) => `#${page}`}
+				pageLabel={(page) => `Page ${page}`}
+			/>
+		),
+		() => (
+			<RbPageNav label="Label">
+				<RbPageNavPrevious href="#before" label="Previous">
+					Before
+				</RbPageNavPrevious>
+				<RbPageNavNext href="#after" label="Next">
+					After
+				</RbPageNavNext>
+				<RbPageNavPages>
+					<RbPageNavStep direction="previous" href="#2">
+						Previous
+					</RbPageNavStep>
+					<RbPageNavPage href="#1" aria-label="Page 1">
+						{1}
+					</RbPageNavPage>
+					<RbPageNavPage href="#2" aria-label="Page 2">
+						{2}
+					</RbPageNavPage>
+					<RbPageNavPage href="#3" current aria-label="Page 3">
+						{3}
+					</RbPageNavPage>
+					<RbPageNavPage href="#4" aria-label="Page 4">
+						{4}
+					</RbPageNavPage>
+					<RbPageNavGap />
+					<RbPageNavPage href="#9" aria-label="Page 9">
+						{9}
+					</RbPageNavPage>
+					<RbPageNavStep direction="next" href="#4">
+						Next
+					</RbPageNavStep>
+				</RbPageNavPages>
+			</RbPageNav>
 		),
 	],
 	[

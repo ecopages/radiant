@@ -533,6 +533,10 @@
 			"types": "./dist/components/ui/pagination/index.d.ts",
 			"import": "./dist/components/ui/pagination/index.js"
 		},
+		"./pagination/view": {
+			"types": "./dist/components/ui/pagination/view.d.ts",
+			"import": "./dist/components/ui/pagination/view.js"
+		},
 		"./pagination/styles.css": {
 			"default": "./dist/components/ui/pagination/pagination.css"
 		},

@@ -140,6 +140,19 @@
 				"@ecopages/radiant-blocks/numbers/styles.css"
 			]
 		},
+		"page-nav": {
+			"components": [
+				"item",
+				"pagination"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/item/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/pagination/styles.css",
+				"@ecopages/radiant-blocks/page-nav/styles.css"
+			]
+		},
 		"people": {
 			"components": [
 				"headline",

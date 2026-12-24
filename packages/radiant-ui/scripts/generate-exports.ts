@@ -4,7 +4,7 @@
  *
  * Run with: bun run generate:exports
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { listEntryFolders, writeIfChanged, writePackageExports } from '../../../scripts/package-exports.ts';
 import {
@@ -126,6 +126,13 @@ function buildExportsMap(components: string[]): Record<string, unknown> {
 			types: `./dist/components/ui/${name}/index.d.ts`,
 			import: `./dist/components/ui/${name}/index.js`,
 		};
+		/** The parts of a component that need no custom element, loaded without registering one. */
+		if (existsSync(path.join(UI_DIR, name, 'view.ts'))) {
+			exports[`./${name}/view`] = {
+				types: `./dist/components/ui/${name}/view.d.ts`,
+				import: `./dist/components/ui/${name}/view.js`,
+			};
+		}
 		Object.assign(exports, buildComponentStyleExports(name));
 	}
 

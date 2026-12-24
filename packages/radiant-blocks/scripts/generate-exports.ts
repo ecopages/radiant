@@ -10,7 +10,7 @@ import { listEntryFolders, writeIfChanged, writePackageExports } from '../../../
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BLOCKS_DIR = path.join(ROOT, 'src', 'blocks');
 const UI_STYLES = path.join(ROOT, '..', 'radiant-ui', 'src', 'styles', 'style-dependencies.json');
-const UI_IMPORT = /import\s+\{[^}]*\}\s+from\s+'@ecopages\/radiant-ui\/([\w-]+)'/g;
+const UI_IMPORT = /import\s+\{[^}]*\}\s+from\s+'@ecopages\/radiant-ui\/([\w-]+)(?:\/view)?'/g;
 const LOCAL_IMPORT = /from\s+'(\.{1,2}\/[^']+)'/g;
 
 type UiStyles = { components: Record<string, { styles: string[] } | undefined> };
