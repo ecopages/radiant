@@ -27,7 +27,9 @@ import {
 	isJsxNodeLike,
 	isReactiveChildSource,
 	isTemplateResultLike,
+	readKeys,
 	unwrapKeyedValue,
+	withKeys,
 } from './runtime-helpers.ts';
 import type {
 	ChildRange,
@@ -57,18 +59,13 @@ export function hydrateMountedRangeContent(
 	bindingBaseIndex: number,
 ): MountedRangeContent {
 	const nextValue = unwrapKeyedValue(value);
+	const mounted = isReactiveChildSource(nextValue)
+		? hydrateReactiveChildSource(range, nextValue, mountedContentFromNodes(existingNodes), rootTarget, (snapshot) =>
+				hydrateMountedRangeContent(range, snapshot, existingNodes, rootTarget, 0),
+			)
+		: hydrateMountedRangeContentSnapshot(range, nextValue, existingNodes, rootTarget, bindingBaseIndex);
 
-	if (isReactiveChildSource(nextValue)) {
-		return hydrateReactiveChildSource(
-			range,
-			nextValue,
-			mountedContentFromNodes(existingNodes),
-			rootTarget,
-			(snapshot) => hydrateMountedRangeContent(range, snapshot, existingNodes, rootTarget, 0),
-		);
-	}
-
-	return hydrateMountedRangeContentSnapshot(range, nextValue, existingNodes, rootTarget, bindingBaseIndex);
+	return withKeys(mounted, readKeys(value));
 }
 
 function hydrateMountedRangeContentSnapshot(

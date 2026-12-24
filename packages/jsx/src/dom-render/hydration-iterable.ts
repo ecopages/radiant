@@ -15,7 +15,15 @@ import { hydrateMountedRangeContent } from './hydration-mounted-range.ts';
 import { disposeMountedRangeContent, disposeTemplateInstance } from './mounted-disposal.ts';
 import { bracketNodes, createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
-import { canRenderAsTextNode, getKeyedChildren, isReactiveChildSource, unwrapKeyedValue } from './runtime-helpers.ts';
+import {
+	canRenderAsTextNode,
+	getKeyedChildren,
+	isReactiveChildSource,
+	readKeys,
+	unwrapKeyedValue,
+	unwrapListEntry,
+	withKeys,
+} from './runtime-helpers.ts';
 import { isKeyedJsxValue } from '../types/renderable-guards.ts';
 import type { DeferredPropertyBinding, MountedRangeContent, MountedRangeRecord, TemplateInstance } from './types.ts';
 
@@ -203,9 +211,12 @@ function adoptHydratedIterableRoot(
 
 	for (const [index, child] of children.entries()) {
 		const record = createHydratedRangeRecord(child.nodes, children[index + 1]?.nodes[0] ?? endMarker, target);
-		record.mounted =
+		const mounted =
 			child.mounted ??
-			(child.instance ? { instance: child.instance, kind: 'template' } : mountedContentFromNodes(child.nodes));
+			(child.instance
+				? ({ instance: child.instance, kind: 'template' } as const)
+				: mountedContentFromNodes(child.nodes));
+		record.mounted = withKeys(mounted, readKeys(unwrapListEntry(jsxChildren[index])));
 		records.push(record);
 	}
 

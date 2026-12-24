@@ -354,14 +354,22 @@ export type ReactiveChildSource = SignalLike | SubscribableJsxValue;
  * it can reconcile templates, keyed lists, indexed lists, text nodes, and
  * subscribable values using the same update entrypoint.
  */
-export type MountedRangeContent =
+export type MountedRangeContent = (
 	| MountedEmpty
 	| MountedKeyedList
 	| MountedMixedList
 	| MountedNodes
 	| MountedSubscription
 	| MountedTemplate
-	| MountedText;
+	| MountedText
+) & {
+	/**
+	 * The keys around the value it was rendered from, outermost first. A value with other keys replaces the content.
+	 *
+	 * @remarks The key that a list matches a record by is not among them.
+	 */
+	keys?: readonly JsxKey[];
+};
 
 /**
  * Mounted representation for the current render root.
