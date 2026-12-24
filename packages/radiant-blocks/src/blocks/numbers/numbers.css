@@ -20,12 +20,13 @@
 
 	.rb-numbers__item {
 		display: flex;
-		flex-direction: column-reverse;
-		justify-content: flex-end;
+		flex-direction: column;
 		gap: var(--space-1);
 	}
 
+	/** Shown above its label, which comes first in the list for a screen reader. */
 	.rb-numbers__value {
+		order: -1;
 		margin: 0;
 		font-family: var(--font-heading);
 		font-size: var(--rb-numbers-size, clamp(2rem, 1.5rem + 2cqi, 3rem));
@@ -50,6 +51,11 @@
 	}
 
 	.rb-numbers--center {
+		text-align: center;
+	}
+
+	.rb-numbers--center .rui-heading {
+		align-items: center;
 		text-align: center;
 	}
 }

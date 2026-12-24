@@ -7,7 +7,14 @@ import { StoryPicture } from '../../lib/story-media';
 import './listing.css';
 import {
 	RbListing,
+	RbListingCard,
+	RbListingCardContent,
+	RbListingCardHeader,
+	RbListingCardMedia,
+	RbListingCardTitle,
 	RbListingDetails,
+	RbListingGroup,
+	RbListingGroupTitle,
 	RbListingIntro,
 	RbListingItem,
 	RbListingItems,
@@ -165,6 +172,66 @@ export const Composed: Story = {
 			<RbListingMore>
 				<a href="#all">All posts</a>
 			</RbListingMore>,
+		],
+	},
+};
+
+export const ComposedCards: Story = {
+	args: {
+		title: undefined,
+		items: undefined,
+		more: undefined,
+		arrangement: 'cards',
+		children: [
+			<RbListingIntro title="From the shelf" />,
+			<RbListingItems>
+				<RbListingCard interactive>
+					<RbListingCardMedia>
+						<StoryPicture label="A cup" />
+					</RbListingCardMedia>
+					<RbListingCardHeader>
+						<RbListingCardTitle href="#cup">Morning cup</RbListingCardTitle>
+						<RbListingDetails>28 euro</RbListingDetails>
+					</RbListingCardHeader>
+					<RbListingCardContent>
+						<RbListingSummary>Holds a quarter of a litre.</RbListingSummary>
+					</RbListingCardContent>
+				</RbListingCard>
+				<RbListingCard>
+					<RbListingCardHeader>
+						<RbListingCardTitle href="#bowl">Serving bowl</RbListingCardTitle>
+						<RbListingDetails>64 euro</RbListingDetails>
+					</RbListingCardHeader>
+					<RbListingCardContent>
+						<a href="#care">How to care for it</a>
+					</RbListingCardContent>
+				</RbListingCard>
+			</RbListingItems>,
+		],
+	},
+};
+
+export const ComposedGroups: Story = {
+	args: {
+		title: undefined,
+		items: undefined,
+		more: undefined,
+		arrangement: 'compact',
+		children: [
+			<RbListingIntro title="Writing" />,
+			<RbListingGroup>
+				<RbListingGroupTitle>2026</RbListingGroupTitle>
+				<RbListingItems>
+					<RbListingItem>
+						<RbListingText>
+							<RbListingTitle as="h4" href="#kiln">
+								What a kiln teaches about waiting
+							</RbListingTitle>
+							<RbListingDetails>14 March</RbListingDetails>
+						</RbListingText>
+					</RbListingItem>
+				</RbListingItems>
+			</RbListingGroup>,
 		],
 	},
 };

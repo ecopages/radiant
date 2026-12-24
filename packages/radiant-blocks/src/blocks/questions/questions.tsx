@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbQuestionData = {
@@ -79,7 +79,7 @@ export function RbQuestions({
 }
 
 /** The heading over the questions, or nothing when it has no part of one. */
-export function RbQuestionsIntro(props: Partial<Omit<RbIntroProps, 'align'>>) {
+export function RbQuestionsIntro(props: Omit<RbIntroPartProps, 'align'>) {
 	return <Intro {...props} />;
 }
 

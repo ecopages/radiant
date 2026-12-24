@@ -14,4 +14,4 @@ export {
 	type RbSiteFooterPresetProps,
 	type RbSiteFooterProps,
 } from './site-footer';
-export type { RbLink, RbTitleLevel } from '../../lib/block-props';
+export type { RbLink, RbPartProps, RbTitleLevel } from '../../lib/block-props';

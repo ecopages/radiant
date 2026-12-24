@@ -12,4 +12,4 @@ export {
 	type RbLinkListPresetProps,
 	type RbLinkListProps,
 } from './link-list';
-export type { RbAlign, RbLink, RbTitleLevel } from '../../lib/block-props';
+export type { RbAlign, RbIntroPartProps, RbIntroProps, RbLink, RbPartProps, RbTitleLevel } from '../../lib/block-props';

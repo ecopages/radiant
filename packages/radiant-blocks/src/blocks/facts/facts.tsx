@@ -1,7 +1,7 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
-import type { RbIntroProps, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type { RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbFactData = {
@@ -94,7 +94,7 @@ export function RbFacts({
 }
 
 /** The heading over the groups, or nothing when it has no part of one. */
-export function RbFactsIntro(props: Partial<Omit<RbIntroProps, 'align'>>) {
+export function RbFactsIntro(props: Omit<RbIntroPartProps, 'align'>) {
 	return <Intro size="md" {...props} />;
 }
 
@@ -103,12 +103,12 @@ export function RbFactGroup({ class: className, ...props }: RbPartProps<HTMLDivE
 	return <div {...props} class={cx('rb-facts__group', className)} />;
 }
 
-export function RbFactGroupTitle({ as = 'h3', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
-	return (
-		<RuiHeadline as={as} size={false} class="rb-facts__group-title">
-			{children}
-		</RuiHeadline>
-	);
+export function RbFactGroupTitle({
+	as = 'h3',
+	class: className,
+	...props
+}: RbPartProps<HTMLHeadingElement> & { as?: RbTitleLevel }) {
+	return <RuiHeadline {...props} as={as} size={false} class={cx('rb-facts__group-title', className)} />;
 }
 
 /** The description list. Holds `RbFact` parts. */

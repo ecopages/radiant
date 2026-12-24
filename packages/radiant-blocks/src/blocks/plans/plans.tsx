@@ -3,7 +3,14 @@ import { RuiCard, RuiCardContent, RuiCardFooter, RuiCardHeader } from '@ecopages
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
 import { RuiIconCheck } from '@ecopages/radiant-ui/icons';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type {
+	RbAlign,
+	RbIntroPartProps,
+	RbIntroProps,
+	RbPartProps,
+	RbRootProps,
+	RbTitleLevel,
+} from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbPlanData = {
@@ -36,7 +43,7 @@ export type RbPlansPresetProps = Partial<RbIntroProps> & {
 export type RbPlansComposedProps = {
 	/** `RbPlansIntro`, `RbPlansItems` and `RbPlansNote`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbPlansIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbPlansIntro` included. Default: `start`. */
 	align?: RbAlign;
 	plans?: never;
 	nameAs?: never;
@@ -107,7 +114,7 @@ export function RbPlans({
 }
 
 /** The heading over the plans, or nothing when it has no part of one. */
-export function RbPlansIntro(props: Partial<RbIntroProps>) {
+export function RbPlansIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 
@@ -122,33 +129,27 @@ export function RbPlansNote({ class: className, ...props }: RbPartProps<HTMLPara
 }
 
 /** One plan, as an item of `RbPlansItems`. */
-export function RbPlan({
-	featured,
-	class: className,
-	children,
-}: {
-	featured?: boolean;
-	class?: string;
-	children: JsxRenderable;
-}) {
+export function RbPlan({ featured, class: className, ...props }: RbPartProps<HTMLLIElement> & { featured?: boolean }) {
 	return (
-		<RuiCard as="li" class={cx('rb-plans__item', featured ? 'rb-plans__item--featured' : undefined, className)}>
-			{children}
-		</RuiCard>
+		<RuiCard
+			{...props}
+			as="li"
+			class={cx('rb-plans__item', featured ? 'rb-plans__item--featured' : undefined, className)}
+		/>
 	);
 }
 
 /** The top of a plan: name, badge, price and sentence. */
-export function RbPlanHeader({ children }: { children: JsxRenderable }) {
-	return <RuiCardHeader>{children}</RuiCardHeader>;
+export function RbPlanHeader(props: RbPartProps<HTMLDivElement>) {
+	return <RuiCardHeader {...props} />;
 }
 
-export function RbPlanName({ as = 'h3', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
-	return (
-		<RuiHeadline as={as} size={false} class="rb-plans__name">
-			{children}
-		</RuiHeadline>
-	);
+export function RbPlanName({
+	as = 'h3',
+	class: className,
+	...props
+}: RbPartProps<HTMLHeadingElement> & { as?: RbTitleLevel }) {
+	return <RuiHeadline {...props} as={as} size={false} class={cx('rb-plans__name', className)} />;
 }
 
 /** Why to choose this plan. Set `featured` on its `RbPlan` to make it stand out. */
@@ -157,9 +158,14 @@ export function RbPlanBadge({ class: className, ...props }: RbPartProps<HTMLPara
 }
 
 /** The price, written the way it should read, and what it is for. */
-export function RbPlanPrice({ per, children }: { per?: JsxRenderable; children: JsxRenderable }) {
+export function RbPlanPrice({
+	per,
+	class: className,
+	children,
+	...props
+}: RbPartProps<HTMLParagraphElement> & { per?: JsxRenderable }) {
 	return (
-		<p class="rb-plans__price">
+		<p {...props} class={cx('rb-plans__price', className)}>
 			<span class="rb-plans__amount">{children}</span> {per}
 		</p>
 	);
@@ -170,9 +176,9 @@ export function RbPlanText({ class: className, ...props }: RbPartProps<HTMLParag
 }
 
 /** What a plan includes. Holds `RbPlanInclude` parts. */
-export function RbPlanIncludes({ children }: { children: JsxRenderable }) {
+export function RbPlanIncludes({ children, ...props }: RbPartProps<HTMLDivElement>) {
 	return (
-		<RuiCardContent>
+		<RuiCardContent {...props}>
 			<ul class="rb-plans__includes" role="list">
 				{children}
 			</ul>
@@ -180,9 +186,9 @@ export function RbPlanIncludes({ children }: { children: JsxRenderable }) {
 	);
 }
 
-export function RbPlanInclude({ children }: { children: JsxRenderable }) {
+export function RbPlanInclude({ children, ...props }: RbPartProps<HTMLLIElement>) {
 	return (
-		<li>
+		<li {...props}>
 			<RuiIconCheck />
 			<span>{children}</span>
 		</li>
@@ -190,8 +196,8 @@ export function RbPlanInclude({ children }: { children: JsxRenderable }) {
 }
 
 /** The link or button at the foot of a plan. */
-export function RbPlanAction({ children }: { children: JsxRenderable }) {
-	return <RuiCardFooter>{children}</RuiCardFooter>;
+export function RbPlanAction(props: RbPartProps<HTMLDivElement>) {
+	return <RuiCardFooter {...props} />;
 }
 
 function PresetPlan({

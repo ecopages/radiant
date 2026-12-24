@@ -7,4 +7,4 @@ export {
 	type RbGridPresetProps,
 	type RbGridProps,
 } from './grid';
-export type { RbAlign, RbTitleLevel } from '../../lib/block-props';
+export type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbTitleLevel } from '../../lib/block-props';

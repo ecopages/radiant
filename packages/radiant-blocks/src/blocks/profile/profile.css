@@ -58,11 +58,24 @@
 		justify-content: center;
 	}
 
+	.rb-profile--center {
+		text-align: center;
+	}
+
+	.rb-profile--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+
 	@container rb-profile (inline-size >= 40rem) {
 		.rb-profile:not(.rb-profile--center) > .rb-profile__inner:has(> .rb-profile__media) {
 			grid-template-columns: var(--rb-profile-portrait) minmax(0, 1fr);
 			align-items: center;
 			gap: var(--space-8);
+		}
+
+		.rb-profile:not(.rb-profile--center) > .rb-profile__inner:has(> .rb-profile__content ~ .rb-profile__media) {
+			grid-template-columns: minmax(0, 1fr) var(--rb-profile-portrait);
 		}
 	}
 }

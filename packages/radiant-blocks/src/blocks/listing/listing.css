@@ -25,8 +25,15 @@
 		list-style: none;
 	}
 
+	/** Isolated, so what the item raises over the title link stays under what is around the item. */
 	.rb-listing__item {
 		position: relative;
+		isolation: isolate;
+	}
+
+	.rb-listing__item :is(a, button, input, select, textarea, summary, label, [tabindex]):not(.rb-listing__title a) {
+		position: relative;
+		z-index: 1;
 	}
 
 	.rb-listing__media {
@@ -80,8 +87,8 @@
 		outline-offset: var(--focus-ring-offset);
 	}
 
-	/** The card draws the ring itself. */
-	.rb-listing--cards .rb-listing__title a:focus-visible::after {
+	/** An interactive card draws the ring itself. */
+	.rb-listing--cards .rui-card--interactive .rb-listing__title a:focus-visible::after {
 		outline: none;
 	}
 
@@ -174,6 +181,15 @@
 
 	.rb-listing--center .rb-listing__labels {
 		justify-content: center;
+	}
+
+	.rb-listing--center {
+		text-align: center;
+	}
+
+	.rb-listing--center .rui-heading {
+		align-items: center;
+		text-align: center;
 	}
 
 	@container rb-listing (inline-size >= 40rem) {

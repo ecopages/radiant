@@ -80,22 +80,31 @@ export function RbLogosItems({ class: className, ...props }: RbPartProps<HTMLULi
 	return <ul {...props} class={cx('rb-logos__items', className)} role="list" />;
 }
 
-/** One logo, a link with `href`. Its content is the picture. */
+/** One logo, a link with `href`. Its content is the picture. Other props go to the logo, inside its list item. */
 export function RbLogo({
 	name,
 	ratio = 1,
 	href,
+	class: className,
 	children,
-}: Pick<RbLogoData, 'name' | 'ratio' | 'href'> & { children: JsxRenderable }) {
+	...props
+}: Omit<RbPartProps<HTMLAnchorElement>, 'style'> &
+	Pick<RbLogoData, 'name' | 'ratio' | 'href'> & { children: JsxRenderable }) {
 	const size = { '--_width': Math.sqrt(ratio), '--_height': 1 / Math.sqrt(ratio) };
 	return (
 		<li>
 			{href ? (
-				<a class="rb-logos__item" href={href} aria-label={name} style={size}>
+				<a {...props} class={cx('rb-logos__item', className)} href={href} aria-label={name} style={size}>
 					{children}
 				</a>
 			) : (
-				<span class="rb-logos__item" role="img" aria-label={name} style={size}>
+				<span
+					{...(props as RbPartProps<HTMLSpanElement>)}
+					class={cx('rb-logos__item', className)}
+					role="img"
+					aria-label={name}
+					style={size}
+				>
 					{children}
 				</span>
 			)}

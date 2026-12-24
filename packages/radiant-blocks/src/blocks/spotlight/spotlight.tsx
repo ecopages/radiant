@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 /** The preset: the whole block from its props. */
@@ -10,14 +10,15 @@ export type RbSpotlightPresetProps = Omit<RbIntroProps, 'align'> & {
 	/** Date, price or place, already written the way they should read. */
 	details?: JsxRenderable[];
 	/** More about it, usually an `RbProse` or an `RbFacts`. */
-	children?: JsxRenderable;
+	body?: JsxRenderable;
 	/** A few words someone said about it. */
 	quote?: { text: JsxRenderable; source: JsxRenderable };
 	/** Links or buttons, such as one per shop. */
 	actions?: JsxRenderable;
+	children?: never;
 };
 
-/** The composed form: the parts, written out. It is the form without a `title`. */
+/** The composed form: the parts, written out. */
 export type RbSpotlightComposedProps = {
 	/** `RbSpotlightMedia` and `RbSpotlightContent`. */
 	children: JsxRenderable;
@@ -29,6 +30,7 @@ export type RbSpotlightComposedProps = {
 	details?: never;
 	quote?: never;
 	actions?: never;
+	body?: never;
 };
 
 export type RbSpotlightProps = RbRootProps &
@@ -61,6 +63,7 @@ export function RbSpotlight({
 	mediaSide = 'start',
 	details = [],
 	children,
+	body,
 	quote,
 	actions,
 	class: className,
@@ -69,29 +72,22 @@ export function RbSpotlight({
 	return (
 		<section {...props} class={cx('rb-spotlight', mediaSide === 'end' && 'rb-spotlight--media-end', className)}>
 			<div class="rb-spotlight__inner">
-				{title === undefined
-					? children
-					: [
-							<RbSpotlightMedia>{media}</RbSpotlightMedia>,
-							<RbSpotlightContent>
-								<RbSpotlightIntro
-									title={title}
-									titleAs={titleAs}
-									eyebrow={eyebrow}
-									description={description}
-								/>
-								{details.length > 0 ? (
-									<RbSpotlightDetails>
-										{details.map((detail) => (
-											<RbSpotlightDetail>{detail}</RbSpotlightDetail>
-										))}
-									</RbSpotlightDetails>
-								) : null}
-								{children}
-								{quote ? <RbSpotlightQuote source={quote.source}>{quote.text}</RbSpotlightQuote> : null}
-								{actions ? <RbSpotlightActions>{actions}</RbSpotlightActions> : null}
-							</RbSpotlightContent>,
-						]}
+				{children ?? [
+					<RbSpotlightMedia>{media}</RbSpotlightMedia>,
+					<RbSpotlightContent>
+						<RbSpotlightIntro title={title} titleAs={titleAs} eyebrow={eyebrow} description={description} />
+						{details.length > 0 ? (
+							<RbSpotlightDetails>
+								{details.map((detail) => (
+									<RbSpotlightDetail>{detail}</RbSpotlightDetail>
+								))}
+							</RbSpotlightDetails>
+						) : null}
+						{body}
+						{quote ? <RbSpotlightQuote source={quote.source}>{quote.text}</RbSpotlightQuote> : null}
+						{actions ? <RbSpotlightActions>{actions}</RbSpotlightActions> : null}
+					</RbSpotlightContent>,
+				]}
 			</div>
 		</section>
 	);
@@ -108,7 +104,7 @@ export function RbSpotlightContent({ class: className, ...props }: RbPartProps<H
 }
 
 /** Title, eyebrow and description. */
-export function RbSpotlightIntro(props: Partial<Omit<RbIntroProps, 'align'>>) {
+export function RbSpotlightIntro(props: Omit<RbIntroPartProps, 'align'>) {
 	return <Intro {...props} />;
 }
 
@@ -122,9 +118,14 @@ export function RbSpotlightDetail(props: RbPartProps<HTMLLIElement>) {
 }
 
 /** A few words someone said about it, and who. */
-export function RbSpotlightQuote({ source, children }: { source: JsxRenderable; children: JsxRenderable }) {
+export function RbSpotlightQuote({
+	source,
+	class: className,
+	children,
+	...props
+}: RbPartProps & { source: JsxRenderable }) {
 	return (
-		<figure class="rb-spotlight__quote">
+		<figure {...props} class={cx('rb-spotlight__quote', className)}>
 			<blockquote>{children}</blockquote>
 			<figcaption>{source}</figcaption>
 		</figure>

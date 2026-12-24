@@ -6,4 +6,4 @@ export {
 	type RbFigurePresetProps,
 	type RbFigureProps,
 } from './figure';
-export type { RbAlign } from '../../lib/block-props';
+export type { RbAlign, RbPartProps } from '../../lib/block-props';

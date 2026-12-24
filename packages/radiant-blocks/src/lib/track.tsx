@@ -1,5 +1,7 @@
 import type { JsxRenderable } from '@ecopages/jsx';
+import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiScrollArea } from '@ecopages/radiant-ui/scroll-area';
+import type { RbPartProps } from './block-props';
 
 export type RbTrackProps = {
 	/** What is in the track; its accessible name, read when focus reaches it. */
@@ -13,12 +15,15 @@ export type RbTrackProps = {
 	nextLabel?: string;
 };
 
-type TrackProps = RbTrackProps & { block: string; children: JsxRenderable };
+/** Native props of a slider's track part, which go to the element around the region and its buttons. */
+export type RbTrackPartProps = RbTrackProps & RbPartProps<HTMLDivElement> & { children: JsxRenderable };
+
+type TrackProps = RbTrackPartProps & { block: string };
 
 /** A list in a region that scrolls sideways, which takes focus so the arrow keys scroll it. */
-export function Track({ block, children, label, previousLabel, nextLabel }: TrackProps) {
+export function Track({ block, children, label, previousLabel, nextLabel, class: className, ...props }: TrackProps) {
 	return (
-		<div class={`rb-${block}__viewport`}>
+		<div {...props} class={cx(`rb-${block}__viewport`, className)}>
 			{previousLabel && nextLabel ? (
 				<div class={`rb-${block}__buttons`} data-rb-arrows hidden>
 					<button type="button" class={`rb-${block}__button`} aria-label={previousLabel}>

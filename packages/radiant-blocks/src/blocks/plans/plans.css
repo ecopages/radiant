@@ -109,4 +109,9 @@
 	.rb-plans--center .rb-plans__includes svg {
 		display: none;
 	}
+
+	.rb-plans--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
 }

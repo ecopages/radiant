@@ -21,7 +21,7 @@
 		max-inline-size: var(--rb-hero-measure);
 	}
 
-	.rb-hero__content > .rui-heading {
+	.rb-hero__content .rui-heading {
 		--heading-title-font-size: var(--rb-hero-title-size, clamp(2.25rem, 1.5rem + 3.5cqi, 4rem));
 		--heading-title-leading: 1.05;
 	}
@@ -64,6 +64,15 @@
 
 	.rb-hero--center .rb-hero__actions {
 		justify-content: center;
+	}
+
+	.rb-hero--center {
+		text-align: center;
+	}
+
+	.rb-hero--center .rui-heading {
+		align-items: center;
+		text-align: center;
 	}
 
 	@container rb-hero (inline-size >= 48rem) {

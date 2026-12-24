@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbGalleryItemData = { media: JsxRenderable; caption?: JsxRenderable };
@@ -16,7 +16,7 @@ export type RbGalleryPresetProps = Partial<RbIntroProps> & {
 export type RbGalleryComposedProps = {
 	/** `RbGalleryIntro` and `RbGalleryItems`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbGalleryIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbGalleryIntro` included. Default: `start`. */
 	align?: RbAlign;
 	items?: never;
 	title?: never;
@@ -80,7 +80,7 @@ export function RbGallery({
 }
 
 /** The heading over the pictures, or nothing when it has no part of one. */
-export function RbGalleryIntro(props: Partial<RbIntroProps>) {
+export function RbGalleryIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 

@@ -1,7 +1,14 @@
-import type { JsxRenderable } from '@ecopages/jsx';
+import type { JsxElementProps, JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
 import { RuiHeadline } from '@ecopages/radiant-ui/headline';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps, RbTitleLevel } from '../../lib/block-props';
+import type {
+	RbAlign,
+	RbIntroPartProps,
+	RbIntroProps,
+	RbPartProps,
+	RbRootProps,
+	RbTitleLevel,
+} from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbPointData = {
@@ -26,7 +33,7 @@ export type RbPointsPresetProps = Partial<RbIntroProps> & {
 export type RbPointsComposedProps = {
 	/** `RbPointsIntro` and `RbPointsItems`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbPointsIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbPointsIntro` included. Default: `start`. */
 	align?: RbAlign;
 	points?: never;
 	/** Set `numbered` on `RbPointsItems`. */
@@ -96,28 +103,23 @@ export function RbPoints({
 }
 
 /** The heading over the points, or nothing when it has no part of one. */
-export function RbPointsIntro(props: Partial<RbIntroProps>) {
+export function RbPointsIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 
-/** The grid of points, an ordered list when `numbered`. Holds `RbPoint` parts. */
+/** The grid of points, an ordered list when `numbered`, which counts from `start`. Holds `RbPoint` parts. */
 export function RbPointsItems({
 	numbered,
+	start,
+	style,
 	class: className,
-	children,
-}: {
-	numbered?: boolean;
-	class?: string;
-	children: JsxRenderable;
-}) {
+	...props
+}: RbPartProps<HTMLOListElement> & { numbered?: boolean; start?: number }) {
+	const shared = { ...props, class: cx('rb-points__items', className), role: 'list' as const };
 	return numbered ? (
-		<ol class={cx('rb-points__items', className)} role="list">
-			{children}
-		</ol>
+		<ol {...shared} start={start} style={start === undefined ? style : countingFrom(start, style)} />
 	) : (
-		<ul class={cx('rb-points__items', className)} role="list">
-			{children}
-		</ul>
+		<ul {...(shared as RbPartProps<HTMLUListElement>)} style={style as RbPartProps<HTMLUListElement>['style']} />
 	);
 }
 
@@ -130,14 +132,24 @@ export function RbPointMedia({ class: className, ...props }: RbPartProps<HTMLDiv
 	return <div {...props} class={cx('rb-points__media', className)} aria-hidden="true" />;
 }
 
-export function RbPointTitle({ as = 'h3', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
-	return (
-		<RuiHeadline as={as} size={false} class="rb-points__title">
-			{children}
-		</RuiHeadline>
-	);
+export function RbPointTitle({
+	as = 'h3',
+	class: className,
+	...props
+}: RbPartProps<HTMLHeadingElement> & { as?: RbTitleLevel }) {
+	return <RuiHeadline {...props} as={as} size={false} class={cx('rb-points__title', className)} />;
 }
 
 export function RbPointText({ class: className, ...props }: RbPartProps<HTMLParagraphElement>) {
 	return <p {...props} class={cx('rb-points__text', className)} />;
+}
+
+/**
+ * The style of a list that counts from `start`.
+ *
+ * @remarks The numbers are drawn by the stylesheet, from a counter that the `start` attribute does not move.
+ */
+function countingFrom(start: number, style: JsxElementProps<HTMLOListElement>['style']) {
+	const counter = `rb-point ${start - 1}`;
+	return typeof style === 'string' ? `${style};counter-reset:${counter}` : { ...style, 'counter-reset': counter };
 }

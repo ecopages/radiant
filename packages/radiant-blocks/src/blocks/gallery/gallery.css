@@ -46,7 +46,20 @@
 		font-size: var(--text-sm);
 	}
 
+	.rb-gallery__caption:first-child {
+		margin-block: 0 var(--space-2);
+	}
+
 	.rb-gallery--center .rb-gallery__caption {
+		text-align: center;
+	}
+
+	.rb-gallery--center {
+		text-align: center;
+	}
+
+	.rb-gallery--center .rui-heading {
+		align-items: center;
 		text-align: center;
 	}
 }

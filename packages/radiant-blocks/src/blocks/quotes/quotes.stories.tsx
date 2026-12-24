@@ -4,7 +4,16 @@ import '@ecopages/radiant-ui/avatar/styles.css';
 import '@ecopages/radiant-ui/heading/styles.css';
 import '@ecopages/radiant-ui/headline/styles.css';
 import './quotes.css';
-import { RbQuote, RbQuoteSource, RbQuoteText, RbQuotes, RbQuotesItems } from './quotes';
+import {
+	RbQuote,
+	RbQuoteName,
+	RbQuotePerson,
+	RbQuoteRole,
+	RbQuoteSource,
+	RbQuoteText,
+	RbQuotes,
+	RbQuotesItems,
+} from './quotes';
 
 const meta = {
 	title: 'Blocks/Quotes',
@@ -49,7 +58,12 @@ export const Composed: Story = {
 			<RbQuotesItems>
 				<RbQuote>
 					<RbQuoteText>She gave the chair back and it was still my grandfather's chair.</RbQuoteText>
-					<RbQuoteSource role="Owner of one chair">Katherine Osei</RbQuoteSource>
+					<RbQuoteSource>
+						<RbQuotePerson>
+							<RbQuoteName>Katherine Osei</RbQuoteName>
+							<RbQuoteRole>Owner of one chair</RbQuoteRole>
+						</RbQuotePerson>
+					</RbQuoteSource>
 				</RbQuote>
 			</RbQuotesItems>,
 			<p>

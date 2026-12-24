@@ -46,6 +46,23 @@ Every block except `prose` also exports its parts, such as `RbPlan` and `RbHeroC
 </RbHero>
 ```
 
+Where a preset takes `children`, you wrote the parts. That is why the longer text of `article`, `profile` and `spotlight` is the `body` prop.
+
+Each part takes the native props of the element it draws, and `class`. Their types are exported by each block: `RbPartProps`, `RbIntroProps`, `RbIntroPartProps` and, for the two sliders, `RbTrackProps`.
+
+An intro part, such as `RbHeroIntro`, draws the eyebrow, title and description in that order, and takes `titleId` for `aria-labelledby`. To put them in another order or to add to them, write a [`RuiHeading`](../radiant-ui/README.md) with its parts in its place:
+
+```tsx
+<RbHeroContent>
+	<RuiHeading size="xl">
+		<RuiHeadingTitle as="h1">Clay, slowly</RuiHeadingTitle>
+		<RuiHeadingEyebrow>Evening classes</RuiHeadingEyebrow>
+	</RuiHeading>
+</RbHeroContent>
+```
+
+`align="center"` on a block centers its heading and whatever you write in it.
+
 ## The contract
 
 Every block keeps these rules, and `src/contract` tests each of them on every story of every block.
@@ -65,7 +82,7 @@ Every block keeps these rules, and `src/contract` tests each of them on every st
 
 1. Check that a prop on an existing block is not enough. A block is a new arrangement of content, not a new subject: posts, books and events are all a listing.
 2. Write the stories first, in `src/blocks/<name>/<name>.stories.tsx`, for two different kinds of site. They are also the cases the contract is tested on, so describe them with `args` and not `render`, and list `align` in `argTypes` when the block takes it.
-3. Write `<name>.tsx` and `index.ts`. Export its parts and build the props form only from them, and add a `Composed` story. Start from `RbRootProps` and `RbIntroProps` in `src/lib/block-props.ts`, and open with `Intro` when the block has a heading.
+3. Write `<name>.tsx` and `index.ts`. Export its parts and build the props form only from them, and add a `Composed` story. Start from `RbRootProps`, `RbIntroProps` and `RbPartProps` in `src/lib/block-props.ts`, and open with `Intro` when the block has a heading. Give every part the native props of its element, and add the block to `src/contract/presets.ssr.test.tsx`.
 4. Write `<name>.css` as plain CSS, since nothing compiles it.
 5. Run `pnpm run generate:exports`, which writes the package's exports and the style manifest.
 6. Look at it in Storybook (`pnpm dev:ui` in the repository root), in two themes, light and dark, at a narrow and a wide width.

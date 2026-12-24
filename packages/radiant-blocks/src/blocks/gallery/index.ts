@@ -10,4 +10,4 @@ export {
 	type RbGalleryPresetProps,
 	type RbGalleryProps,
 } from './gallery';
-export type { RbAlign, RbTitleLevel } from '../../lib/block-props';
+export type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbTitleLevel } from '../../lib/block-props';

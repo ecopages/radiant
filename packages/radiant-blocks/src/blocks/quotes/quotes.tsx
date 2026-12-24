@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 export type RbQuoteData = {
@@ -26,7 +26,7 @@ export type RbQuotesPresetProps = Partial<RbIntroProps> & {
 export type RbQuotesComposedProps = {
 	/** `RbQuotesIntro` and `RbQuotesItems`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbQuotesIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbQuotesIntro` included. Default: `start`. */
 	align?: RbAlign;
 	quotes?: never;
 	title?: never;
@@ -79,8 +79,12 @@ export function RbQuotes({
 						{quotes!.map((quote) => (
 							<RbQuote>
 								<RbQuoteText cite={quote.cite}>{quote.text}</RbQuoteText>
-								<RbQuoteSource media={quote.media} role={quote.role}>
-									{quote.source}
+								<RbQuoteSource>
+									<RbQuoteMedia>{quote.media}</RbQuoteMedia>
+									<RbQuotePerson>
+										<RbQuoteName>{quote.source}</RbQuoteName>
+										{quote.role ? <RbQuoteRole>{quote.role}</RbQuoteRole> : null}
+									</RbQuotePerson>
 								</RbQuoteSource>
 							</RbQuote>
 						))}
@@ -92,7 +96,7 @@ export function RbQuotes({
 }
 
 /** The heading over the quotes, or nothing when it has no part of one. */
-export function RbQuotesIntro(props: Partial<RbIntroProps>) {
+export function RbQuotesIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 
@@ -111,23 +115,26 @@ export function RbQuoteText({ class: className, ...props }: RbPartProps<HTMLQuot
 	return <blockquote {...props} class={cx('rb-quotes__text', className)} />;
 }
 
-/** Who said it, with what they do and a portrait. */
-export function RbQuoteSource({
-	media,
-	role,
-	children,
-}: {
-	media?: JsxRenderable;
-	role?: JsxRenderable;
-	children: JsxRenderable;
-}) {
-	return (
-		<figcaption class="rb-quotes__source">
-			{media}
-			<div>
-				<div>{children}</div>
-				{role ? <div class="rb-quotes__role">{role}</div> : null}
-			</div>
-		</figcaption>
-	);
+/** Who said it (`<figcaption>`): an `RbQuoteMedia` and an `RbQuotePerson`. */
+export function RbQuoteSource({ class: className, ...props }: RbPartProps) {
+	return <figcaption {...props} class={cx('rb-quotes__source', className)} />;
+}
+
+/** A portrait, such as an avatar. It adds no element of its own, so set native props on what you put in it. */
+export function RbQuoteMedia({ children }: { children?: JsxRenderable }) {
+	return <>{children}</>;
+}
+
+/** The name and the role, one under the other. */
+export function RbQuotePerson(props: RbPartProps<HTMLDivElement>) {
+	return <div {...props} />;
+}
+
+export function RbQuoteName(props: RbPartProps<HTMLDivElement>) {
+	return <div {...props} />;
+}
+
+/** What they do, or where they said it. */
+export function RbQuoteRole({ class: className, ...props }: RbPartProps<HTMLDivElement>) {
+	return <div {...props} class={cx('rb-quotes__role', className)} />;
 }

@@ -1,8 +1,8 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
-import { Track, type RbTrackProps } from '../../lib/track';
+import { Track, type RbTrackPartProps, type RbTrackProps } from '../../lib/track';
 
 /** The preset: the whole block from its props. */
 export type RbGridSliderPresetProps = Partial<RbIntroProps> &
@@ -16,7 +16,7 @@ export type RbGridSliderPresetProps = Partial<RbIntroProps> &
 export type RbGridSliderComposedProps = {
 	/** `RbGridSliderIntro` and `RbGridSliderTrack`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbGridSliderIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbGridSliderIntro` included. Default: `start`. */
 	align?: RbAlign;
 	items?: never;
 	label?: never;
@@ -88,12 +88,12 @@ export function RbGridSlider({
 }
 
 /** The heading over the items, or nothing when it has no part of one. */
-export function RbGridSliderIntro(props: Partial<RbIntroProps>) {
+export function RbGridSliderIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 
 /** The scrolling region and its arrow buttons. Holds `RbGridSliderItem` parts. */
-export function RbGridSliderTrack(props: RbTrackProps & { children: JsxRenderable }) {
+export function RbGridSliderTrack(props: RbTrackPartProps) {
 	return <Track block="grid-slider" {...props} />;
 }
 

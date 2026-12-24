@@ -10,4 +10,4 @@ export {
 	type RbQuestionsPresetProps,
 	type RbQuestionsProps,
 } from './questions';
-export type { RbTitleLevel } from '../../lib/block-props';
+export type { RbIntroPartProps, RbIntroProps, RbPartProps, RbTitleLevel } from '../../lib/block-props';

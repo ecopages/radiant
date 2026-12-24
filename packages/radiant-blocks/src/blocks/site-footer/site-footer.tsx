@@ -121,12 +121,12 @@ export function RbSiteFooterGroup(props: RbPartProps<HTMLDivElement>) {
 	return <div {...props} />;
 }
 
-export function RbSiteFooterTitle({ as = 'h2', children }: { as?: RbTitleLevel; children: JsxRenderable }) {
-	return (
-		<RuiHeadline as={as} size={false} class="rb-site-footer__title">
-			{children}
-		</RuiHeadline>
-	);
+export function RbSiteFooterTitle({
+	as = 'h2',
+	class: className,
+	...props
+}: RbPartProps<HTMLHeadingElement> & { as?: RbTitleLevel }) {
+	return <RuiHeadline {...props} as={as} size={false} class={cx('rb-site-footer__title', className)} />;
 }
 
 /** A list of links. Holds `RbSiteFooterLink` parts. */

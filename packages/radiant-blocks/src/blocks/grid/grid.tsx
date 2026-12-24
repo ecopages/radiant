@@ -1,6 +1,6 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@ecopages/radiant-ui/cx';
-import type { RbAlign, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
+import type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbRootProps } from '../../lib/block-props';
 import { Intro } from '../../lib/intro';
 
 /** The preset: the whole block from its props. */
@@ -14,7 +14,7 @@ export type RbGridPresetProps = Partial<RbIntroProps> & {
 export type RbGridComposedProps = {
 	/** `RbGridIntro` and `RbGridItems`, or anything else between them. */
 	children: JsxRenderable;
-	/** Side the parts line up on. `RbGridIntro` takes its own. Default: `start`. */
+	/** Side the parts line up on, those of `RbGridIntro` included. Default: `start`. */
 	align?: RbAlign;
 	items?: never;
 	title?: never;
@@ -72,7 +72,7 @@ export function RbGrid({
 }
 
 /** The heading over the items, or nothing when it has no part of one. */
-export function RbGridIntro(props: Partial<RbIntroProps>) {
+export function RbGridIntro(props: RbIntroPartProps) {
 	return <Intro {...props} />;
 }
 

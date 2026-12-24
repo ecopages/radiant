@@ -94,4 +94,13 @@
 	.rb-people--center .rb-people__links {
 		justify-content: center;
 	}
+
+	.rb-people--center {
+		text-align: center;
+	}
+
+	.rb-people--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
 }

@@ -110,4 +110,13 @@
 		opacity: 0.4;
 		cursor: default;
 	}
+
+	.rb-slider--center {
+		text-align: center;
+	}
+
+	.rb-slider--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
 }

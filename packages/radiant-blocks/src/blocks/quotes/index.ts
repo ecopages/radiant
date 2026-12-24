@@ -1,5 +1,9 @@
 export {
 	RbQuote,
+	RbQuoteMedia,
+	RbQuoteName,
+	RbQuotePerson,
+	RbQuoteRole,
 	RbQuoteSource,
 	RbQuoteText,
 	RbQuotes,
@@ -10,4 +14,4 @@ export {
 	type RbQuotesPresetProps,
 	type RbQuotesProps,
 } from './quotes';
-export type { RbAlign, RbTitleLevel } from '../../lib/block-props';
+export type { RbAlign, RbIntroPartProps, RbIntroProps, RbPartProps, RbTitleLevel } from '../../lib/block-props';
