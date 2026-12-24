@@ -53,6 +53,12 @@ const BORDER_BOX: ResizeObserverOptions = { box: 'border-box' };
  * prepended or changes size. When the content fits without scrolling there is nothing to scroll back to, so the
  * controller follows.
  *
+ * It also stops following while focus is on something inside the scroller, such as a field of a form in an item, so
+ * content that arrives does not move what the reader works in. Following starts again when focus leaves the scroller's
+ * content while the end is in view. When content arrived below in the meantime it does not, because that would move
+ * the reader for leaving a field: they reach the end or `scrollToBottom()` is called, as after a scroll up. Focus on
+ * the scroller itself does not stop it.
+ *
  * It does that anchoring itself and sets `overflow-anchor: none` on the scroller while attached, restoring the
  * previous inline value on `destroy()`, because native scroll anchoring is missing in some browsers and would add
  * its own correction to the controller's in others.
@@ -82,6 +88,8 @@ export class StickToBottomController implements Controller {
 	private previousOverflowAnchor = '';
 	private following = true;
 	private atBottom = false;
+	/** Following stopped for focus inside, not for a scroll up, so it starts again once focus has left the end. */
+	private pausedByFocus = false;
 	private unseen = 0;
 	private lastOffset = 0;
 	private lastScrollHeight = 0;
@@ -98,7 +106,8 @@ export class StickToBottomController implements Controller {
 	/**
 	 * @remarks
 	 * Attaching again with the same scroller and content changes nothing; with others it moves there and starts
-	 * following again. Without a scroller yet it attaches to nothing: attach again once there is one.
+	 * following again, unless focus is already inside. Without a scroller yet it attaches to nothing: attach again once
+	 * there is one.
 	 */
 	attach(): void {
 		const scroller = this.config.getScroller();
@@ -115,6 +124,8 @@ export class StickToBottomController implements Controller {
 		this.previousOverflowAnchor = scroller.style.overflowAnchor;
 		scroller.style.overflowAnchor = 'none';
 		scroller.addEventListener('scroll', this.onScroll, { passive: true });
+		scroller.addEventListener('focusin', this.onFocusIn);
+		scroller.addEventListener('focusout', this.onFocusOut);
 		const resize = new ResizeObserver(() => this.reconcile());
 		resize.observe(scroller);
 		resize.observe(content);
@@ -124,9 +135,14 @@ export class StickToBottomController implements Controller {
 		this.resize = resize;
 		this.mutation = new MutationObserver((records) => this.onMutation(records));
 		this.mutation.observe(content, { childList: true });
-		this.following = true;
-		this.unseen = 0;
-		this.pin();
+		this.follow();
+		if (this.following) {
+			this.pin();
+		} else {
+			this.remember();
+			this.record();
+			this.atBottom = this.isAtBottom();
+		}
 		this.report();
 	}
 
@@ -135,6 +151,8 @@ export class StickToBottomController implements Controller {
 			return;
 		}
 		this.scroller.removeEventListener('scroll', this.onScroll);
+		this.scroller.removeEventListener('focusin', this.onFocusIn);
+		this.scroller.removeEventListener('focusout', this.onFocusOut);
 		this.scroller.style.overflowAnchor = this.previousOverflowAnchor;
 		this.resize!.disconnect();
 		this.mutation!.disconnect();
@@ -147,7 +165,8 @@ export class StickToBottomController implements Controller {
 	}
 
 	/**
-	 * Scrolls to the end, clears `unseen` and follows again.
+	 * Scrolls to the end, clears `unseen` and follows again, also while focus is inside, until it moves to another
+	 * element there.
 	 *
 	 * @remarks
 	 * With `behavior: 'smooth'`, content that changes size during the animation pins at once and ends it. Does
@@ -158,6 +177,7 @@ export class StickToBottomController implements Controller {
 			return;
 		}
 		this.following = true;
+		this.pausedByFocus = false;
 		this.unseen = 0;
 		if (behavior === 'smooth') {
 			this.scroller.scrollTo({ top: this.scroller.scrollHeight, behavior });
@@ -177,18 +197,37 @@ export class StickToBottomController implements Controller {
 			return;
 		}
 		this.following = false;
+		this.pausedByFocus = false;
 		this.record();
 		this.report();
 	}
+
+	private readonly onFocusIn = (): void => {
+		if (this.following && this.hasFocusInside()) {
+			this.release();
+			this.pausedByFocus = true;
+		}
+	};
+
+	/**
+	 * @remarks While focus moves, the document has no focused element, so the event tells where it goes. When the window
+	 * loses focus the event tells nothing, and the document still has the element.
+	 */
+	private readonly onFocusOut = ({ relatedTarget }: FocusEvent): void => {
+		if (!this.isInside(relatedTarget as Element | null)) {
+			this.resumeAfterFocus();
+			this.report();
+		}
+	};
 
 	private readonly onScroll = (): void => {
 		const offset = this.scroller!.scrollTop;
 		const atBottom = this.isAtBottom();
 		if (offset < this.lastOffset && !atBottom) {
 			this.following = false;
-		} else if (offset > this.lastOffset && atBottom) {
-			this.following = true;
-			this.unseen = 0;
+			this.pausedByFocus = false;
+		} else if (!this.following && offset > this.lastOffset && atBottom) {
+			this.follow();
 		}
 		this.remember();
 		this.atBottom = atBottom;
@@ -197,6 +236,7 @@ export class StickToBottomController implements Controller {
 	};
 
 	private onMutation(records: MutationRecord[]): void {
+		this.resumeAfterFocus();
 		const released = this.releaseIfScrolledUp();
 		for (const record of records) {
 			for (const node of record.addedNodes) {
@@ -216,13 +256,36 @@ export class StickToBottomController implements Controller {
 		this.reconcile(released);
 	}
 
+	/** Follows from the end the reader is at, or waits to while focus is inside. */
+	private follow(): void {
+		this.pausedByFocus = this.hasFocusInside();
+		this.following = !this.pausedByFocus;
+		this.unseen = 0;
+	}
+
+	/** @remarks Content changes ask too, because browsers differ in whether removing the focused element sends an event. */
+	private resumeAfterFocus(): void {
+		if (this.pausedByFocus && !this.hasFocusInside()) {
+			this.pausedByFocus = false;
+			this.following = this.atBottom;
+		}
+	}
+
+	private hasFocusInside(): boolean {
+		return this.isInside((this.scroller!.getRootNode() as Document | ShadowRoot).activeElement);
+	}
+
+	private isInside(element: Element | null): boolean {
+		return element !== this.scroller && this.scroller!.contains(element);
+	}
+
 	/** @param released - The caller already stopped following for a scroll up, so the remembered anchor is stale. */
 	private reconcile(released = false): void {
 		const scroller = this.scroller!;
+		this.resumeAfterFocus();
 		const stale = this.releaseIfScrolledUp() || released;
 		if (!this.following && scroller.scrollHeight <= scroller.clientHeight) {
-			this.following = true;
-			this.unseen = 0;
+			this.follow();
 		}
 		if (this.following) {
 			this.pin();

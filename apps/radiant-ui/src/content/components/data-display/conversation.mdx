@@ -51,6 +51,8 @@ New messages and streamed text stay in view while the reader is at the end. Afte
 conversation.scrollToEnd();
 ```
 
+A message can hold a form or a link. While focus is on something inside a message, nothing moves either, so the reader can finish what they are doing, and the button shows when there is more below. When focus leaves, the conversation follows again if the end is still in view. Otherwise the reader goes there with the button or by scrolling, because leaving a field should not move the page.
+
 Messages added above, such as an earlier page, keep the ones in view in place.
 
 ## A reply that streams in

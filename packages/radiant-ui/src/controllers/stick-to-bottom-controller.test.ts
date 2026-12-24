@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import {
 	StickToBottomController,
 	createStickToBottomController,
@@ -334,5 +335,130 @@ describe('StickToBottomController', () => {
 		expect(scroller.scrollTop).toBe(scroller.scrollHeight - scroller.clientHeight);
 
 		controller.destroy();
+	});
+
+	describe('while the reader works in a control inside', () => {
+		function mountWithControls() {
+			const mounted = mount(10);
+			const [first, second, outside] = ['First', 'Second', 'Outside'].map((label) => {
+				const input = document.createElement('input');
+				input.setAttribute('aria-label', label);
+				return input;
+			}) as [HTMLInputElement, HTMLInputElement, HTMLInputElement];
+			mounted.content.lastElementChild!.replaceChildren(first, second);
+			mounted.scroller.tabIndex = 0;
+			document.body.append(outside);
+			mounted.controller.attach();
+			return { ...mounted, first, second, outside };
+		}
+
+		it('leaves them in place, and counts what arrives', async () => {
+			const { scroller, content, item, controller, max, first, second } = mountWithControls();
+			await userEvent.click(first);
+			const reading = scroller.scrollTop;
+			expect(reading).toBe(max());
+
+			await userEvent.keyboard('Lis');
+			content.append(item('New'));
+			await frame();
+			await userEvent.tab();
+			expect(document.activeElement).toBe(second);
+			(content.lastElementChild as HTMLElement).style.height = `${ITEM_HEIGHT * 3}px`;
+			await frame();
+			expect(scroller.scrollTop).toBe(reading);
+			expect(controller.state).toEqual({ following: false, atBottom: false, unseen: 1 });
+
+			controller.destroy();
+		});
+
+		it('follows again when they leave the control at the end, and not when they leave it above', async () => {
+			const { scroller, content, item, controller, max, first, outside } = mountWithControls();
+			first.focus();
+			outside.focus();
+			content.append(item('New'));
+			await frame();
+			expect(scroller.scrollTop).toBe(max());
+
+			first.focus({ preventScroll: true });
+			const reading = scroller.scrollTop;
+			content.append(item('Newer'));
+			await frame();
+			outside.focus();
+			content.append(item('Newest'));
+			await frame();
+			expect(scroller.scrollTop).toBe(reading);
+			expect(controller.state.following).toBe(false);
+
+			controller.destroy();
+		});
+
+		it('follows again when the control they were in at the end is removed', async () => {
+			const { scroller, content, item, controller, max, first } = mountWithControls();
+			first.focus();
+			content.lastElementChild!.replaceChildren('Sent');
+			await frame();
+			content.append(item('New'));
+			await frame();
+			expect(scroller.scrollTop).toBe(max());
+
+			controller.destroy();
+		});
+
+		it('stays in place when they scroll to the end with the control still focused', async () => {
+			const { scroller, content, item, controller, max, first } = mountWithControls();
+			first.focus();
+			content.append(item('New'));
+			await frame();
+			await scrollTo(scroller, max());
+			expect(controller.state).toEqual({ following: false, atBottom: true, unseen: 0 });
+			const reading = scroller.scrollTop;
+
+			content.append(item('Newer'));
+			await frame();
+			expect(scroller.scrollTop).toBe(reading);
+			expect(controller.state.unseen).toBe(1);
+
+			controller.destroy();
+		});
+
+		it('follows on scrollToBottom(), until they go to another control', async () => {
+			const { scroller, content, item, controller, max, first, second } = mountWithControls();
+			first.focus();
+			controller.scrollToBottom();
+			content.append(item('New'));
+			await frame();
+			expect(scroller.scrollTop).toBe(max());
+
+			second.focus({ preventScroll: true });
+			const reading = scroller.scrollTop;
+			content.append(item('Newer'));
+			await frame();
+			expect(scroller.scrollTop).toBe(reading);
+
+			controller.destroy();
+		});
+
+		it('keeps following while the scroller itself has focus', async () => {
+			const { scroller, content, item, controller, max } = mountWithControls();
+			scroller.focus();
+			content.append(item('New'));
+			await frame();
+			expect(scroller.scrollTop).toBe(max());
+
+			controller.destroy();
+		});
+
+		it('does not move them when it attaches after they started', async () => {
+			const { scroller, content, item, controller, first } = mountWithControls();
+			controller.destroy();
+			first.focus();
+			scroller.scrollTop = 0;
+			controller.attach();
+			content.append(item('New'));
+			await frame();
+			expect(scroller.scrollTop).toBe(0);
+
+			controller.destroy();
+		});
 	});
 });
