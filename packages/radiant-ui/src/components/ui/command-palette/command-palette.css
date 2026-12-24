@@ -18,15 +18,6 @@ rui-command-palette {
 }
 
 @layer components {
-	.rui-command-palette__shortcut,
-	.rui-command-palette__hints kbd {
-		@apply inline-flex items-center justify-center rounded-control border border-border bg-surface-container-low font-sans text-on-surface;
-		min-inline-size: 1.25rem;
-		padding-inline: var(--space-1, 0.25rem);
-		font-size: 0.75em;
-		line-height: 1.5;
-	}
-
 	.rui-command-palette__dialog .rui-dialog {
 		@apply items-start;
 		padding-block-start: var(--rui-command-palette-top);

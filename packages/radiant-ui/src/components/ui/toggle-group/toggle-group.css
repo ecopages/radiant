@@ -1,0 +1,67 @@
+@reference '../../../styles/radiant-ui.css';
+
+rui-toggle-group {
+	@apply inline-block max-w-full;
+}
+
+@layer components {
+	.rui-toggle-group {
+		--rui-toggle-group-surface: var(--surface-container-low);
+		--rui-toggle-group-pressed: var(--primary-container);
+		--rui-toggle-group-on-pressed: var(--on-primary-container);
+		--rui-toggle-group-size: var(--size-control-md);
+		@apply inline-flex max-w-full flex-wrap text-on-surface;
+		gap: 2px;
+		padding: 2px;
+		background-color: var(--rui-toggle-group-surface);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-control);
+	}
+
+	.rui-toggle-group--sm {
+		--rui-toggle-group-size: var(--size-control-sm);
+	}
+
+	.rui-toggle-group__item {
+		@apply inline-flex cursor-pointer items-center justify-center border-0 bg-transparent font-medium text-inherit;
+		gap: var(--space-inline);
+		min-inline-size: calc(var(--rui-toggle-group-size) - 6px);
+		block-size: calc(var(--rui-toggle-group-size) - 6px);
+		padding-inline: var(--space-2);
+		border-radius: calc(var(--radius-control) - 3px);
+		font-size: var(--text-control);
+		transition-property: background-color, color;
+		transition-duration: var(--duration-fast);
+	}
+
+	.rui-toggle-group__item > svg {
+		@apply pointer-events-none shrink-0;
+	}
+
+	@media (hover: hover) {
+		.rui-toggle-group__item:hover:enabled {
+			@apply bg-surface-container-high;
+		}
+	}
+
+	.rui-toggle-group__item[aria-pressed='true']:is(:enabled, :disabled) {
+		background-color: var(--rui-toggle-group-pressed);
+		color: var(--rui-toggle-group-on-pressed);
+	}
+
+	.rui-toggle-group__item:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+	}
+
+	.rui-toggle-group__item:disabled {
+		@apply cursor-not-allowed opacity-disabled;
+	}
+
+	@media (forced-colors: active) {
+		.rui-toggle-group__item[aria-pressed='true'] {
+			forced-color-adjust: none;
+			background-color: Highlight;
+			color: HighlightText;
+		}
+	}
+}

@@ -1,0 +1,89 @@
+---
+title: Page nav
+description: 'Links to the pages before and after, with their titles or by number.'
+order: 6
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Page nav
+
+<p class="docs-lede">Links to the pages before and after, with their titles or by number.</p>
+
+<BlockExample block="page-nav" example="default" />
+
+Every page it names is a real link, so it needs no script. Your server reads the address and passes `page`, or the two neighbours, back to the block.
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="page-nav" />
+
+## More examples
+
+### Numbered
+
+`page`, `pageCount` and `getHref` draw the numbers. The first page has no link back and the last none on. Where the block is narrow, the links one page back and on show their arrow alone.
+
+<BlockExample block="page-nav" example="numbered" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as other words on one side.
+
+<BlockExample block="page-nav" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbPageNavPrevious` | A link to the page before, with its title. |
+| `RbPageNavNext` | A link to the page after, with its title. |
+| `RbPageNavPages` | The list of numbered links. |
+| `RbPageNavPage` | A numbered page. `current` marks the one the reader is on. |
+| `RbPageNavStep` | A link one page back or on, among the numbers. |
+| `RbPageNavGap` | The pages left out. |
+
+Which numbers to show is yours to decide in the composed form. [`getPageItems`](/docs/navigation/pagination) from `@ecopages/radiant-ui/pagination/view` gives the ones the props form shows.
+
+The block is made of `radiant-ui`: the titled links are [`RuiItem`](/docs/data-display/item), and the numbered links are [`RuiPagination`](/docs/navigation/pagination)'s own list, link and ellipsis, without its custom element.
+
+A part you leave out is not drawn.
+
+## Accessibility
+
+- `label` names the navigation. Give two on one page different names.
+- The current page is marked with `aria-current="page"`.
+- A numbered link is named by its number. `pageLabel` can say more, as long as it keeps the number.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-page-nav-justify` | Where the numbers sit in their row, such as `center`. Default: `flex-start`. |
+
+## API
+
+### `RbPageNav`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | Required | Accessible name of the navigation. |
+| `previous` | `{ href, title }` |  | The page before this one. |
+| `next` | `{ href, title }` |  | The page after this one. |
+| `previousLabel` | `JsxRenderable` | Required | The word for the way back. |
+| `nextLabel` | `JsxRenderable` | Required | The word for the way on. |
+| `page` | `number` |  | The page the reader is on, from 1. With `pageCount` and `getHref`. |
+| `pageCount` | `number` |  | How many pages there are. |
+| `getHref` | `(page) => string` |  | Address of a page. |
+| `siblingCount` | `number` | `1` | Pages shown on each side of the current one. |
+| `pageLabel` | `(page) => string` |  | Accessible name of a page's link. |
+
+The composed form takes `label` and `children`. Other attributes go to the root element, and so does `class`. With nowhere to go, the props form renders nothing.

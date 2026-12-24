@@ -4,6 +4,7 @@ import { queryRovingTabindexItems } from '../../../controllers/focusable-element
 import { navigateRovingTabindex } from '../../../controllers/roving-tabindex';
 import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { createDismissController } from '../../../controllers/dismiss-controller';
+import { createHoverIntentController } from '../../../controllers/hover-intent-controller';
 import { createPopoverController } from '../../../controllers/popover-controller';
 import { createRovingController } from '../../../controllers/roving-controller';
 
@@ -114,8 +115,18 @@ export class RuiNavigationMenu extends RadiantElement {
 		onDismiss: () => this.closeMenu(),
 		dismissOn: ['pointer'],
 	});
-	private openTimer: ReturnType<typeof setTimeout> | null = null;
-	private closeTimer: ReturnType<typeof setTimeout> | null = null;
+	private readonly hover = createHoverIntentController(this, {
+		getTarget: () => this,
+		getTrigger: (element) => element.closest<HTMLElement>('[data-navigation-trigger]'),
+		getSurface: () => this.getOpenPanel(),
+		getOpenTrigger: () => this.getOpenTrigger(),
+		getEnabled: () => this.openOnHover,
+		getDelay: () => (this.openValue ? 0 : this.hoverDelay),
+		getCloseDelay: () => this.closeDelay,
+		openOnFocus: false,
+		onOpen: (trigger) => this.openOnPointer(trigger),
+		onClose: () => this.closeMenu(),
+	});
 
 	private readonly roving = createRovingController(this, {
 		getItems: () => this.getBarItems(),
@@ -143,18 +154,6 @@ export class RuiNavigationMenu extends RadiantElement {
 		this.syncPanels();
 		this.roving.sync();
 		this.syncPopover();
-	}
-
-	override disconnectedCallback(): void {
-		this.clearHoverTimers();
-		super.disconnectedCallback();
-	}
-
-	private clearHoverTimers(): void {
-		if (this.openTimer) clearTimeout(this.openTimer);
-		if (this.closeTimer) clearTimeout(this.closeTimer);
-		this.openTimer = null;
-		this.closeTimer = null;
 	}
 
 	private getBarItems(): HTMLElement[] {
@@ -257,7 +256,7 @@ export class RuiNavigationMenu extends RadiantElement {
 			return;
 		}
 
-		this.clearHoverTimers();
+		this.hover.cancel();
 		this.openValue = null;
 		this.syncPanels();
 		this.syncPopover();
@@ -276,7 +275,7 @@ export class RuiNavigationMenu extends RadiantElement {
 			return;
 		}
 
-		this.clearHoverTimers();
+		this.hover.cancel();
 		const previousPanel = this.getOpenPanel();
 		const previousHadFocus = Boolean(
 			previousPanel && document.activeElement instanceof Node && previousPanel.contains(document.activeElement),
@@ -296,65 +295,11 @@ export class RuiNavigationMenu extends RadiantElement {
 		});
 	}
 
-	private isTouchPointer(event: PointerEvent): boolean {
-		return event.pointerType === 'touch';
-	}
-
-	private pointerIsInOpenMenu(node: EventTarget | null): boolean {
-		if (!(node instanceof Node)) {
-			return false;
-		}
-		return this.popoverController.contains(node);
-	}
-
-	private triggerValueFromEvent(event: Event): string | null {
-		const target = event.target;
-		if (!(target instanceof Element)) {
-			return null;
-		}
-		const trigger = target.closest<HTMLElement>('[data-navigation-trigger]');
-		return trigger?.getAttribute('data-value') ?? null;
-	}
-
-	private scheduleHoverOpen(value: string): void {
-		if (!this.openOnHover || !this.getPanel(value)) {
-			return;
-		}
-
-		this.clearHoverTimers();
-		if (this.openValue === value) {
-			return;
-		}
-
-		const delay = this.openValue ? 0 : Math.max(0, this.hoverDelay);
-		if (delay <= 0) {
+	private openOnPointer(trigger: HTMLElement): void {
+		const value = trigger.dataset.value;
+		if (value && this.getPanel(value)) {
 			this.openPanel(value, { focusPanel: false, toggle: false });
-			return;
 		}
-
-		this.openTimer = setTimeout(() => {
-			this.openTimer = null;
-			this.openPanel(value, { focusPanel: false, toggle: false });
-		}, delay);
-	}
-
-	private scheduleHoverClose(): void {
-		if (!this.openOnHover || !this.openValue) {
-			this.clearHoverTimers();
-			return;
-		}
-
-		this.clearHoverTimers();
-		const delay = Math.max(0, this.closeDelay);
-		if (delay <= 0) {
-			this.closeMenu();
-			return;
-		}
-
-		this.closeTimer = setTimeout(() => {
-			this.closeTimer = null;
-			this.closeMenu();
-		}, delay);
 	}
 
 	@onEvent({ selector: '[data-navigation-trigger]', type: 'click' })
@@ -369,68 +314,9 @@ export class RuiNavigationMenu extends RadiantElement {
 		this.openPanel(value);
 	}
 
-	@onEvent({ selector: '[data-navigation-trigger]', type: 'pointerover' })
-	onTriggerPointerOver(event: PointerEvent): void {
-		if (!this.openOnHover || this.isTouchPointer(event)) {
-			return;
-		}
-
-		const value = this.triggerValueFromEvent(event);
-		if (!value) {
-			return;
-		}
-
-		this.scheduleHoverOpen(value);
-	}
-
-	@onEvent({ selector: '[data-navigation-trigger]', type: 'pointerout' })
-	onTriggerPointerOut(event: PointerEvent): void {
-		if (!this.openOnHover || this.isTouchPointer(event)) {
-			return;
-		}
-
-		if (this.pointerIsInOpenMenu(event.relatedTarget)) {
-			return;
-		}
-
-		const related = event.relatedTarget;
-		if (related instanceof Element && related.closest('[data-navigation-trigger]') && this.contains(related)) {
-			return;
-		}
-
-		this.scheduleHoverClose();
-	}
-
-	@onEvent({ selector: '[data-navigation-panel]', type: 'pointerover' })
-	onPanelPointerOver(event: PointerEvent): void {
-		if (!this.openOnHover || this.isTouchPointer(event) || !this.openValue) {
-			return;
-		}
-
-		const panel = (event.target as HTMLElement).closest<HTMLElement>('[data-navigation-panel]');
-		if (!panel || panel.getAttribute('data-value') !== this.openValue) {
-			return;
-		}
-
-		this.clearHoverTimers();
-	}
-
-	@onEvent({ selector: '[data-navigation-panel]', type: 'pointerout' })
-	onPanelPointerOut(event: PointerEvent): void {
-		if (!this.openOnHover || this.isTouchPointer(event)) {
-			return;
-		}
-
-		if (this.pointerIsInOpenMenu(event.relatedTarget)) {
-			return;
-		}
-
-		this.scheduleHoverClose();
-	}
-
 	@onEvent({ selector: '[data-navigation-item]', type: 'pointerover' })
 	onBarItemPointerOver(event: PointerEvent): void {
-		if (!this.openOnHover || this.isTouchPointer(event) || !this.openValue) {
+		if (!this.openOnHover || event.pointerType === 'touch') {
 			return;
 		}
 
@@ -439,7 +325,7 @@ export class RuiNavigationMenu extends RadiantElement {
 			return;
 		}
 
-		this.scheduleHoverClose();
+		this.hover.scheduleClose();
 	}
 
 	@onEvent({ selector: '[data-navigation-item]', type: 'keydown' })

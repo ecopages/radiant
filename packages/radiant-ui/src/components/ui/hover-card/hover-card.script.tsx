@@ -3,8 +3,7 @@ import { RadiantElement, bound, customElement, event, onEvent, onUpdated, prop, 
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { findFirstFocusableCandidate } from '../../../controllers/focusable-elements';
 import { uniqueId } from '@/lib/unique-id';
-import { notePreviewClosed, notePreviewOpened, resolvePreviewOpenDelay } from '../shared/preview-timing';
-import { createEventListenerController } from '../../../controllers/event-listener-controller';
+import { createHoverIntentController } from '../../../controllers/hover-intent-controller';
 import { createPopoverController } from '../../../controllers/popover-controller';
 import type { RuiPlacement } from '../../../controllers/placement';
 import {
@@ -58,8 +57,7 @@ const LONG_PRESS_MS = 500;
  * avatars, buttons). It is not an APG tooltip: the panel does not use
  * `role="tooltip"` and may receive pointer and keyboard focus while open.
  *
- * Preview timing uses a warmup/cooldown model shared by every hover card on the page (module
- * state in `shared/preview-timing`): the first preview waits for `delay`, then subsequent
+ * Preview timing uses the warmup/cooldown model of `HoverIntentController`, shared by every hover card on the page: the first preview waits for `delay`, then subsequent
  * previews open immediately until the post-close cooldown elapses. `rui-tooltip` does not
  * take part; it always waits for its own `delay`. Touch pointers open on long press.
  *
@@ -129,41 +127,34 @@ export class RuiHoverCard extends RadiantElement {
 		onDismiss: (_reason, event) => this.dismissWithEscape(event),
 		dismissOn: ['escape'],
 	});
-	private readonly surfaceBridge = createEventListenerController(this, {
-		getTarget: () => (this.open ? this.getFloatingElement() : null),
-		type: ['pointerenter', 'pointerleave'],
-		listener: (event) => (event.type === 'pointerenter' ? this.onPointerEnter(event) : this.onPointerLeave(event)),
+	private readonly hover = createHoverIntentController(this, {
+		getTarget: () => this,
+		getSurface: () => this.getFloatingElement(),
+		getOpenTrigger: () => (this.open ? this : null),
+		getEnabled: () => this.open || !this.disabled,
+		getDelay: () => this.delay,
+		getCloseDelay: () => this.closeDelay,
+		sharesWarmup: true,
+		onOpen: (_trigger, reason) => {
+			this.openedByKeyboard = reason === 'focus';
+			this.setOpen(true);
+		},
+		onClose: () => this.setOpen(false),
 	});
-	private showTimer: ReturnType<typeof setTimeout> | null = null;
-	private hideTimer: ReturnType<typeof setTimeout> | null = null;
 	private longPressTimer: ReturnType<typeof setTimeout> | null = null;
 	private openedByKeyboard = false;
-
-	/**
-	 * @remarks Set by Escape and kept until the trigger loses focus or the pointer leaves it.
-	 * The `focusin` from returning focus to the anchor can arrive after the keydown handler
-	 * (for example when the window is not focused), so a synchronous guard is not enough.
-	 */
-	private dismissed = false;
 
 	protected override onConnected(): void {
 		this.syncCard();
 	}
 
 	override disconnectedCallback(): void {
-		this.clearTimers();
-		if (this.open) {
-			notePreviewClosed();
-		}
+		this.clearLongPress();
 		super.disconnectedCallback();
 	}
 
-	private clearTimers(): void {
-		if (this.showTimer) clearTimeout(this.showTimer);
-		if (this.hideTimer) clearTimeout(this.hideTimer);
+	private clearLongPress(): void {
 		if (this.longPressTimer) clearTimeout(this.longPressTimer);
-		this.showTimer = null;
-		this.hideTimer = null;
 		this.longPressTimer = null;
 	}
 
@@ -199,7 +190,7 @@ export class RuiHoverCard extends RadiantElement {
 			portal: this.portal,
 		});
 		this.controller.sync();
-		this.surfaceBridge.attach();
+		this.hover.attach();
 	}
 
 	setOpen(next: boolean, emit = true): void {
@@ -211,54 +202,13 @@ export class RuiHoverCard extends RadiantElement {
 			return;
 		}
 
-		const wasOpen = this.open;
+		this.hover.cancel();
 		this.open = next;
-
-		if (next) {
-			notePreviewOpened();
-		} else if (wasOpen) {
-			notePreviewClosed();
-		}
 
 		if (emit) {
 			this.openChangeEvent.emit({ open: next });
 		}
 		this.syncCard();
-	}
-
-	private scheduleShow(fromKeyboard = false): void {
-		if (this.disabled) {
-			return;
-		}
-		if (this.open) {
-			this.cancelHide();
-			return;
-		}
-
-		this.clearTimers();
-		this.openedByKeyboard = fromKeyboard;
-		const effectiveDelay = resolvePreviewOpenDelay(this.delay);
-		if (effectiveDelay <= 0) {
-			this.setOpen(true);
-			return;
-		}
-		this.showTimer = setTimeout(() => this.setOpen(true), effectiveDelay);
-	}
-
-	/** @remarks Lets the pointer reach the card, and stay on it, after leaving the trigger. */
-	private cancelHide(): void {
-		if (this.hideTimer) clearTimeout(this.hideTimer);
-		this.hideTimer = null;
-	}
-
-	private scheduleHide(): void {
-		this.clearTimers();
-		const delay = this.closeDelay > 0 ? this.closeDelay : 0;
-		if (delay <= 0) {
-			this.setOpen(false);
-			return;
-		}
-		this.hideTimer = setTimeout(() => this.setOpen(false), delay);
 	}
 
 	private isTouchPointer(event: PointerEvent): boolean {
@@ -268,31 +218,11 @@ export class RuiHoverCard extends RadiantElement {
 	private dismissWithEscape(event: Event): void {
 		event.preventDefault();
 		const anchor = this.getAnchor();
-		this.dismissed = true;
+		this.hover.dismiss();
 		this.setOpen(false);
 		if (anchor && document.activeElement !== anchor) {
 			anchor.focus();
 		}
-	}
-
-	@onEvent({ type: 'focusin', ref: 'trigger' })
-	onFocusIn(event: FocusEvent): void {
-		if (this.dismissed) {
-			return;
-		}
-		if (!this.controller.isOutside(event.relatedTarget)) {
-			return;
-		}
-		this.scheduleShow(true);
-	}
-
-	@onEvent({ type: 'focusout', ref: 'trigger' })
-	onFocusOut(event: FocusEvent): void {
-		this.dismissed = false;
-		if (!this.controller.isOutside(event.relatedTarget)) {
-			return;
-		}
-		this.scheduleHide();
 	}
 
 	@onEvent({ type: 'keydown', ref: 'trigger' })
@@ -312,32 +242,14 @@ export class RuiHoverCard extends RadiantElement {
 		first.focus();
 	}
 
-	@onEvent({ host: true, type: 'pointerenter' })
-	@bound
-	onPointerEnter(event: PointerEvent): void {
-		if (this.isTouchPointer(event)) {
-			return;
-		}
-		this.scheduleShow();
-	}
-
-	@onEvent({ host: true, type: 'pointerleave' })
-	@bound
-	onPointerLeave(event: PointerEvent): void {
-		this.dismissed = false;
-		if (this.isTouchPointer(event)) {
-			return;
-		}
-		this.scheduleHide();
-	}
-
 	@onEvent({ host: true, type: 'pointerdown' })
 	@bound
 	onPointerDown(event: PointerEvent): void {
 		if (this.disabled || !this.isTouchPointer(event)) {
 			return;
 		}
-		this.clearTimers();
+		this.clearLongPress();
+		this.hover.cancel();
 		this.longPressTimer = setTimeout(() => {
 			this.openedByKeyboard = false;
 			this.setOpen(true);
@@ -348,10 +260,7 @@ export class RuiHoverCard extends RadiantElement {
 	@onEvent({ host: true, type: 'pointercancel' })
 	@bound
 	onPointerUp(): void {
-		if (this.longPressTimer) {
-			clearTimeout(this.longPressTimer);
-			this.longPressTimer = null;
-		}
+		this.clearLongPress();
 	}
 }
 

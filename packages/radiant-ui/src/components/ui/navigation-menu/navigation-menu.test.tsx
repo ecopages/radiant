@@ -66,7 +66,7 @@ async function mountMenu({ first = 'products', ...props }: MountOptions = {}) {
 	return { menu, products, team, productsPanel, teamPanel, openPanels, outside };
 }
 
-function pointer(target: HTMLElement, type: 'pointerover' | 'pointerout', init: PointerEventInit = {}) {
+function pointer(target: HTMLElement, type: 'pointerenter' | 'pointerleave', init: PointerEventInit = {}) {
 	target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', ...init }));
 }
 
@@ -136,7 +136,7 @@ describe('RuiNavigationMenu on hover', () => {
 		const { products, openPanels } = await mountMenu();
 		vi.useFakeTimers();
 
-		pointer(products, 'pointerover');
+		pointer(products, 'pointerenter');
 		vi.advanceTimersByTime(1000);
 		expect(openPanels()).toEqual([]);
 	});
@@ -149,16 +149,16 @@ describe('RuiNavigationMenu on hover', () => {
 		});
 		vi.useFakeTimers();
 
-		pointer(products, 'pointerover');
+		pointer(products, 'pointerenter');
 		vi.advanceTimersByTime(199);
 		expect(openPanels()).toEqual([]);
 		vi.advanceTimersByTime(1);
 		expect(openPanels()).toEqual([productsPanel]);
 
-		pointer(team, 'pointerover');
+		pointer(team, 'pointerenter');
 		expect(openPanels()).toEqual([teamPanel]);
 
-		pointer(team, 'pointerout', { relatedTarget: outside });
+		pointer(team, 'pointerleave', { relatedTarget: outside });
 		vi.advanceTimersByTime(149);
 		expect(openPanels()).toEqual([teamPanel]);
 		vi.advanceTimersByTime(1);
@@ -168,11 +168,11 @@ describe('RuiNavigationMenu on hover', () => {
 	it('stays open while the pointer crosses the gap to the panel', async () => {
 		const { products, productsPanel, openPanels, outside } = await mountMenu({ openOnHover: true, hoverDelay: 0 });
 		vi.useFakeTimers();
-		pointer(products, 'pointerover');
+		pointer(products, 'pointerenter');
 
-		pointer(products, 'pointerout', { relatedTarget: outside });
+		pointer(products, 'pointerleave', { relatedTarget: outside });
 		vi.advanceTimersByTime(100);
-		pointer(productsPanel, 'pointerover');
+		pointer(productsPanel, 'pointerenter');
 		vi.advanceTimersByTime(1000);
 		expect(openPanels()).toEqual([productsPanel]);
 	});
@@ -181,11 +181,11 @@ describe('RuiNavigationMenu on hover', () => {
 		const { menu, products, openPanels } = await mountMenu({ openOnHover: true, hoverDelay: 200 });
 		vi.useFakeTimers();
 
-		pointer(products, 'pointerover', { pointerType: 'touch' });
+		pointer(products, 'pointerenter', { pointerType: 'touch' });
 		vi.advanceTimersByTime(1000);
 		expect(openPanels()).toEqual([]);
 
-		pointer(products, 'pointerover');
+		pointer(products, 'pointerenter');
 		menu.remove();
 		vi.advanceTimersByTime(1000);
 		expect(openPanels()).toEqual([]);

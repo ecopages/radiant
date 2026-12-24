@@ -1,0 +1,86 @@
+@layer components {
+	.rb-contact {
+		--rb-contact-measure: 36rem;
+		container: rb-contact / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-contact__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+		max-inline-size: var(--rb-contact-measure);
+	}
+
+	.rb-contact__inner > * {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.rb-contact__status {
+		align-items: flex-start;
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.rb-contact__form {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: stretch;
+		gap: var(--space-5);
+		margin: 0;
+	}
+
+	.rb-contact__form > .rui-button {
+		justify-self: start;
+	}
+
+	.rb-contact__field {
+		min-inline-size: 0;
+	}
+
+	.rb-contact__field > * {
+		margin-block: 0;
+	}
+
+	.rb-contact__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	.rb-contact__note {
+		margin: 0;
+		color: var(--on-surface);
+		font-size: var(--text-sm);
+		text-wrap: pretty;
+	}
+
+	.rb-contact--center {
+		text-align: center;
+	}
+
+	.rb-contact--center .rb-contact__inner {
+		margin-inline: auto;
+	}
+
+	.rb-contact--center .rb-contact__actions {
+		justify-content: center;
+	}
+
+	/** The glyph sits over the words, so a second line of them stays centered. */
+	.rb-contact--center .rb-contact__status {
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.rb-contact--center .rb-contact__form > .rui-button {
+		justify-self: center;
+	}
+
+	.rb-contact--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}

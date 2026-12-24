@@ -1,0 +1,85 @@
+---
+title: Comparison
+description: 'Things side by side, feature by feature.'
+order: 5
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Comparison
+
+<p class="docs-lede">Things side by side, feature by feature.</p>
+
+<BlockExample block="comparison" example="default" />
+
+For prices and what each includes as a short list, use [Plans](/blocks/plans). It needs no script.
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="comparison" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as a link in a column header or a value that is more than text.
+
+<BlockExample block="comparison" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbComparisonIntro` | Title, eyebrow and description. |
+| `RbComparisonTable` | The table and its border. `label` names it. |
+| `RbComparisonHead` | The column headers. `featureLabel` heads the features. |
+| `RbComparisonColumn` | The name of one thing compared. |
+| `RbComparisonGroup` | Features that belong together. `title` is optional. |
+| `RbComparisonRow` | One feature. `label` names it. |
+| `RbComparisonCell` | What one thing has of it. |
+| `RbComparisonMark` | A yes or a no, drawn as a glyph and read as `label`. |
+
+Give each `RbComparisonRow` one cell for each column. The table is [`RuiStaticTable`](/docs/data-display/table) and its parts.
+
+A part you leave out is not drawn.
+
+## Accessibility
+
+- A native table: a screen reader says the feature and the column with each value.
+- `tableLabel` names the table. It is read and not drawn.
+- A yes and a no are told apart by shape and said in words, so color is not needed.
+- Give every column a name, even one that is a picture.
+
+The column headers stay at the top of the window while the table scrolls under them. In a narrow place each feature takes its own line above its values.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-comparison-name` | Width of the features, in columns of values. Default: `2`. |
+| `--rb-comparison-offset` | Where the column headers stop, such as the height of a sticky site header. Default: `0px`. |
+
+## API
+
+### `RbComparison`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | `JsxRenderable[]` | Required | The things compared. |
+| `groups` | `{ title?, rows: { label, values }[] }[]` | Required | The features. `values` follows the order of `columns`; `true` and `false` are drawn as yes and no. |
+| `tableLabel` | `string` | Required | Accessible name of the table. |
+| `featureLabel` | `string` | Required | Header over the features. |
+| `yesLabel` | `string` | Required | Says a `true` value. |
+| `noLabel` | `string` | Required | Says a `false` value. |
+| `title` | `JsxRenderable` |  | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h2` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+
+Other attributes go to the root element, and so does `class`. Without columns or rows the block renders nothing.

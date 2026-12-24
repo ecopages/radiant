@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -12,6 +12,7 @@ const classStyleDependencies = [{ pattern: /rui-button/, component: 'button' }];
 
 type StyleDependencyManifest = {
 	components: Record<string, { direct: string[]; styles: string[] }>;
+	views: Record<string, { direct: string[]; styles: string[] }>;
 };
 
 function renderedComponentName(bindings: string, viewSource: string): string | undefined {
@@ -30,6 +31,25 @@ describe('component stylesheet dependencies', () => {
 		) as StyleDependencyManifest;
 
 		expect(manifest.components['tag-group']?.direct).toContain('primitives');
+	});
+
+	it('lists for an entry without a custom element only what its own parts draw', () => {
+		const { components, views } = JSON.parse(
+			readFileSync(join(stylesDirectory, 'style-dependencies.json'), 'utf8'),
+		) as StyleDependencyManifest;
+		const withView = readdirSync(componentDirectory).filter((name) =>
+			existsSync(join(componentDirectory, name, 'view.ts')),
+		);
+
+		expect(Object.keys(views)).toEqual(withView);
+		expect(components['table']?.styles).toContain('@ecopages/radiant-ui/checkbox/styles.css');
+		expect(views['table']?.styles).toEqual(['@ecopages/radiant-ui/table/styles.css']);
+		expect(views['pagination']?.styles).toEqual(
+			expect.arrayContaining([
+				'@ecopages/radiant-ui/button/styles.css',
+				'@ecopages/radiant-ui/pagination/styles.css',
+			]),
+		);
 	});
 
 	it('declares default-composition dependencies without inlining their styles', () => {

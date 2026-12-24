@@ -1,0 +1,80 @@
+@layer components {
+	.rb-page-header {
+		--rb-page-header-measure: 48rem;
+		container: rb-page-header / inline-size;
+		color: var(--on-background);
+	}
+
+	/** A wrapping row, so a part that is left out leaves no track behind. Actions on a line of their own start it. */
+	.rb-page-header__inner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--space-4) var(--space-6);
+	}
+
+	.rb-page-header__inner > * {
+		flex: 1 1 100%;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		margin-block: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.rb-page-header__inner > .rb-page-header__intro {
+		flex-basis: 24rem;
+		max-inline-size: var(--rb-page-header-measure);
+	}
+
+	.rb-page-header__inner > .rb-page-header__actions {
+		display: flex;
+		flex: 0 1 auto;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	.rb-page-header__trail :is(li, a, span) {
+		min-inline-size: 0;
+		max-inline-size: 100%;
+	}
+
+	.rb-page-header__details {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: var(--space-5);
+		row-gap: var(--space-1);
+		padding: 0;
+		color: var(--on-surface);
+		font-size: var(--text-sm);
+		list-style: none;
+	}
+
+	.rb-page-header--center .rb-page-header__inner {
+		justify-content: center;
+	}
+
+	.rb-page-header--center .rb-page-header__inner > .rb-page-header__intro {
+		flex-basis: 100%;
+		margin-inline: auto;
+	}
+
+	.rb-page-header--center .rb-page-header__inner > .rb-page-header__actions {
+		flex-basis: 100%;
+		justify-content: center;
+	}
+
+	.rb-page-header--center :is(.rb-page-header__trail ol, .rb-page-header__details) {
+		justify-content: center;
+	}
+
+	.rb-page-header--center {
+		text-align: center;
+	}
+
+	.rb-page-header--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}

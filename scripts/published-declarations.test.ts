@@ -5,7 +5,15 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { declarationFiles, moduleSpecifiers } from './rewrite-dts-extensions.ts';
 
-const packages = ['jsx', 'signals', 'radiant', 'radiant-ui', 'vite-plugin-radiant', 'storybook-radiant-vite'];
+const packages = [
+	'jsx',
+	'signals',
+	'radiant',
+	'radiant-ui',
+	'radiant-blocks',
+	'vite-plugin-radiant',
+	'storybook-radiant-vite',
+];
 const EXPLICIT_EXTENSION = /\.(?:js|json|css)$/;
 
 /**

@@ -1,0 +1,102 @@
+---
+title: Toggle Group
+description: A toggle group is a row of buttons that stay pressed, one or several at a time.
+---
+
+import { meta as ToggleGroupMeta, Default, Multiple } from '@/content/stories/toggle-group';
+import Canvas from '@/components/component-docs/canvas';
+import Demo from '@/components/component-docs/demo';
+
+export const config = {
+	dependencies: {
+		components: [Canvas, Demo],
+		scripts: [
+			'../../../components/component-docs/demo.script.tsx',
+			'../../../components/component-docs/canvas.script.tsx',
+			'../../../components/component-docs/controls.script.tsx',
+		],
+	},
+};
+
+
+# Toggle Group
+
+<p class="docs-lede">A toggle group is a row of buttons that stay pressed, one or several at a time.</p>
+
+## Try it
+
+<Demo of={Default} meta={ToggleGroupMeta} />
+
+## Usage
+
+```tsx
+import { RuiToggleGroup, RuiToggleGroupItem } from '@ecopages/radiant-ui/toggle-group';
+
+<RuiToggleGroup label="View" value="list" required>
+	<RuiToggleGroupItem value="list">List</RuiToggleGroupItem>
+	<RuiToggleGroupItem value="board">Board</RuiToggleGroupItem>
+</RuiToggleGroup>;
+```
+
+A second press releases a button. Set `required` to keep the last pressed one pressed, as a view switch needs.
+
+## Several at a time
+
+<Canvas of={Multiple} meta={ToggleGroupMeta} />
+
+```tsx
+<RuiToggleGroup name="days" label="Days" selectionMode="multiple" value={['mon', 'wed']}>
+	<RuiToggleGroupItem value="mon">Mon</RuiToggleGroupItem>
+	<RuiToggleGroupItem value="wed">Wed</RuiToggleGroupItem>
+</RuiToggleGroup>
+```
+
+## In a form
+
+With a `name` it submits one entry for each pressed button, supports native reset, and works in `RuiField`. The value is a list of strings in both modes.
+
+## Toggle group or something else
+
+- For one answer to a question, use a [radio group](/components/forms/radio-group).
+- To switch between panels, use [tabs](/components/navigation/tabs).
+- For buttons that do something and do not stay pressed, use a [button group](/components/actions/button-group).
+
+## Theming
+
+Override `--rui-toggle-group-*` on `.rui-toggle-group`.
+
+| Part | Default | Override |
+| --- | --- | --- |
+| Row | `--surface-container-low` | `--rui-toggle-group-surface` |
+| Pressed button | `--primary-container` | `--rui-toggle-group-pressed` |
+| Pressed text | `--on-primary-container` | `--rui-toggle-group-on-pressed` |
+
+## Accessibility
+
+- Each button has `aria-pressed`, inside a `role="group"` named by `label` or a visible label.
+- The group is one tab stop. The arrow keys, Home and End move focus and press nothing. Enter and Space press.
+- Give a button that shows only an icon an `aria-label`.
+
+## API
+
+### `RuiToggleGroup`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` · `string[]` | `[]` | Values of the pressed buttons. |
+| `selectionMode` | `single` · `multiple` | `single` | One button or several. |
+| `name` | `string` | - | Name for submission. |
+| `label` | `string` | - | Accessible name when no label is visible. |
+| `required` | `boolean` | `false` | At least one stays pressed. |
+| `requiredMessage` | `string` | `Select at least one option.` | Validation message. |
+| `disabled` | `boolean` | `false` | Disables every button. |
+| `size` | `sm` · `md` | `md` | Height of the row. |
+
+The element dispatches `input` and `change` after each press.
+
+### `RuiToggleGroupItem`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | - | What `value` holds while it is pressed. |
+| `disabled` | `boolean` | `false` | Disables this button. |

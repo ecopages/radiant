@@ -1,5 +1,6 @@
 import { bindController, type Controller, type ControllerHost } from '../../../controllers/controller';
 import type { DismissReason } from '../../../controllers/dismiss-controller';
+import { EventListenerController } from '../../../controllers/event-listener-controller';
 import { PopoverController } from '../../../controllers/popover-controller';
 import { wrapCollectionIndex } from '../../../controllers/collection-index';
 import { isTextEntry } from '../../../controllers/roving-tabindex';
@@ -27,6 +28,8 @@ export type ListboxPopoverControllerConfig = {
 	getPortalContainer?: () => ParentNode | null;
 	/** Called on a pointer press outside the anchor and popup, or focus leaving them. Escape stays with the owner's key handling. */
 	onDismiss?: (reason: DismissReason, event: Event) => void;
+	/** Called with the option that was clicked, or that `pickActive()` found. It may be a disabled one. */
+	onPick?: (option: HTMLElement) => void;
 };
 
 /** The policy and callbacks `handleKeydown` applies for one key press. */
@@ -61,7 +64,8 @@ export type ListboxKeydownConfig = {
  *
  * @remarks Select and combobox intentionally keep their selection and filtering
  * policies local. This controller owns only the state machine both controls must
- * agree on: active-descendant navigation, popover positioning, and dismissal.
+ * agree on: showing and hiding the popup, active-descendant navigation, the pointer over its options, popover
+ * positioning, and dismissal. The owner keeps the open state and changes it before it calls `show()` or `hide()`.
  * `syncPopoverPosition()` does nothing until `attach()`, and nothing after `destroy()`. A host built with
  * `createListboxPopoverController` attaches on every connect, so an element that is moved or reconnected positions
  * its popup again.
@@ -72,6 +76,17 @@ export class ListboxPopoverController implements Controller {
 	private activeIndex = -1;
 	private visualFocus = false;
 	private readonly typeahead = createTypeahead();
+
+	/**
+	 * @remarks The popup is a listener target of its own, because a portaled popup is outside the host and its events
+	 * never bubble through it. The first attach can come before the popup exists (markup added after the host is in
+	 * the document), so `show()` attaches again to find it.
+	 */
+	private readonly popupListener = new EventListenerController({
+		getTarget: () => this.getFloatingElement(),
+		type: ['pointerover', 'mousedown', 'click'],
+		listener: (event) => this.onPopupEvent(event),
+	});
 
 	constructor(config: ListboxPopoverControllerConfig) {
 		this.config = config;
@@ -96,6 +111,35 @@ export class ListboxPopoverController implements Controller {
 
 	attach(): void {
 		this.popoverController.attach();
+		this.popupListener.attach();
+	}
+
+	/** Shows the popup at its anchor and makes the first or last option active, or none. */
+	show(activation: ListboxActivation = 'none'): void {
+		this.getFloatingElement()?.removeAttribute('hidden');
+		this.popupListener.attach();
+		this.ensureOptionIds();
+		this.syncPopoverPosition();
+		if (activation === 'none') {
+			this.clearActiveOption();
+			return;
+		}
+		this.setActiveOption(activation === 'first' ? 0 : this.getVisibleOptions().length - 1);
+	}
+
+	/** Hides the popup, with no option left active. */
+	hide(): void {
+		this.getFloatingElement()?.setAttribute('hidden', '');
+		this.clearActiveOption();
+		this.syncPopoverPosition();
+	}
+
+	/** Reports the active option to `onPick`, as a click on it does. */
+	pickActive(): void {
+		const option = this.getVisibleOptions()[this.activeIndex];
+		if (option) {
+			this.config.onPick?.(option);
+		}
 	}
 
 	/**
@@ -270,6 +314,25 @@ export class ListboxPopoverController implements Controller {
 
 	destroy(): void {
 		this.popoverController.destroy();
+		this.popupListener.destroy();
+	}
+
+	/** @remarks A press on an option must not take focus from the control, which keeps it while the popup is open. */
+	private onPopupEvent(event: Event): void {
+		const option = event.target instanceof Element && event.target.closest<HTMLElement>('[role="option"]');
+		if (!option) {
+			return;
+		}
+		if (event.type === 'mousedown') {
+			event.preventDefault();
+		} else if (event.type === 'click') {
+			this.config.onPick?.(option);
+		} else if (this.config.getOpen()) {
+			const index = this.getVisibleOptions().indexOf(option);
+			if (index >= 0) {
+				this.setActiveOption(index);
+			}
+		}
 	}
 }
 

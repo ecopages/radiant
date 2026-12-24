@@ -1,0 +1,106 @@
+@layer components {
+	.rb-people {
+		--rb-people-column: 13rem;
+		--rb-people-portrait: 6rem;
+		container: rb-people / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-people__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+	}
+
+	.rb-people__items {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--rb-people-column)), 1fr));
+		gap: var(--space-8) var(--space-6);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rb-people__item {
+		display: grid;
+		align-content: start;
+		justify-items: start;
+		gap: var(--space-1);
+	}
+
+	.rb-people__media {
+		margin-block-end: var(--space-2);
+	}
+
+	.rb-people__media > :is(img, picture, svg) {
+		display: block;
+		inline-size: var(--rb-people-portrait);
+		block-size: var(--rb-people-portrait);
+		border-radius: 50%;
+		object-fit: cover;
+	}
+
+	.rb-people__name {
+		margin: 0;
+		font-size: var(--text-body);
+		line-height: var(--leading-compact);
+	}
+
+	.rb-people__role,
+	.rb-people__text {
+		margin: 0;
+		font-size: var(--text-sm);
+	}
+
+	.rb-people__role {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+	}
+
+	.rb-people__text {
+		margin-block-start: var(--space-1);
+		line-height: var(--leading-body);
+		text-wrap: pretty;
+	}
+
+	.rb-people__links {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		font-size: var(--text-sm);
+		list-style: none;
+	}
+
+	.rb-people__links a {
+		display: inline-block;
+		padding-block: var(--space-1);
+		color: var(--link);
+		text-underline-offset: 0.2em;
+	}
+
+	.rb-people--center .rb-people__items {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+	}
+
+	.rb-people--center .rb-people__item {
+		flex: 0 1 var(--rb-people-column);
+		justify-items: center;
+		text-align: center;
+	}
+
+	.rb-people--center .rb-people__links {
+		justify-content: center;
+	}
+
+	.rb-people--center {
+		text-align: center;
+	}
+
+	.rb-people--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}

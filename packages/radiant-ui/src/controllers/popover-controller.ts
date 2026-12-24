@@ -1,6 +1,6 @@
 import { bindController, type Controller, type ControllerHost } from './controller';
 import { DismissController, type DismissReason } from './dismiss-controller';
-import { attachFloating } from './floating-position';
+import { attachFloating, getAnchorElement, type FloatingAnchor } from './floating-position';
 import type { RuiPlacement } from './placement';
 import { PortalController } from './portal-controller';
 
@@ -15,7 +15,8 @@ const MODAL_SURFACE = '[aria-modal="true"], dialog:modal';
 
 /** The anchor, floating surface, open state and placement a `PopoverController` reads from its owner. */
 export type PopoverControllerConfig = {
-	getAnchor: () => HTMLElement | null;
+	/** What the surface opens beside. A press on an element counts as inside; a press on the element of a point does not. */
+	getAnchor: () => FloatingAnchor | null;
 	getFloating: () => HTMLElement | null;
 	getOpen: () => boolean;
 	getPlacement: () => RuiPlacement;
@@ -68,13 +69,16 @@ export class PopoverController implements Controller {
 			getNode: () => this.resolveFloating(),
 			getContainer: () =>
 				this.config.getPortalContainer?.() ??
-				this.config.getAnchor()?.closest<HTMLElement>(MODAL_SURFACE) ??
+				this.getAnchorElement()?.closest<HTMLElement>(MODAL_SURFACE) ??
 				document.body,
-			getDirectionSource: () => this.config.getAnchor(),
+			getDirectionSource: () => this.getAnchorElement(),
 		});
 		this.dismissal = new DismissController({
 			getSurface: () => this.resolveFloating(),
-			getRelated: () => [this.config.getAnchor()],
+			getRelated: () => {
+				const anchor = this.config.getAnchor();
+				return anchor instanceof HTMLElement ? [anchor] : [];
+			},
 			getOpen: () => this.config.getOpen(),
 			onDismiss: (reason, event) => this.config.onDismiss?.(reason, event),
 			triggers: config.dismissOn,
@@ -135,7 +139,7 @@ export class PopoverController implements Controller {
 	 *
 	 * @remarks Override to place the surface by your own rule. Return a cleanup function; it runs before the next `position()`, when the popover closes and on `destroy()`. The default keeps the surface beside the anchor with `attachFloating`, using the configured placement, gap and `matchAnchorWidth`.
 	 */
-	protected position(anchor: HTMLElement, floating: HTMLElement): () => void {
+	protected position(anchor: FloatingAnchor, floating: HTMLElement): () => void {
 		return attachFloating({
 			anchor,
 			floating,
@@ -184,6 +188,11 @@ export class PopoverController implements Controller {
 		this.attached = false;
 		this.dismissal.destroy();
 		this.teardown();
+	}
+
+	private getAnchorElement(): HTMLElement | null {
+		const anchor = this.config.getAnchor();
+		return anchor && getAnchorElement(anchor);
 	}
 
 	private resolveFloating(): HTMLElement | null {

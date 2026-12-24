@@ -28,4 +28,13 @@ describe('discoverRadiantDocumentUsage', () => {
 			controllerIdentifiers: ['alpha'],
 		});
 	});
+
+	test('reads a document whose text holds two low surrogates in a row', () => {
+		const html = '<main><p>\udc00\udc00</p><radiant-counter></radiant-counter></main>';
+
+		expect(discoverRadiantDocumentUsage(html)).toEqual({
+			controllerIdentifiers: [],
+			customElementTagNames: ['radiant-counter'],
+		});
+	});
 });

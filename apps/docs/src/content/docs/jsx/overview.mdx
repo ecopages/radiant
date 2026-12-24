@@ -123,7 +123,7 @@ Removing a binding this way updates the existing element. When the same tag rend
 
 Limits of reuse:
 
-- Same-tag elements at one position are one element, also across ternary branches and across components that render the same root tag, as in React. Give elements that must stay distinct a `key`.
+- Same-tag elements at one position are one element, also across ternary branches and across components that render the same root tag, as in React. Give elements that must stay distinct a `key`: a changed key, or one that is added or removed, replaces the element with a new one. `<Chat key={person.id} />` starts anew for each person, and the draft for the last one does not stay in its field.
 - A key a spread drops from a custom element is assigned `undefined` on the kept element, because the element cannot say what its default was. The same applies to a dropped `prop:*` binding.
 - A listener JSX attached cannot be removed with `el.removeEventListener(type, yourHandler)`; each binding registers its own wrapper. Change the JSX instead.
 

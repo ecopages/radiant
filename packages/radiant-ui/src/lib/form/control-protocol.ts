@@ -44,18 +44,6 @@ function hostControlSelector(): string {
 	return Array.from(CONTROL_TAGS).join(', ');
 }
 
-const ARIA_TARGET_SELECTORS: Readonly<Record<string, string>> = {
-	'rui-combobox': '[data-combobox-input]',
-	'rui-select': '[data-select-trigger]',
-	'rui-tag-group': '[data-rui-managed-list], [data-tag-list]',
-	'rui-number-field': '[data-number-field-input], input',
-	'rui-knob': '[data-knob-control]',
-	'rui-checkbox': 'input',
-	'rui-checkbox-group': '[data-checkbox-group-root]',
-	'rui-radio-group': '[data-radio-group-root]',
-	'rui-switch': 'input',
-};
-
 /**
  * Presentational text controls (`RuiInput` / `RuiTextarea`) are real `<input>` / `<textarea>`
  * nodes marked with `data-rui-control`. Detect by tag name — never `instanceof HTMLInputElement`,
@@ -79,12 +67,12 @@ function isNativeSelect(node: Element): node is HTMLSelectElement {
 
 /**
  * Whether nothing but its attributes says what `host` holds: a custom element whose class is not defined yet, so it
- * cannot be told apart from a form-associated one, and which is no {@link NATIVE_INPUT_CONTROLS} host.
+ * cannot be told apart from a form-associated one, and which is no catalog control with {@link NativeInputs}.
  */
 function isUnreadHost(host: HTMLElement): boolean {
 	return (
 		host.localName.includes('-') &&
-		!NATIVE_INPUT_CONTROLS.has(host.localName) &&
+		!CATALOG_CONTROLS.get(host.localName)?.native &&
 		typeof customElements !== 'undefined' &&
 		!customElements.get(host.localName)
 	);
@@ -116,81 +104,126 @@ export type FieldControlAdapter = {
 	events?: 'host' | 'members';
 };
 
+/** The native inputs of a control's markup that hold its value, whether or not the control's module ever runs. */
+type NativeInputs = {
+	selector: string;
+	read: (inputs: HTMLInputElement[], host: HTMLElement) => unknown;
+	write: (input: HTMLInputElement, value: unknown) => void;
+	/** Whether the first input's own validity is the control's. */
+	validates?: boolean;
+};
+
 /**
- * The catalog control hosts.
- *
- * @remarks A field has to find a control before the control's module has run, as when `rui-field` upgrades
- * server-rendered markup first, so the tags are listed here while each adapter stays in its control's module. Until
- * that module runs, a {@link NATIVE_INPUT_CONTROLS} host is read and written through its native inputs, and every other
- * host is found and reads its `value` attribute; the field seeds it when it upgrades.
+ * What a field has to know of a catalog control before the control's module has run, as when `rui-field` upgrades
+ * server-rendered markup first.
  */
-const CATALOG_CONTROL_TAGS = [
-	'rui-checkbox',
-	'rui-checkbox-group',
-	'rui-combobox',
-	'rui-date-field',
-	'rui-date-input',
-	'rui-date-range-picker',
-	'rui-knob',
-	'rui-listbox',
-	'rui-number-field',
-	'rui-radio-group',
-	'rui-select',
-	'rui-slider',
-	'rui-switch',
-	'rui-tag-group',
-] as const;
+type CatalogControl = {
+	/** The part that carries the field's ARIA. The selectors are tried in order, so a generic one comes last. */
+	aria?: readonly string[];
+	/** Selects parts that each carry the field's ARIA while they are shown. */
+	ariaParts?: string;
+	/** The part that carries it when neither `aria` nor a marked control is there. */
+	ariaFallback?: (host: HTMLElement) => HTMLElement | undefined;
+	/** The ARIA part can carry no `aria-required` and holds no control that renders one, so a description says it. */
+	describesRequired?: boolean;
+	native?: NativeInputs;
+};
+
+const CHECKED: NativeInputs = {
+	selector: 'input[type="checkbox"]',
+	read: (inputs) => inputs.some(isChecked),
+	write: (input, value) => {
+		input.checked = Boolean(value);
+	},
+};
+
+const CHECKED_VALUES: NativeInputs = {
+	selector: 'input[type="checkbox"]',
+	read: (inputs, host) => {
+		const keepsDisabled = host.hasAttribute('disabled');
+		return inputs
+			.filter((input) => isChecked(input) && (keepsDisabled || !isDisabledElement(input)))
+			.map((input) => input.value);
+	},
+	write: (input, value) => {
+		const values = Array.isArray(value) ? value.map(String) : String(value ?? '').split(',');
+		input.checked = values.some((item) => item.trim() === input.value);
+	},
+};
+
+const CHECKED_RADIO_VALUE: NativeInputs = {
+	selector: 'input[type="radio"]',
+	read: (inputs) => inputs.find(isChecked)?.value ?? '',
+	write: (input, value) => {
+		input.checked = input.value === String(value ?? '');
+	},
+};
+
+const NUMBER: NativeInputs = {
+	selector: '[data-number-field-input]',
+	read: ([input]) => {
+		const number = input?.valueAsNumber ?? Number.NaN;
+		return Number.isNaN(number) ? '' : number;
+	},
+	write: (input, value) => {
+		input.value = String(value ?? '');
+	},
+	validates: true,
+};
+
+/**
+ * The catalog controls, one row each. A new control needs a row here and an adapter in its own module.
+ *
+ * @remarks Until that module runs, a control with `native` inputs is read and written through them, and every other
+ * one is found and reads its `value` attribute; the field seeds it when it upgrades. Kept small, as every app that
+ * imports a field ships it.
+ */
+const CATALOG = {
+	'rui-checkbox': { aria: ['input'], native: CHECKED },
+	'rui-checkbox-group': {
+		aria: ['[data-checkbox-group-root]'],
+		describesRequired: true,
+		native: CHECKED_VALUES,
+	},
+	'rui-combobox': { aria: ['[data-combobox-input]'] },
+	'rui-date-field': {},
+	'rui-date-input': {},
+	'rui-date-range-picker': {},
+	'rui-file-upload': { aria: ['input'] },
+	'rui-knob': { aria: ['[data-knob-control]'] },
+	'rui-listbox': {},
+	'rui-number-field': { aria: ['[data-number-field-input]', 'input'], native: NUMBER },
+	'rui-radio-group': {
+		aria: ['[data-radio-group-root]'],
+		ariaFallback: getSelectedRadio,
+		native: CHECKED_RADIO_VALUE,
+	},
+	'rui-select': { aria: ['[data-select-trigger]'] },
+	'rui-slider': { ariaParts: '[data-thumb]' },
+	'rui-switch': { aria: ['input'], native: CHECKED },
+	'rui-tag-group': { aria: ['[data-rui-managed-list]', '[data-tag-list]'], describesRequired: true },
+	'rui-toggle-group': { aria: ['[data-ref="root"]'], describesRequired: true },
+} satisfies Record<string, CatalogControl>;
+
+const CATALOG_CONTROLS: ReadonlyMap<string, CatalogControl> = new Map(Object.entries(CATALOG));
 
 /** Every tag a field treats as a control host. */
-const CONTROL_TAGS = new Set<string>(CATALOG_CONTROL_TAGS);
+const CONTROL_TAGS = new Set<string>(CATALOG_CONTROLS.keys());
 
-/**
- * The catalog controls whose value sits in native inputs of their markup, which work whether or not the control's
- * module ever runs, each with the selector of those inputs.
- */
-const NATIVE_INPUT_CONTROLS: ReadonlyMap<string, string> = new Map([
-	['rui-checkbox', 'input[type="checkbox"]'],
-	['rui-checkbox-group', 'input[type="checkbox"]'],
-	['rui-number-field', '[data-number-field-input]'],
-	['rui-radio-group', 'input[type="radio"]'],
-	['rui-switch', 'input[type="checkbox"]'],
-]);
+/** Whether a description has to say that `control` is required, as its ARIA target cannot. */
+export function describesRequired(control: HTMLElement): boolean {
+	return CATALOG_CONTROLS.get(control.localName)?.describesRequired ?? false;
+}
 
-/**
- * Stands in for the adapter of a {@link NATIVE_INPUT_CONTROLS} host while its module has not run.
- *
- * @remarks Kept small, as every app that imports a field ships it.
- */
-function nativeInputAdapter(selector: string): FieldControlAdapter {
+/** Stands in for the adapter of a control with {@link NativeInputs} while its module has not run. */
+function nativeInputAdapter({ selector, read, write, validates }: NativeInputs): FieldControlAdapter {
 	const inputs = (host: HTMLElement) => Array.from(host.querySelectorAll<HTMLInputElement>(selector));
 	return {
 		events: 'members',
-		read: (host) => {
-			const members = inputs(host);
-			if (host.localName === 'rui-number-field') {
-				const number = members[0]?.valueAsNumber ?? Number.NaN;
-				return Number.isNaN(number) ? '' : number;
-			}
-			const checked = members.filter(isChecked);
-			if (host.localName === 'rui-checkbox-group') {
-				const keepsDisabled = host.hasAttribute('disabled');
-				return checked
-					.filter((input) => keepsDisabled || !isDisabledElement(input))
-					.map((input) => input.value);
-			}
-			return host.localName === 'rui-radio-group' ? (checked[0]?.value ?? '') : checked.length > 0;
-		},
+		read: (host) => read(inputs(host), host),
 		write: (host, value) => {
-			const text = String(value ?? '');
-			const selected = (Array.isArray(value) ? value.map(String) : text.split(',')).map((item) => item.trim());
 			for (const input of inputs(host)) {
-				if (host.localName === 'rui-number-field') {
-					input.value = text;
-				} else if (host.localName === 'rui-checkbox-group') {
-					input.checked = selected.includes(input.value);
-				} else {
-					input.checked = input.type === 'radio' ? input.value === text : Boolean(value);
-				}
+				write(input, value);
 			}
 		},
 		disabled: (host) => {
@@ -198,7 +231,7 @@ function nativeInputAdapter(selector: string): FieldControlAdapter {
 			return members.length > 0 && members.every(isDisabledElement);
 		},
 		validity: (host) => {
-			const input = host.localName === 'rui-number-field' ? inputs(host)[0] : undefined;
+			const input = validates ? inputs(host)[0] : undefined;
 			return input ? readValidity(input) : undefined;
 		},
 	};
@@ -208,9 +241,8 @@ const CONTROL_VALUE_ADAPTERS = new Map<string, FieldControlAdapter>();
 
 /** The adapter registered for a tag, else {@link nativeInputAdapter} for a catalog control that can be read without one. */
 function findControlAdapter(tag: string): FieldControlAdapter | undefined {
-	const registered = CONTROL_VALUE_ADAPTERS.get(tag);
-	const selector = NATIVE_INPUT_CONTROLS.get(tag);
-	return registered ?? (selector === undefined ? undefined : nativeInputAdapter(selector));
+	const native = CATALOG_CONTROLS.get(tag)?.native;
+	return CONTROL_VALUE_ADAPTERS.get(tag) ?? (native && nativeInputAdapter(native));
 }
 
 /** Whether no field nested inside `field` sits around `element`, which `field` then owns. */
@@ -350,7 +382,7 @@ export function registerFieldControl(tagName: string, adapter: FieldControlAdapt
  * @remarks Unlike {@link registerFieldControl} it leaves the field painting the host's ARIA, and it never replaces an
  * adapter a consumer registered for the tag, whichever of the two ran first.
  */
-export function registerCatalogControl(tag: (typeof CATALOG_CONTROL_TAGS)[number], adapter: FieldControlAdapter): void {
+export function registerCatalogControl(tag: keyof typeof CATALOG, adapter: FieldControlAdapter): void {
 	if (!REGISTERED_CONTROL_TAGS.has(tag)) {
 		CONTROL_VALUE_ADAPTERS.set(tag, adapter);
 	}
@@ -432,8 +464,8 @@ function isOwnedNativeControl(control: HTMLElement, node: Element): boolean {
  * A form-associated host (`FormAssociatedElement`) holds its value in the element and restores it through its form
  * internals, so its inner inputs are parts of its interface, such as a search or query input, and never read: its
  * only edit signal is `:state(restored)`. A host that is not defined yet has not upgraded and cannot be told apart
- * from one, so nothing is read until it upgrades and announces itself, unless it is a {@link NATIVE_INPUT_CONTROLS}
- * host, whose inputs hold its value already. Any other host carries its value in the native inputs it owns that the
+ * from one, so nothing is read until it upgrades and announces itself, unless it is a catalog control with
+ * {@link NativeInputs}, which hold its value already. Any other host carries its value in the native inputs it owns that the
  * protocol marks as controls (`data-rui-control`), plus every owned input of a host that declares `events: 'members'`.
  */
 function nativeMembers(control: HTMLElement): HTMLElement[] {
@@ -747,14 +779,6 @@ function assignControlValue(control: HTMLElement, value: unknown): void {
 		}
 		if (control.type === 'checkbox') {
 			control.checked = Boolean(value);
-			const ce = control.closest('rui-checkbox, rui-switch');
-			if (ce) {
-				if (value) {
-					ce.setAttribute('checked', '');
-				} else {
-					ce.removeAttribute('checked');
-				}
-			}
 			return;
 		}
 		control.value = value == null ? '' : String(value);
@@ -911,18 +935,27 @@ function resolveDeclaredAriaTargets(control: HTMLElement): HTMLElement[] {
 	return [];
 }
 
-/**
- * The part of a host `ARIA_TARGET_SELECTORS` names, trying each comma-separated selector on its own, in order, so a
- * generic fallback only applies when the specific one matches nothing.
- */
-function findDeclaredAriaPart(control: HTMLElement): HTMLElement | null {
-	for (const selector of ARIA_TARGET_SELECTORS[control.localName]?.split(',') ?? []) {
-		const part = control.querySelector<HTMLElement>(selector.trim());
+/** The first part of a catalog control that its `aria` selectors find. */
+function findAriaPart(control: HTMLElement): HTMLElement | null {
+	for (const selector of CATALOG_CONTROLS.get(control.localName)?.aria ?? []) {
+		const part = control.querySelector<HTMLElement>(selector);
 		if (part) {
 			return part;
 		}
 	}
 	return null;
+}
+
+/** The shown `ariaParts` of a catalog control, or the control while it has none, and `null` for any other control. */
+function findAriaParts(control: HTMLElement): HTMLElement[] | null {
+	const selector = CATALOG_CONTROLS.get(control.localName)?.ariaParts;
+	if (!selector) {
+		return null;
+	}
+	const shown = Array.from(control.querySelectorAll<HTMLElement>(selector)).filter(
+		(part) => !part.hasAttribute('hidden'),
+	);
+	return shown.length > 0 ? shown : [control];
 }
 
 /**
@@ -945,16 +978,9 @@ export function getAriaControlTarget(control: HTMLElement): HTMLElement {
 		return control;
 	}
 
-	if (control.localName === 'rui-slider') {
-		const thumb = Array.from(control.querySelectorAll<HTMLElement>('[data-thumb]')).find(
-			(node) => !node.hasAttribute('hidden'),
-		);
-		return thumb ?? control;
-	}
-
-	const declaredPart = findDeclaredAriaPart(control);
-	if (declaredPart) {
-		return declaredPart;
+	const part = findAriaParts(control)?.[0] ?? findAriaPart(control);
+	if (part) {
+		return part;
 	}
 
 	const marked = control.querySelector<HTMLElement>(`[${RUI_CONTROL_ATTR}]`);
@@ -962,11 +988,7 @@ export function getAriaControlTarget(control: HTMLElement): HTMLElement {
 		return marked;
 	}
 
-	if (control.localName === 'rui-radio-group') {
-		return getSelectedRadio(control) ?? control;
-	}
-
-	return control;
+	return CATALOG_CONTROLS.get(control.localName)?.ariaFallback?.(control) ?? control;
 }
 
 function getSelectedRadio(control: HTMLElement): HTMLInputElement | undefined {
@@ -1012,11 +1034,5 @@ export function getAriaControlTargets(control: HTMLElement): HTMLElement[] {
 		return declared;
 	}
 
-	if (control.localName === 'rui-slider') {
-		const thumbs = Array.from(control.querySelectorAll<HTMLElement>('[data-thumb]')).filter(
-			(node) => !node.hasAttribute('hidden'),
-		);
-		return thumbs.length > 0 ? thumbs : [control];
-	}
-	return [getAriaControlTarget(control)];
+	return findAriaParts(control) ?? [getAriaControlTarget(control)];
 }

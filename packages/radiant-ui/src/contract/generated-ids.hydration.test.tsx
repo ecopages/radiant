@@ -1,6 +1,6 @@
 import '@ecopages/radiant/client/install-hydrator';
-import { afterEach, describe, expect, it } from 'vitest';
-import './generated-ids.fixture';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderedAt } from './generated-ids.fixture';
 
 /** Server markup written by `generated-ids.ssr.test.tsx`, of the parts that write ids into it. */
 const fixtures = import.meta.glob<string>('./__snapshots__/generated-ids.hydration/*.html', {
@@ -28,7 +28,9 @@ function references(root: Element | Document): string[] {
 }
 
 describe('server markup with generated ids', () => {
+	beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: renderedAt }));
 	afterEach(() => {
+		vi.useRealTimers();
 		document.body.innerHTML = '';
 	});
 

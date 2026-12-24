@@ -1,0 +1,55 @@
+@layer components {
+	.rb-grid {
+		--rb-grid-column: 16rem;
+		--rb-grid-gap: var(--space-5);
+		container: rb-grid / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-grid__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+	}
+
+	.rb-grid__items {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--rb-grid-column)), 1fr));
+		gap: var(--rb-grid-gap);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rb-grid__item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rb-grid__item :where(img, video) {
+		max-inline-size: 100%;
+		block-size: auto;
+	}
+
+	/** Columns keep about their own width, so that a few of them can stand in the middle. */
+	.rb-grid--center .rb-grid__items {
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, var(--rb-grid-column)), calc(var(--rb-grid-column) * 1.25))
+		);
+		justify-content: center;
+	}
+
+	.rb-grid--center .rb-grid__item {
+		text-align: center;
+	}
+
+	.rb-grid--center {
+		text-align: center;
+	}
+
+	.rb-grid--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}

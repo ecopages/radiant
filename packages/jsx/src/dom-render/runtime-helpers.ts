@@ -7,12 +7,13 @@ import {
 	isSubscribableJsxValue,
 	isTemplateResultLike,
 } from '../types/renderable-guards.ts';
-import type { KeyedJsxValue, TemplateResultLike } from '../types/index.ts';
+import type { JsxKey, KeyedJsxValue, TemplateResultLike } from '../types/index.ts';
 import { createNodesFromJsxNodeLike } from './dom-operations.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
 import type {
 	DeferredPropertyBinding,
 	DeferredRunBinding,
+	MountedRangeContent,
 	ReactiveAttributeSource,
 	ReactiveChildSource,
 } from './types.ts';
@@ -131,9 +132,35 @@ export function flushDeferredProperties(bindings: DeferredPropertyBinding[]): vo
 	closeAncestors();
 }
 
-/** Removes keyed-child wrapper metadata so downstream logic can work with the raw child value. */
+/** Removes every key around a child value, so downstream logic can work with the raw one. */
 export function unwrapKeyedValue(value: unknown): unknown {
-	return isKeyedJsxValue(value) ? value.value : value;
+	return isKeyedJsxValue(value) ? unwrapKeyedValue(value.value) : value;
+}
+
+/** The value of a list entry without the key that finds its record. Keys further in stay on it. */
+export function unwrapListEntry(entry: unknown): unknown {
+	return isKeyedJsxValue(entry) ? entry.value : entry;
+}
+
+/** The keys around a child value, outermost first, or `undefined` when it has none. */
+export function readKeys(value: unknown): readonly JsxKey[] | undefined {
+	return isKeyedJsxValue(value) ? [value.key, ...(readKeys(value.value) ?? [])] : undefined;
+}
+
+/** @remarks `includes` compares two keys as the `Map` of a list does, so `NaN` is the same as `NaN`. */
+export function hasSameKeys(current: readonly JsxKey[] | undefined, next: readonly JsxKey[] | undefined): boolean {
+	return (
+		current?.length === next?.length && (!current || current.every((key, index) => [key].includes(next![index]!)))
+	);
+}
+
+/** Records the keys that `content` was rendered with. An empty range keeps nothing between renders, so it needs none. */
+export function withKeys<Content extends MountedRangeContent>(
+	content: Content,
+	keys: readonly JsxKey[] | undefined,
+): Content {
+	if (keys && content.kind !== 'empty') content.keys = keys;
+	return content;
 }
 
 /**

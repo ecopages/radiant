@@ -20,8 +20,13 @@ import {
  */
 export function ignoreRejections(value: unknown, readsLazyValues: boolean): void {
 	const ignore = (child: unknown): void => ignoreRejections(child, readsLazyValues);
-	const keyed = isKeyedJsxValue(value) ? value.value : value;
-	const content = readsLazyValues ? readLazyValue(keyed) : keyed;
+
+	if (isKeyedJsxValue(value)) {
+		ignore(value.value);
+		return;
+	}
+
+	const content = readsLazyValues ? readLazyValue(value) : value;
 
 	if (content instanceof Promise) {
 		content.then(ignore, () => undefined);

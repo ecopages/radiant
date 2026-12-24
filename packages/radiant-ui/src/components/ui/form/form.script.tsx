@@ -350,8 +350,8 @@ export class RuiForm extends RadiantElement {
 	 * name.
 	 *
 	 * @remarks A field reports a rename of its control as it happens, so a submission and `focusField` mostly find the
-	 * keys current already. They resolve the keys first all the same, as a store change and every handle call but
-	 * `unregister()` do, for a control host whose name changes without reaching its `name` attribute.
+	 * keys current already. They resolve the keys first all the same, as every handle call but `unregister()` does, for
+	 * a control host whose name changes without reaching its `name` attribute.
 	 */
 	private resolveKeys(): void {
 		for (const entry of [...this.registrations]) {
@@ -374,12 +374,33 @@ export class RuiForm extends RadiantElement {
 			this.releaseEntry(entry);
 			return '';
 		}
-		if (name !== entry.registration.name) {
-			entry.registration = { ...entry.registration, name };
-			entry.handle.rename(name);
-			this.publishFormContext({ force: true });
-		}
+		this.renameEntry(entry, name);
 		return name;
+	}
+
+	private renameEntry(entry: RegistrationEntry, name: string): void {
+		if (name === entry.registration.name) {
+			return;
+		}
+		entry.registration = { ...entry.registration, name };
+		entry.handle.rename(name);
+		this.publishFormContext({ force: true });
+	}
+
+	/**
+	 * Moves the registrations whose controls carry another name now, and keeps those whose control has none.
+	 *
+	 * @remarks A store can change in the middle of a render, as when a field leaves, and a control the render has just
+	 * inserted gets its name only at the end of it. A control that did lose its name is released when its field reports
+	 * it, at the next handle call or at submission.
+	 */
+	private followRenames(): void {
+		for (const entry of [...this.registrations]) {
+			const name = this.registrations.has(entry) && entry.getName();
+			if (name) {
+				this.renameEntry(entry, name);
+			}
+		}
 	}
 
 	private releaseEntry(entry: RegistrationEntry): void {
@@ -581,7 +602,7 @@ export class RuiForm extends RadiantElement {
 	}
 
 	/**
-	 * @remarks A store change resolves every key before it publishes: a rerender that renamed a control announces
+	 * @remarks A store change follows every rename before it publishes: a rerender that renamed a control announces
 	 * nothing, and resolving the rename at the visitor's next keystroke would seed the control over that keystroke.
 	 */
 	private bindDriver(driver: FormDriver): void {
@@ -589,7 +610,7 @@ export class RuiForm extends RadiantElement {
 			return;
 		}
 		this.unsubscribeDriver ??= driver.subscribe(() => {
-			this.resolveKeys();
+			this.followRenames();
 			this.publishFormContext();
 		});
 	}

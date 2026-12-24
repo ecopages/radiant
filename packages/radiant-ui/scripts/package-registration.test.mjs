@@ -40,6 +40,32 @@ test('published declarations do not expose source path aliases', () => {
 	assert.deepEqual(aliasImports, [], `Declaration files contain unresolved @/ imports:\n${aliasImports.join('\n')}`);
 });
 
+test('every file the exports map names is in the build', () => {
+	const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+	const files = Object.values(packageJson.exports).flatMap((entry) =>
+		typeof entry === 'string' ? [entry] : Object.values(entry),
+	);
+
+	assert.deepEqual(
+		files.filter((file) => !existsSync(new URL(`../${file}`, import.meta.url))),
+		[],
+	);
+});
+
+test('every view entry loads in plain Node, so it registers no custom element', () => {
+	const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+	const entries = Object.keys(packageJson.exports)
+		.filter((key) => key.endsWith('/view'))
+		.map((key) => `@ecopages/radiant-ui${key.slice(1)}`);
+	assert.ok(entries.length > 0);
+	const script = `for (const entry of ${JSON.stringify(entries)}) await import(entry);`;
+	const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+		cwd: fileURLToPath(new URL('../', import.meta.url)),
+		encoding: 'utf8',
+	});
+	assert.equal(result.status, 0, result.stderr.slice(-600));
+});
+
 test('built custom-element declarations expose tag props to package consumers', () => {
 	const here = fileURLToPath(new URL('.', import.meta.url));
 	const packageRoot = resolve(here, '..');

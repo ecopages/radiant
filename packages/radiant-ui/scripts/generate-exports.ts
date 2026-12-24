@@ -4,13 +4,15 @@
  *
  * Run with: bun run generate:exports
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { listEntryFolders, writeIfChanged, writePackageExports } from '../../../scripts/package-exports.ts';
 import {
 	componentCssDistPath,
 	componentCssExportKey,
 	isOptionalComponentSkin,
 	listComponentCssFiles,
+	readPlainViewSource,
 	readViewSource,
 } from './component-style-files.ts';
 
@@ -25,28 +27,10 @@ const COMPONENT_IMPORT_PATTERN = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+'
 const PRIMITIVE_STYLE_PATTERN = /rui-(?:control-toggle|popover|floating|icon)|<RuiIcon[A-Z]/;
 const CLASS_STYLE_DEPENDENCIES = [{ pattern: /rui-button/, component: 'button' }];
 
-type PackageJson = Record<string, unknown> & { exports?: Record<string, unknown> };
-type StyleDependencyManifest = Record<string, { direct: string[]; styles: string[] }>;
+type StyleDependencies = Record<string, { direct: string[]; styles: string[] }>;
 
-/**
- * Writes `content` to `file` only when it differs from what is there.
- *
- * @remarks
- * A dev server that links this package restarts when any of its files changes, and a rewrite with identical content
- * still changes the modification time. Skipping the write keeps `pnpm dev` from restarting a server that is
- * already running.
- */
-function writeIfChanged(file: string, content: string): void {
-	if (existsSync(file) && readFileSync(file, 'utf8') === content) return;
-	writeFileSync(file, content);
-}
-
-function listComponents(): string[] {
-	return readdirSync(UI_DIR, { withFileTypes: true })
-		.filter((entry) => entry.isDirectory() && existsSync(path.join(UI_DIR, entry.name, 'index.ts')))
-		.map((entry) => entry.name)
-		.sort();
-}
+/** The stylesheets of each component, and in `views` those of the entries that end in `/view`, by component. */
+type StyleDependencyManifest = { components: StyleDependencies; views: StyleDependencies };
 
 function cssExport(relativeDistPath: string): { default: string } {
 	return { default: `./dist/styles/${relativeDistPath}` };
@@ -146,6 +130,13 @@ function buildExportsMap(components: string[]): Record<string, unknown> {
 			types: `./dist/components/ui/${name}/index.d.ts`,
 			import: `./dist/components/ui/${name}/index.js`,
 		};
+		/** The parts of a component that need no custom element, loaded without registering one. */
+		if (existsSync(path.join(UI_DIR, name, 'view.ts'))) {
+			exports[`./${name}/view`] = {
+				types: `./dist/components/ui/${name}/view.d.ts`,
+				import: `./dist/components/ui/${name}/view.js`,
+			};
+		}
 		Object.assign(exports, buildComponentStyleExports(name));
 	}
 
@@ -207,8 +198,7 @@ function componentNameFromImport(importPath: string): string {
 	return importPath.slice(3).split('/')[0];
 }
 
-function directStyleDependencies(component: string, components: Set<string>): string[] {
-	const viewSource = readViewSource(path.join(UI_DIR, component));
+function directStyleDependencies(component: string, components: Set<string>, viewSource: string): string[] {
 	const dependencies = new Set<string>();
 	for (const match of viewSource.matchAll(COMPONENT_IMPORT_PATTERN)) {
 		const [, bindings, importPath] = match;
@@ -239,55 +229,55 @@ function styleSpecifier(component: string): string {
 function buildStyleDependencyManifest(components: string[]): StyleDependencyManifest {
 	const componentSet = new Set(components);
 	const direct = new Map(
-		components.map((component) => [component, directStyleDependencies(component, componentSet)]),
+		components.map((component) => [
+			component,
+			directStyleDependencies(component, componentSet, readViewSource(path.join(UI_DIR, component))),
+		]),
 	);
 
-	function resolve(component: string, seen = new Set<string>()): string[] {
-		if (seen.has(component)) {
-			return [];
-		}
-		seen.add(component);
-
+	function resolve(dependencies: readonly string[], seen: Set<string>): string[] {
 		const resolved: string[] = [];
-		for (const dependency of direct.get(component) ?? []) {
-			if (dependency !== 'primitives') {
-				resolved.push(...resolve(dependency, seen));
+		for (const dependency of dependencies) {
+			if (seen.has(dependency)) {
+				continue;
 			}
-			resolved.push(dependency);
+			seen.add(dependency);
+			resolved.push(...resolve(direct.get(dependency) ?? [], seen), dependency);
 		}
-		return [...new Set(resolved)];
+		return resolved;
 	}
 
-	return Object.fromEntries(
-		components.map((component) => {
-			const dependencies = resolve(component);
-			return [
-				component,
-				{ direct: direct.get(component) ?? [], styles: [...dependencies, component].map(styleSpecifier) },
-			];
-		}),
-	);
+	const withStyles = (component: string, dependencies: string[]) => ({
+		direct: dependencies,
+		styles: [...resolve(dependencies, new Set([component])), component].map(styleSpecifier),
+	});
+
+	return {
+		components: Object.fromEntries(
+			components.map((component) => [component, withStyles(component, direct.get(component) ?? [])]),
+		),
+		views: Object.fromEntries(
+			components.flatMap((component) => {
+				const source = readPlainViewSource(path.join(UI_DIR, component));
+				return source === ''
+					? []
+					: [[component, withStyles(component, directStyleDependencies(component, componentSet, source))]];
+			}),
+		),
+	};
 }
 
-const components = listComponents();
+const components = listEntryFolders(UI_DIR);
 
 if (components.length === 0) {
 	console.error('[generate-exports] no components found in src/components/ui');
 	process.exit(1);
 }
 
-const packageJson = JSON.parse(readFileSync(PACKAGE_JSON_PATH, 'utf8')) as PackageJson;
-packageJson.exports = buildExportsMap(components);
-/* Tabs, matching the repo's Prettier config — two spaces reformatted all ~490 lines on
-   every build, so each release commit carried a whole-file whitespace diff. */
-writeIfChanged(PACKAGE_JSON_PATH, `${JSON.stringify(packageJson, null, '\t')}\n`);
-
+writePackageExports(PACKAGE_JSON_PATH, buildExportsMap(components));
 writeIfChanged(BARREL_PATH, buildBarrel(components));
 writeIfChanged(STYLES_CSS_PATH, buildStylesEntry(components));
 writeIfChanged(SEMANTIC_CSS_PATH, buildSemanticAliasBlock(readFileSync(SEMANTIC_CSS_PATH, 'utf8')));
-writeIfChanged(
-	STYLE_DEPENDENCIES_PATH,
-	`${JSON.stringify({ components: buildStyleDependencyManifest(components) }, null, '\t')}\n`,
-);
+writeIfChanged(STYLE_DEPENDENCIES_PATH, `${JSON.stringify(buildStyleDependencyManifest(components), null, '\t')}\n`);
 
 console.log(`[generate-exports] ${components.length} components: ${components.join(', ')}`);

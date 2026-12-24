@@ -1,0 +1,48 @@
+---
+title: Prose
+description: 'The element formatted text sits in, such as rendered Markdown. It styles plain HTML elements inside it.'
+order: 2
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Prose
+
+<p class="docs-lede">The element formatted text sits in, such as rendered Markdown. It styles plain HTML elements inside it.</p>
+
+<BlockExample block="prose" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="prose" />
+
+## Accessibility
+
+- A table or a line of code that does not fit scrolls sideways.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-prose-measure` | Widest text. Pictures, tables and code can be wider. Default: `42rem`. |
+| `--rb-prose-space` | Space between paragraphs. Default: `1.25em`. |
+
+## API
+
+### `RbProse`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `JsxRenderable` |  | The text, as plain HTML elements. |
+
+Other attributes go to the root element, and so does `class`.

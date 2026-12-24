@@ -35,17 +35,25 @@ export function componentCssExportKey(componentName: string, filename: string): 
 	return `./${componentName}/${filename}`;
 }
 
-/**
- * The source of a component's view: `<name>.tsx` and the sibling `.tsx` modules it imports, or `''` without one.
- */
-export function readViewSource(componentDir: string): string {
-	const viewPath = path.join(componentDir, `${path.basename(componentDir)}.tsx`);
-	if (!existsSync(viewPath)) {
+/** A module of a component and the sibling `.tsx` modules it imports or exports from, or `''` without one. */
+function readWithSiblings(modulePath: string): string {
+	if (!existsSync(modulePath)) {
 		return '';
 	}
-	const view = readFileSync(viewPath, 'utf8');
+	const componentDir = path.dirname(modulePath);
+	const view = readFileSync(modulePath, 'utf8');
 	const parts = [...view.matchAll(/from\s+'\.\/([\w-]+)'/g)]
 		.map(([, name]) => path.join(componentDir, `${name}.tsx`))
 		.filter((partPath) => existsSync(partPath));
 	return [view, ...new Set(parts.map((partPath) => readFileSync(partPath, 'utf8')))].join('\n');
+}
+
+/** The source of a component's view, `<name>.tsx`, or `''` without one. */
+export function readViewSource(componentDir: string): string {
+	return readWithSiblings(path.join(componentDir, `${path.basename(componentDir)}.tsx`));
+}
+
+/** The source of the parts a component exports from `view.ts`, those without a custom element, or `''` without any. */
+export function readPlainViewSource(componentDir: string): string {
+	return readWithSiblings(path.join(componentDir, 'view.ts'));
 }

@@ -35,7 +35,11 @@ export function endsWithTextContentOpenTag(html: string): boolean {
  * `title`, `style`, and `script` as text rather than a node tree.
  */
 export function stringifyTextContentValue(value: unknown): string {
-	const resolved = resolveReactiveSnapshot(isKeyedJsxValue(value) ? value.value : value);
+	if (isKeyedJsxValue(value)) {
+		return stringifyTextContentValue(value.value);
+	}
+
+	const resolved = resolveReactiveSnapshot(value);
 
 	if (isEmptyChild(resolved)) {
 		return '';

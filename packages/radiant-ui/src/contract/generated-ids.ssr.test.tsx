@@ -2,9 +2,9 @@ import '@ecopages/radiant/server/install-ssr-runtime';
 import type { JsxRenderable } from '@ecopages/jsx';
 import { renderToString, renderToStringAsync } from '@ecopages/jsx/server';
 import { withRadiantServerCustomElementRenderBridge } from '@ecopages/radiant/server/radiant-element-ssr';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RuiCombobox } from '../components/ui/combobox';
-import { viewsWithGeneratedIds } from './generated-ids.fixture';
+import { renderedAt, viewsWithGeneratedIds } from './generated-ids.fixture';
 
 const render = (view: () => JsxRenderable, idPrefix?: string) =>
 	withRadiantServerCustomElementRenderBridge(() => renderToString(view(), { mode: 'hydrate', idPrefix }));
@@ -14,6 +14,9 @@ const idsOf = (html: string) => Array.from(html.matchAll(/\sid="([^"]*)"/g), ([,
 const options = [{ value: 'rome', label: 'Rome' }];
 
 describe('generated ids in server markup', () => {
+	beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: renderedAt }));
+	afterEach(() => vi.useRealTimers());
+
 	it.each(Object.entries(viewsWithGeneratedIds))('are the same in each render of a %s', async (name, view) => {
 		const html = render(view, 'page');
 

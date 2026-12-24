@@ -1,0 +1,42 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-empty-state {
+		--rui-empty-state-padding: var(--space-8);
+		--rui-empty-state-measure: 28rem;
+		@apply flex flex-col items-center justify-center text-center text-on-surface;
+		gap: var(--space-2);
+		padding: var(--rui-empty-state-padding);
+	}
+
+	.rui-empty-state--bordered {
+		@apply rounded-container border border-dashed border-border;
+	}
+
+	.rui-empty-state__media {
+		@apply flex items-center justify-center;
+		margin-block-end: var(--space-2);
+		font-size: var(--text-3xl);
+	}
+
+	.rui-empty-state__title {
+		max-inline-size: var(--rui-empty-state-measure);
+		font-size: var(--text-lg);
+		line-height: var(--leading-compact);
+		text-wrap: balance;
+	}
+
+	.rui-empty-state__description {
+		@apply m-0;
+		max-inline-size: var(--rui-empty-state-measure);
+		font-size: var(--text-sm);
+		line-height: var(--leading-body);
+		text-wrap: pretty;
+	}
+
+	.rui-empty-state__actions {
+		@apply flex flex-wrap items-center justify-center;
+		gap: var(--space-inline);
+		margin-block-start: var(--space-3);
+	}
+}

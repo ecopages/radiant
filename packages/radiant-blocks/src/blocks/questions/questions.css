@@ -1,0 +1,42 @@
+@layer components {
+	.rb-questions {
+		--rb-questions-measure: 48rem;
+		container: rb-questions / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-questions__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+		max-inline-size: var(--rb-questions-measure);
+	}
+
+	.rb-questions__item {
+		border-block-start: 1px solid var(--border);
+	}
+
+	.rb-questions__item:last-child {
+		border-block-end: 1px solid var(--border);
+	}
+
+	/** The look is `RuiDetails`'; a question in a page is set in the size of its text. */
+	.rb-questions .rb-questions__question {
+		padding-block: var(--space-4);
+		font-size: var(--text-body);
+	}
+
+	.rb-questions .rb-questions__answer {
+		padding-block: 0 var(--space-5);
+		padding-inline: var(--space-control-x);
+		font-size: var(--text-body);
+	}
+
+	.rb-questions__answer > * {
+		margin-block: 0;
+	}
+
+	.rb-questions__answer > * + * {
+		margin-block-start: var(--space-3);
+	}
+}

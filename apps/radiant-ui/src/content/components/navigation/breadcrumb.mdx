@@ -52,6 +52,31 @@ import {
 </RuiBreadcrumb>
 ```
 
+## Without the element
+
+`RuiBreadcrumb` is a custom element around the trail's `<nav>`. A page with no script, or a server with no element runtime, can draw the same trail from the `/view` entry, which registers nothing:
+
+```tsx
+import {
+  RuiBreadcrumbItem,
+  RuiBreadcrumbLink,
+  RuiBreadcrumbList,
+  RuiBreadcrumbNav,
+  RuiBreadcrumbPage,
+  RuiBreadcrumbSeparator,
+} from '@ecopages/radiant-ui/breadcrumb/view';
+
+<RuiBreadcrumbNav label="Breadcrumb">
+  <RuiBreadcrumbList>
+    <RuiBreadcrumbItem><RuiBreadcrumbLink href="/">Home</RuiBreadcrumbLink></RuiBreadcrumbItem>
+    <RuiBreadcrumbSeparator />
+    <RuiBreadcrumbItem><RuiBreadcrumbPage>Breadcrumb</RuiBreadcrumbPage></RuiBreadcrumbItem>
+  </RuiBreadcrumbList>
+</RuiBreadcrumbNav>
+```
+
+The [page header block](/blocks/page-header) is built from these.
+
 ## Mark the current page
 
 <p>The last item should use `RuiBreadcrumbPage`, not a link. Earlier segments link to ancestor routes.</p>
@@ -95,6 +120,7 @@ Check the compiled `breadcrumb.css` for the exact roles. Override at the theme l
 | Component | Target stamped | Notes |
 | --- | --- | --- |
 | `RuiBreadcrumb` | `<nav class="rui-breadcrumb">` | Sets `separator` CSS variable. |
+| `RuiBreadcrumbNav` | `<nav class="rui-breadcrumb">` | The same landmark without the custom element. Takes `label` and `separator`. |
 | `RuiBreadcrumbList` | `<ol class="rui-breadcrumb__list">` | Ordered list of crumbs. |
 | `RuiBreadcrumbItem` | `<li class="rui-breadcrumb__item">` | Wraps a link or page. |
 | `RuiBreadcrumbLink` | `<a class="rui-breadcrumb__link">` | Linked ancestor. |

@@ -5,6 +5,7 @@ export {
 	type RuiPaginationLabels,
 	type RuiPaginationNavProps,
 } from './pagination';
+export * from './view';
 export {
 	RuiPagination as RuiPaginationElement,
 	type RuiPageChangeDetail,

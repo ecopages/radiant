@@ -1,0 +1,84 @@
+---
+title: Site header
+description: 'The top of every page: who it belongs to, and where to go.'
+order: 1
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Site header
+
+<p class="docs-lede">The top of every page: who it belongs to, and where to go.</p>
+
+<BlockExample block="site-header" example="default" />
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="site-header" />
+
+## More examples
+
+### With actions
+
+`actions` go at the end of the row. When the links do not fit, they wrap to a line of their own, so no script is needed.
+
+<BlockExample block="site-header" example="with-actions" />
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself when you need something the props do not cover, such as the actions before the links.
+
+<BlockExample block="site-header" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbSiteHeaderBrand` | Name or logo. |
+| `RbSiteHeaderNav` | The navigation. Name it with `aria-label`. |
+| `RbSiteHeaderLinks`, `RbSiteHeaderLink` | The links. |
+| `RbSiteHeaderActions` | The end of the row. |
+
+A part you leave out is not drawn.
+
+## Accessibility
+
+- The links sit in a `<nav>`. Name it with `linksLabel` when the page has another one.
+- Set `current` on the link of the page the reader is on.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-site-header-gap` | Space between the parts. Default: `--space-6`. |
+
+## API
+
+### `RbSiteHeader`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `brand` | `JsxRenderable` | Required | Name or logo, usually a link to the first page. |
+| `links` | `RbLink[]` |  | The main links of the site. |
+| `linksLabel` | `string` |  | Accessible name of the links, such as "Main". |
+| `actions` | `JsxRenderable` |  | End of the row, such as a search or a sign-in button. |
+
+Other attributes go to the root element, and so does `class`.
+
+### `RbLink`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `href` | `string` | Required | Where it leads. |
+| `label` | `JsxRenderable` | Required | Text of the link. |
+| `current` | `boolean` |  | The page the reader is on. |
+
+Other attributes, such as `rel`, go to the `<a>`.

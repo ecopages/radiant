@@ -1,0 +1,287 @@
+{
+	"name": "@ecopages/radiant-blocks",
+	"version": "0.10.0",
+	"description": "Page sections built with @ecopages/radiant-ui, complete without a script",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/ecopages/radiant.git",
+		"directory": "packages/radiant-blocks"
+	},
+	"license": "MIT",
+	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"dist"
+	],
+	"sideEffects": [
+		"**/*.css",
+		"./dist/lib/arrows.js",
+		"./dist/lib/passkey.js"
+	],
+	"scripts": {
+		"lint": "oxlint",
+		"generate:exports": "node --import tsx ./scripts/generate-exports.ts",
+		"clean": "rm -rf dist",
+		"build:files": "node --import tsx ./scripts/build.ts",
+		"build:types": "tsc -p tsconfig.build.json && node --import tsx ../../scripts/rewrite-dts-extensions.ts",
+		"build:lib": "pnpm run generate:exports && pnpm run clean && pnpm run build:files && pnpm run build:types && pnpm run test:package",
+		"test": "vitest run",
+		"test:package": "node --test scripts/package.test.mjs",
+		"test:all": "pnpm --filter @ecopages/jsx build:lib && pnpm --filter @ecopages/radiant build:lib && pnpm --filter @ecopages/radiant-ui build:lib && pnpm --filter @ecopages/radiant-themes build:lib && pnpm run build:lib && pnpm run test",
+		"test:prebuilt": "vitest run",
+		"typecheck": "tsc --noEmit -p tsconfig.json"
+	},
+	"peerDependencies": {
+		"@ecopages/jsx": ">=0.16.3",
+		"@ecopages/radiant-ui": ">=0.10.0"
+	},
+	"devDependencies": {
+		"@ecopages/jsx": "workspace:*",
+		"@ecopages/oxlint-config": "workspace:*",
+		"@ecopages/radiant": "workspace:*",
+		"@ecopages/radiant-themes": "workspace:*",
+		"@ecopages/radiant-ui": "workspace:*",
+		"@ecopages/signals": "workspace:*",
+		"@ecopages/storybook-radiant-vite": "workspace:*",
+		"@ecopages/vite-plugin-radiant": "workspace:*",
+		"@tailwindcss/vite": "^4.1.11",
+		"@types/node": "^24.13.2",
+		"@vitest/browser": "^4.1.12",
+		"@vitest/browser-playwright": "^4.1.12",
+		"axe-core": "^4.11.0",
+		"esbuild": "^0.28.2",
+		"oxlint": "catalog:",
+		"playwright": "^1.61.1",
+		"tailwindcss": "^4.1.11",
+		"tsx": "^4.20.6",
+		"typescript": "catalog:",
+		"vite": "^8.3.6",
+		"vitest": "^4.1.12"
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		"./style-dependencies": {
+			"default": "./dist/style-dependencies.json"
+		},
+		"./arrows": {
+			"types": "./dist/lib/arrows.d.ts",
+			"import": "./dist/lib/arrows.js"
+		},
+		"./passkey": {
+			"types": "./dist/lib/passkey.d.ts",
+			"import": "./dist/lib/passkey.js"
+		},
+		"./article": {
+			"types": "./dist/blocks/article/index.d.ts",
+			"import": "./dist/blocks/article/index.js"
+		},
+		"./article/styles.css": {
+			"default": "./dist/blocks/article/article.css"
+		},
+		"./auth": {
+			"types": "./dist/blocks/auth/index.d.ts",
+			"import": "./dist/blocks/auth/index.js"
+		},
+		"./auth/styles.css": {
+			"default": "./dist/blocks/auth/auth.css"
+		},
+		"./chronicle": {
+			"types": "./dist/blocks/chronicle/index.d.ts",
+			"import": "./dist/blocks/chronicle/index.js"
+		},
+		"./chronicle/styles.css": {
+			"default": "./dist/blocks/chronicle/chronicle.css"
+		},
+		"./comparison": {
+			"types": "./dist/blocks/comparison/index.d.ts",
+			"import": "./dist/blocks/comparison/index.js"
+		},
+		"./comparison/styles.css": {
+			"default": "./dist/blocks/comparison/comparison.css"
+		},
+		"./contact": {
+			"types": "./dist/blocks/contact/index.d.ts",
+			"import": "./dist/blocks/contact/index.js"
+		},
+		"./contact/styles.css": {
+			"default": "./dist/blocks/contact/contact.css"
+		},
+		"./facts": {
+			"types": "./dist/blocks/facts/index.d.ts",
+			"import": "./dist/blocks/facts/index.js"
+		},
+		"./facts/styles.css": {
+			"default": "./dist/blocks/facts/facts.css"
+		},
+		"./figure": {
+			"types": "./dist/blocks/figure/index.d.ts",
+			"import": "./dist/blocks/figure/index.js"
+		},
+		"./figure/styles.css": {
+			"default": "./dist/blocks/figure/figure.css"
+		},
+		"./gallery": {
+			"types": "./dist/blocks/gallery/index.d.ts",
+			"import": "./dist/blocks/gallery/index.js"
+		},
+		"./gallery/styles.css": {
+			"default": "./dist/blocks/gallery/gallery.css"
+		},
+		"./grid": {
+			"types": "./dist/blocks/grid/index.d.ts",
+			"import": "./dist/blocks/grid/index.js"
+		},
+		"./grid/styles.css": {
+			"default": "./dist/blocks/grid/grid.css"
+		},
+		"./grid-slider": {
+			"types": "./dist/blocks/grid-slider/index.d.ts",
+			"import": "./dist/blocks/grid-slider/index.js"
+		},
+		"./grid-slider/styles.css": {
+			"default": "./dist/blocks/grid-slider/grid-slider.css"
+		},
+		"./hero": {
+			"types": "./dist/blocks/hero/index.d.ts",
+			"import": "./dist/blocks/hero/index.js"
+		},
+		"./hero/styles.css": {
+			"default": "./dist/blocks/hero/hero.css"
+		},
+		"./invite": {
+			"types": "./dist/blocks/invite/index.d.ts",
+			"import": "./dist/blocks/invite/index.js"
+		},
+		"./invite/styles.css": {
+			"default": "./dist/blocks/invite/invite.css"
+		},
+		"./link-list": {
+			"types": "./dist/blocks/link-list/index.d.ts",
+			"import": "./dist/blocks/link-list/index.js"
+		},
+		"./link-list/styles.css": {
+			"default": "./dist/blocks/link-list/link-list.css"
+		},
+		"./listing": {
+			"types": "./dist/blocks/listing/index.d.ts",
+			"import": "./dist/blocks/listing/index.js"
+		},
+		"./listing/styles.css": {
+			"default": "./dist/blocks/listing/listing.css"
+		},
+		"./logos": {
+			"types": "./dist/blocks/logos/index.d.ts",
+			"import": "./dist/blocks/logos/index.js"
+		},
+		"./logos/styles.css": {
+			"default": "./dist/blocks/logos/logos.css"
+		},
+		"./notice": {
+			"types": "./dist/blocks/notice/index.d.ts",
+			"import": "./dist/blocks/notice/index.js"
+		},
+		"./notice/styles.css": {
+			"default": "./dist/blocks/notice/notice.css"
+		},
+		"./numbers": {
+			"types": "./dist/blocks/numbers/index.d.ts",
+			"import": "./dist/blocks/numbers/index.js"
+		},
+		"./numbers/styles.css": {
+			"default": "./dist/blocks/numbers/numbers.css"
+		},
+		"./page-header": {
+			"types": "./dist/blocks/page-header/index.d.ts",
+			"import": "./dist/blocks/page-header/index.js"
+		},
+		"./page-header/styles.css": {
+			"default": "./dist/blocks/page-header/page-header.css"
+		},
+		"./page-nav": {
+			"types": "./dist/blocks/page-nav/index.d.ts",
+			"import": "./dist/blocks/page-nav/index.js"
+		},
+		"./page-nav/styles.css": {
+			"default": "./dist/blocks/page-nav/page-nav.css"
+		},
+		"./people": {
+			"types": "./dist/blocks/people/index.d.ts",
+			"import": "./dist/blocks/people/index.js"
+		},
+		"./people/styles.css": {
+			"default": "./dist/blocks/people/people.css"
+		},
+		"./plans": {
+			"types": "./dist/blocks/plans/index.d.ts",
+			"import": "./dist/blocks/plans/index.js"
+		},
+		"./plans/styles.css": {
+			"default": "./dist/blocks/plans/plans.css"
+		},
+		"./points": {
+			"types": "./dist/blocks/points/index.d.ts",
+			"import": "./dist/blocks/points/index.js"
+		},
+		"./points/styles.css": {
+			"default": "./dist/blocks/points/points.css"
+		},
+		"./profile": {
+			"types": "./dist/blocks/profile/index.d.ts",
+			"import": "./dist/blocks/profile/index.js"
+		},
+		"./profile/styles.css": {
+			"default": "./dist/blocks/profile/profile.css"
+		},
+		"./prose": {
+			"types": "./dist/blocks/prose/index.d.ts",
+			"import": "./dist/blocks/prose/index.js"
+		},
+		"./prose/styles.css": {
+			"default": "./dist/blocks/prose/prose.css"
+		},
+		"./questions": {
+			"types": "./dist/blocks/questions/index.d.ts",
+			"import": "./dist/blocks/questions/index.js"
+		},
+		"./questions/styles.css": {
+			"default": "./dist/blocks/questions/questions.css"
+		},
+		"./quotes": {
+			"types": "./dist/blocks/quotes/index.d.ts",
+			"import": "./dist/blocks/quotes/index.js"
+		},
+		"./quotes/styles.css": {
+			"default": "./dist/blocks/quotes/quotes.css"
+		},
+		"./site-footer": {
+			"types": "./dist/blocks/site-footer/index.d.ts",
+			"import": "./dist/blocks/site-footer/index.js"
+		},
+		"./site-footer/styles.css": {
+			"default": "./dist/blocks/site-footer/site-footer.css"
+		},
+		"./site-header": {
+			"types": "./dist/blocks/site-header/index.d.ts",
+			"import": "./dist/blocks/site-header/index.js"
+		},
+		"./site-header/styles.css": {
+			"default": "./dist/blocks/site-header/site-header.css"
+		},
+		"./slider": {
+			"types": "./dist/blocks/slider/index.d.ts",
+			"import": "./dist/blocks/slider/index.js"
+		},
+		"./slider/styles.css": {
+			"default": "./dist/blocks/slider/slider.css"
+		},
+		"./spotlight": {
+			"types": "./dist/blocks/spotlight/index.d.ts",
+			"import": "./dist/blocks/spotlight/index.js"
+		},
+		"./spotlight/styles.css": {
+			"default": "./dist/blocks/spotlight/spotlight.css"
+		}
+	}
+}

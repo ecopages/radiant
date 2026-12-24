@@ -5,5 +5,6 @@ export {
 	type RuiAlertVariant,
 	type RuiAlertLayout,
 } from './alert.script';
-export { RuiAlert, RuiAlertIcon, RuiAlertTitle, RuiAlertDescription } from './alert';
-export type { RuiAlertComponentProps, RuiAlertIconProps, RuiAlertTitleProps, RuiAlertDescriptionProps } from './alert';
+export { RuiAlert } from './alert';
+export type { RuiAlertComponentProps } from './alert';
+export * from './view';

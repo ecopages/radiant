@@ -9,9 +9,11 @@ import { disposeMountedRoot } from './dom-render/mounted-disposal.ts';
 import {
 	isReactiveChildSource,
 	isTemplateResultLike,
+	readKeys,
 	readReactiveChildSourceValue,
 	runRootPass,
 	unwrapKeyedValue,
+	withKeys,
 } from './dom-render/runtime-helpers.ts';
 import type { DeferredPropertyBinding, MountedRangeContent, MountedRoot } from './dom-render/types.ts';
 
@@ -82,7 +84,7 @@ export function hydrate(element: JsxRenderable, target: HTMLElement): void {
 	const reconnectedContent = runRootPass(
 		(deferredProperties) => {
 			const content = reconnectSsrRoot(reconnectValue, target, deferredProperties);
-			if (content) root = adoptHydratedRootRange(target, content);
+			if (content) root = adoptHydratedRootRange(target, withKeys(content, readKeys(reconnectValue)));
 			return content;
 		},
 		(content) => content !== undefined,
@@ -94,7 +96,10 @@ export function hydrate(element: JsxRenderable, target: HTMLElement): void {
 	}
 
 	if (isReactiveChildSource(rootValue)) {
-		root.mounted = mountReactiveChildSource(root, rootValue, reconnectedContent, target);
+		root.mounted = withKeys(
+			mountReactiveChildSource(root, rootValue, reconnectedContent, target),
+			readKeys(element),
+		);
 	}
 
 	ROOT_RENDER_STATE.set(target, root);

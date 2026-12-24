@@ -469,7 +469,7 @@ Attribute normalization drops `undefined` parts, so a spread such as `<input {..
 Migration notes for this behaviour:
 
 - On a custom element most names are property bindings by default, so a key a spread drops sets `el.<key> = undefined` on the kept element instead of recreating it with its `@prop` defaults.
-- Reuse crosses component boundaries: two different function components that render the same root tag at the same position share the node, where React would remount. Give such elements distinct `key`s.
+- Reuse crosses component boundaries: two different function components that render the same root tag at the same position share the node, where React would remount. Give such elements distinct `key`s. A changed `key`, or one that is added or removed, replaces a single child as it does a list item.
 - JSX-attached native listeners are registered through an object of their own per binding, so `el.removeEventListener(type, handler)` with your own function no longer removes a listener that JSX attached. Remove it by changing the JSX instead. Keys that stay bound keep their reactive subscription.
 
 ### Textarea children

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, customElement, onEvent, state } from '@ecopages/radiant';
 import { expect, spyOn, userEvent, waitFor } from 'storybook/test';
-import { applyDesignTokens } from '../../../../.storybook/apply-design-tokens';
+import { applyDesignTokens } from '@sb/apply-design-tokens';
 import type { ViewMultiValue } from '@/lib/multi-value';
 import {
 	RuiTable,

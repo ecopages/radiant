@@ -36,6 +36,7 @@ import { RuiPopover, RuiPopoverContent, RuiPopoverTrigger } from '../components/
 import { RuiRadioGroup } from '../components/ui/radio-group';
 import { RuiSelect } from '../components/ui/select';
 import { RuiTagGroup } from '../components/ui/tag-group';
+import { RuiToggleGroup, RuiToggleGroupItem } from '../components/ui/toggle-group';
 import { RuiTooltip } from '../components/ui/tooltip';
 
 const options = [
@@ -45,6 +46,11 @@ const options = [
 const tags = [
 	{ value: 'news', label: 'News' },
 	{ value: 'travel', label: 'Travel' },
+];
+
+const toggles = [
+	<RuiToggleGroupItem value="free">Free</RuiToggleGroupItem>,
+	<RuiToggleGroupItem value="pro">Pro</RuiToggleGroupItem>,
 ];
 
 const inField = (control: JsxRenderable) => (
@@ -62,6 +68,9 @@ const afterLabel = (control: JsxRenderable) => (
 		{control}
 	</div>
 );
+
+/** The clock of both tests: a calendar marks today, so the markup would change every day. */
+export const renderedAt = new Date('2026-01-08T12:00:00Z');
 
 /**
  * A view of each part that generates ids. The SSR test renders them, and writes the markup the hydration test loads for
@@ -111,6 +120,7 @@ export const viewsWithGeneratedIds: Record<string, () => JsxRenderable> = {
 	'field-radio-group': () => inField(<RuiRadioGroup name="plan" options={options} />),
 	'field-select': () => inField(<RuiSelect name="plan" options={options} />),
 	'field-tag-group': () => inField(<RuiTagGroup name="plan" tags={tags} value={['news']} />),
+	'field-toggle-group': () => inField(<RuiToggleGroup name="plan">{toggles}</RuiToggleGroup>),
 	form: () => (
 		<RuiForm>
 			<RuiField>
@@ -134,6 +144,7 @@ export const viewsWithGeneratedIds: Record<string, () => JsxRenderable> = {
 	'label-listbox': () => afterLabel(<RuiListbox options={options} />),
 	'label-number-field': () => afterLabel(<RuiNumberField value={2} />),
 	'label-select': () => afterLabel(<RuiSelect options={options} />),
+	'label-toggle-group': () => afterLabel(<RuiToggleGroup>{toggles}</RuiToggleGroup>),
 	listbox: () => <RuiListbox label="Plan" options={options} />,
 	'menu-button': () => (
 		<RuiMenuButton>
@@ -185,6 +196,7 @@ export const viewsWithGeneratedIds: Record<string, () => JsxRenderable> = {
 		<RuiSelect label="Plan" selectionMode="multiple" value={['free', 'pro']} options={options} />
 	),
 	'tag-group': () => <RuiTagGroup label="Topics" tags={tags} value={['news']} />,
+	'toggle-group': () => <RuiToggleGroup label="Plan">{toggles}</RuiToggleGroup>,
 	tooltip: () => (
 		<RuiTooltip content="Save your changes">
 			<button type="button">Save</button>

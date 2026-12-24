@@ -1,0 +1,118 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-item-group {
+		@apply m-0 grid list-none p-0;
+		gap: var(--space-1);
+	}
+
+	.rui-item-group--divided {
+		@apply gap-0;
+	}
+
+	.rui-item {
+		--rui-item-surface: transparent;
+		--rui-item-border: transparent;
+		--rui-item-radius: var(--radius-container);
+		--rui-item-padding: var(--space-3);
+		--rui-item-gap: var(--space-3);
+		@apply relative flex min-w-0 flex-wrap items-center border text-on-background;
+		gap: var(--rui-item-gap);
+		padding: var(--rui-item-padding);
+		background-color: var(--rui-item-surface);
+		border-color: var(--rui-item-border);
+		border-radius: var(--rui-item-radius);
+	}
+
+	.rui-item-group--divided > .rui-item + .rui-item {
+		border-block-start-color: var(--border);
+	}
+
+	.rui-item-group--divided > .rui-item--plain {
+		--rui-item-radius: 0;
+	}
+
+	.rui-item--outlined {
+		--rui-item-border: var(--border);
+	}
+
+	.rui-item--filled {
+		--rui-item-surface: var(--surface-container-low);
+		@apply text-on-surface;
+	}
+
+	.rui-item__media {
+		@apply flex shrink-0 items-center justify-center;
+	}
+
+	.rui-item__media > :is(img, video) {
+		@apply block object-cover;
+		border-radius: var(--radius-control);
+	}
+
+	.rui-item__content {
+		@apply grid min-w-0;
+		flex: 1 1 10rem;
+		gap: var(--space-1);
+	}
+
+	.rui-item__title {
+		@apply font-medium;
+		font-size: var(--text-sm);
+		line-height: var(--leading-compact);
+		overflow-wrap: anywhere;
+	}
+
+	.rui-item__description {
+		@apply m-0;
+		font-size: var(--text-sm);
+		line-height: var(--leading-body);
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		text-wrap: pretty;
+	}
+
+	.rui-item__actions {
+		@apply flex shrink-0 items-center;
+		gap: var(--space-inline);
+	}
+
+	.rui-item--interactive {
+		@apply isolate transition-colors;
+		transition-duration: var(--duration-fast);
+	}
+
+	.rui-item--interactive .rui-item__title a {
+		@apply text-inherit no-underline outline-none;
+	}
+
+	.rui-item--interactive .rui-item__title a::after {
+		@apply absolute inset-0;
+		content: '';
+		border-radius: inherit;
+	}
+
+	/** Actions and any other control in the row stay above the title's link, so they work on their own. */
+	.rui-item--interactive .rui-item__actions,
+	.rui-item--interactive :is(a, button, input, select, textarea, summary, label, [tabindex]):not(.rui-item__title a) {
+		@apply relative z-1;
+	}
+
+	.rui-item--interactive .rui-item__title a[aria-current='page'] {
+		@apply underline underline-offset-2;
+	}
+
+	.rui-item--interactive:has(.rui-item__title a:focus-visible) {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	@media (hover: hover) {
+		.rui-item--interactive:hover {
+			--rui-item-surface: var(--surface-container-low);
+		}
+
+		.rui-item--interactive.rui-item--filled:hover {
+			--rui-item-surface: var(--surface-container);
+		}
+	}
+}

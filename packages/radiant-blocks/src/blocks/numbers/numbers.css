@@ -1,0 +1,61 @@
+@layer components {
+	.rb-numbers {
+		--rb-numbers-column: 9rem;
+		container: rb-numbers / inline-size;
+		color: var(--on-background);
+	}
+
+	.rb-numbers__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+	}
+
+	.rb-numbers__items {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--rb-numbers-column)), 1fr));
+		gap: var(--space-6);
+		margin: 0;
+	}
+
+	.rb-numbers__item {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+	}
+
+	/** Shown above its label, which comes first in the list for a screen reader. */
+	.rb-numbers__value {
+		order: -1;
+		margin: 0;
+		font-family: var(--font-heading);
+		font-size: var(--rb-numbers-size, clamp(2rem, 1.5rem + 2cqi, 3rem));
+		font-weight: var(--weight-semibold);
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+	}
+
+	.rb-numbers__label {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+		font-size: var(--text-sm);
+		text-wrap: pretty;
+	}
+
+	.rb-numbers--center .rb-numbers__items {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
+	.rb-numbers--center .rb-numbers__item {
+		flex: 1 1 var(--rb-numbers-column);
+	}
+
+	.rb-numbers--center {
+		text-align: center;
+	}
+
+	.rb-numbers--center .rui-heading {
+		align-items: center;
+		text-align: center;
+	}
+}
