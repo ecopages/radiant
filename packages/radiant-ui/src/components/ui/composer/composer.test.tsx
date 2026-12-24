@@ -333,13 +333,32 @@ describe('RuiComposer', () => {
 			expect(stopped).toHaveBeenCalledOnce();
 		});
 
-		it('reads an editor of the app by its text, or its value', async () => {
+		it('reads an editor of the app by its text', async () => {
 			const { host, send } = await mount({
 				input: <div contenteditable="true" role="textbox" aria-label="Message" data-composer-input />,
 			});
 			expect(send.getAttribute('aria-disabled')).toBe('true');
 			await userEvent.click(host.querySelector('[role="textbox"]')!);
 			await userEvent.keyboard('Hi');
+			expect(send.getAttribute('aria-disabled')).toBe('false');
+		});
+
+		it('reads the value of an editor that draws its placeholder as text', async () => {
+			const { host, send } = await mount({
+				input: (
+					<div role="textbox" aria-label="Message" tabIndex={0} data-composer-input>
+						Write a message
+					</div>
+				),
+			});
+			const editor = host.querySelector<HTMLElement>('[role="textbox"]')!;
+			const type = (value: string) => {
+				Object.assign(editor, { value });
+				editor.dispatchEvent(new InputEvent('input', { bubbles: true }));
+			};
+			type('');
+			expect(send.getAttribute('aria-disabled')).toBe('true');
+			type('Hi');
 			expect(send.getAttribute('aria-disabled')).toBe('false');
 		});
 
