@@ -35,6 +35,13 @@ describe('block pages', () => {
 		expect(shown.sort()).toEqual(examples.sort());
 	});
 
+	test('every example file is registered, so its page can render it', () => {
+		const examples = files.filter((file) => file.endsWith('.tsx')).map((file) => path.basename(file, '.tsx'));
+		const registry = readFileSync(path.join(src, 'content/block-examples.ts'), 'utf8');
+		const imported = Array.from(registry.matchAll(/from '\.\/blocks\/[\w-]+\/([\w.-]+)'/g), ([, file]) => file);
+		expect(imported.sort()).toEqual(examples.sort());
+	});
+
 	test('the docs load the stylesheet of every block', () => {
 		const styles = readFileSync(path.join(src, 'components/block-docs/blocks.css'), 'utf8');
 		const loaded = Array.from(styles.matchAll(/radiant-blocks\/([\w-]+)\/styles\.css/g), ([, block]) => block);
