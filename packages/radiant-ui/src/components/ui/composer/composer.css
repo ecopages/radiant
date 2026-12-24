@@ -53,6 +53,7 @@ rui-composer {
 		gap: var(--space-1);
 	}
 
+	rui-composer:not(:defined) .rui-composer__stop,
 	.rui-composer__send[hidden],
 	.rui-composer__stop[hidden] {
 		@apply hidden;

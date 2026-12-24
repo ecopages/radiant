@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './composer.css';
 import { RuiComposer, type RuiComposerViewProps } from './composer';
+import type { RuiComposerStatus } from './composer.script';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -90,8 +91,8 @@ describe('RuiComposer', () => {
 		expect(sent).not.toHaveBeenCalled();
 	});
 
-	it('swaps send for stop while the reply streams, and focus goes along', async () => {
-		const { host, send, stop } = await mount({ value: 'Next' });
+	it('swaps send for stop while the reply streams, and moves focus from either to the field', async () => {
+		const { host, field, send, stop } = await mount({ value: 'Next' });
 		const stopped = vi.fn();
 		host.addEventListener('rui-stop', stopped);
 		send.focus();
@@ -99,14 +100,15 @@ describe('RuiComposer', () => {
 		host.status = 'streaming';
 		await settle();
 		expect([send.hidden, stop.hidden]).toEqual([true, false]);
-		expect(document.activeElement).toBe(stop);
+		expect(document.activeElement).toBe(field);
+		stop.focus();
 		await userEvent.click(stop);
 		expect(stopped).toHaveBeenCalledOnce();
 
 		host.status = 'ready';
 		await settle();
 		expect([send.hidden, stop.hidden]).toEqual([false, true]);
-		expect(document.activeElement).toBe(send);
+		expect(document.activeElement).toBe(field);
 	});
 
 	it('shows why a send failed, keeps the text, and sends again', async () => {
@@ -157,5 +159,86 @@ describe('RuiComposer', () => {
 		await userEvent.keyboard('{Enter}');
 		expect(sent.mock.calls).toEqual([['Bold']]);
 		expect(host.querySelector('textarea')).toBeNull();
+	});
+
+	describe('in an app that renders again with each status', () => {
+		async function chat({ value = 'Hello' }: { value?: string } = {}) {
+			const container = document.createElement('div');
+			document.body.append(container);
+			const root = createRoot(container);
+			const render = (status: RuiComposerStatus) =>
+				root.render(
+					<RuiComposer
+						label="Message"
+						value={value}
+						status={status}
+						on:submit={(event: SubmitEvent) => {
+							event.preventDefault();
+							(event.target as HTMLFormElement).reset();
+							render('sending');
+						}}
+						on:rui-stop={() => render('ready')}
+					/>,
+				);
+			render('ready');
+			await settle();
+			return {
+				render,
+				field: container.querySelector('textarea')!,
+				send: container.querySelector<HTMLButtonElement>('[aria-label="Send"]')!,
+				stop: container.querySelector<HTMLButtonElement>('[aria-label="Stop"]')!,
+			};
+		}
+		/** Longer than a frame, in which the browser takes focus off an element that was hidden. */
+		const painted = () => new Promise((resolve) => setTimeout(resolve, 60));
+
+		it('keeps the field focused when the reader sends and stops with the pointer', async () => {
+			const { render, field, send, stop } = await chat();
+			await userEvent.click(field);
+			await userEvent.click(send);
+			await painted();
+			expect(document.activeElement).toBe(field);
+			render('streaming');
+			await painted();
+			expect(document.activeElement).toBe(field);
+			await userEvent.click(stop);
+			await painted();
+			expect(send.hidden).toBe(false);
+			expect(document.activeElement).toBe(field);
+		});
+
+		it('does not focus the field, which opens a keyboard on touch, for a press while it had no focus', async () => {
+			const { render, field, stop } = await chat();
+			render('streaming');
+			await painted();
+			await userEvent.click(stop);
+			await painted();
+			expect(document.activeElement).not.toBe(field);
+		});
+
+		it('moves focus to the field when the reader sends and stops with the keyboard', async () => {
+			const { render, field, send, stop } = await chat();
+			send.focus();
+			await userEvent.keyboard('{Enter}');
+			render('streaming');
+			await painted();
+			expect(document.activeElement).toBe(field);
+
+			await userEvent.tab();
+			expect(document.activeElement).toBe(stop);
+			await userEvent.keyboard('{Enter}');
+			await painted();
+			expect(document.activeElement).toBe(field);
+		});
+
+		it('moves focus to the field when a reply ends while the stop button has it', async () => {
+			const { render, field, stop } = await chat();
+			render('streaming');
+			await painted();
+			stop.focus();
+			render('ready');
+			await painted();
+			expect(document.activeElement).toBe(field);
+		});
 	});
 });

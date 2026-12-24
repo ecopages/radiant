@@ -105,7 +105,8 @@ Pass it as `field`. Mark the element the reader writes in with `data-composer-fi
 
 - Enter sends and Shift+Enter adds a line. Enter that ends a composition, as in Japanese, only ends it.
 - A held back send button keeps focus and says it is disabled with `aria-disabled`.
-- When send and stop swap, focus moves to the one that shows.
+- Pressing send or stop with a pointer leaves focus where it is, so the reader can go on writing and a touch keyboard does not open or close.
+- When send and stop swap while one of them has focus, focus moves to the text field. It does not move to the other button, where a second press would stop the reply just asked for.
 - The error is a `role="alert"`.
 
 ## API

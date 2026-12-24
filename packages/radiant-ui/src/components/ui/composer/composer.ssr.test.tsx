@@ -13,17 +13,10 @@ describe('RuiComposer SSR', () => {
 		expect(html).toMatch(/<form[^>]*action="\/messages"[^>]*method="post"/);
 		expect(html).toMatch(/<textarea[^>]*name="message"[^>]*>Hi<\/textarea>/);
 		expect(html).toMatch(/<button[^>]*type="submit"/);
-		expect(html).not.toMatch(/<button[^>]*type="submit"[^>]*(disabled| hidden)/);
+		expect(html).not.toMatch(/<button[^>]*(disabled| hidden)/);
 	});
 
-	it('renders the state it starts in', () => {
-		const streaming = withRadiantServerCustomElementRenderBridge(() =>
-			renderToString(<RuiComposer label="Message" status="streaming" />),
-		);
-		const send = streaming.match(/<button[^>]*data-ref="send"[^>]*>/)![0];
-		expect(send).toContain(' hidden');
-		expect(send).not.toContain('aria-disabled');
-
+	it('renders the error it starts with', () => {
 		const failed = withRadiantServerCustomElementRenderBridge(() =>
 			renderToString(<RuiComposer label="Message" status="error" error="No connection." />),
 		);

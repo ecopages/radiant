@@ -1,5 +1,5 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
-import { RadiantElement, customElement, event, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
+import { RadiantElement, customElement, event, onEvent, onUpdated, prop, query, ref } from '@ecopages/radiant';
 import { isServer } from '@ecopages/radiant/is-server';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 
@@ -70,6 +70,8 @@ export class RuiComposer extends RadiantElement {
 	@ref('stop') stopTarget: HTMLButtonElement | null;
 	@ref('error') errorTarget: HTMLElement | null;
 
+	@query('[data-composer-field]') fieldTarget: HTMLElement | null;
+
 	@event({ name: 'rui-stop', bubbles: true, composed: true })
 	stopEvent: EventEmitter<void>;
 
@@ -78,7 +80,11 @@ export class RuiComposer extends RadiantElement {
 		this.grow();
 	}
 
-	/** @remarks Focus follows from the button that hides to the one that takes its place. */
+	/**
+	 * @remarks
+	 * Focus on the button that hides goes to the text field, not to the button that takes its place: a second press
+	 * there would stop the reply just asked for.
+	 */
 	@onUpdated(['status', 'error'])
 	syncStatus(): void {
 		const streaming = this.status === 'streaming';
@@ -87,7 +93,7 @@ export class RuiComposer extends RadiantElement {
 			const [shown, hidden] = streaming ? [stop, send] : [send, stop];
 			const moveFocus = hidden === document.activeElement;
 			shown.hidden = false;
-			if (moveFocus) shown.focus();
+			if (moveFocus) this.fieldTarget?.focus();
 			hidden.hidden = true;
 		}
 		send?.toggleAttribute('data-busy', this.status === 'sending');
@@ -125,6 +131,16 @@ export class RuiComposer extends RadiantElement {
 		if (event.target !== this.formTarget || this.isSendable()) return;
 		event.preventDefault();
 		event.stopPropagation();
+	}
+
+	/**
+	 * @remarks
+	 * A press with a pointer leaves focus where it is, so the text field keeps it, and a touch keyboard stays open or
+	 * closed as it was.
+	 */
+	@onEvent({ selector: '[data-ref="send"], [data-ref="stop"]', type: 'mousedown' })
+	onButtonPress(event: MouseEvent): void {
+		event.preventDefault();
 	}
 
 	@onEvent({ ref: 'stop', type: 'click' })

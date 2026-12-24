@@ -32,6 +32,10 @@ export type RuiComposerViewProps = JsxCustomElementAttributes<
 /**
  * Message form view: a growing text field over a row of tools and the send button.
  *
+ * @remarks
+ * The element alone shows send or stop. If the view hid one too, it would do so first, and the browser would take focus
+ * off it before the element can move focus. Without the script only send shows.
+ *
  * @cssclass rui-composer - Host.
  * @cssclass rui-composer__form - Bordered form.
  * @cssclass rui-composer__attachments - Row above the text field.
@@ -63,7 +67,6 @@ export function RuiComposer({
 	class: className,
 	...props
 }: RuiComposerViewProps) {
-	const streaming = status === 'streaming';
 	return (
 		<RuiComposerElement {...props} name={name} status={status} error={error} class={cx('rui-composer', className)}>
 			<form class="rui-composer__form" data-ref="form" action={action} method={method}>
@@ -78,18 +81,10 @@ export function RuiComposer({
 						class="rui-composer__send"
 						data-ref="send"
 						aria-label={sendLabel}
-						hidden={streaming}
 					>
 						<RuiIconArrowUp />
 					</RuiButton>
-					<RuiButton
-						size="sm"
-						square
-						class="rui-composer__stop"
-						data-ref="stop"
-						aria-label={stopLabel}
-						hidden={!streaming}
-					>
+					<RuiButton size="sm" square class="rui-composer__stop" data-ref="stop" aria-label={stopLabel}>
 						<RuiIconStop />
 					</RuiButton>
 				</div>
