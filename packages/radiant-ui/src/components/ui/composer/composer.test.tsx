@@ -111,6 +111,18 @@ describe('RuiComposer', () => {
 		expect(document.activeElement).toBe(field);
 	});
 
+	it('moves focus to the field inside a shadow root too', async () => {
+		const { container, host, field, send } = await mount({ value: 'Next' });
+		const shadow = document.createElement('div').attachShadow({ mode: 'open' });
+		container.append(shadow.host);
+		shadow.append(host);
+		await settle();
+		send.focus();
+		host.status = 'streaming';
+		await settle();
+		expect(shadow.activeElement).toBe(field);
+	});
+
 	it('offers to stop from the moment of sending, before the reply has a first word', async () => {
 		const { host, send, stop } = await mount({ value: 'Next', status: 'sending' });
 		const stopped = vi.fn();

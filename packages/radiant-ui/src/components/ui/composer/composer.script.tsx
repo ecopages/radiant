@@ -97,7 +97,7 @@ export class RuiComposer extends RadiantElement {
 		const { sendTarget: send, stopTarget: stop, errorTarget: error } = this;
 		if (send && stop) {
 			const [shown, hidden] = this.isBusy() ? [stop, send] : [send, stop];
-			const moveFocus = hidden === document.activeElement;
+			const moveFocus = hidden === (this.getRootNode() as Document | ShadowRoot).activeElement;
 			shown.hidden = false;
 			if (moveFocus) this.fieldTarget?.focus();
 			hidden.hidden = true;
