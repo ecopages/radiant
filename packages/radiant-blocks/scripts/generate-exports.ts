@@ -10,11 +10,12 @@ import { listEntryFolders, writeIfChanged, writePackageExports } from '../../../
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BLOCKS_DIR = path.join(ROOT, 'src', 'blocks');
 const UI_STYLES = path.join(ROOT, '..', 'radiant-ui', 'src', 'styles', 'style-dependencies.json');
-const UI_IMPORT = /import\s+\{[^}]*\}\s+from\s+'@ecopages\/radiant-ui\/([\w-]+)(?:\/view)?'/g;
+const UI_IMPORT = /import\s+\{[^}]*\}\s+from\s+'@ecopages\/radiant-ui\/([\w-]+)(\/view)?'/g;
 const ICON_IMPORT = /from\s+'@ecopages\/radiant-ui\/icons'/;
 const LOCAL_IMPORT = /from\s+'(\.{1,2}\/[^']+)'/g;
 
-type UiStyles = { components: Record<string, { styles: string[] } | undefined> };
+type Styles = Record<string, { styles: string[] } | undefined>;
+type UiStyles = { components: Styles; views: Styles };
 
 const uiStyles = JSON.parse(readFileSync(UI_STYLES, 'utf8')) as UiStyles;
 const blocks = listEntryFolders(BLOCKS_DIR);
@@ -31,11 +32,15 @@ function sourceOf(file: string, seen = new Set<string>()): string {
 	return [source, ...imported].join('\n');
 }
 
-/** The components a block renders, in import order. Entries without a stylesheet, such as `cx`, are left out. */
-function componentsOf(source: string): string[] {
-	return [...new Set(Array.from(source.matchAll(UI_IMPORT), ([, name]) => name))].filter(
-		(name) => name in uiStyles.components,
-	);
+/**
+ * The components a block renders, in import order, with the stylesheets of the entry it imports. Entries without a
+ * stylesheet, such as `cx`, are left out.
+ */
+function componentsOf(source: string) {
+	return Array.from(source.matchAll(UI_IMPORT), ([, name, view]) => ({
+		name,
+		styles: (view ? uiStyles.views : uiStyles.components)[name]?.styles,
+	})).filter((component) => component.styles !== undefined);
 }
 
 const manifest = Object.fromEntries(
@@ -45,11 +50,14 @@ const manifest = Object.fromEntries(
 		const styles = [
 			/** Icons take their size from the shared primitives, which no component entry brings. */
 			...(ICON_IMPORT.test(source) ? ['@ecopages/radiant-ui/primitives.css'] : []),
-			...components.flatMap((name) => uiStyles.components[name]?.styles ?? []),
+			...components.flatMap(({ styles }) => styles ?? []),
 		];
 		return [
 			block,
-			{ components, styles: [...new Set([...styles, `@ecopages/radiant-blocks/${block}/styles.css`])] },
+			{
+				components: [...new Set(components.map(({ name }) => name))],
+				styles: [...new Set([...styles, `@ecopages/radiant-blocks/${block}/styles.css`])],
+			},
 		];
 	}),
 );

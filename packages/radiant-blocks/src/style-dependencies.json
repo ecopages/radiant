@@ -58,7 +58,7 @@
 				"heading"
 			],
 			"styles": [
-				"@ecopages/radiant-ui/checkbox/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/table/styles.css",
 				"@ecopages/radiant-ui/headline/styles.css",
 				"@ecopages/radiant-ui/heading/styles.css",
@@ -228,9 +228,9 @@
 				"pagination"
 			],
 			"styles": [
+				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/item/styles.css",
 				"@ecopages/radiant-ui/button/styles.css",
-				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/pagination/styles.css",
 				"@ecopages/radiant-blocks/page-nav/styles.css"
 			]

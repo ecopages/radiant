@@ -1,5 +1,5 @@
 ---
-'@ecopages/radiant-ui': patch
+'@ecopages/radiant-ui': minor
 ---
 
 Add `HoverIntentController`, which opens and closes a surface as the pointer or focus moves over its trigger. The tooltip, hover card and navigation menu use it.
