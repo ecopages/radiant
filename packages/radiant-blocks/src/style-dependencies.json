@@ -10,6 +10,30 @@
 				"@ecopages/radiant-blocks/article/styles.css"
 			]
 		},
+		"auth": {
+			"components": [
+				"alert",
+				"button",
+				"input",
+				"one-time-code",
+				"separator",
+				"field",
+				"label",
+				"heading"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/alert/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/input/styles.css",
+				"@ecopages/radiant-ui/one-time-code/styles.css",
+				"@ecopages/radiant-ui/separator/styles.css",
+				"@ecopages/radiant-ui/field/styles.css",
+				"@ecopages/radiant-ui/label/styles.css",
+				"@ecopages/radiant-ui/headline/styles.css",
+				"@ecopages/radiant-ui/heading/styles.css",
+				"@ecopages/radiant-blocks/auth/styles.css"
+			]
+		},
 		"chronicle": {
 			"components": [
 				"chip",

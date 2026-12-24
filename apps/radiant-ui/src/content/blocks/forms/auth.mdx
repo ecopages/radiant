@@ -1,0 +1,137 @@
+---
+title: Auth
+description: 'Sign in, sign up and account recovery, one native form for each way in.'
+order: 1
+---
+
+import { BlockExample, BlockStyles } from '@/components/block-docs';
+
+export const config = {
+	dependencies: {
+		components: [BlockExample, BlockStyles],
+	},
+};
+
+# Auth
+
+<p class="docs-lede">Sign in, sign up and account recovery, one native form for each way in.</p>
+
+<BlockExample block="auth" example="default" />
+
+The block draws the screen and nothing else. Authentication, sessions, CSRF tokens and rate limits are your server's work.
+
+## Stylesheets
+
+The block needs these, beside a theme. With `@ecopages/radiant-ui/styles.css` on the page, only the last one is left to add.
+
+<BlockStyles block="auth" />
+
+## More examples
+
+### Sign up, refused
+
+<BlockExample block="auth" example="sign-up" />
+
+### A code from an email
+
+<BlockExample block="auth" example="code" />
+
+## Screens
+
+| Screen | Props |
+| --- | --- |
+| Sign in | `password` with `emailLabel`, and any other way in. |
+| Sign up | `password` with `nameLabel`, `emailLabel` and `newPassword`. |
+| Forgot password | `emailLink`. |
+| Reset password | `password` with `newPassword`, `confirmLabel`, `account` and no `emailLabel`. |
+| Check your email | `success` and `footer`. |
+| Code entry | `code`. |
+
+A sign-in with several steps is several pages, each rendered by your server with these parts.
+
+## Composing
+
+The props build the block from its parts. Write the parts yourself for a way in the block does not know: put it in an `RbAuthForm` and it looks like the others.
+
+<BlockExample block="auth" example="composed" />
+
+| Part | What it draws |
+| --- | --- |
+| `RbAuthIntro` | Title, eyebrow and description. |
+| `RbAuthMessage` | An error, or good news with `tone="success"` or `tone="info"`. |
+| `RbAuthPassword` | The form with email and password. |
+| `RbAuthEmailLink` | The form that asks for a link or a code by email. |
+| `RbAuthCode` | The form for a one-time code. |
+| `RbAuthProvider` | A provider's button: a form with `action`, a link with `href`. |
+| `RbAuthPasskey` | The passkey button. |
+| `RbAuthDivider` | A line between ways in, with a word in it. |
+| `RbAuthFooter` | Links under the screen. |
+| `RbAuthForm` | A native form sent with `post`. |
+| `RbAuthField` | A labelled input with its hint and error. |
+| `RbAuthSubmit` | The button that sends a form. |
+
+The controls are `radiant-ui`'s [input](/docs/forms/input), [button](/docs/actions/button), [field](/docs/forms/field), [one-time code](/docs/forms/one-time-code) and [alert](/docs/feedback/alert).
+
+A part you leave out is not drawn.
+
+## What is sent
+
+Every form is sent with `post` to its `action`. Give hidden inputs such as a CSRF token as `children`.
+
+| Way in | Fields |
+| --- | --- |
+| `password` | `name`, `email`, `password` and `confirmPassword`, those the screen has. |
+| `emailLink` | `email`. |
+| `code` | `code`. |
+
+## Passkeys
+
+`passkey` draws a button that is hidden until this script finds that the browser supports passkeys:
+
+```ts
+import '@ecopages/radiant-blocks/passkey';
+
+document.addEventListener('rb-auth-passkey', () => {
+  // Ask your server for a challenge, then call navigator.credentials.get().
+});
+```
+
+The script asks for no credential itself.
+
+## Accessibility
+
+- Each field has a label, and its hint and error are read with it.
+- A refused attempt is an `alert` and good news a `status`.
+- Fields carry the `autocomplete` values password managers use.
+- A password is never written back into the page, so a refused form asks for it again.
+- Echo back a name or address with `values`, so nobody types it twice.
+
+## Theming
+
+Set these on the block, with `style` or a class of yours.
+
+| Property | What it sets |
+| --- | --- |
+| `--rb-auth-measure` | Widest column. Default: `24rem`. |
+
+## API
+
+### `RbAuth`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `JsxRenderable` | Required | Title. |
+| `titleAs` | `h1` · `h2` · `h3` · `h4` · `h5` · `h6` · `p` | `h1` | Level of the title. |
+| `eyebrow` | `JsxRenderable` |  | A few words above the title. |
+| `description` | `JsxRenderable` |  | Text under the title. |
+| `error` | `JsxRenderable` |  | Why the last attempt was refused. |
+| `success` | `JsxRenderable` |  | Good news. |
+| `password` | `RbAuthPasswordProps` |  | `action`, `passwordLabel`, `submitLabel` and the rest of the screen's fields. |
+| `code` | `RbAuthCodeProps` |  | `action`, `codeLabel`, `submitLabel`, `length`, `characters`. |
+| `emailLink` | `RbAuthEmailLinkProps` |  | `action`, `emailLabel`, `submitLabel`. |
+| `providers` | `RbAuthProviderProps[]` |  | `label`, `icon`, and `action` or `href`. |
+| `passkey` | `{ label }` |  | The passkey button. |
+| `dividerLabel` | `string` |  | Said between the password or code and the other ways in. |
+| `footer` | `JsxRenderable` |  | Links under the screen. |
+
+Other attributes go to the root element, and so does `class`. Two of these screens on one page need an `id` each, which names their fields apart.

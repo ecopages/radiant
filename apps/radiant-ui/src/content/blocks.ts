@@ -15,6 +15,7 @@ export const BLOCK_SECTIONS = {
 	layout: { title: 'Layout' },
 	people: { title: 'People' },
 	showcase: { title: 'Showcase' },
+	forms: { title: 'Forms' },
 } as const satisfies Record<string, { title: string }>;
 
 const SECTION_ORDER = Object.keys(BLOCK_SECTIONS);

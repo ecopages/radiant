@@ -12,6 +12,10 @@
 		transition-timing-function: var(--ease-out-strong);
 	}
 
+	.rui-button[hidden] {
+		display: none;
+	}
+
 	.rui-button:active:not(:disabled):not(.rui-button--link):not(.rui-button--none) {
 		transform: translateY(var(--press-shift));
 	}

@@ -187,6 +187,10 @@
 			"types": "./dist/components/ui/alert/index.d.ts",
 			"import": "./dist/components/ui/alert/index.js"
 		},
+		"./alert/view": {
+			"types": "./dist/components/ui/alert/view.d.ts",
+			"import": "./dist/components/ui/alert/view.js"
+		},
 		"./alert/styles.css": {
 			"default": "./dist/components/ui/alert/alert.css"
 		},
@@ -390,6 +394,10 @@
 			"types": "./dist/components/ui/field/index.d.ts",
 			"import": "./dist/components/ui/field/index.js"
 		},
+		"./field/view": {
+			"types": "./dist/components/ui/field/view.d.ts",
+			"import": "./dist/components/ui/field/view.js"
+		},
 		"./field/styles.css": {
 			"default": "./dist/components/ui/field/field.css"
 		},
@@ -529,6 +537,10 @@
 		"./one-time-code": {
 			"types": "./dist/components/ui/one-time-code/index.d.ts",
 			"import": "./dist/components/ui/one-time-code/index.js"
+		},
+		"./one-time-code/view": {
+			"types": "./dist/components/ui/one-time-code/view.d.ts",
+			"import": "./dist/components/ui/one-time-code/view.js"
 		},
 		"./one-time-code/styles.css": {
 			"default": "./dist/components/ui/one-time-code/one-time-code.css"

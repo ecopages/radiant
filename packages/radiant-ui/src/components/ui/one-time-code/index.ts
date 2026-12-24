@@ -5,3 +5,4 @@ export {
 	type RuiOneTimeCodeCompleteDetail,
 	type RuiOneTimeCodeElementProps,
 } from './one-time-code.script';
+export { RuiOneTimeCodeInput } from './one-time-code-input';

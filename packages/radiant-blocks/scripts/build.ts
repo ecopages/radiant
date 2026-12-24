@@ -23,6 +23,7 @@ await esbuild.build({
 	entryPoints: [
 		...blocks.map((block) => path.join(BLOCKS_DIR, block, 'index.ts')),
 		path.join(SRC, 'lib', 'arrows.ts'),
+		path.join(SRC, 'lib', 'passkey.ts'),
 	],
 	external: ['@ecopages/*'],
 	format: 'esm',

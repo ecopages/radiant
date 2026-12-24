@@ -54,6 +54,8 @@ const exports: Record<string, unknown> = {
 	'./style-dependencies': { default: './dist/style-dependencies.json' },
 	/** The optional script of the arrow buttons. */
 	'./arrows': { types: './dist/lib/arrows.d.ts', import: './dist/lib/arrows.js' },
+	/** The optional script of the passkey button. */
+	'./passkey': { types: './dist/lib/passkey.d.ts', import: './dist/lib/passkey.js' },
 };
 for (const block of blocks) {
 	exports[`./${block}`] = {

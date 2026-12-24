@@ -17,7 +17,8 @@
 	],
 	"sideEffects": [
 		"**/*.css",
-		"./dist/lib/arrows.js"
+		"./dist/lib/arrows.js",
+		"./dist/lib/passkey.js"
 	],
 	"scripts": {
 		"lint": "oxlint",
@@ -68,12 +69,23 @@
 			"types": "./dist/lib/arrows.d.ts",
 			"import": "./dist/lib/arrows.js"
 		},
+		"./passkey": {
+			"types": "./dist/lib/passkey.d.ts",
+			"import": "./dist/lib/passkey.js"
+		},
 		"./article": {
 			"types": "./dist/blocks/article/index.d.ts",
 			"import": "./dist/blocks/article/index.js"
 		},
 		"./article/styles.css": {
 			"default": "./dist/blocks/article/article.css"
+		},
+		"./auth": {
+			"types": "./dist/blocks/auth/index.d.ts",
+			"import": "./dist/blocks/auth/index.js"
+		},
+		"./auth/styles.css": {
+			"default": "./dist/blocks/auth/auth.css"
 		},
 		"./chronicle": {
 			"types": "./dist/blocks/chronicle/index.d.ts",

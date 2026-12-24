@@ -32,6 +32,18 @@ import {
 	RbChronicleTitle,
 } from '../blocks/chronicle/chronicle';
 import {
+	RbAuth,
+	RbAuthCode,
+	RbAuthDivider,
+	RbAuthEmailLink,
+	RbAuthFooter,
+	RbAuthIntro,
+	RbAuthMessage,
+	RbAuthPasskey,
+	RbAuthPassword,
+	RbAuthProvider,
+} from '../blocks/auth/auth';
+import {
 	RbComparison,
 	RbComparisonCell,
 	RbComparisonColumn,
@@ -225,6 +237,10 @@ import {
 } from '../blocks/spotlight/spotlight';
 
 /** Each composable block, from its props and written from its parts with the same content. */
+const authPassword = { action: '/in', emailLabel: 'Email', passwordLabel: 'Password', submitLabel: 'Go' };
+const authCode = { action: '/code', codeLabel: 'Code', submitLabel: 'Go' };
+const authLink = { action: '/link', emailLabel: 'Email', submitLabel: 'Send' };
+
 const cases: [block: string, preset: () => JsxRenderable, composed: () => JsxRenderable][] = [
 	[
 		'article',
@@ -293,6 +309,37 @@ const cases: [block: string, preset: () => JsxRenderable, composed: () => JsxRen
 					</RbChronicleEntry>
 				</RbChronicleEntries>
 			</RbChronicle>
+		),
+	],
+	[
+		'auth',
+		() => (
+			<RbAuth
+				title="Title"
+				error="Refused"
+				success="Sent"
+				password={authPassword}
+				code={authCode}
+				dividerLabel="or"
+				emailLink={authLink}
+				providers={[{ action: '/provider', label: 'Provider' }]}
+				passkey={{ label: 'Passkey' }}
+				footer="Footer"
+			/>
+		),
+		() => (
+			<RbAuth>
+				<RbAuthIntro title="Title" />
+				<RbAuthMessage tone="error">Refused</RbAuthMessage>
+				<RbAuthMessage tone="success">Sent</RbAuthMessage>
+				<RbAuthPassword {...authPassword} />
+				<RbAuthCode {...authCode} />
+				<RbAuthDivider label="or" />
+				<RbAuthEmailLink {...authLink} variant="outline" />
+				<RbAuthProvider action="/provider" label="Provider" />
+				<RbAuthPasskey label="Passkey" />
+				<RbAuthFooter>Footer</RbAuthFooter>
+			</RbAuth>
 		),
 	],
 	[

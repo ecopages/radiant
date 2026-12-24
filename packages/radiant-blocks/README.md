@@ -76,7 +76,7 @@ Every block keeps these rules, and `src/contract` tests each of them on every st
 - It responds to its own container, not to the window.
 - It reads theme roles only, never a color of its own, and uses logical properties, so it mirrors from right to left.
 - Every custom property it reads is `--rb-<block>-*` and is documented with `@cssprop`.
-- It uses only components without a custom element, so the page is complete without a script. The one script, `@ecopages/radiant-blocks/arrows`, is optional: it shows the arrow buttons of `slider` and `grid-slider`.
+- It uses only components without a custom element, so the page is complete without a script. Two scripts are optional: `@ecopages/radiant-blocks/arrows` shows the arrow buttons of `slider` and `grid-slider`, and `@ecopages/radiant-blocks/passkey` the passkey button of `auth`.
 
 ## Add a block
 

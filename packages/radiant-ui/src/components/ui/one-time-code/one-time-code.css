@@ -6,8 +6,13 @@ rui-one-time-code {
 
 @layer components {
 	.rui-one-time-code {
-		--rui-one-time-code-size: 2.75rem;
 		--rui-one-time-code-gap: var(--space-2);
+		/* Cells shrink to fit the nearest inline-size container, or the viewport without one. */
+		--rui-one-time-code-size: min(
+			2.75rem,
+			(100cqi - (var(--rui-one-time-code-length) - 1) * var(--rui-one-time-code-gap)) /
+				var(--rui-one-time-code-length)
+		);
 		--rui-one-time-code-border: var(--border);
 		--rui-one-time-code-step: calc(var(--rui-one-time-code-size) + var(--rui-one-time-code-gap));
 		@apply relative block overflow-clip;
