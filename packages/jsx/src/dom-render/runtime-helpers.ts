@@ -134,9 +134,7 @@ export function flushDeferredProperties(bindings: DeferredPropertyBinding[]): vo
 
 /** Removes every key around a child value, so downstream logic can work with the raw one. */
 export function unwrapKeyedValue(value: unknown): unknown {
-	let unwrapped = value;
-	while (isKeyedJsxValue(unwrapped)) unwrapped = unwrapped.value;
-	return unwrapped;
+	return isKeyedJsxValue(value) ? unwrapKeyedValue(value.value) : value;
 }
 
 /** The value of a list entry without the key that finds its record. Keys further in stay on it. */
@@ -146,16 +144,14 @@ export function unwrapListEntry(entry: unknown): unknown {
 
 /** The keys around a child value, outermost first, or `undefined` when it has none. */
 export function readKeys(value: unknown): readonly JsxKey[] | undefined {
-	if (!isKeyedJsxValue(value)) return undefined;
-
-	const keys: JsxKey[] = [];
-	for (let keyed: unknown = value; isKeyedJsxValue(keyed); keyed = keyed.value) keys.push(keyed.key);
-	return keys;
+	return isKeyedJsxValue(value) ? [value.key, ...(readKeys(value.value) ?? [])] : undefined;
 }
 
+/** @remarks `includes` compares two keys as the `Map` of a list does, so `NaN` is the same as `NaN`. */
 export function hasSameKeys(current: readonly JsxKey[] | undefined, next: readonly JsxKey[] | undefined): boolean {
-	if (current === next) return true;
-	return current?.length === next?.length && current!.every((key, index) => key === next![index]);
+	return (
+		current?.length === next?.length && (!current || current.every((key, index) => [key].includes(next![index]!)))
+	);
 }
 
 /** Records the keys that `content` was rendered with. An empty range keeps nothing between renders, so it needs none. */

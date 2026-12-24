@@ -572,7 +572,7 @@ function wrapKeyedValue(value: JsxRenderable, key: unknown): JsxRenderable {
 		return value;
 	}
 
-	if (isKeyedJsxValue(value) && value.key === key) {
+	if (isKeyedJsxValue(value) && [value.key].includes(key)) {
 		return value;
 	}
 

@@ -7,6 +7,7 @@ type Props = Record<string, unknown>;
 
 const Field = (props: Props) => jsx('input', props);
 const Wrapped = (props: Props) => jsx(Field, props);
+const Keyless = ({ title }: Props) => jsx('input', { title });
 const Slot = (props: Props) => props.children as JsxRenderable;
 
 /** A signal whose value can be a keyed element. */
@@ -47,6 +48,33 @@ describe('a key on a single child', () => {
 		['a component', Field],
 		['a component that passes its key on', Wrapped],
 	] as const;
+
+	test.each([
+		['NaN, as from Number(undefined)', NaN, NaN],
+		['0 and -0', 0, -0],
+	])('counts %s as the same key', (_, before, after) => {
+		const { input, render } = mount();
+		render(jsx(Keyless, { title: 'one' }, before));
+		const first = input();
+		first.focus();
+		first.value = 'Half a dra';
+
+		for (const type of [Keyless, Field, Wrapped]) {
+			render(jsx(type, { title: 'two' }, after));
+			expect(input()).toBe(first);
+			expect(document.activeElement).toBe(first);
+			expect(first.value).toBe('Half a dra');
+			expect(first.title).toBe('two');
+		}
+	});
+
+	test('counts 1 and "1" as different keys', () => {
+		const { input, render } = mount();
+		render(jsx(Field, {}, 1));
+		const first = input();
+		render(jsx(Field, {}, '1'));
+		expect(input()).not.toBe(first);
+	});
 
 	describe.each(elements)('%s', (_, type) => {
 		const view = (props: Props, key?: string) => jsx(type as typeof Field, props, key);
