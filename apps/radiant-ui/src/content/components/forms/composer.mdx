@@ -38,15 +38,27 @@ import { RuiComposer } from '@ecopages/radiant-ui/composer';
 ```
 
 ```ts
+let request;
+
+composer.addEventListener('rui-stop', () => request.abort());
+
 composer.addEventListener('submit', async (event) => {
 	event.preventDefault();
 	const text = new FormData(event.target).get('message');
 	event.target.reset();
+	request = new AbortController();
 	composer.status = 'sending';
-	await send(text);
-	composer.status = 'ready';
+	try {
+		await send(text, { signal: request.signal });
+		composer.status = 'ready';
+	} catch {
+		composer.error = 'Not sent. Try again.';
+		composer.status = request.signal.aborted ? 'ready' : 'error';
+	}
 });
 ```
+
+`send` is yours. It passes the `signal` on to `fetch`, which rejects when the reader stops.
 
 A form with only spaces is not sent, and your listener does not hear of it. Set `allowEmpty` while there are attachments.
 
@@ -55,13 +67,13 @@ A form with only spaces is not sent, and your listener does not hear of it. Set 
 | `status` | What it does |
 | --- | --- |
 | `ready` | Sends. |
-| `sending` | Holds back another send, and shows the stop button, which dispatches `rui-stop`. Its icon pulses. The text field stays open. |
-| `streaming` | The same, while the reply arrives. |
+| `sending` | Holds back another send, and shows the stop button with a pulsing icon. The text field stays open. |
+| `streaming` | The same, while the reply arrives. The icon stays still. |
 | `error` | Shows `error`, and sends again. |
 
 <Canvas of={Failed} meta={ComposerMeta} />
 
-The wait for the first word can be long, so handle `rui-stop` in both, such as by aborting the request.
+The stop button dispatches `rui-stop` in both. Stop the work then and set the status back to `ready`: the wait for the first word can be long.
 
 Keep the text until you know it was sent, and reset the form then, if a failure should leave it in place.
 
