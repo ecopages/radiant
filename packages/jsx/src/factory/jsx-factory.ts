@@ -563,6 +563,7 @@ function describeShapePart(part: TemplatePartDescriptor): string {
 	return part.type === 'child' ? 'c' : `${part.kind}:${part.name}`;
 }
 
+/** @remarks A component that passes its props on to its root element has given that the same key already. */
 function wrapKeyedValue(value: JsxRenderable, key: unknown): JsxRenderable {
 	if (typeof key !== 'string' && typeof key !== 'number') {
 		return value;
@@ -570,7 +571,7 @@ function wrapKeyedValue(value: JsxRenderable, key: unknown): JsxRenderable {
 
 	return {
 		key,
-		value,
+		value: isKeyedJsxValue(value) ? value.value : value,
 		[KEYED_VALUE_SYMBOL]: true,
 	};
 }

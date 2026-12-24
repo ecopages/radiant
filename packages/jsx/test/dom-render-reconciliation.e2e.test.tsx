@@ -4140,4 +4140,22 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 			container.remove();
 		},
 	);
+
+	test('keeps the element of a keyed component that passes its props through another one, key included', async () => {
+		const { jsx } = await loadJsxRuntime();
+		const { createRoot } = await loadJsxModule();
+		const Item = (props: Record<string, unknown>) => jsx('li', props);
+		const Row = (props: Record<string, unknown>) => jsx(Item, props);
+		const target = document.createElement('ul');
+		const root = createRoot(target);
+		const render = (...names: string[]) =>
+			root.render(names.map((name) => jsx(Row, { children: name, title: names.join() }, name)) as JsxRenderable);
+
+		render('a', 'b');
+		const [, b] = target.children;
+		render('b');
+		expect(target.children).toHaveLength(1);
+		expect(target.firstElementChild).toBe(b);
+		expect(b?.getAttribute('title')).toBe('b');
+	});
 });
