@@ -1,5 +1,5 @@
 import { isNativeTextControl, RUI_FIELD_MANAGED_ATTR } from '@/lib/form/control-protocol';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 
 /** Tracks the fallback so clearing the host's label prop preserves a target's authored name. */
 const managedFallbacks = new WeakMap<HTMLElement, string>();
@@ -242,7 +242,7 @@ export function bindVisibleLabel(
 	control: HTMLElement,
 	options: { controlId: string; labelId: string; extraLabelIds?: readonly string[] },
 ): void {
-	if (!label.id) {
+	if (needsUniqueId(label)) {
 		label.id = options.labelId;
 	}
 	if (!label.getAttribute('for')) {

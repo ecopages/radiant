@@ -2,7 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, customElement, onEvent, prop } from '@ecopages/radiant';
 import { queryRovingTabindexItems } from '../../../controllers/focusable-elements';
 import { navigateRovingTabindex } from '../../../controllers/roving-tabindex';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { createDismissController } from '../../../controllers/dismiss-controller';
 import { createPopoverController } from '../../../controllers/popover-controller';
 import { createRovingController } from '../../../controllers/roving-controller';
@@ -214,10 +214,10 @@ export class RuiNavigationMenu extends RadiantElement {
 	}
 
 	private ensurePairIds(trigger: HTMLElement, panel: HTMLElement): void {
-		if (!trigger.id) {
+		if (needsUniqueId(trigger)) {
 			trigger.id = uniqueId('rui-navigation-trigger');
 		}
-		if (!panel.id) {
+		if (needsUniqueId(panel)) {
 			panel.id = uniqueId('rui-navigation-panel');
 		}
 	}

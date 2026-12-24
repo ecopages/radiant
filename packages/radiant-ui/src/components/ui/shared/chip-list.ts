@@ -1,6 +1,6 @@
 import { isServer } from '@ecopages/radiant/is-server';
 import { createRuiIconX } from '@/lib/icons/x';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import type { Controller } from '../../../controllers/controller';
 import { formatRemoveLabel } from './remove-label';
 import { EventListenerController } from '../../../controllers/event-listener-controller';
@@ -222,7 +222,7 @@ export class ChipList implements Controller {
 	private syncTags(): void {
 		const disabled = this.config.isDisabled();
 		this.getTags().forEach((tag, index) => {
-			if (!tag.id) tag.id = `${this.uid}-tag-${index}`;
+			if (needsUniqueId(tag)) tag.id = `${this.uid}-tag-${index}`;
 			tag.setAttribute('role', 'listitem');
 			tag.setAttribute('data-selected', '');
 			if (disabled) tag.tabIndex = -1;

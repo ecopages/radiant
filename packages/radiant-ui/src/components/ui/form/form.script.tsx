@@ -28,7 +28,7 @@ import type {
 	ValidationMode,
 } from '@/lib/form/types';
 import { RUI_FORM_DEFAULT_VALUES_ATTR } from '@/lib/form/control-protocol';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 
 export type {
 	RuiFormFormatError,
@@ -334,7 +334,7 @@ export class RuiForm extends RadiantElement {
 		if (!formEl) {
 			return;
 		}
-		if (!formEl.id) {
+		if (needsUniqueId(formEl)) {
 			formEl.id = this.nativeFormId;
 		}
 		for (const btn of this.querySelectorAll<HTMLButtonElement>('button[type=submit]')) {

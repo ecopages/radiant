@@ -56,7 +56,7 @@ import {
 	syncRequiredDescription,
 } from '../shared/required-description';
 import { replaceDescribedByIds } from '../shared/described-by';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId, uniqueIdPattern } from '@/lib/unique-id';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createFocusWithinController, type FocusWithinController } from '../../../controllers/focus-within-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
@@ -71,7 +71,7 @@ const ID_PREFIX = 'rui-field';
  * The description, error and controlled error ids a field writes: its {@link uniqueId}, then the part. A server render
  * wrote ids the field in the browser never published, so their shape is what tells them from authored ones.
  */
-const FIELD_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}-(?:desc|error|controlled-error-\\d+)$`);
+const FIELD_ID = uniqueIdPattern(ID_PREFIX, '-(?:desc|error|controlled-error-\\d+)');
 
 /** A `pattern` as the hydration script carries it: JSON turns a `RegExp` into `{}`. */
 type PatternData = Pick<RegExp, 'source' | 'flags'>;
@@ -798,7 +798,8 @@ export class RuiField extends RadiantElement {
 		const ariaTargets = controlHost ? getAriaControlTargets(controlHost) : [];
 		const ariaTarget = ariaTargets[0] ?? null;
 		const paintedByHost = controlHost != null && paintsOwnFieldAria(controlHost);
-		const controlId = (!paintedByHost && ariaTarget?.id) || `${this.uid}-control`;
+		const controlId =
+			!paintedByHost && ariaTarget && !needsUniqueId(ariaTarget) ? ariaTarget.id : `${this.uid}-control`;
 		const errorMessage = this.resolveErrorMessage(fieldName, formCtx);
 		const invalid = this.resolveInvalid(fieldName, formCtx);
 		const required = this.isRequired();
@@ -848,7 +849,7 @@ export class RuiField extends RadiantElement {
 		const errorId = claimId(error, `${this.uid}-error`);
 		if (error && errorMessage) describedBy.push(errorId);
 		for (const [index, controlled] of findControlledFieldErrors(this).entries()) {
-			controlled.id ||= `${this.uid}-controlled-error-${index}`;
+			if (needsUniqueId(controlled)) controlled.id = `${this.uid}-controlled-error-${index}`;
 			describedBy.push(controlled.id);
 		}
 		return { describedBy, descriptionId, errorId };
@@ -874,7 +875,7 @@ export class RuiField extends RadiantElement {
 			return '';
 		}
 		if (paintedByHost) {
-			label.id ||= `${this.uid}-label`;
+			if (needsUniqueId(label)) label.id = `${this.uid}-label`;
 			const findTarget = () => findElementInLabelRoot(label, controlId);
 			pointLabelAt(label, findTarget(), controlId);
 			focusTargetOnLabelPress(label, findTarget);
@@ -890,9 +891,8 @@ export class RuiField extends RadiantElement {
 			return label.id;
 		}
 
-		const labelId = label.id || `${this.uid}-label`;
 		for (const target of targets) {
-			bindVisibleLabel(label, target, { controlId: target.id, labelId });
+			bindVisibleLabel(label, target, { controlId: target.id, labelId: `${this.uid}-label` });
 			this.boundLabels.set(target, label.id);
 		}
 		focusTargetOnLabelPress(label, () => ariaTarget);
@@ -951,7 +951,7 @@ export class RuiField extends RadiantElement {
 		required: boolean,
 	): void {
 		for (const [index, target] of targets.entries()) {
-			if (!target.id) {
+			if (needsUniqueId(target)) {
 				target.id = index === 0 ? controlId : `${controlId}-${index}`;
 				this.assignedIds.set(target, target.id);
 			}

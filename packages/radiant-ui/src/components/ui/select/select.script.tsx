@@ -8,7 +8,7 @@ import {
 	ref,
 	registerSsrPreparationCallback,
 } from '@ecopages/radiant';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
 import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
@@ -298,7 +298,7 @@ export class RuiSelect extends MultiValueFormControl {
 			search.setAttribute('role', 'combobox');
 			search.setAttribute('aria-autocomplete', 'list');
 			search.setAttribute('aria-expanded', 'true');
-			search.setAttribute('aria-controls', this.listboxId);
+			search.setAttribute('aria-controls', listbox.id);
 			trigger.removeAttribute('aria-activedescendant');
 			return;
 		}
@@ -437,11 +437,11 @@ export class RuiSelect extends MultiValueFormControl {
 			return;
 		}
 
-		if (!trigger.id) {
+		if (needsUniqueId(trigger)) {
 			trigger.id = this.triggerId;
 		}
 
-		if (!listbox.id) {
+		if (needsUniqueId(listbox)) {
 			listbox.id = this.listboxId;
 		}
 
@@ -449,7 +449,7 @@ export class RuiSelect extends MultiValueFormControl {
 		trigger.setAttribute('aria-haspopup', 'listbox');
 		trigger.setAttribute('aria-autocomplete', 'none');
 		trigger.setAttribute('aria-expanded', String(this.open));
-		trigger.setAttribute('aria-controls', this.listboxId);
+		trigger.setAttribute('aria-controls', listbox.id);
 		listbox.setAttribute('aria-label', this.getAccessibleName());
 		this.collection.syncMultiselectable(listbox);
 

@@ -18,7 +18,7 @@ import {
 	type DateSegmentModel,
 } from '@/lib/intl-date';
 import { resolveLocale } from '@/lib/intl/locale';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { getSegmentDomProps } from './date-input-segment-dom';
 import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
 import { stringValueAdapter } from '@/lib/form/value-adapters';
@@ -351,7 +351,7 @@ export class RuiDateInput extends FormAssociatedElement {
 		if (!root) {
 			return;
 		}
-		if (!root.id) {
+		if (needsUniqueId(root)) {
 			root.id = `${this.uid}-group`;
 		}
 		const ariaLabel = this.label || this.getAttribute('aria-label') || '';

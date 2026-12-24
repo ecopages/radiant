@@ -1,4 +1,4 @@
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId, uniqueIdPattern } from '@/lib/unique-id';
 import { replaceDescribedByIds } from './described-by';
 
 /** Marks the element that holds an option's description. */
@@ -6,7 +6,7 @@ export const OPTION_DESCRIPTION_SELECTOR = '[data-option-description]';
 
 const ID_PREFIX = 'rui-option-description';
 /** The id this module gives a description: its {@link uniqueId}, so an authored id that only shares the prefix is kept. */
-const GENERATED_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}$`);
+const GENERATED_ID = uniqueIdPattern(ID_PREFIX);
 
 /** Records on a control the authored description id listed for it, which its shape does not tell apart. */
 const LINKED_ID_ATTR = 'data-rui-option-description';
@@ -24,7 +24,7 @@ const LINKED_ID_ATTR = 'data-rui-option-description';
  */
 export function linkOptionDescription(control: Element, option: Element | null): void {
 	const description = option?.querySelector(OPTION_DESCRIPTION_SELECTOR);
-	if (description && !description.getAttribute('id')) {
+	if (description && needsUniqueId(description)) {
 		description.setAttribute('id', uniqueId(ID_PREFIX));
 	}
 

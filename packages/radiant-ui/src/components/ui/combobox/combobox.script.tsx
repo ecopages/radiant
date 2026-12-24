@@ -2,7 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import type { FormValue } from '@ecopages/radiant/form-associated-element';
 import { customElement, onEvent, onUpdated, prop, ref, registerSsrPreparationCallback } from '@ecopages/radiant';
 import { textContains } from '@/lib/text-filter';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import type { RuiAutocomplete } from '../autocomplete/autocomplete.script';
 import { findAssociatedLabel, syncFieldLabel } from '../shared/field-label';
 import { SELECTION_TEXT_ATTRIBUTE, readFilterQuery } from '../shared/filter-query';
@@ -326,11 +326,11 @@ export class RuiCombobox extends MultiValueFormControl {
 			return;
 		}
 
-		if (!input.id) {
+		if (needsUniqueId(input)) {
 			input.id = this.inputId;
 		}
 
-		if (!listbox.id) {
+		if (needsUniqueId(listbox)) {
 			listbox.id = this.listboxId;
 		}
 

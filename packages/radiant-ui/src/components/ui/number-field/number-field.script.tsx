@@ -3,7 +3,7 @@ import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop } from 
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createRepeatController, type RepeatController } from '../../../controllers/repeat-controller';
 import { nonEmpty } from '@/lib/non-empty';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { syncFieldLabel } from '../shared/field-label';
 import { announceControlConnect, registerCatalogControl, readValidity } from '@/lib/form/control-protocol';
 import { disabledMembers } from '@/lib/form/value-adapters';
@@ -236,7 +236,7 @@ export class RuiNumberField extends RadiantElement {
 
 	private syncLabel(): void {
 		const input = this.getInput();
-		if (input && !input.id) {
+		if (input && needsUniqueId(input)) {
 			input.id = this.inputId;
 		}
 		syncFieldLabel(this, input, {

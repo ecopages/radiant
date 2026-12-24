@@ -1,8 +1,8 @@
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId, uniqueIdPattern } from '@/lib/unique-id';
 
 const ID_PREFIX = 'rui-tag-selected';
 /** The id of a group's `Selected` text: its {@link uniqueId}, so an authored id that only shares the prefix is kept. */
-const SELECTED_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}$`);
+const SELECTED_ID = uniqueIdPattern(ID_PREFIX);
 const DESCRIPTION_ATTR = 'data-rui-selected-description';
 
 /**
@@ -33,6 +33,8 @@ export function syncSelectedDescription(host: Element, tag: Element, selected: b
 		description.setAttribute('hidden', '');
 		description.textContent = 'Selected';
 		host.appendChild(description);
+	} else if (needsUniqueId(description)) {
+		description.setAttribute('id', uniqueId(ID_PREFIX));
 	}
 	const next = [description.id, ...others].join(' ');
 	if (current !== next) tag.setAttribute('aria-describedby', next);

@@ -1,6 +1,6 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { bindTo, customElement, onEvent, onUpdated, prop, registerSsrPreparationCallback } from '@ecopages/radiant';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { createMutationController } from '../../../controllers/mutation-controller';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { createSelectionController } from '../../../controllers/selection-controller';
@@ -179,7 +179,7 @@ export class RuiListbox extends MultiValueFormControl {
 	private syncLabel(): void {
 		const list = this.querySelector<HTMLElement>('[role="listbox"]');
 		if (!list) return;
-		if (!list.id) list.id = `${this.uid}-list`;
+		if (needsUniqueId(list)) list.id = `${this.uid}-list`;
 		syncFieldLabel(this, list, {
 			controlId: list.id,
 			label: this.label,
