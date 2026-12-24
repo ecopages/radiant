@@ -410,7 +410,6 @@ export class RuiSelect extends MultiValueFormControl {
 	private syncLabel(): void {
 		const trigger = this.getTrigger();
 		syncFieldLabel(this, trigger, {
-			controlId: this.triggerId,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});
@@ -603,8 +602,8 @@ export class RuiSelect extends MultiValueFormControl {
 	private initialize(): void {
 		this.syncPortal();
 		this.ensureOptionIds();
-		this.syncLabel();
 		this.syncTrigger();
+		this.syncLabel();
 		this.syncValueDisplay();
 		this.collection.syncOptionSelection();
 		this.setOpen(false);
@@ -628,8 +627,8 @@ export class RuiSelect extends MultiValueFormControl {
 	onPropsUpdated(): void {
 		if (this.effectiveDisabled && this.open) this.setOpen(false);
 		this.syncPortal();
-		this.syncLabel();
 		this.syncTrigger();
+		this.syncLabel();
 		this.syncValueDisplay();
 		this.collection.syncOptionSelection();
 	}

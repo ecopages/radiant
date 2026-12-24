@@ -56,6 +56,13 @@ const inField = (control: JsxRenderable) => (
 	</RuiField>
 );
 
+const afterLabel = (control: JsxRenderable) => (
+	<div>
+		<label>Plan</label>
+		{control}
+	</div>
+);
+
 /**
  * A view of each part that generates ids. The SSR test renders them, and writes the markup the hydration test loads for
  * those with ids in it.
@@ -122,6 +129,11 @@ export const viewsWithGeneratedIds: Record<string, () => JsxRenderable> = {
 			<RuiHoverCardContent>Designer</RuiHoverCardContent>
 		</RuiHoverCard>
 	),
+	'label-combobox': () => afterLabel(<RuiCombobox options={options} />),
+	'label-date-field': () => afterLabel(<RuiDateField locale="en-US" />),
+	'label-listbox': () => afterLabel(<RuiListbox options={options} />),
+	'label-number-field': () => afterLabel(<RuiNumberField value={2} />),
+	'label-select': () => afterLabel(<RuiSelect options={options} />),
 	listbox: () => <RuiListbox label="Plan" options={options} />,
 	'menu-button': () => (
 		<RuiMenuButton>

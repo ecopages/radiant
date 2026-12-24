@@ -168,12 +168,12 @@ ARIA relationships (`aria-controls`, `aria-labelledby`, option ids) need a docum
 
 Use `@/lib/unique-id`:
 
-In a server render the id is the `idPrefix` of the render and the place of the host in it, so the same render writes the same markup. In the browser it is random: UUIDs in secure contexts and random bytes on HTTP origins.
+In a server render the id is the `idPrefix` of the render and the place of the host in it, so the same render writes the same markup. In the browser it is random.
 
 Server markup can be in a page twice, such as a partial fetched again, so a host never relies on a server id being free:
 
 - An id the host always writes (`panel.id = this.panelId`) replaces the server's.
-- An id the host writes only once goes behind `needsUniqueId(element)`, not `!element.id`. It keeps an authored id, and a server id no other element has. Write the references to it in the same step.
+- An id the host writes only once goes behind `needsUniqueId(element)`, not `!element.id`. It keeps an authored id, and a server id no other element has. Write the references to it after that, from `element.id`: `syncFieldLabel` reads it for the `for` of the label.
 - Add a view of each part that writes ids to `src/contract/generated-ids.fixture.tsx`. The tests beside it render it twice and hydrate it twice in one page.
 
 - Mint once per instance: `private readonly uid = uniqueId('rui-select')`. Suffix slots (`${this.uid}-list`).

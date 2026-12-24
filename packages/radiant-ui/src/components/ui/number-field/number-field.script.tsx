@@ -240,7 +240,6 @@ export class RuiNumberField extends RadiantElement {
 			input.id = this.inputId;
 		}
 		syncFieldLabel(this, input, {
-			controlId: this.inputId,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});

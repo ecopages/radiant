@@ -298,7 +298,6 @@ export class RuiCombobox extends MultiValueFormControl {
 	private syncLabel(): void {
 		const input = this.getInput();
 		syncFieldLabel(this, input, {
-			controlId: this.inputId,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});
@@ -554,8 +553,8 @@ export class RuiCombobox extends MultiValueFormControl {
 	private initialize(): void {
 		this.syncPortal();
 		this.ensureOptionIds();
-		this.syncLabel();
 		this.syncInput();
+		this.syncLabel();
 		this.syncFromValue();
 		this.collection.syncOptionSelection();
 		this.collection.syncChips();
@@ -608,8 +607,8 @@ export class RuiCombobox extends MultiValueFormControl {
 	onPropsUpdated(): void {
 		if (this.effectiveDisabled && this.open) this.setOpen(false);
 		this.syncPortal();
-		this.syncLabel();
 		this.syncInput();
+		this.syncLabel();
 		this.syncFromValue();
 		this.syncFilterWithoutQuery();
 		this.collection.syncOptionSelection();

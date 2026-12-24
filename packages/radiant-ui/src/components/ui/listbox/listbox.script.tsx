@@ -181,7 +181,6 @@ export class RuiListbox extends MultiValueFormControl {
 		if (!list) return;
 		if (needsUniqueId(list)) list.id = `${this.uid}-list`;
 		syncFieldLabel(this, list, {
-			controlId: list.id,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});

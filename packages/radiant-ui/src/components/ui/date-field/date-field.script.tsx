@@ -188,7 +188,6 @@ export class RuiDateField extends RadiantElement {
 	private syncLabel(): void {
 		const input = this.getDateInput();
 		syncFieldLabel(this, input, {
-			controlId: this.inputId,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});
@@ -239,8 +238,8 @@ export class RuiDateField extends RadiantElement {
 
 	private initialize(): void {
 		this.syncPortal();
-		this.syncLabel();
 		this.syncInput();
+		this.syncLabel();
 		this.syncToggle();
 		this.syncCalendar();
 		this.calendarPopover.setOpen(false);
@@ -254,8 +253,8 @@ export class RuiDateField extends RadiantElement {
 	@onUpdated(['value', 'min', 'max', 'label', 'disabled', 'readOnly', 'locale', 'visibleMonths', 'portal'])
 	onPropsUpdated(): void {
 		this.syncPortal();
-		this.syncLabel();
 		this.syncInput();
+		this.syncLabel();
 		this.syncToggle();
 		this.syncCalendar();
 	}

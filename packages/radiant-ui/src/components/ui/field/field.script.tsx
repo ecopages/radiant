@@ -892,7 +892,7 @@ export class RuiField extends RadiantElement {
 		}
 
 		for (const target of targets) {
-			bindVisibleLabel(label, target, { controlId: target.id, labelId: `${this.uid}-label` });
+			bindVisibleLabel(label, target, { labelId: `${this.uid}-label` });
 			this.boundLabels.set(target, label.id);
 		}
 		focusTargetOnLabelPress(label, () => ariaTarget);
