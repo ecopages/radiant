@@ -1,0 +1,15 @@
+{
+	"extends": "../../packages/radiant-ui/tsconfig.app.json",
+	"compilerOptions": {
+		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
+		"types": ["node", "vite/client", "@ecopages/vite-plugin-radiant/client"],
+		"paths": {
+			"@/*": ["../../packages/radiant-ui/src/*"],
+			"@sb/*": ["../../packages/radiant-ui/test/*"],
+			"@ecopages/storybook-radiant-vite": ["../../packages/storybook-radiant-vite/src/index.ts"],
+			"@ecopages/storybook-radiant-vite/node": ["../../packages/storybook-radiant-vite/src/node/index.ts"]
+		}
+	},
+	/* TypeScript skips dot-prefixed directories unless a glob names them. */
+	"include": [".storybook/**/*", "scripts", "vite.config.ts"]
+}

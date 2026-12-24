@@ -2,11 +2,15 @@ import type { Preview } from '@ecopages/storybook-radiant-vite';
 import { isCommonAssetRequest } from 'msw';
 import { setupWorker } from 'msw/browser';
 import { mswLoader } from 'msw-storybook-addon/csf3';
-import '../src/styles/tailwind.css';
+import '../../../packages/radiant-ui/src/styles/tailwind.css';
 import './fonts.css';
-import { applyDesignTokens, registerDesignTokenGlobalsSync, type DesignTokenGlobals } from './apply-design-tokens';
+import {
+	applyDesignTokens,
+	registerDesignTokenGlobalsSync,
+	type DesignTokenGlobals,
+} from '../../../packages/radiant-ui/test/apply-design-tokens';
 import { radiantUiTheme } from './theme.ts';
-import { clearStylesheetsDecorator } from './with-stylesheets';
+import { clearStylesheetsDecorator } from '../../../packages/radiant-ui/test/with-stylesheets';
 
 registerDesignTokenGlobalsSync();
 

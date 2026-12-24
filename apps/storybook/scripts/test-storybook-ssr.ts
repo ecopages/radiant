@@ -125,18 +125,7 @@ async function stopServer(pid: number | undefined): Promise<void> {
 
 const server = spawn(
 	'pnpm',
-	[
-		'--filter',
-		'@ecopages/storybook-radiant-vite',
-		'exec',
-		'storybook',
-		'dev',
-		'-p',
-		String(SSR_TEST_PORT),
-		'-c',
-		'../radiant-ui/.storybook',
-		'--ci',
-	],
+	['--filter', '@ecopages/storybook-app', 'exec', 'storybook', 'dev', '-p', String(SSR_TEST_PORT), '--ci'],
 	{
 		detached: true,
 		stdio: 'inherit',

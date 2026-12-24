@@ -25,36 +25,42 @@ Library overview and conventions: Storybook **Introduction** (`src/components/ui
 
 ```bash
 pnpm install
-pnpm run storybook
+pnpm dev:ui   # from the repository root: Storybook lives in apps/storybook
 ```
 
 Open the URL Storybook prints (default port `6006`).
 
 ### Checking layout and styles
 
-- **Automated (CI-friendly):** `pnpm run test:storybook` runs each story’s `play` function in a real browser (Vitest + Playwright). Layout helpers live in `.storybook/layout-assertions.ts` (overflow, `--text-control-input` font size, popover viewport bounds) — see `Components/DateRangePicker` → **NarrowLayout**. The shared typography file defines the type scale and input sizing; each complete theme supplies `--font-sans`, `--font-heading`, and `--font-mono`.
-- **Manual:** run `pnpm run storybook` and use the browser’s responsive mode or resize the preview; no third-party visual service required. The **Direction** toolbar item sets `dir="rtl"` on the preview document to check a right-to-left layout.
+- **Automated (CI-friendly):** `pnpm --filter @ecopages/storybook-app test` runs each story’s `play` function in a real browser (Vitest + Playwright). Layout helpers live in `test/layout-assertions.ts` (overflow, `--text-control-input` font size, popover viewport bounds) — see `Components/DateRangePicker` → **NarrowLayout**. The shared typography file defines the type scale and input sizing; each complete theme supplies `--font-sans`, `--font-heading`, and `--font-mono`.
+- **Manual:** run `pnpm dev:ui` and use the browser’s responsive mode or resize the preview; no third-party visual service required. The **Direction** toolbar item sets `dir="rtl"` on the preview document to check a right-to-left layout.
 - **Right to left:** `component-logical-properties.ssr.test.ts` fails when a stylesheet under `src/components` or `packages/radiant-themes/src` uses a physical inline property or utility (`margin-left`, `pl-`, `right-`, `text-left`) or a four-value spacing shorthand with different right and left values; see [`DESIGN.md`](./DESIGN.md#right-to-left).
 - **Pixel snapshots (optional):** Vitest browser mode supports Playwright `toHaveScreenshot()` with baselines committed in the repo if you want image diffs without Chromatic.
 
 Useful scripts:
 
 ```bash
-pnpm run test            # every Vitest project: storybook, unit, autoplay-policy, media, built-package, ssr
+pnpm run test            # every Vitest project of this package: unit, autoplay-policy, media, built-package, ssr
 #                          (`autoplay-policy` runs *.policy.test files with the autoplay policy on; `media` runs *.media.test files with a fake capture device)
-pnpm run test:storybook  # Story interaction/render tests (CI)
-pnpm run test:ssr:smoke  # SSR smoke (8 stories × client/ssr-static/ssr-hydrate; runs on PRs)
-pnpm run test:ssr        # Full Components/* SSR matrix (run on demand)
 pnpm run typecheck
 pnpm run lint
 pnpm run build:lib       # generate exports + build JS/types + compile CSS
 ```
 
-`test:storybook` runs stories through the Vitest addon (no Storybook dev server). `test:ssr:smoke` and `test:ssr` spawn Storybook, visit stories in Playwright, and fail on `.radiant-ssr-error` banners or disallowed page errors. For stories expected to mount, the harness waits briefly for content or an SSR error banner before checking the result. Empty mounts fail only for stories listed in `scripts/storybook-ssr-harness.ts` (`expectsMount` / `allowEmptyMount`). Both also fail on any console error, which includes a throwing `play` function. A static preview renders in an iframe and runs no script, so a `play` function that queries the canvas returns early with `isStaticSsrPreview` (`src/lib/storybook-ssr.ts`).
+The stories are tested from [`apps/storybook`](../../apps/storybook/README.md).
+
+```bash
+# Each with `pnpm --filter @ecopages/storybook-app` in front
+test            # Story interaction/render tests (CI)
+test:ssr:smoke  # SSR smoke (8 stories × client/ssr-static/ssr-hydrate; runs on PRs)
+test:ssr        # Full UI/Components/* SSR matrix (run on demand)
+```
+
+`test` runs stories through the Vitest addon (no Storybook dev server). `test:ssr:smoke` and `test:ssr` spawn Storybook, visit stories in Playwright, and fail on `.radiant-ssr-error` banners or disallowed page errors. For stories expected to mount, the harness waits briefly for content or an SSR error banner before checking the result. Empty mounts fail only for stories listed in `apps/storybook/scripts/storybook-ssr-harness.ts` (`expectsMount` / `allowEmptyMount`). Both also fail on any console error, which includes a throwing `play` function. A static preview renders in an iframe and runs no script, so a `play` function that queries the canvas returns early with `isStaticSsrPreview` (`src/lib/storybook-ssr.ts`).
 
 Published CSS under `dist/` is **already compiled** (Tailwind `@apply` resolved). Theme and token values remain CSS custom properties so apps can swap themes at runtime. The package does not minify CSS. Published declaration imports are rewritten to package-relative paths during `build:lib`, and `test:package` rejects unresolved source aliases.
 
-Entries are code-split: a module imported by several entries, such as the field control protocol or a component class, is emitted once into `dist/chunks/` and listed in `sideEffects`. This keeps module state, like the `registerFieldControl` registry, and `instanceof` checks between entries on one copy. Chunk names are content hashes and must not be imported; use only the documented entries. Without a bundler, the root `index.js` loads many chunk files. `src/built-package/*.test.ts` import `dist/` and run in their own `built-package` vitest project, which the `unit` project excludes. Its `globalSetup` (`.storybook/built-package.global-setup.ts`) checks that `dist/` and `dist/chunks` exist and are newer than the shipped sources, and the project's tests fail with `pnpm --filter @ecopages/radiant-ui build:lib` as the fix; a bare `pnpm test` without a build still runs the other projects. The freshness check compares mtimes, so a formatting-only source edit also asks for a rebuild. `test:all` builds first; `test:prebuilt` runs the same tests without the build, after `pnpm run build:all` (the pre-commit hook runs it). `build:lib` also bundles entries with esbuild to confirm the `chunks/*.js` `sideEffects` glob keeps the registrations, that each control entry carries its field adapter, that a bundle holds none for controls it does not import, and that a single select or combobox loads neither the tag group nor the chip list, and `test:package` fails when a `dist/chunks` file matches no `sideEffects` glob.
+Entries are code-split: a module imported by several entries, such as the field control protocol or a component class, is emitted once into `dist/chunks/` and listed in `sideEffects`. This keeps module state, like the `registerFieldControl` registry, and `instanceof` checks between entries on one copy. Chunk names are content hashes and must not be imported; use only the documented entries. Without a bundler, the root `index.js` loads many chunk files. `src/built-package/*.test.ts` import `dist/` and run in their own `built-package` vitest project, which the `unit` project excludes. Its `globalSetup` (`test/built-package.global-setup.ts`) checks that `dist/` and `dist/chunks` exist and are newer than the shipped sources, and the project's tests fail with `pnpm --filter @ecopages/radiant-ui build:lib` as the fix; a bare `pnpm test` without a build still runs the other projects. The freshness check compares mtimes, so a formatting-only source edit also asks for a rebuild. `test:all` builds first; `test:prebuilt` runs the same tests without the build, after `pnpm run build:all` (the pre-commit hook runs it). `build:lib` also bundles entries with esbuild to confirm the `chunks/*.js` `sideEffects` glob keeps the registrations, that each control entry carries its field adapter, that a bundle holds none for controls it does not import, and that a single select or combobox loads neither the tag group nor the chip list, and `test:package` fails when a `dist/chunks` file matches no `sideEffects` glob.
 
 `@ecopages/radiant-ui/controllers` and `@ecopages/radiant-ui/helpers` are built from `src/controllers.ts` and `src/helpers.ts` and are named so the `**/index.js` `sideEffects` entry does not match them: a bundler can drop every export a consumer does not import. Chunks they share match the `chunks/*.js` entry, which keeps the chunk files but still removes unused declarations inside them. `test:package` bundles one export from each entry, asserts the others are absent, and imports `helpers` in Node without a DOM.
 
