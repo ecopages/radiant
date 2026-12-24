@@ -54,7 +54,7 @@ export function RuiFileUpload({
 				{children}
 			</label>
 			<p class="rui-file-upload__message" data-ref="message" role="status" />
-			<ul class="rui-file-upload__list" data-ref="list" role="list" hidden />
+			<ul class="rui-file-upload__list" data-ref="list" role="list" />
 		</RuiFileUploadElement>
 	);
 }

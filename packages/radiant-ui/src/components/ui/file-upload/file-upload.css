@@ -62,13 +62,13 @@ rui-file-upload {
 		margin-block-end: calc(-1 * var(--space-2));
 	}
 
-	.rui-file-upload__list[hidden] {
-		@apply hidden;
-	}
-
 	.rui-file-upload__list {
 		@apply m-0 flex list-none flex-col p-0;
 		gap: var(--space-2);
+	}
+
+	.rui-file-upload__list:empty {
+		@apply hidden;
 	}
 
 	.rui-file-upload__list > .rui-attachment {

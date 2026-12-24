@@ -17,7 +17,7 @@ it('renders a file input that works without the script, and an empty list', () =
 		expect(input).toContain(attribute);
 	}
 	expect(input).not.toContain('hidden');
-	expect(html).toMatch(/<ul[^>]*hidden[^>]*><\/ul>/);
+	expect(html).toMatch(/<ul[^>]*data-ref="list"[^>]*><\/ul>/);
 });
 
 it('lets a form send files without the script', () => {

@@ -127,6 +127,31 @@ describe('RuiAttachmentList in a composer', () => {
 		]);
 	});
 
+	it('keeps its files in view when the app renders again, as after a failed send', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		const render = (status: 'ready' | 'error') =>
+			createRoot(container).render(
+				<RuiComposer
+					label="Message"
+					status={status}
+					error="Not sent."
+					attachments={<RuiAttachmentList />}
+					tools={<RuiAttachmentInput label="Add files" name="files" multiple />}
+				/>,
+			);
+		render('ready');
+		await settle();
+		const list = container.querySelector('[data-ref="list"]')!;
+		expect(list.checkVisibility()).toBe(false);
+		container.querySelector('rui-attachment-list')!.files = [file('a.txt')];
+		expect(list.checkVisibility()).toBe(true);
+		render('error');
+		await settle();
+		expect(container.querySelector('[role="alert"]')!.textContent).toBe('Not sent.');
+		expect(list.checkVisibility()).toBe(true);
+	});
+
 	it('leaves another field that is not valid to the browser', async () => {
 		const { upload } = createUpload();
 		const { paste, form, field, alert, input } = await mount({ upload });

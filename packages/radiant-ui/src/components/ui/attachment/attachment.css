@@ -4,7 +4,7 @@
 	.rui-attachment {
 		--rui-attachment-surface: var(--background);
 		--rui-attachment-radius: var(--radius-control);
-		@apply relative box-border inline-flex list-none flex-wrap content-start items-center border border-border text-on-background;
+		@apply relative box-border inline-flex list-none flex-wrap content-center items-center border border-border text-on-background;
 		max-inline-size: min(100%, 20rem);
 		gap: var(--space-2);
 		padding: var(--space-2);

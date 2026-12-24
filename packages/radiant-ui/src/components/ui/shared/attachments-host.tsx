@@ -249,7 +249,6 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 			this.listRoot = { list, root: createRoot(list) };
 		}
 		const { attachments } = this;
-		list.hidden = attachments.length === 0;
 		this.listRoot.root.render(attachments.map((attachment) => this.renderItem(attachment)));
 	}
 

@@ -57,6 +57,27 @@ describe('rui-file-upload', () => {
 		expect(submitted.map(({ name }) => name)).toEqual(['a.txt', 'b.txt']);
 	});
 
+	it('keeps its files in view when the app renders again', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		const render = (error: string) =>
+			createRoot(container).render(
+				<form>
+					<RuiFileUpload name="docs">Drop files here</RuiFileUpload>
+					{error}
+				</form>,
+			);
+		render('');
+		await settled();
+		const list = container.querySelector('[data-ref="list"]')!;
+		expect(list.checkVisibility()).toBe(false);
+		choose(container.querySelector('input')!, file('a.txt'));
+		expect(list.checkVisibility()).toBe(true);
+		render('Not sent.');
+		await settled();
+		expect(list.checkVisibility()).toBe(true);
+	});
+
 	it('has the merged files ready for a listener on the input event', async () => {
 		const { host, input } = await mount({ multiple: true });
 		choose(input, file('a.txt'));

@@ -23,7 +23,7 @@ export function RuiAttachmentList({
 			prop:uploadTexts={uploadTexts}
 			class={cx('rui-attachment-list', className)}
 		>
-			<RuiAttachmentGroup data-ref="list" hidden />
+			<RuiAttachmentGroup data-ref="list" />
 			<p class="rui-attachment-list__message" data-ref="message" role="status" />
 		</RuiAttachmentListElement>
 	);

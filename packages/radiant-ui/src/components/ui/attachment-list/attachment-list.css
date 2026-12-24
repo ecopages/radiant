@@ -5,7 +5,7 @@ rui-attachment-list {
 }
 
 @layer components {
-	.rui-attachment-list > [data-ref='list'][hidden] {
+	.rui-attachment-list > [data-ref='list']:empty {
 		@apply hidden;
 	}
 
@@ -14,7 +14,7 @@ rui-attachment-list {
 		font-size: var(--text-sm);
 	}
 
-	.rui-attachment-list > [data-ref='list']:not([hidden]) + .rui-attachment-list__message:not(:empty) {
+	.rui-attachment-list > [data-ref='list']:not(:empty) + .rui-attachment-list__message:not(:empty) {
 		margin-block-start: var(--space-2);
 	}
 
