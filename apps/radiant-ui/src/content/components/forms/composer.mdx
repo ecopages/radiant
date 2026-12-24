@@ -109,6 +109,7 @@ Pass it as `field`. Mark the element the reader writes in with `data-composer-fi
 - A held back send button keeps focus and says it is disabled with `aria-disabled`.
 - Pressing send or stop with a pointer leaves focus where it is, so the reader can go on writing and a touch keyboard does not open or close.
 - When send and stop swap while one of them has focus, focus moves to the text field. It does not move to the other button, where a second press would stop the reply just asked for.
+- The second half of a double click, double tap or double Enter on send or stop is ignored, and so is a key that is held down. It would stop the reply just asked for, or send the draft after a stop.
 - The error is a `role="alert"`.
 
 ## API

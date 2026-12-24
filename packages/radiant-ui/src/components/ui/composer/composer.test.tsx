@@ -181,6 +181,8 @@ describe('RuiComposer', () => {
 			const container = document.createElement('div');
 			document.body.append(container);
 			const root = createRoot(container);
+			const sent = vi.fn();
+			const stopped = vi.fn();
 			const render = (status: RuiComposerStatus) =>
 				root.render(
 					<RuiComposer
@@ -189,16 +191,22 @@ describe('RuiComposer', () => {
 						status={status}
 						on:submit={(event: SubmitEvent) => {
 							event.preventDefault();
+							sent(new FormData(event.target as HTMLFormElement).get('message'));
 							(event.target as HTMLFormElement).reset();
 							render('sending');
 						}}
-						on:rui-stop={() => render('ready')}
+						on:rui-stop={() => {
+							stopped();
+							render('ready');
+						}}
 					/>,
 				);
 			render('ready');
 			await settle();
 			return {
 				render,
+				sent,
+				stopped,
 				field: container.querySelector('textarea')!,
 				send: container.querySelector<HTMLButtonElement>('[aria-label="Send"]')!,
 				stop: container.querySelector<HTMLButtonElement>('[aria-label="Stop"]')!,
@@ -254,6 +262,88 @@ describe('RuiComposer', () => {
 			render('ready');
 			await painted();
 			expect(document.activeElement).toBe(field);
+		});
+
+		/** Longer than the pause in a double press. */
+		const later = () => new Promise((resolve) => setTimeout(resolve, 550));
+		const tap = (button: HTMLElement) =>
+			button.dispatchEvent(
+				new PointerEvent('click', { bubbles: true, cancelable: true, detail: 1, pointerType: 'touch' }),
+			);
+
+		it('sends once on a double click, does not stop what it sent, and stops on the next click', async () => {
+			const { sent, stopped, send, stop } = await chat();
+			await userEvent.dblClick(send);
+			await painted();
+			expect(sent.mock.calls).toEqual([['Hello']]);
+			expect(stopped).not.toHaveBeenCalled();
+			expect(stop.hidden).toBe(false);
+
+			await userEvent.click(stop);
+			expect(stopped).toHaveBeenCalledOnce();
+		});
+
+		it('stops for somebody who goes on clicking', async () => {
+			const { sent, stopped, send } = await chat();
+			await userEvent.tripleClick(send);
+			expect(sent).toHaveBeenCalledOnce();
+			expect(stopped).toHaveBeenCalledOnce();
+		});
+
+		it('stops once on a double click, and does not send the draft', async () => {
+			const { render, sent, stopped, stop } = await chat({ value: 'Half a dra' });
+			render('streaming');
+			await painted();
+			await userEvent.dblClick(stop);
+			await painted();
+			expect(stopped).toHaveBeenCalledOnce();
+			expect(sent).not.toHaveBeenCalled();
+		});
+
+		it('takes two quick taps for one, where the browser does not count them, and stops on a later tap', async () => {
+			const { sent, stopped, send, stop } = await chat();
+			tap(send);
+			await painted();
+			tap(stop);
+			await painted();
+			expect(sent).toHaveBeenCalledOnce();
+			expect(stopped).not.toHaveBeenCalled();
+
+			await later();
+			tap(stop);
+			expect(stopped).toHaveBeenCalledOnce();
+		});
+
+		it('does not send the draft when Enter on stop is held or pressed twice, and sends it on a later Enter', async () => {
+			const { render, sent, stopped, field, stop } = await chat({ value: 'Half a dra' });
+			render('streaming');
+			await painted();
+			stop.focus();
+			await userEvent.keyboard('{Enter}');
+			await painted();
+			expect(document.activeElement).toBe(field);
+			await userEvent.keyboard('{Enter}');
+			expect(sent).not.toHaveBeenCalled();
+
+			await later();
+			const held = { key: 'Enter', bubbles: true, cancelable: true, repeat: true };
+			field.dispatchEvent(new KeyboardEvent('keydown', held));
+			expect(sent).not.toHaveBeenCalled();
+			expect(field.value).toBe('Half a dra');
+
+			await userEvent.keyboard('{Enter}');
+			expect(stopped).toHaveBeenCalledOnce();
+			expect(sent.mock.calls).toEqual([['Half a dra']]);
+		});
+
+		it('sends what the reader wrote right after a stop', async () => {
+			const { render, sent, field, stop } = await chat({ value: '' });
+			render('streaming');
+			await painted();
+			await userEvent.click(stop);
+			await userEvent.fill(field, 'Shorter');
+			await userEvent.keyboard('{Enter}');
+			expect(sent.mock.calls).toEqual([['Shorter']]);
 		});
 	});
 });

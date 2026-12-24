@@ -22,6 +22,9 @@ export type RuiComposerProps = {
 
 const GROWS_IN_CSS = 'field-sizing';
 
+/** The usual limit of browsers and systems for the pause in a double press. */
+const DOUBLE_PRESS_MS = 500;
+
 /**
  * `<rui-composer>` — a form that writes a message: a growing text field, tools, and send and stop.
  *
@@ -76,6 +79,9 @@ export class RuiComposer extends RadiantElement {
 	@event({ name: 'rui-stop', bubbles: true, composed: true })
 	stopEvent: EventEmitter<void>;
 
+	/** When send or stop was last pressed, on the clock of `event.timeStamp`. */
+	private lastPress = -Infinity;
+
 	protected override onConnected(): void {
 		this.syncStatus();
 		this.grow();
@@ -103,6 +109,7 @@ export class RuiComposer extends RadiantElement {
 
 	@onEvent({ ref: 'form', type: 'input' })
 	onInput(): void {
+		this.lastPress = -Infinity;
 		this.grow();
 		this.syncSendable();
 	}
@@ -116,12 +123,19 @@ export class RuiComposer extends RadiantElement {
 		}, 0);
 	}
 
-	/** @remarks Safari ends the composition before its Enter arrives, and marks that Enter with the key code `229`. */
+	/**
+	 * @remarks
+	 * Safari ends the composition before its Enter arrives, and marks that Enter with the key code `229`.
+	 *
+	 * An Enter that is held down since it pressed stop, or the second of two quick ones, arrives here because focus moved
+	 * to the text field. It does not send the draft in it.
+	 */
 	@onEvent({ selector: '[data-composer-field]', type: 'keydown' })
 	onFieldKeydown(event: KeyboardEvent): void {
 		const composing = event.isComposing || event.keyCode === 229;
 		if (event.key !== 'Enter' || event.shiftKey || event.altKey || composing || event.defaultPrevented) return;
 		event.preventDefault();
+		if (event.repeat || this.isSoonAfterPress(event)) return;
 		if (this.isSendable()) this.formTarget?.requestSubmit(this.sendTarget);
 	}
 
@@ -143,9 +157,27 @@ export class RuiComposer extends RadiantElement {
 		event.preventDefault();
 	}
 
-	@onEvent({ ref: 'stop', type: 'click' })
-	onStopClick(): void {
-		this.stopEvent.emit();
+	/**
+	 * @remarks
+	 * Send and stop take each other's place at once, so the second half of a double click or tap lands on the other one.
+	 * It is ignored: it would stop the reply just asked for, or send the draft after a stop. For a mouse the browser
+	 * tells it by `detail`, which follows the user's double click speed. Not every browser counts taps there, so for
+	 * those the time tells. A third press counts, so somebody who keeps pressing does stop. A key has `detail` 0.
+	 */
+	@onEvent({ selector: '[data-ref="send"], [data-ref="stop"]', type: 'click' })
+	onButtonClick(event: PointerEvent): void {
+		const isSecond =
+			event.pointerType === 'mouse' ? event.detail === 2 : event.detail > 0 && this.isSoonAfterPress(event);
+		if (isSecond) {
+			event.preventDefault();
+			return;
+		}
+		this.lastPress = event.timeStamp;
+		if (this.stopTarget?.contains(event.target as Node)) this.stopEvent.emit();
+	}
+
+	private isSoonAfterPress(event: Event): boolean {
+		return event.timeStamp - this.lastPress < DOUBLE_PRESS_MS;
 	}
 
 	private isBusy(): boolean {
