@@ -9,18 +9,39 @@ export type RenderIds = {
 	next: number;
 };
 
-export function createRenderIds(idPrefix: string | undefined): RenderIds {
-	return { idPrefix, path: '', next: 0 };
+const ID_PREFIX = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+/**
+ * The `idPrefix` a caller gave a render, or `undefined` when it is empty.
+ *
+ * @throws TypeError when an id that starts with it would need escaping in a selector, or would hold a space.
+ */
+export function parseIdPrefix(idPrefix: string | undefined): string | undefined {
+	if (!idPrefix) return undefined;
+	if (!ID_PREFIX.test(idPrefix)) {
+		throw new TypeError(
+			`The idPrefix ${JSON.stringify(idPrefix)} cannot start an id. Use a letter first, then letters, digits, "-" and "_".`,
+		);
+	}
+	return idPrefix;
 }
 
-/** The ids of the active render, unless `idPrefix` names another one. */
-export function getActiveRenderIds(idPrefix?: string): RenderIds | undefined {
-	const active = getActiveSsrRenderContext()?.renderIds;
-	return idPrefix === undefined || active?.idPrefix === idPrefix ? active : undefined;
+/** The ids of the active render, or those of a new one when there is none or `idPrefix` names another. */
+export function resolveRenderIds(idPrefix: string | undefined): RenderIds {
+	const prefix = parseIdPrefix(idPrefix);
+	const active = getActiveRenderIds();
+	return active && (prefix === undefined || active.idPrefix === prefix)
+		? active
+		: { idPrefix: prefix, path: '', next: 0 };
 }
 
+function getActiveRenderIds(): RenderIds | undefined {
+	return getActiveSsrRenderContext()?.renderIds;
+}
+
+/** @remarks A random prefix starts with a letter, so its ids work in a selector as they are. */
 function resolvePrefix(ids: RenderIds): string {
-	return (ids.idPrefix ??= crypto.randomUUID().replace(/-/g, ''));
+	return (ids.idPrefix ??= `r${crypto.randomUUID().replace(/-/g, '')}`);
 }
 
 /**
@@ -57,11 +78,14 @@ export function createRenderId(): string | undefined {
 }
 
 /**
- * Runs `render` as part of the render `idPrefix` names, so what it creates before it calls `renderToString(...)`, such
- * as a component instance, shares its ids.
+ * For adapters that render a host themselves, as `renderComponent()` and `renderController()` of `@ecopages/radiant`
+ * do: runs `render` as part of the render `idPrefix` names, so the host an adapter creates before it calls
+ * `renderToString(...)` shares its ids.
+ *
+ * @remarks Everything else passes `idPrefix` to the render it starts.
  */
 export function withRenderIds<T>(idPrefix: string | undefined, render: () => T): T {
 	const active = getActiveSsrRenderContext();
-	const renderIds = getActiveRenderIds(idPrefix) ?? createRenderIds(idPrefix);
+	const renderIds = resolveRenderIds(idPrefix);
 	return withActiveSsrRenderContext({ ...active, hydrate: active?.hydrate ?? false, renderIds }, render);
 }

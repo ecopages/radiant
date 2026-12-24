@@ -1,6 +1,7 @@
 import type { JsxRenderable } from '../types/index.ts';
 import { replaceTokens, type AsyncBoundary, type AsyncHtml } from './async-content.ts';
 import { escapeAttribute } from './html-escape.ts';
+import { parseIdPrefix } from './render-ids.ts';
 import { renderAsyncView, type RenderToStringMode } from './server-render.ts';
 
 /** Returns the JSX to render. Called inside the render, because components run when their element is created. */
@@ -162,7 +163,8 @@ export function renderToStringAsync(view: AsyncView, options: AsyncRenderOptions
  * ```
  */
 export function renderToStream(view: AsyncView, options: StreamOptions = {}): StreamResult {
-	const { idPrefix = '', onError, signal } = options;
+	const { onError, signal } = options;
+	const idPrefix = parseIdPrefix(options.idPrefix) ?? '';
 	const outcomes = new Map<AsyncBoundary, BoundaryOutcome>();
 	const watched = new Map<AsyncBoundary, Promise<BoundaryOutcome>>();
 	const ready: StreamChunk[] = [];

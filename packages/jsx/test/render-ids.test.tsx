@@ -57,8 +57,28 @@ describe('createRenderId', () => {
 		const ids = [...render(), ...render()];
 
 		expect(new Set(ids).size).toBe(4);
-		for (const id of ids) expect(id).toMatch(/^[0-9a-f]{32}_ssr[01]$/);
+		for (const id of ids) expect(id).toMatch(/^[a-z][0-9a-f]{32}_ssr[01]$/);
 	});
+
+	test('takes an empty prefix for none', () => {
+		const render = () => idsOf(renderToString(<Id />, { idPrefix: '' }));
+
+		expect(render()).not.toEqual(render());
+		expect(withRenderIds('page', render)).toEqual(['page_ssr0']);
+	});
+
+	test.each(['/blog/post', '1st', '_page', 'a b', 'page:'])(
+		'rejects the prefix %j where the render starts',
+		async (idPrefix) => {
+			const message = `idPrefix ${JSON.stringify(idPrefix)}`;
+			const view = () => <p>Text</p>;
+
+			expect(() => renderToString(view(), { idPrefix })).toThrow(message);
+			expect(() => renderToStream(view, { idPrefix })).toThrow(message);
+			expect(() => withRenderIds(idPrefix, view)).toThrow(message);
+			await expect(renderToStringAsync(view, { idPrefix })).rejects.toThrow(message);
+		},
+	);
 
 	test.each([
 		[0, 20],
