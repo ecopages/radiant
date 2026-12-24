@@ -14,7 +14,7 @@ import {
 describe('RuiAttachment SSR', () => {
 	it('leaves out the parts it does not have, and links its name when it has an address', () => {
 		const bare = renderToString(<RuiAttachment name="plan.pdf" />);
-		expect(bare).not.toMatch(/__media|__detail|__actions|__state|<a|data-state/);
+		expect(bare).not.toMatch(/__media|__description|__actions|__state|<a|data-state/);
 
 		const linked = renderToString(<RuiAttachment name="plan.pdf" description="2 MB" href="/plan.pdf" />);
 		expect(linked).toMatch(/<a[^>]*href="\/plan.pdf"[^>]*>plan.pdf<\/a>/);

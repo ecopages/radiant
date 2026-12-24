@@ -87,7 +87,24 @@ import {
 | `RuiConversationJump` | The button that returns to the end. Without children it shows its text, and an icon alone gets that text as its name. Your own text or `aria-label` stays. |
 | `RuiConversationJumpText` | The text, among other content of the button. |
 
-The scroller is required. The list can come later, after an empty state, or give its place to another one when the reader changes the chat. What stands beside the list in the scroller, such as a line that says a reply is on its way, stays in view too. The button sits over the end of the messages. Give it `style="position: static"` to place it in the flow, after the scroller.
+The scroller is required. What stands beside the list in the scroller, such as a line that says a reply is on its way, stays in view too. The button sits over the end of the messages. Give it `style="position: static"` to place it in the flow, after the scroller.
+
+## An empty chat, and another one
+
+Keep the list in place while there are no messages, and put the empty state beside it. Then the first message is read out like any other.
+
+```tsx
+<RuiConversationScroller label="Studio chat">
+	{messages.length === 0 ? <p>Ask about your firing schedule.</p> : null}
+	<RuiConversationMessages>
+		{messages.map((message) => (
+			<RuiMessage key={message.id}>{message.text}</RuiMessage>
+		))}
+	</RuiConversationMessages>
+</RuiConversationScroller>
+```
+
+A list that is added later counts as history, with the messages in it, and is not read out. So add the list once a history has loaded, and replace it when the reader opens another chat.
 
 ## A reply that streams in
 
@@ -110,7 +127,7 @@ For tens of thousands of messages, the elements themselves cost too much. Render
 
 - It is a `role="log"` with a name, and it takes focus, so the arrow keys scroll it.
 - The element reads messages out itself, because screen readers differ in whether they wait for a busy message. It leaves out the reader's own messages and those added above.
-- It reads the `RuiMessageBubble` parts of a message and the names of its attachments, or all of it when there are none. It leaves out buttons.
+- It reads the `RuiMessageBubble` parts of a message and the names of its attachments, or all of it when there are none. It leaves out buttons. Mark a part of your own with `data-message-text` to have it read instead of the whole message.
 
 ## API
 

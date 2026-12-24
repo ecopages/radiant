@@ -3,7 +3,7 @@ import { createRoot } from '@ecopages/jsx/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './conversation.css';
-import { RuiAttachment } from '../attachment';
+import { RuiAttachment, RuiAttachmentTitle, RuiAttachmentTrigger } from '../attachment';
 import { RuiMessageBubble } from '../message';
 import {
 	RuiConversation,
@@ -13,6 +13,13 @@ import {
 	RuiConversationScroller,
 	type RuiConversationPresetProps,
 } from './conversation';
+
+/** Real SSR output written by `conversation.ssr.test.tsx`. */
+const fixtures = import.meta.glob<string>('./__snapshots__/conversation.server/*.html', {
+	query: '?raw',
+	import: 'default',
+	eager: true,
+});
 
 const frames = async (count = 3) => {
 	for (let index = 0; index < count; index += 1) {
@@ -445,24 +452,38 @@ describe('RuiConversation', () => {
 		it('follows, counts and reads out the messages of another chat', async () => {
 			const { render, scroller, jump, gapToEnd, spoken } = await open();
 			await render('Ada');
-			await render('Grace');
+			const list = scroller().querySelector('ol')!;
+			const other = list.cloneNode(true) as HTMLElement;
+			list.replaceWith(other);
+			await frames();
 			expect(gapToEnd()).toBeLessThan(2);
-			await render('Grace', 21);
-			expect(gapToEnd()).toBeLessThan(2);
+			other.append(message('Grace'));
 			await announced();
-			expect(spoken()).toBe('Grace 20');
+			expect(gapToEnd()).toBeLessThan(2);
+			expect(spoken()).toBe('Grace');
 
 			scroller().scrollTop = 100;
 			await frames();
 			expect(jump().hidden).toBe(false);
-			await render('Grace', 22);
+			other.append(message('Still there?'));
+			await frames();
 			expect(jump().textContent).toBe('1 new');
 		});
 
-		it('reads out messages that come after an empty state', async () => {
+		it('reads out the first message of an empty chat whose list is there', async () => {
+			const { render, spoken } = await open();
+			await render('Ada', 0);
+			await render('Ada', 1);
+			await announced();
+			expect(spoken()).toBe('Ada 0');
+		});
+
+		it('takes a list that comes later for history, and reads out what follows', async () => {
 			const { render, spoken } = await open();
 			await render(null);
 			await render('Ada', 1);
+			await announced();
+			expect(spoken()).toBe('');
 			await render('Ada', 2);
 			await announced();
 			expect(spoken()).toBe('Ada 1');
@@ -494,8 +515,49 @@ describe('RuiConversation', () => {
 		const plan = <RuiAttachment name="plan.pdf" description="2 MB" actions={<button type="button">Open</button>} />;
 		expect(await say(plan)).toBe('plan.pdf');
 		expect(await say([plan, <RuiMessageBubble>Here it is</RuiMessageBubble>])).toBe('plan.pdf. Here it is');
+		const opens = (
+			<RuiAttachment name="plan.pdf">
+				<RuiAttachmentTitle>
+					<RuiAttachmentTrigger on:click={() => {}}>plan.pdf</RuiAttachmentTrigger>
+				</RuiAttachmentTitle>
+			</RuiAttachment>
+		);
+		expect(await say([opens, <RuiMessageBubble>Here it is</RuiMessageBubble>])).toBe('plan.pdf. Here it is');
 		const plain = [<b>Hel</b>, 'lo', <button type="button">Copy</button>];
 		expect(await say(plain)).toBe('Hello');
+	});
+
+	it('keeps the words of paragraphs, lines and list items apart', async () => {
+		const { list, spoken } = await mount();
+		const item = message('');
+		item.lastElementChild!.innerHTML =
+			'<p>Heat <b>slow</b>ly.</p><p>Then:</p><ul><li>wait</li><li>cool<br>down</li></ul>';
+		list.append(item);
+		await announced();
+		expect(spoken()).toBe('Heat slowly. Then: wait cool down');
+	});
+
+	it.each(['text', 'icon'])('keeps the jump button of the page the server sent up to date, with %s', async (kind) => {
+		const container = document.createElement('div');
+		container.innerHTML = fixtures[`./__snapshots__/conversation.server/${kind}.html`]!;
+		document.body.append(container);
+		await frames();
+		const jump = container.querySelector('[data-ref="jump"]')!;
+		const said = () => jump.getAttribute('aria-label') ?? jump.textContent;
+		expect(said()).toBe('Zum Ende');
+		container.querySelector('[role="log"]')!.scrollTop = 100;
+		await frames();
+		container.querySelector('ol')!.append(message('Theirs'));
+		await frames();
+		expect(said()).toBe('1 new');
+	});
+
+	it('does not warn about parts that are still to come', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		document.body.append(document.createElement('rui-conversation'));
+		await frames();
+		expect(warn).not.toHaveBeenCalled();
+		warn.mockRestore();
 	});
 
 	it('names what is missing when a conversation has no label and no parts', async () => {

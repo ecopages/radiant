@@ -1,5 +1,6 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop, ref, state } from '@ecopages/radiant';
+import { isServer } from '@ecopages/radiant/is-server';
 import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
 import { createAnnouncerController, joinSentences } from '../../../controllers/announcer-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
@@ -14,7 +15,7 @@ export type RuiConversationProps = {
 
 export const CONVERSATION_JUMP_LABEL = 'Jump to latest';
 export const CONVERSATION_UNSEEN_LABEL = '{count} new';
-const MESSAGE_PARTS = '[data-message-text], [data-message-label]';
+const MESSAGE_PART = '[data-message-text]';
 
 /**
  * `<rui-conversation>` — a scrolling log of messages that follows the newest one.
@@ -38,9 +39,9 @@ const MESSAGE_PARTS = '[data-message-text], [data-message-label]';
  * Per message:
  * - `aria-busy="true"` — while it is being written. Remove it when the message is complete.
  * - `data-own` — written by the reader, so it is not read out.
- * - `[data-message-text]` — what is read out, without its buttons.
- * - `data-message-label="plan.pdf"` — read out as this value, such as the name of a file. Each of these is a sentence of
- *   its own. Without any, the whole message is read.
+ * - `[data-message-text]` — what is read out, such as the text or the name of a file. Each is a sentence of its own, and
+ *   one inside another is not read twice. Without any, the whole message is read. Buttons are left out, unless they are
+ *   marked themselves.
  *
  * @element rui-conversation
  *
@@ -55,7 +56,8 @@ const MESSAGE_PARTS = '[data-message-text], [data-message-label]';
  *
  * The log's own live region is off, because screen readers differ in whether they wait for a busy message. The element
  * reads each message out itself, once, when it is added complete or when it stops being busy. It reads nothing that was
- * there when it connected, was added above others, or is the reader's own.
+ * there when it connected, was added above others, or is the reader's own. A list that is added later counts as history,
+ * with the messages in it.
  */
 @customElement('rui-conversation')
 export class RuiConversation extends RadiantElement {
@@ -101,7 +103,8 @@ export class RuiConversation extends RadiantElement {
 			getTarget: () => this,
 			options: { childList: true, subtree: true },
 			onMutate: (records) => {
-				if (records.some(({ target }) => !this.messagesTarget?.contains(target))) this.syncParts();
+				const messages = this.messagesTarget;
+				if (records.some(({ target }) => !messages?.contains(target))) this.syncParts();
 			},
 		});
 	}
@@ -109,11 +112,6 @@ export class RuiConversation extends RadiantElement {
 	protected override onConnected(): void {
 		this.announcer.prepare();
 		this.syncParts();
-		if (!this.scrollerTarget) {
-			warnOnceInDevelopment('rui-conversation:scroller', () => {
-				return '[@ecopages/radiant-ui] A rui-conversation has no scroller. Give RuiConversation a `label` to build it around its messages, or place them in a RuiConversationScroller and RuiConversationMessages.';
-			});
-		}
 	}
 
 	/** @remarks The element can connect before its parts are in it, and the app can add or replace one at any time. */
@@ -122,6 +120,11 @@ export class RuiConversation extends RadiantElement {
 		this.messageChanges.attach();
 		this.jumpTarget?.toggleAttribute('hidden', this.atEnd);
 		this.syncJumpText();
+		if (this.querySelector(':scope > li')) {
+			warnOnceInDevelopment('rui-conversation:scroller', () => {
+				return '[@ecopages/radiant-ui] A rui-conversation has messages outside a list. Give RuiConversation a `label` to build it around them, or place them in a RuiConversationScroller and RuiConversationMessages.';
+			});
+		}
 		if (this.querySelectorAll('[data-ref="jump"]').length > 1) {
 			warnOnceInDevelopment('rui-conversation:jump', () => {
 				return '[@ecopages/radiant-ui] A rui-conversation keeps one button that returns to the end up to date. Remove the other RuiConversationJump.';
@@ -134,8 +137,10 @@ export class RuiConversation extends RadiantElement {
 		this.stick.scrollToBottom(options);
 	}
 
+	/** @remarks Not on the server: in the browser the text would look like the app's own. */
 	@onUpdated(['jumpLabel', 'unseenLabel', 'unseen'])
 	syncJumpText(): void {
+		if (isServer) return;
 		const { jumpTarget: jump, jumpTextTarget } = this;
 		if (!jump) return;
 		const text = this.unseen > 0 ? this.unseenLabel.replaceAll('{count}', String(this.unseen)) : this.jumpLabel;
@@ -183,20 +188,19 @@ function setLabel(button: HTMLElement, label: string | null): void {
 }
 
 function messageText(message: Element): string {
-	const parts = message.querySelectorAll(MESSAGE_PARTS);
-	const texts = Array.from(parts, (part) => part.getAttribute('data-message-label') ?? readText(part));
-	return joinSentences(parts.length > 0 ? texts.filter(Boolean) : [readText(message)]);
+	const parts = Array.from(message.querySelectorAll(MESSAGE_PART));
+	const texts = (parts.length > 0 ? parts : [message]).map((part) => readText(part).replace(/\s+/g, ' ').trim());
+	return joinSentences(texts.filter(Boolean));
 }
 
-/** The text in `root`, without its buttons and the parts in it that are read on their own. */
+/** The text in `root` with a space around each block, and without its buttons and the parts that are read on their own. */
 function readText(root: Element): string {
-	const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) => {
-		if (!(node instanceof Element)) return NodeFilter.FILTER_ACCEPT;
-		return node.matches(`button, ${MESSAGE_PARTS}`) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
-	});
-	let text = '';
-	while (walker.nextNode()) text += walker.currentNode.textContent;
-	return text.trim();
+	return Array.from(root.childNodes, (node) => {
+		if (!(node instanceof Element)) return node.nodeType === Node.TEXT_NODE ? node.textContent : '';
+		if (node.matches(`button, ${MESSAGE_PART}`)) return '';
+		const isInline = getComputedStyle(node).display.startsWith('inline') && node.localName !== 'br';
+		return isInline ? readText(node) : ` ${readText(node)} `;
+	}).join('');
 }
 
 declare global {

@@ -88,13 +88,7 @@ export function AttachmentCard({
 	...props
 }: RuiAttachmentProps & { announces?: boolean }) {
 	return (
-		<Intrinsic
-			as={as}
-			{...props}
-			class={cx('rui-attachment', className)}
-			data-state={state}
-			data-message-label={name}
-		>
+		<Intrinsic as={as} {...props} class={cx('rui-attachment', className)} data-state={state}>
 			{children !== undefined
 				? children
 				: [
@@ -176,13 +170,14 @@ export function RuiAttachmentContent({ children, class: className, ...props }: J
 }
 
 /**
- * File name. A long one wraps, so its end stays readable. Place `RuiAttachmentTrigger` in it to open the file.
+ * File name. A long one wraps, so its end stays readable. Place `RuiAttachmentTrigger` in it to open the file. In a
+ * message, a `RuiConversation` reads it out.
  *
  * @cssclass rui-attachment__title - File name.
  */
 export function RuiAttachmentTitle({ children, class: className, ...props }: JsxElementProps<HTMLSpanElement>) {
 	return (
-		<span {...props} class={cx('rui-attachment__title', className)}>
+		<span {...props} class={cx('rui-attachment__title', className)} data-message-text="">
 			{children}
 		</span>
 	);
@@ -238,14 +233,14 @@ export function RuiAttachmentTrigger(props: RuiAttachmentTriggerProps) {
 	if (props.href !== undefined) {
 		const { children, class: className, ...link } = props;
 		return (
-			<a {...link} class={cx('rui-attachment__trigger', className)}>
+			<a {...link} class={cx('rui-attachment__trigger', className)} data-message-text="">
 				{children}
 			</a>
 		);
 	}
 	const { children, class: className, href: _, ...button } = props;
 	return (
-		<button {...button} type="button" class={cx('rui-attachment__trigger', className)}>
+		<button {...button} type="button" class={cx('rui-attachment__trigger', className)} data-message-text="">
 			{children}
 		</button>
 	);

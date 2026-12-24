@@ -20,6 +20,27 @@ describe('RuiConversation SSR', () => {
 		expect(html).toMatch(/<button[^>]*data-ref="jump"[^>]*hidden/);
 	});
 
+	it.each([
+		['text', undefined],
+		['icon', <svg />],
+	])('leaves the words of the jump button to the browser, with %s', async (kind, icon) => {
+		const messages = Array.from({ length: 20 }, (_, index) => (
+			<li style="height: 50px; flex: none">Earlier {index}</li>
+		));
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(
+				<RuiConversation style="height: 200px" jumpLabel="Zum Ende">
+					<RuiConversationScroller label="Support">
+						<RuiConversationMessages>{messages}</RuiConversationMessages>
+					</RuiConversationScroller>
+					<RuiConversationJump>{icon}</RuiConversationJump>
+				</RuiConversation>,
+			),
+		);
+		expect(html).not.toMatch(/>Zum Ende|aria-label="Zum Ende/);
+		await expect(html).toMatchFileSnapshot(`./__snapshots__/conversation.server/${kind}.html`);
+	});
+
 	it('renders the same markup from the props and from the parts', () => {
 		const preset = renderToString(
 			<RuiConversation label="Support" skipOffscreen>
