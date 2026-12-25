@@ -197,6 +197,11 @@ describe('RuiAttachmentList in a composer', () => {
 		ends.get('b.txt')!.reject(new Error('No'));
 		await settle();
 		expect(alert.textContent).toBe('b.txt was not uploaded. Try again, or remove it.');
+		expect(alert.getAttribute('aria-live')).toBe('polite');
+
+		form.requestSubmit();
+		expect(alert.textContent).toBe('b.txt was not uploaded. Try again, or remove it.');
+		expect(alert.hasAttribute('aria-live')).toBe(false);
 
 		const text = alert.firstChild;
 		await paste(file('c.txt'));
@@ -210,6 +215,24 @@ describe('RuiAttachmentList in a composer', () => {
 		ends.get('b.txt')!.resolve('key-b');
 		await settle();
 		expect(alert.textContent).toBe('');
+		expect(alert.hasAttribute('aria-live')).toBe(false);
+	});
+
+	it('drops the reason when the app replaces the file input it came from', async () => {
+		const { upload, ends } = createUpload();
+		const { paste, form, input, alert, sent } = await mount({ upload, text: 'Look' });
+		await paste(file('a.txt'));
+		form.requestSubmit();
+		expect(alert.textContent).toBe('a.txt is not uploaded yet.');
+
+		const next = input.cloneNode() as HTMLInputElement;
+		input.replaceWith(next);
+		await settle();
+		ends.get('a.txt')!.resolve('key-a');
+		await settle();
+		expect(alert.textContent).toBe('');
+		form.requestSubmit();
+		expect(sent).toHaveBeenCalledOnce();
 	});
 
 	it('keeps the element of each file, so an outcome is not read out again for the one that takes its place', async () => {

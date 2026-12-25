@@ -43,7 +43,7 @@ const DOUBLE_PRESS_MS = 500;
  * Optional:
  * - `[data-ref="stop"]` — button shown while sending and streaming. Leave it out when a send cannot be stopped: then
  *   the send button stays, held back.
- * - `[data-ref="error"]` — `role="alert"`; host writes the error.
+ * - `[data-ref="error"]` — `role="alert"`; host writes the error, and sets `aria-live="polite"` while it updates a reason.
  *
  * A chosen file in a file input of the form is something to send too. While such an input holds the form back, as
  * `rui-attachment-list` does during an upload, the element writes the reason in `[data-ref="error"]` and keeps it up
@@ -141,6 +141,7 @@ export class RuiComposer extends RadiantElement {
 	}
 
 	private showError(text: string): void {
+		this.errorTarget?.removeAttribute('aria-live');
 		if (this.errorTarget) this.errorTarget.textContent = text;
 		this.blockingInput = null;
 	}
@@ -159,12 +160,17 @@ export class RuiComposer extends RadiantElement {
 		this.blockingInput = input;
 	}
 
-	/** @remarks The reason changes without an event when a failed upload is tried again; the list of files changes then. */
+	/**
+	 * @remarks
+	 * The reason changes without an event when a failed upload is tried again; the list of files changes then. A later
+	 * reason is polite: only a send that is held back may interrupt, and the outcome of each upload is read out as well.
+	 */
 	private syncBlocked(): void {
 		const { blockingInput: input, errorTarget } = this;
 		if (!input) return;
-		if (!input.validity.customError) this.syncError();
+		if (!input.validity.customError || input.form !== this.formTarget) this.syncError();
 		else if (errorTarget && errorTarget.textContent !== input.validationMessage) {
+			errorTarget.setAttribute('aria-live', 'polite');
 			errorTarget.textContent = input.validationMessage;
 		}
 	}
