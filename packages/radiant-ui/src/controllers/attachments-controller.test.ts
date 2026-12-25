@@ -222,6 +222,58 @@ describe('AttachmentsController', () => {
 			expect(sent()).toEqual(['File b']);
 		});
 
+		it('stops one upload, holds the form back for it, and starts it again only when asked', async () => {
+			const { controller, form, find, names, states, input, connect, disconnect } = withUpload({
+				config: { getParallel: () => 1 },
+			});
+			controller.add([file('a'), file('b')]);
+			const stopped = find('a');
+			const changed = vi.fn();
+			input().addEventListener('change', changed);
+			controller.stop(controller.attachments[0].id);
+			expect(stopped.signal.aborted).toBe(true);
+			expect(states()).toEqual(['a stopped', 'b uploading']);
+			expect(changed).toHaveBeenCalledOnce();
+
+			stopped.reject(stopped.signal.reason);
+			find('b').resolve('key-b');
+			expect(await controller.startUploads()).toBe(false);
+			disconnect();
+			await task();
+			connect();
+			expect(names()).toEqual(['a', 'b']);
+			expect(states()).toEqual(['a stopped', 'b done']);
+			expect(input().validationMessage).toBe('a: stopped');
+
+			controller.retry(controller.attachments[0].id);
+			expect(names()).toEqual(['a', 'b', 'a']);
+			find('a').resolve('key-a');
+			await task();
+			expect(form.checkValidity()).toBe(true);
+		});
+
+		it('stops a file that waits for its turn, and no file that is done', async () => {
+			const { controller, find, names, states } = withUpload({ config: { getParallel: () => 1 } });
+			controller.add([file('a'), file('b')]);
+			controller.stop(controller.attachments[1].id);
+			find('a').resolve('key');
+			await task();
+			controller.stop(controller.attachments[0].id);
+			expect(states()).toEqual(['a done', 'b stopped']);
+			expect(names()).toEqual(['a']);
+		});
+
+		it('lets uploads that no call started go on when a call is aborted', async () => {
+			const { controller, find, states } = withUpload();
+			controller.add([file('a')]);
+			const send = new AbortController();
+			const started = controller.startUploads({ signal: send.signal });
+			send.abort();
+			expect(await started).toBe(false);
+			expect(find('a').signal.aborted).toBe(false);
+			expect(states()).toEqual(['a uploading']);
+		});
+
 		it('stops the first upload when another file takes its place', () => {
 			const { input, find, states } = withUpload({ markup: '<form><input type="file" name="files" /></form>' });
 			choose(input(), file('a'));
@@ -285,12 +337,94 @@ describe('AttachmentsController', () => {
 			const { controller, find, names } = manual();
 			controller.add([file('a')]);
 			const started = controller.startUploads();
-			expect(controller.startUploads()).toBe(started);
+			const again = controller.startUploads();
 			controller.add([file('b')]);
 			expect(names()).toEqual(['a', 'b']);
 			find('a').resolve('key');
 			find('b').reject(new Error('No'));
+			expect(await Promise.all([started, again])).toEqual([false, false]);
+		});
+
+		it('puts the files back when the send is stopped, and starts them anew with the next one', async () => {
+			const { controller, form, find, names, states, input } = manual();
+			controller.add([file('a'), file('b')]);
+			const send = new AbortController();
+			const started = controller.startUploads({ signal: send.signal });
+			find('a').resolve('key-a');
+			await task();
+			const { signal, resolve } = find('b');
+			const changed = vi.fn();
+			input().addEventListener('change', changed);
+			send.abort();
 			expect(await started).toBe(false);
+			expect(signal.aborted).toBe(true);
+			expect(states()).toEqual(['a done', 'b waiting']);
+			expect(form.checkValidity()).toBe(true);
+			expect(changed).toHaveBeenCalledOnce();
+
+			resolve('late');
+			await task();
+			expect(states()).toEqual(['a done', 'b waiting']);
+			const next = controller.startUploads();
+			expect(names()).toEqual(['a', 'b', 'b']);
+			find('b').resolve('key-b');
+			expect(await next).toBe(true);
+		});
+
+		it('also puts back a file that was added or tried again during the send', async () => {
+			const { controller, find, states } = manual();
+			controller.add([file('a'), file('b')]);
+			const send = new AbortController();
+			void controller.startUploads({ signal: send.signal });
+			find('a').reject(new Error('No'));
+			await task();
+			controller.retry(controller.attachments[0].id);
+			controller.add([file('c')]);
+			expect(states()).toEqual(['a uploading', 'b uploading', 'c uploading']);
+			send.abort();
+			expect(states()).toEqual(['a waiting', 'b waiting', 'c waiting']);
+		});
+
+		it('goes on while another call waits for the same uploads', async () => {
+			const { controller, find, states } = manual();
+			controller.add([file('a')]);
+			const first = new AbortController();
+			const second = new AbortController();
+			const starts = [first, second].map(({ signal }) => controller.startUploads({ signal }));
+			first.abort();
+			expect(await starts[0]).toBe(false);
+			expect(states()).toEqual(['a uploading']);
+			second.abort();
+			expect(await starts[1]).toBe(false);
+			expect(find('a').signal.aborted).toBe(true);
+		});
+
+		it('starts nothing with a signal that is aborted already', async () => {
+			const { controller, names } = manual();
+			controller.add([file('a')]);
+			expect(await controller.startUploads({ signal: AbortSignal.abort() })).toBe(false);
+			expect(names()).toEqual([]);
+		});
+
+		it('leaves nothing on the signal of the app, however the call ends', async () => {
+			const { controller, disconnect, find } = manual();
+			const send = new AbortController();
+			const added = vi.spyOn(send.signal, 'addEventListener');
+			const removed = vi.spyOn(send.signal, 'removeEventListener');
+			const start = () => controller.startUploads({ signal: send.signal });
+			controller.add([file('a')]);
+			const done = start();
+			find('a').resolve('key');
+			expect(await done).toBe(true);
+			expect(removed.mock.calls).toEqual(added.mock.calls);
+
+			controller.add([file('b')]);
+			const left = start();
+			disconnect();
+			expect(await left).toBe(false);
+			expect(find('b').signal.aborted).toBe(true);
+			expect(added).toHaveBeenCalledTimes(2);
+			expect(removed.mock.calls).toEqual(added.mock.calls);
 		});
 
 		it('is done at once with no file to upload', async () => {

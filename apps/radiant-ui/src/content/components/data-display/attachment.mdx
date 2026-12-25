@@ -47,6 +47,7 @@ Set `state` and render again when it changes. It shows files, and does not uploa
 | --- | --- |
 | `waiting` | A word. |
 | `uploading` | A bar at `progress`, or a moving one while the amount is unknown. |
+| `stopped` | A word. Place a button that tries again in `actions`. |
 | `error` | `stateText`. Say why, and place a button that tries again in `actions`. |
 | `done` | Nothing more. A screen reader hears it. |
 
@@ -64,7 +65,9 @@ The props build the attachment from its parts. Write the parts yourself when you
 		</RuiAttachmentTitle>
 		<RuiAttachmentDescription>240 kB, added by Grace</RuiAttachmentDescription>
 	</RuiAttachmentContent>
-	<RuiAttachmentActions>{removeButton}</RuiAttachmentActions>
+	<RuiAttachmentActions>
+		<RuiAttachmentRemove label="Remove schedule.pdf" on:click={remove} />
+	</RuiAttachmentActions>
 </RuiAttachment>
 ```
 
@@ -77,6 +80,8 @@ The props build the attachment from its parts. Write the parts yourself when you
 | `RuiAttachmentDescription` | A second line. |
 | `RuiAttachmentTrigger` | A link with `href`, or a button. It covers the card and is named by its children. |
 | `RuiAttachmentActions` | Buttons, on top of the trigger. |
+| `RuiAttachmentStop` | A button that stops the upload. Place it before the remove button while `state` is `uploading`. |
+| `RuiAttachmentRemove` | A button that takes the file out. |
 | `RuiAttachmentGroup` | A list of attachments. |
 
 Do not open a file that somebody chose at an object URL. A document there, such as an SVG or HTML file, runs its scripts with the rights of your page.
@@ -95,7 +100,7 @@ Do not open a file that somebody chose at an object URL. A document there, such 
 - An attachment you add to the page together with its outcome is read out too. One that the server rendered is not, and neither is one that arrives with a message of a [conversation](/docs/data-display/conversation), which reads out its messages itself. Leave `state` out for a file that has been there for a while.
 - Give a picture in `media` an empty `alt`, since the name stands beside it.
 - Name the buttons after the file, such as `Remove schedule.pdf`. Start with the words on the button, such as `Try again: schedule.pdf`.
-- A button that goes away when it is pressed, such as one that tries again, loses focus. Move focus to another one in the card.
+- A button that goes away when it is pressed, such as one that stops the upload or tries again, loses focus. Move focus to another one in the card.
 
 ## API
 
@@ -106,9 +111,18 @@ Presentational views. With a `state`, the attachment holds a `rui-attachment-out
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | `string` | - | File name. Required. |
-| `state` | `waiting` · `uploading` · `error` · `done` | - | Where the upload is. |
+| `state` | `waiting` · `uploading` · `stopped` · `error` · `done` | - | Where the upload is. |
 | `progress` | `number` | - | Percentage uploaded. |
-| `stateText` | `string` | `Waiting`, `Uploading`, `Not uploaded`, `Uploaded` | Says the state. |
+| `stateText` | `string` | `Waiting`, `Uploading`, `Stopped`, `Not uploaded`, `Uploaded` | Says the state. |
 | `description`, `media`, `actions` | renderable | - | The parts of the short form. |
 | `href` | `string` | - | Makes the name a link. |
 | `as` | `div` · `li` | `div` | Root element. |
+
+### `RuiAttachmentStop`, `RuiAttachmentRemove`
+
+Also take the props of a [button](/docs/actions/button), except `type`.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | - | Accessible name, such as `Remove schedule.pdf`. Required. |
+| `children` | renderable | an icon | Replaces the icon. |

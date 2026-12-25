@@ -218,6 +218,60 @@ describe('RuiAttachmentList in a composer', () => {
 		expect(alert.hasAttribute('aria-live')).toBe(false);
 	});
 
+	it('stops an upload beside the remove button, says why the send waits, and starts it again', async () => {
+		const signals: AbortSignal[] = [];
+		const upload: AttachmentUpload = (_, { signal }) => {
+			signals.push(signal);
+			return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+		};
+		const { container, paste, form, alert } = await mount({ upload, text: 'Look' });
+		const labels = () =>
+			[...container.querySelectorAll('.rui-attachment button')].map((button) => button.getAttribute('aria-label'));
+		await paste(file('a.txt'));
+		expect(labels()).toEqual(['Stop upload: a.txt', 'Remove a.txt']);
+
+		container.querySelector<HTMLElement>('[aria-label="Stop upload: a.txt"]')!.focus();
+		await userEvent.keyboard('{Enter}');
+		await settle();
+		expect(signals.map(({ aborted }) => aborted)).toEqual([true]);
+		expect(labels()).toEqual(['Try again: a.txt', 'Remove a.txt']);
+		expect(document.activeElement!.getAttribute('aria-label')).toBe('Try again: a.txt');
+		expect(container.querySelector('.rui-attachment')!.textContent).toContain('Stopped');
+		form.requestSubmit();
+		expect(alert.textContent).toBe('a.txt was not uploaded. Try again, or remove it.');
+
+		await userEvent.click(container.querySelector('[aria-label="Try again: a.txt"]')!);
+		expect(signals.map(({ aborted }) => aborted)).toEqual([true, false]);
+		expect(labels()).toEqual(['Stop upload: a.txt', 'Remove a.txt']);
+
+		container.remove();
+		await settle();
+		expect(signals.every(({ aborted }) => aborted)).toBe(true);
+	});
+
+	it('moves focus from a stop button to the remove button when the upload ends', async () => {
+		const { upload, ends } = createUpload();
+		const { container, paste } = await mount({ upload });
+		await paste(file('a.txt'));
+		container.querySelector<HTMLElement>('[aria-label="Stop upload: a.txt"]')!.focus();
+		ends.get('a.txt')!.resolve('key-a');
+		await settle();
+		expect(document.activeElement!.getAttribute('aria-label')).toBe('Remove a.txt');
+	});
+
+	it('stops the uploads of a send with the signal of that send', async () => {
+		const { upload } = createUpload();
+		const { host, paste, form } = await mount({ upload, manual: true, text: 'Look' });
+		await paste(file('a.txt'));
+		const send = new AbortController();
+		const started = host.startUploads({ signal: send.signal });
+		expect(form.checkValidity()).toBe(false);
+		send.abort();
+		expect(await started).toBe(false);
+		expect(host.attachments.map(({ state }) => state)).toEqual(['waiting']);
+		expect(form.checkValidity()).toBe(true);
+	});
+
 	it('drops the reason when the app replaces the file input it came from', async () => {
 		const { upload, ends } = createUpload();
 		const { paste, form, input, alert, sent } = await mount({ upload, text: 'Look' });

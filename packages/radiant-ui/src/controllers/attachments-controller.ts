@@ -4,8 +4,11 @@ import type { Controller, ControllerHost } from './controller';
 
 export type { RuiFileRejection, RuiFileRejectionReason } from './accept-files';
 
-/** Where the upload of a file is. A file is `done` at once when the app gives no upload. */
-export type AttachmentState = 'waiting' | 'uploading' | 'error' | 'done';
+/**
+ * Where the upload of a file is. A file is `done` at once when the app gives no upload, and `stopped` when the person
+ * stopped its upload.
+ */
+export type AttachmentState = 'waiting' | 'uploading' | 'stopped' | 'error' | 'done';
 
 /** A chosen file. Replaced by a new object at each change, so it can be compared by identity. */
 export type Attachment = {
@@ -21,7 +24,7 @@ export type Attachment = {
 };
 
 export type AttachmentUploadOptions = {
-	/** Aborted when the file is removed, or nothing needs it any more. */
+	/** Aborted when the upload is stopped, the file is removed, or nothing needs it any more. */
 	signal: AbortSignal;
 	/** Says how much is uploaded, as a percentage, or `null` when that is unknown. */
 	report: (percent: number | null) => void;
@@ -33,6 +36,11 @@ export type AttachmentUploadOptions = {
  * @remarks An upload that throws, rejects, or gives an empty string or no string counts as failed.
  */
 export type AttachmentUpload = (file: File, options: AttachmentUploadOptions) => Promise<string>;
+
+export type AttachmentStartOptions = {
+	/** Stops the uploads this call started, and puts their files back to `waiting`. */
+	signal?: AbortSignal;
+};
 
 export type AttachmentLimits = {
 	/** Largest file, in bytes. `0` is no limit. */
@@ -46,7 +54,8 @@ type UploadConfig =
 	| {
 			/** The upload, or `undefined` to let the files travel in the form. */
 			getUpload: () => AttachmentUpload | undefined;
-			/** Why the form cannot be sent yet, in the person's language: this file is on its way, or its upload failed. */
+			/** Why the form cannot be sent yet, in the person's language: this file is on its way, or its upload
+			 * failed or was stopped. */
 			getBlockedText: (attachment: Attachment) => string;
 	  };
 
@@ -77,9 +86,14 @@ type Entry = {
 	attachment: Attachment;
 	/** Whether an upload was asked for, which holds the form back until there is a value. */
 	queued: boolean;
+	/** Whether `startUploads()` asked for it, so that it goes back when every call is aborted. */
+	forCall: boolean;
 	run: AbortController | null;
 	previewUrl: string | null;
 };
+
+/** One `startUploads()` that is not resolved yet. */
+type UploadCall = { resolve: (allDone: boolean) => void };
 
 type Areas = { drop: HTMLElement | null; paste: HTMLElement | null; stop: AbortController };
 
@@ -99,7 +113,7 @@ let lastId = 0;
  * the `input` and `change` events a choice in the dialog fires, so an app listens in one place. Those events also follow
  * a removal, and an upload that ends.
  *
- * With an upload, the input is invalid while a file is on its way or failed, and the form then sends the value of each
+ * With an upload, the input is invalid while a file is on its way, failed or was stopped, and the form then sends the value of each
  * file under the name of the input. A send that skips the validity, such as `form.submit()` or a `formnovalidate`
  * button, has the value where there is one and else the file.
  *
@@ -115,7 +129,7 @@ export class AttachmentsController implements Controller {
 	private areas: Areas | null = null;
 	private formChanges: MutationObserver | null = null;
 	private blockedText = '';
-	private uploads: { promise: Promise<boolean>; resolve: (allDone: boolean) => void } | null = null;
+	private readonly calls = new Set<UploadCall>();
 	private isProgressPending = false;
 
 	constructor(private readonly config: AttachmentsControllerConfig) {}
@@ -175,11 +189,22 @@ export class AttachmentsController implements Controller {
 		this.commit();
 	}
 
-	/** Uploads a failed file again, at once also when the uploads are started by hand. */
+	/** Stops the upload of one file, which stays in the list until the person tries again or removes it. */
+	stop(id: string): void {
+		const entry = this.entries.find(({ attachment }) => attachment.id === id);
+		if (!entry || (!entry.run && !isPending(entry))) return;
+		this.interrupt(entry, 'stopped');
+		entry.queued = false;
+		this.commit();
+		this.notify();
+	}
+
+	/** Uploads a failed or stopped file again, at once also when the uploads are started by hand. */
 	retry(id: string): void {
 		const entry = this.entries.find(({ attachment }) => attachment.id === id);
-		if (entry?.attachment.state !== 'error') return;
+		if (!entry || !needsPerson(entry)) return;
 		entry.queued = true;
+		entry.forCall = this.isForCall();
 		this.update(entry, { state: 'waiting', progress: null, error: undefined });
 		this.commit();
 	}
@@ -188,21 +213,28 @@ export class AttachmentsController implements Controller {
 	 * Starts the uploads that wait, and resolves once none is on its way: `true` when every file is done.
 	 *
 	 * @remarks
-	 * It does not repeat a failed upload: the person decides that. A second call while uploads run shares the same promise,
-	 * and files added meanwhile go with them. It resolves with `false` when the controller is not
+	 * It does not repeat a failed or stopped upload: the person decides that. A second call while uploads run waits for
+	 * the same ones, and files added meanwhile go with them. It resolves with `false` when the controller is not
 	 * attached, or is destroyed meanwhile.
+	 *
+	 * An aborted `signal` resolves it with `false`. The uploads stop with it, unless another call still waits for them or
+	 * they did not need a call to start.
 	 */
-	startUploads(): Promise<boolean> {
-		if (!this.listeners) return Promise.resolve(false);
-		if (!this.uploads) {
-			let resolve!: (allDone: boolean) => void;
-			const promise = new Promise<boolean>((settle) => (resolve = settle));
-			this.uploads = { promise, resolve };
-		}
-		const { promise } = this.uploads;
-		for (const entry of this.entries) entry.queued ||= entry.attachment.state === 'waiting';
-		this.commit();
-		return promise;
+	startUploads({ signal }: AttachmentStartOptions = {}): Promise<boolean> {
+		if (!this.listeners || signal?.aborted) return Promise.resolve(false);
+		return new Promise((resolve) => {
+			const abort = () => this.abortCall(call);
+			const call: UploadCall = {
+				resolve: (allDone) => {
+					signal?.removeEventListener('abort', abort);
+					resolve(allDone);
+				},
+			};
+			signal?.addEventListener('abort', abort);
+			this.calls.add(call);
+			for (const entry of this.entries) this.queueForCall(entry);
+			this.commit();
+		});
 	}
 
 	/**
@@ -233,13 +265,46 @@ export class AttachmentsController implements Controller {
 	destroy(): void {
 		this.pause();
 		for (const entry of this.entries) {
-			const isInterrupted = entry.run !== null;
+			if (entry.run) this.interrupt(entry, 'waiting');
 			this.release(entry);
-			if (isInterrupted) this.update(entry, { state: 'waiting', progress: null });
 		}
 		this.emitted = [];
-		this.uploads?.resolve(false);
-		this.uploads = null;
+		this.endCalls(false);
+	}
+
+	private endCalls(allDone: boolean): void {
+		const calls = [...this.calls];
+		this.calls.clear();
+		for (const call of calls) call.resolve(allDone);
+	}
+
+	/** @remarks The form hears of it, because a file that waits for a send does not hold the form back. */
+	private abortCall(call: UploadCall): void {
+		this.calls.delete(call);
+		call.resolve(false);
+		if (this.calls.size > 0) return;
+		const stopped = this.entries.filter((entry) => entry.forCall && entry.queued);
+		if (stopped.length === 0) return;
+		for (const entry of stopped) {
+			this.interrupt(entry, 'waiting');
+			entry.queued = this.isStarted();
+			entry.forCall = false;
+		}
+		this.commit();
+		this.notify();
+	}
+
+	private queueForCall(entry: Entry): void {
+		if (entry.queued || entry.attachment.state !== 'waiting') return;
+		entry.queued = true;
+		entry.forCall = true;
+	}
+
+	private interrupt(entry: Entry, state: 'waiting' | 'stopped'): void {
+		const { run } = entry;
+		entry.run = null;
+		this.update(entry, { state, progress: null });
+		run?.abort();
 	}
 
 	private listen(root: Node): void {
@@ -398,13 +463,22 @@ export class AttachmentsController implements Controller {
 				error: undefined,
 			},
 			queued: hasUpload && this.isStarted(),
+			forCall: this.isForCall(),
 			run: null,
 			previewUrl: null,
 		};
 	}
 
 	private isStarted(): boolean {
-		return this.config.getManual?.() !== true || this.uploads !== null;
+		return !this.isManual() || this.calls.size > 0;
+	}
+
+	private isForCall(): boolean {
+		return this.isManual() && this.calls.size > 0;
+	}
+
+	private isManual(): boolean {
+		return this.config.getManual?.() === true;
 	}
 
 	/** Moves the files to where they stand with or without an upload, after the app gave or took one. */
@@ -413,10 +487,10 @@ export class AttachmentsController implements Controller {
 		for (const entry of this.entries) {
 			const { state, value } = entry.attachment;
 			if (hasUpload && state === 'done' && value === null) {
-				entry.queued = this.isStarted();
 				this.update(entry, { state: 'waiting' });
+				this.queueStarted(entry);
 			} else if (hasUpload && state === 'waiting') {
-				entry.queued ||= this.isStarted();
+				this.queueStarted(entry);
 			} else if (!hasUpload && (state !== 'done' || value !== null)) {
 				entry.run?.abort();
 				entry.run = null;
@@ -424,6 +498,11 @@ export class AttachmentsController implements Controller {
 				this.update(entry, { state: 'done', progress: null, value: null, error: undefined });
 			}
 		}
+	}
+
+	private queueStarted(entry: Entry): void {
+		if (!this.isManual()) entry.queued = true;
+		else if (this.isForCall()) this.queueForCall(entry);
 	}
 
 	private update(entry: Entry, change: Partial<Attachment>): void {
@@ -446,10 +525,7 @@ export class AttachmentsController implements Controller {
 		this.watchForm();
 		this.emitChange();
 		const isBusy = this.entries.some((entry) => entry.run !== null || isPending(entry));
-		if (this.uploads && !isBusy) {
-			this.uploads.resolve(this.entries.every(({ attachment }) => attachment.state === 'done'));
-			this.uploads = null;
-		}
+		if (!isBusy) this.endCalls(this.entries.every(({ attachment }) => attachment.state === 'done'));
 	}
 
 	private startNext(): void {
@@ -494,7 +570,7 @@ export class AttachmentsController implements Controller {
 			for (const { attachment } of this.entries) transfer.items.add(attachment.file);
 			input.files = transfer.files;
 		}
-		const blocking = this.entries.find((entry) => entry.queued || entry.attachment.state === 'error');
+		const blocking = this.entries.find((entry) => entry.queued || needsPerson(entry));
 		this.setBlockedText(blocking ? (this.config.getBlockedText?.(blocking.attachment) ?? '') : '');
 	}
 
@@ -566,6 +642,11 @@ function warnIfHidden(input: HTMLInputElement): void {
 
 function isPending({ attachment, queued }: Entry): boolean {
 	return queued && attachment.state === 'waiting';
+}
+
+/** Whether the upload goes on only when the person tries again. */
+function needsPerson({ attachment: { state } }: Entry): boolean {
+	return state === 'error' || state === 'stopped';
 }
 
 function isFileInput(target: EventTarget | undefined): boolean {

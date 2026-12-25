@@ -2,6 +2,7 @@ export { RuiFileUpload as RuiFileUploadElement, type RuiFileUploadProps } from '
 export { RuiFileUpload } from './file-upload';
 export type {
 	Attachment,
+	AttachmentStartOptions,
 	AttachmentUpload,
 	AttachmentUploadOptions,
 	RuiFileRejection,

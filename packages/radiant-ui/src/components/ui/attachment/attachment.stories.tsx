@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
-import { RuiIconX } from '@/lib/icons';
 import { RuiButton } from '../button';
 import {
 	RuiAttachment,
@@ -7,6 +6,8 @@ import {
 	RuiAttachmentContent,
 	RuiAttachmentDescription,
 	RuiAttachmentGroup,
+	RuiAttachmentRemove,
+	RuiAttachmentStop,
 	RuiAttachmentTitle,
 	RuiAttachmentTrigger,
 } from './attachment';
@@ -33,7 +34,7 @@ export const States: Story = {
 				name="glaze.jpg"
 				description="1.2 MB"
 				state="waiting"
-				actions={<Remove name="glaze.jpg" />}
+				actions={<RuiAttachmentRemove label="Remove glaze.jpg" />}
 			/>
 			<RuiAttachment
 				as="li"
@@ -41,7 +42,22 @@ export const States: Story = {
 				description="48 MB"
 				state="uploading"
 				progress={64}
-				actions={<Remove name="kiln.mp4" />}
+				actions={[
+					<RuiAttachmentStop label="Stop upload: kiln.mp4" />,
+					<RuiAttachmentRemove label="Remove kiln.mp4" />,
+				]}
+			/>
+			<RuiAttachment
+				as="li"
+				name="bowls.mov"
+				description="12 MB"
+				state="stopped"
+				actions={[
+					<RuiButton size="sm" variant="ghost" aria-label="Try again: bowls.mov">
+						Try again
+					</RuiButton>,
+					<RuiAttachmentRemove label="Remove bowls.mov" />,
+				]}
 			/>
 			<RuiAttachment
 				as="li"
@@ -53,7 +69,7 @@ export const States: Story = {
 					<RuiButton size="sm" variant="ghost" aria-label="Try again: shelves.jpg">
 						Try again
 					</RuiButton>,
-					<Remove name="shelves.jpg" />,
+					<RuiAttachmentRemove label="Remove shelves.jpg" />,
 				]}
 			/>
 			<RuiAttachment
@@ -61,7 +77,7 @@ export const States: Story = {
 				name="schedule.pdf"
 				description="240 kB"
 				state="done"
-				actions={<Remove name="schedule.pdf" />}
+				actions={<RuiAttachmentRemove label="Remove schedule.pdf" />}
 			/>
 		</RuiAttachmentGroup>
 	),
@@ -78,16 +94,8 @@ export const Composed: Story = {
 				<RuiAttachmentDescription>240 kB, added by Grace</RuiAttachmentDescription>
 			</RuiAttachmentContent>
 			<RuiAttachmentActions>
-				<Remove name="schedule.pdf" />
+				<RuiAttachmentRemove label="Remove schedule.pdf" />
 			</RuiAttachmentActions>
 		</RuiAttachment>
 	),
 };
-
-function Remove({ name }: { name: string }) {
-	return (
-		<RuiButton size="sm" variant="ghost" square aria-label={`Remove ${name}`}>
-			<RuiIconX />
-		</RuiButton>
-	);
-}

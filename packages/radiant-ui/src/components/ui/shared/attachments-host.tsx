@@ -2,16 +2,17 @@ import { createRoot } from '@ecopages/jsx';
 import { RadiantElement, event, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { formatFileSize } from '@/lib/file-size';
-import { RuiIconX } from '@/lib/icons';
 import { resolveLocale } from '@/lib/intl/locale';
 import {
 	createAttachmentsController,
 	type Attachment,
+	type AttachmentStartOptions,
+	type AttachmentState,
 	type AttachmentUpload,
 	type RuiFileRejection,
 	type RuiFileRejectionReason,
 } from '../../../controllers/attachments-controller';
-import { AttachmentCard } from '../attachment/attachment';
+import { AttachmentCard, RuiAttachmentRemove, RuiAttachmentStop } from '../attachment/attachment';
 import { RuiButton } from '../button/button';
 import { createAnnouncerController } from '../../../controllers/announcer-controller';
 import { formatRemoveLabel } from './remove-label';
@@ -26,11 +27,15 @@ export type RuiUploadTexts = {
 	done: string;
 	/** Says what went wrong, or makes it from what the upload was rejected with. Default: `Not uploaded`. */
 	error: string | ((error: unknown, file: File) => string);
-	/** Button of a failed upload. Default: `Try again`. */
+	/** Default: `Stopped`. */
+	stopped: string;
+	/** Name of the button that stops an upload. Default: `Stop upload`. */
+	stop: string;
+	/** Button of a failed or stopped upload. Default: `Try again`. */
 	retry: string;
 	/** Why the form is not sent while a file is on its way. Default: `{name} is not uploaded yet.` */
 	pending: string;
-	/** Why the form is not sent with a failed file. Default: `{name} was not uploaded. Try again, or remove it.` */
+	/** Why the form is not sent with a failed or stopped file. Default: `{name} was not uploaded. Try again, or remove it.` */
 	blocked: string;
 };
 
@@ -42,7 +47,7 @@ export type AttachmentsHostProps = {
 	/**
 	 * Uploads a file and gives the string the form sends in its place. Leave it out to send the files in the form.
 	 *
-	 * @remarks The form is held back while a file is on its way, or failed.
+	 * @remarks The form is held back while a file is on its way, failed or was stopped.
 	 */
 	upload?: AttachmentUpload;
 	/** Waits with the uploads for `startUploads()`. Default: `false`. */
@@ -68,6 +73,8 @@ const UPLOAD_TEXTS: RuiUploadTexts = {
 	uploading: 'Uploading',
 	done: 'Uploaded',
 	error: 'Not uploaded',
+	stopped: 'Stopped',
+	stop: 'Stop upload',
 	retry: 'Try again',
 	pending: '{name} is not uploaded yet.',
 	blocked: '{name} was not uploaded. Try again, or remove it.',
@@ -105,7 +112,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		getLimits: () => this,
 		getUpload: () => this.upload,
 		getManual: () => this.manual,
-		getBlockedText: ({ file, state }) => this.uploadText(state === 'error' ? 'blocked' : 'pending', file),
+		getBlockedText: ({ file, state }) => this.uploadText(canRetry(state) ? 'blocked' : 'pending', file),
 		onChange: (attachments) => this.onAttachmentsChange(attachments),
 		onReject: (rejected) => {
 			this.rejected = rejected;
@@ -198,10 +205,12 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	/**
 	 * Starts the uploads that wait, and resolves once none is on its way: `true` when every file is done.
 	 *
-	 * @remarks It does not repeat a failed upload; the person does, with the button of that file.
+	 * @remarks
+	 * It does not repeat a failed or stopped upload; the person does, with the button of that file. Abort `signal` when the
+	 * person stops the send: the uploads this started stop, their files wait again, and it resolves with `false`.
 	 */
-	startUploads(): Promise<boolean> {
-		return this.controller.startUploads();
+	startUploads(options?: AttachmentStartOptions): Promise<boolean> {
+		return this.controller.startUploads(options);
 	}
 
 	@onUpdated(['upload', 'manual'])
@@ -220,6 +229,14 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		this.controller.remove(id);
 		const buttons = this.querySelectorAll<HTMLElement>('[data-file-remove]');
 		(buttons[Math.min(index, buttons.length - 1)] ?? this.findInput())?.focus();
+	}
+
+	/** @remarks The button goes away with the upload, so focus moves to the one that starts it again. */
+	@onEvent({ selector: '[data-file-stop]', type: 'click' })
+	onStopClick(event: Event): void {
+		const { id, item } = this.locate(event);
+		this.controller.stop(id);
+		item.querySelector<HTMLElement>('[data-file-retry]')?.focus();
 	}
 
 	/** @remarks The button goes away with the failure, so focus moves to the one next to it. */
@@ -272,6 +289,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		if (this.messageTarget) this.messageTarget.textContent = text;
 	}
 
+	/** @remarks A stop button with focus goes away when its upload ends, so focus moves to the remove button beside it. */
 	protected renderList(): void {
 		const list = this.listTarget;
 		if (!list) return;
@@ -279,7 +297,11 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 			this.listRoot = { list, root: createRoot(list) };
 		}
 		const { attachments } = this;
+		const item = list.querySelector('[data-file-stop]:focus')?.closest('[data-file]');
 		this.listRoot.root.render(attachments.map((attachment) => this.renderItem(attachment)));
+		if (item?.isConnected && !item.matches(':focus-within')) {
+			item.querySelector<HTMLElement>('[data-file-remove]')?.focus();
+		}
 	}
 
 	private renderItem({ id, file, progress, error, ...attachment }: Attachment) {
@@ -303,24 +325,26 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 				description={formatFileSize(file.size, resolveLocale(this.locale))}
 				actions={
 					<>
-						{state === 'error' ? (
+						{state === 'uploading' ? (
+							<RuiAttachmentStop label={`${this.uploadText('stop', file)}: ${file.name}`} data-file-stop />
+						) : null}
+						{state && canRetry(state) ? (
 							<RuiButton variant="ghost" size="sm" aria-label={`${retry}: ${file.name}`} data-file-retry>
 								{retry}
 							</RuiButton>
 						) : null}
-						<RuiButton
-							variant="ghost"
-							size="sm"
-							square
-							aria-label={formatRemoveLabel(this.removeLabel, file.name)}
+						<RuiAttachmentRemove
+							label={formatRemoveLabel(this.removeLabel, file.name)}
 							disabled={this.isDisabled()}
 							data-file-remove
-						>
-							<RuiIconX />
-						</RuiButton>
+						/>
 					</>
 				}
 			/>
 		);
 	}
+}
+
+function canRetry(state: AttachmentState): boolean {
+	return state === 'error' || state === 'stopped';
 }

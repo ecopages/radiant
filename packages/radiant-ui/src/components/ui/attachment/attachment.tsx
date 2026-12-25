@@ -1,12 +1,14 @@
 import type { JsxElementProps, JsxRenderable } from '@ecopages/jsx';
 import { isServer } from '@ecopages/radiant/is-server';
 import { cx } from '@/lib/cx';
+import { RuiIconStop, RuiIconX } from '@/lib/icons';
 import { Intrinsic } from '@/lib/intrinsic';
+import { RuiButton, type RuiButtonControlProps } from '../button/button';
 import { RuiProgress } from '../progress/progress';
 import { RuiAttachmentOutcome } from './attachment.script';
 
 /** Where the upload of a file is. */
-export type RuiAttachmentState = 'waiting' | 'uploading' | 'error' | 'done';
+export type RuiAttachmentState = 'waiting' | 'uploading' | 'stopped' | 'error' | 'done';
 
 type AttachmentRootProps = Omit<JsxElementProps<HTMLElement>, 'children'> & {
 	/** File name. */
@@ -20,7 +22,7 @@ type AttachmentRootProps = Omit<JsxElementProps<HTMLElement>, 'children'> & {
 	/**
 	 * Says the state in words. Give the reason after an error.
 	 *
-	 * @remarks Default: `Waiting`, `Uploading`, `Not uploaded` or `Uploaded`.
+	 * @remarks Default: `Waiting`, `Uploading`, `Stopped`, `Not uploaded` or `Uploaded`.
 	 */
 	stateText?: string;
 };
@@ -49,6 +51,7 @@ export type RuiAttachmentProps = AttachmentRootProps & (RuiAttachmentPresetProps
 const STATE_TEXT: Record<RuiAttachmentState, string> = {
 	waiting: 'Waiting',
 	uploading: 'Uploading',
+	stopped: 'Stopped',
 	error: 'Not uploaded',
 	done: 'Uploaded',
 };
@@ -207,6 +210,38 @@ export function RuiAttachmentActions({ children, class: className, ...props }: J
 		<div {...props} class={cx('rui-attachment__actions', className)}>
 			{children}
 		</div>
+	);
+}
+
+export type RuiAttachmentButtonProps = Omit<
+	RuiButtonControlProps,
+	'type' | 'aria-label' | 'pressed' | 'defaultPressed' | 'toggle'
+> & {
+	/** Accessible name, with the file in it, such as `Remove schedule.pdf`. */
+	label: string;
+	/** Replaces the icon. */
+	children?: JsxRenderable;
+};
+
+/**
+ * Button that stops the upload, for `RuiAttachmentActions` beside `RuiAttachmentRemove`.
+ *
+ * @remarks Draw it while the file is `uploading`. The file stays, so give it a button that tries again, and move focus there.
+ */
+export function RuiAttachmentStop({ label, children, ...props }: RuiAttachmentButtonProps) {
+	return (
+		<RuiButton variant="ghost" size="sm" square {...props} aria-label={label}>
+			{children ?? <RuiIconStop />}
+		</RuiButton>
+	);
+}
+
+/** Button that takes the file out, for `RuiAttachmentActions`. */
+export function RuiAttachmentRemove({ label, children, ...props }: RuiAttachmentButtonProps) {
+	return (
+		<RuiButton variant="ghost" size="sm" square {...props} aria-label={label}>
+			{children ?? <RuiIconX />}
+		</RuiButton>
 	);
 }
 

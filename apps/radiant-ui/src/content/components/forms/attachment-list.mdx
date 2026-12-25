@@ -70,9 +70,10 @@ async function upload(file: File, { signal }: AttachmentUploadOptions) {
 <Canvas of={Uploading} meta={AttachmentListMeta} />
 
 - Three uploads run at a time, in the order of the list.
-- The form is held back while a file is on its way, or failed. A composer says why under the form, and other forms leave that to the browser.
+- The form is held back while a file is on its way, failed or was stopped. A composer says why under the form, and other forms leave that to the browser.
 - An upload that throws or is rejected has failed, and the person can try again. An empty string, or no string, counts as failed too. `fetch` is rejected without a connection, or when the file was changed or deleted on the disk.
-- Removing a file aborts `signal`.
+- Each file has a button that stops its upload. The file stays, and the person can try again or remove it.
+- Stopping or removing a file aborts `signal`.
 
 Hide the file input with a class such as `sr-only`, or use `RuiAttachmentInput`. The browser cannot say why the form is held back at an input with `hidden` or `display: none`.
 
@@ -109,17 +110,23 @@ A time limit, a direct upload to your storage, or one that goes on where it stop
 
 ## Upload when the person sends
 
-With `manual` the files wait, and do not hold the form back. `startUploads()` gives `true` once every file is done. It does not repeat a failed upload.
+With `manual` the files wait, and do not hold the form back. `startUploads()` gives `true` once every file is done. It does not repeat a failed or stopped upload.
 
 ```ts
+let sending: AbortController;
+
 composer.addEventListener('submit', async (event) => {
 	event.preventDefault();
+	sending = new AbortController();
 	composer.status = 'sending';
-	const isUploaded = await list.startUploads();
+	const isUploaded = await list.startUploads({ signal: sending.signal });
 	composer.status = 'ready';
 	if (isUploaded) await send(new FormData(event.target));
 });
+composer.addEventListener('rui-stop', () => sending.abort());
 ```
+
+An aborted `signal` stops the uploads the call started. Their files wait again, `startUploads()` gives `false`, and the next send starts them anew. Without `manual`, uploads that already run go on.
 
 ## On the server
 
@@ -228,13 +235,13 @@ export class MyFiles extends RadiantElement {
 }
 ```
 
-Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `getBlockedText` for the reason the form waits.
+Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `getBlockedText` for the reason the form waits. `stop(id)` stops the upload of a file, and `retry(id)` starts a stopped or failed one again. For the buttons, use `RuiAttachmentStop` and `RuiAttachmentRemove` of an [attachment](/docs/data-display/attachment).
 
 ## Accessibility
 
 - `RuiAttachmentInput` is a native input: Tab reaches it, and Enter or Space opens the dialog.
 - A screen reader hears refused files, and the outcome of each upload. It does not hear each step of the progress.
-- After a removal, focus moves to the next file, or to the input. After trying again, it moves to the remove button of that file.
+- After a removal, focus moves to the next file, or to the input. After trying again, it moves to the remove button of that file, and after stopping to the button that tries again.
 - The pictures are decoration, since the name is next to them.
 
 ## API
@@ -246,7 +253,7 @@ Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `get
 | `name` | `string` | | Name of its file input, for a form with more than one. |
 | `upload` | `(file, { signal, report }) => Promise<string>` | | Uploads a file. A property. |
 | `manual` | `boolean` | `false` | Waits for `startUploads()`. |
-| `uploadTexts` | object | English | `waiting`, `uploading`, `done`, `error`, `retry`, `pending` and `blocked`. A property. |
+| `uploadTexts` | object | English | `waiting`, `uploading`, `done`, `error`, `stopped`, `stop`, `retry`, `pending` and `blocked`. A property. |
 | `max-size` | `number` | `0` | Largest file in bytes; `0` is no limit. |
 | `max-files` | `number` | `0` | Most files; `0` is no limit. |
 | `locale` | `string` | browser's | Language of the file sizes. |
@@ -259,7 +266,7 @@ Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `get
 | `files` | The files. Assign to replace them without an event. |
 | `value` | What the form sends for each file: its string, or else the file. |
 | `removeFile(file)` | Takes a file out and sends `input` and `change`. |
-| `startUploads()` | Starts the uploads that wait. |
+| `startUploads({ signal })` | Starts the uploads that wait, and gives `true` once every file is done. An aborted `signal` stops them. |
 
 | Event | Detail | Description |
 | --- | --- | --- |

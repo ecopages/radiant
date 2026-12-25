@@ -11,7 +11,7 @@ export const meta = {
 		description: { control: { type: 'text' } },
 		state: {
 			control: { type: 'select' },
-			options: ['waiting', 'uploading', 'error', 'done'] as const satisfies readonly RuiAttachmentState[],
+			options: ['waiting', 'uploading', 'stopped', 'error', 'done'] as const satisfies readonly RuiAttachmentState[],
 		},
 		progress: { control: { type: 'number' } },
 	},
