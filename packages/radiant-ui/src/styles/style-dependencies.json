@@ -514,8 +514,11 @@
 			]
 		},
 		"sidebar": {
-			"direct": [],
+			"direct": [
+				"button"
+			],
 			"styles": [
+				"@ecopages/radiant-ui/button/styles.css",
 				"@ecopages/radiant-ui/sidebar/styles.css"
 			]
 		},
@@ -589,8 +592,13 @@
 			]
 		},
 		"toast": {
-			"direct": [],
+			"direct": [
+				"button",
+				"primitives"
+			],
 			"styles": [
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/toast/styles.css"
 			]
 		},
