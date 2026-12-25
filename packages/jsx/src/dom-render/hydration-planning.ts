@@ -17,6 +17,7 @@ import {
 	REACTIVE_RANGE_END,
 	REACTIVE_RANGE_START,
 } from './constants.ts';
+import { takesChildrenValue } from '../factory/jsx-factory.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
 import { isListRenderable } from '../types/renderable-guards.ts';
 import type { ChildTemplatePart, CompiledTemplate, TemplatePart } from './types.ts';
@@ -41,7 +42,11 @@ export type HydratedChildRange = {
 type HydrationSlot = {
 	part: ChildTemplatePart;
 	blueprintStartIndex: number;
-	/** Static nodes between the previous slot, or the parent's start, and this slot in server HTML. */
+	/**
+	 * Static nodes between the previous slot, or the parent's start, and this slot in server HTML.
+	 *
+	 * @remarks In a custom element also the nodes it added there.
+	 */
 	staticNodesBefore: number;
 };
 
@@ -74,6 +79,11 @@ export type HydrationLayout = {
 	 * after the nodes of the slots before it, so recovering later slots first keeps earlier indexes valid.
 	 */
 	hydrationOrder: readonly ChildTemplatePart[];
+	/**
+	 * True when {@link lineUpAuthoredChildren} found the slots in the element: nodes that belong to none stay as they
+	 * are.
+	 */
+	linedUp?: boolean;
 };
 
 const HYDRATION_LAYOUTS = new WeakMap<CompiledTemplate, HydrationLayout>();
@@ -374,12 +384,18 @@ export function separateTemplateText(
 		const parentNode = resolveParentNode(parentPath);
 		if (!(parentNode instanceof Element)) continue;
 
-		const isReady = separateMergedText(
-			parentNode,
-			Array.from(parentNode.childNodes),
-			slots.map(({ part, staticNodesBefore }) => ({ staticNodesBefore, value: values[part.index] })),
-			onlySlots,
-		);
+		const nodes = Array.from(parentNode.childNodes);
+		const slotValues = slots.map(({ part, staticNodesBefore }) => ({
+			staticNodesBefore,
+			value: values[part.index],
+		}));
+
+		if (layout.linedUp) {
+			planTextSplits(parentNode, nodes, slotValues, true).split();
+			continue;
+		}
+
+		const isReady = separateMergedText(parentNode, nodes, slotValues, onlySlots);
 
 		if (!isReady) parentNode.replaceChildren();
 	}
@@ -538,8 +554,12 @@ function splitText(parent: Node, node: ChildNode | undefined, parts: readonly st
 	for (const part of parts.slice(0, -1)) rest = rest.splitText(part.length);
 }
 
-/** Children that share one server node or range: a run of texts, or one value of any other kind. */
-type ExpectedChild = { text: string } | { value: unknown };
+/**
+ * Children that share one server node or range: a run of texts, or one value of any other kind.
+ *
+ * @remarks `first` and `last` are the indexes of the slots it starts and ends in.
+ */
+type ExpectedChild = { first: number; last: number } & ({ text: string } | { value: unknown });
 
 function isReactiveValue(child: ExpectedChild): boolean {
 	return 'value' in child && isReactiveChildSource(child.value);
@@ -598,14 +618,16 @@ function alignServerNodes(parent: Node, nodes: readonly ChildNode[], children: r
 	return aligned;
 }
 
-function listExpectedChildren(values: readonly unknown[]): ExpectedChild[] {
+/** @param hasRanges Whether the server marked the range of a reactive child. Without, its value is listed instead. */
+function listExpectedChildren(values: readonly unknown[], hasRanges = true): ExpectedChild[] {
 	const children: ExpectedChild[] = [];
+	let slot = 0;
 
 	const visit = (value: unknown): void => {
-		const unwrapped = unwrapKeyedValue(value);
+		const unwrapped = hasRanges ? unwrapKeyedValue(value) : resolveHydratedRangeValue(value);
 
 		if (isReactiveChildSource(unwrapped)) {
-			children.push({ value: unwrapped });
+			children.push({ first: slot, last: slot, value: unwrapped });
 			return;
 		}
 
@@ -616,14 +638,105 @@ function listExpectedChildren(values: readonly unknown[]): ExpectedChild[] {
 			return;
 		}
 
-		const last = children.at(-1);
-		if (!canRenderAsTextNode(unwrapped)) children.push({ value: unwrapped });
-		else if (last && 'text' in last) last.text += String(unwrapped);
-		else children.push({ text: String(unwrapped) });
+		const previous = children.at(-1);
+		if (!canRenderAsTextNode(unwrapped)) children.push({ first: slot, last: slot, value: unwrapped });
+		else if (previous && 'text' in previous) {
+			previous.text += String(unwrapped);
+			previous.last = slot;
+		} else children.push({ first: slot, last: slot, text: String(unwrapped) });
 	};
 
-	values.forEach(visit);
+	for (; slot < values.length; slot += 1) visit(values[slot]);
 	return children;
+}
+
+/**
+ * The layout of a custom element's authored children in `host`, which can have added nodes before its parent
+ * hydrates.
+ *
+ * @returns `undefined` when `host` cannot be the server's rendering of the children, or when it is not certain which
+ * nodes are theirs.
+ *
+ * @remarks Nothing marks the nodes an element added. A node that is left over is taken for the element's own when the
+ * children fit the other nodes in one way only, see {@link matchOnlyWay}, and no slot beside it can hold more on the
+ * server, see {@link canVary}.
+ *
+ * The server writes no range comments in a nested custom element, so without them a signal is matched by its value.
+ */
+export function lineUpAuthoredChildren(template: TemplateResultLike, host: Element): HydrationLayout | undefined {
+	const layout = getHydrationLayout(getCompiledTemplate(template));
+	const [group] = layout.groups;
+	if (!group) return host.children.length === 0 || takesChildrenValue(host.localName) ? layout : undefined;
+	if (layout.groups.length > 1 || group.parentPath.length > 1) return undefined;
+
+	const values = group.slots.map(({ part }) => unwrapKeyedValue(template.values[part.index]));
+	if (group.onlyChild && host.children.length === 0 && !isTemplateResultLike(values[0])) return layout;
+
+	const slots = placeSlots(group.slots, values, groupServerNodes(Array.from(host.childNodes)));
+	return slots && { ...layout, groups: [{ ...group, onlyChild: false, slots }], linedUp: true };
+}
+
+/** Finds the nodes of `slots` among `units`, and counts the ones before each slot that no child matches. */
+function placeSlots(
+	slots: readonly HydrationSlot[],
+	values: readonly unknown[],
+	units: readonly ChildNode[][],
+): HydrationSlot[] | undefined {
+	const hasRanges = units.some((unit) => unit.length > 1);
+	const children = listExpectedChildren(values, hasRanges);
+	const matches = matchOnlyWay(children, units);
+	if (!matches) return undefined;
+
+	const placed = [...slots];
+	let nextUnit = 0;
+	let lastSlot = 0;
+
+	for (const [index, { first, last }] of children.entries()) {
+		const match = matches[index]!;
+		const isInsideSlot = index > 0 && first === lastSlot;
+		if (match > nextUnit && values.slice(lastSlot, first + 1).some(canVary)) return undefined;
+		if (!isInsideSlot) {
+			placed[first] = { ...slots[first]!, staticNodesBefore: units.slice(nextUnit, match).flat().length };
+		}
+
+		nextUnit = match + 1;
+		lastSlot = last;
+	}
+
+	return nextUnit < units.length && values.slice(lastSlot).some(canVary) ? undefined : placed;
+}
+
+/**
+ * The unit of each child in order, or `undefined` when a child has none or the children fit in more than one way.
+ *
+ * @remarks Each child takes its first fit from the front, then its first fit from the back. Every other way lies
+ * between the two, so it is the only one when they are equal.
+ */
+function matchOnlyWay(children: readonly ExpectedChild[], units: readonly ChildNode[][]): number[] | undefined {
+	const matches: number[] = [];
+	let unit = 0;
+
+	for (const child of children) {
+		while (unit < units.length && rateMatch(child, units[unit]!) === 0) unit += 1;
+		matches.push(unit);
+		unit += 1;
+	}
+
+	unit = units.length;
+
+	for (let index = children.length - 1; index >= 0; index -= 1) {
+		unit -= 1;
+		while (unit >= 0 && rateMatch(children[index]!, units[unit]!) === 0) unit -= 1;
+		if (unit !== matches[index]) return undefined;
+	}
+
+	return matches;
+}
+
+/** Whether the server can have rendered more for `value`, because it is empty or a list. */
+function canVary(value: unknown): boolean {
+	const resolved = resolveHydratedRangeValue(value);
+	return isListRenderable(resolved) || rendersNothing(resolved);
 }
 
 /** Splits `nodes` into reactive ranges, comments included, and single nodes. */

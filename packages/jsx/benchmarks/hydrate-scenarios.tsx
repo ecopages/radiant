@@ -1,5 +1,6 @@
 /** @jsxImportSource ../src */
 import { state } from '@ecopages/signals';
+import { jsxs } from '../src/jsx-runtime.ts';
 import { MapItems } from '../src/map-items.ts';
 import type { JsxRenderable } from '../src/types/index.ts';
 
@@ -31,6 +32,10 @@ const items: Item[] = Array.from({ length: ITEM_COUNT }, (_, index) => ({
 	name: `Purchase number ${index + 1}`,
 	price: index,
 }));
+
+const elements = Array.from({ length: 1000 }, (_, index) => `Row ${index + 1}`);
+
+if (typeof HTMLElement !== 'undefined') customElements.define('bench-row', class extends HTMLElement {});
 
 /**
  * Hydration benchmark shapes.
@@ -136,6 +141,25 @@ export const HYDRATE_SCENARIOS: HydrateScenario[] = [
 					End
 				</footer>
 			</section>
+		),
+	},
+	{
+		name: 'custom-elements',
+		description: '1,000 custom elements with two authored children each, which their parent reconnects in place.',
+		reconnects: true,
+		build: () => (
+			<div class="list">
+				{elements.map((name) =>
+					jsxs('bench-row', {
+						children: [
+							<h3 class="card" title={name}>
+								{name}
+							</h3>,
+							<input name={name} />,
+						],
+					}),
+				)}
+			</div>
 		),
 	},
 ];
