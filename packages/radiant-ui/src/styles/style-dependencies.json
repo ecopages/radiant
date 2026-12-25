@@ -285,8 +285,16 @@
 			]
 		},
 		"file-upload": {
-			"direct": [],
+			"direct": [
+				"attachment",
+				"button",
+				"primitives"
+			],
 			"styles": [
+				"@ecopages/radiant-ui/progress/styles.css",
+				"@ecopages/radiant-ui/attachment/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/file-upload/styles.css"
 			]
 		},
