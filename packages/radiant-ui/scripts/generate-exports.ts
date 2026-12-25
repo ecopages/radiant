@@ -25,7 +25,13 @@ const STYLES_CSS_PATH = path.join(ROOT, 'src', 'styles', 'styles.css');
 const STYLE_DEPENDENCIES_PATH = path.join(ROOT, 'src', 'styles', 'style-dependencies.json');
 const COMPONENT_IMPORT_PATTERN = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+'(\.\.\/[^']+)'/g;
 const PRIMITIVE_STYLE_PATTERN = /rui-(?:control-toggle|popover|floating|icon)|<RuiIcon[A-Z]/;
-const CLASS_STYLE_DEPENDENCIES = [{ pattern: /rui-button/, component: 'button' }];
+/** Styles that a class in a view stands for, such as those of the rows its element draws, which no import shows. */
+const CLASS_STYLE_DEPENDENCIES = [
+	{ pattern: /rui-button/, component: 'button' },
+	{ pattern: /rui-attachment-group|rui-file-upload__list/, component: 'attachment' },
+	{ pattern: /rui-file-upload__list/, component: 'button' },
+	{ pattern: /rui-file-upload__list/, component: 'primitives' },
+];
 
 type StyleDependencies = Record<string, { direct: string[]; styles: string[] }>;
 

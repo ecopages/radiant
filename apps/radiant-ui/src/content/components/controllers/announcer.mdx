@@ -117,6 +117,7 @@ The `MutationController` is only there to show the regions on this page; an anno
 - A screen reader announces a live region only when its text changes, and ignores a region inserted already holding text. So the regions go in empty, before the first message, and each message clears its region and is written after `gap`: a repeated message is a real change and is announced again.
 - Messages sent to one region within the gap are joined into one announcement, as sentences: `Saved` and `Synced` read `Saved. Synced`, and a message that already ends in `.`, `!` or `?` gets no second period. The last one does not overwrite the rest.
 - Both regions are `aria-atomic="true"`, so the whole message is read. The assertive one is marked `data-assertive`.
+- Each region is a `<span>`. If a view hydrates around the container, do not put a `<span>` of your own directly in it: hydration tells the children apart by their tag.
 - The write after the gap prepares again, so a container that appeared, or replaced its children, since the message was sent still gets it.
 
 ## Lifecycle

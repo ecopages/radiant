@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
+import { RuiAttachment } from '../attachment';
 import { RuiAvatar } from '../avatar';
 import { RuiButton } from '../button';
 import {
 	RuiMessage,
 	RuiMessageActions,
-	RuiMessageAttachment,
 	RuiMessageBubble,
 	RuiMessageContent,
 	RuiMessageHeader,
@@ -15,7 +15,16 @@ import {
 const meta = {
 	title: 'Components/Message',
 	component: RuiMessage,
-	parameters: { radiant: { cssImports: ['./message.css', '../avatar/avatar.css', '../button/button.css'] } },
+	parameters: {
+		radiant: {
+			cssImports: [
+				'./message.css',
+				'../attachment/attachment.css',
+				'../avatar/avatar.css',
+				'../button/button.css',
+			],
+		},
+	},
 	render: (args) => (
 		<ul role="list" style="display: grid; gap: var(--space-5); margin: 0; padding: 0; max-inline-size: 40rem">
 			<RuiMessage {...args} />
@@ -81,7 +90,7 @@ export const Attachments: Story = {
 		own: true,
 		children: (
 			<RuiMessageContent>
-				<RuiMessageAttachment name="firing-schedule-for-the-large-kiln.pdf" detail="240 kB" href="#file" />
+				<RuiAttachment name="firing-schedule-for-the-large-kiln.pdf" description="240 kB" href="#file" />
 				<RuiMessageBubble>Here is last year's schedule.</RuiMessageBubble>
 			</RuiMessageContent>
 		),

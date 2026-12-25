@@ -276,8 +276,11 @@ Peel props only when the view must transform or filter them:
 
 Popups inside parent-owned JSX trees must not bind `hidden` in the view when open state is toggled imperatively by the custom element. Parent re-renders would re-apply `hidden` and fight `moveRangeBefore`.
 
+A node that the host renders into, such as the `<ul data-ref="list">` of `RuiFileUpload`, has no children expression in the view, not even one that is `undefined`: the view around it would empty the node when it hydrates. `src/contract/hydrate-after-use.test.tsx` checks this.
+
 - **Reflected `open` on the host** (dialog, menu-button): the view seeds SSR visibility with `hidden={open ? undefined : true}`, and the controller also synchronizes the rendered surface with `toggleAttribute`. Imperative APIs and delegated triggers must not leave an initially hidden surface concealed.
 - **Internal open state** (select, combobox, popover surfaces): the view omits `hidden`; the script sets initial closed state with `toggleAttribute('hidden', !open)` in `connectedCallback` / `setOpen`.
+- **A button the script shows and hides** (conversation, composer): the view omits `hidden`, and the text when the script writes it. CSS hides the button with `:not(:defined)` until the script runs.
 - **Shared helper:** `PopoverController` (`src/controllers`) uses `toggleAttribute` for all portaled surfaces.
 
 Presentation attributes owned by the view (`aria-label`, bordered chrome) should not be duplicated in script `syncPresentation()` helpers.

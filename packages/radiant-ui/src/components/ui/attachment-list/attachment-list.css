@@ -1,0 +1,42 @@
+@reference '../../../styles/radiant-ui.css';
+
+rui-attachment-list {
+	@apply block min-w-0;
+}
+
+@layer components {
+	.rui-attachment-list > [data-ref='list']:empty {
+		@apply hidden;
+	}
+
+	.rui-attachment-list__message {
+		@apply m-0 text-error;
+		font-size: var(--text-sm);
+	}
+
+	.rui-attachment-list > [data-ref='list']:not(:empty) + .rui-attachment-list__message:not(:empty) {
+		margin-block-start: var(--space-2);
+	}
+
+	.rui-attachment-input {
+		@apply relative cursor-pointer;
+	}
+
+	/* Over the whole button, so the browser points at it when it says why the form is not sent. */
+	.rui-attachment-input__control {
+		@apply absolute inset-0 size-full cursor-pointer opacity-0;
+		font-size: 0;
+	}
+
+	.rui-attachment-input:has(:focus-visible) {
+		@apply ring-2 ring-focus-ring;
+	}
+
+	.rui-attachment-input:has(:disabled) {
+		@apply cursor-not-allowed opacity-disabled;
+	}
+
+	.rui-attachment-input__control:disabled {
+		@apply cursor-not-allowed;
+	}
+}

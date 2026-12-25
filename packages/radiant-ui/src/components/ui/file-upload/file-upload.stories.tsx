@@ -8,7 +8,13 @@ const meta = {
 	parameters: {
 		radiant: {
 			element: RuiFileUploadElement,
-			cssImports: ['../../../styles/primitives.css', '../progress/progress.css', './file-upload.css'],
+			cssImports: [
+				'../../../styles/primitives.css',
+				'../button/button.css',
+				'../progress/progress.css',
+				'../attachment/attachment.css',
+				'./file-upload.css',
+			],
 		},
 	},
 	args: { name: 'documents', multiple: true, children: 'Drop files here, or browse' },
@@ -26,15 +32,22 @@ export const Default: Story = {};
 
 export const Disabled: Story = { args: { disabled: true } };
 
+/** One upload is done, one goes on and one failed. */
 export const Uploading: Story = {
+	args: {
+		uploadTexts: { error: 'The connection was lost.' },
+		upload: async (file, { report }) => {
+			if (file.name === 'agenda.pdf') return 'key';
+			if (file.name === 'budget.pdf') throw new Error('Offline');
+			report(60);
+			return new Promise(() => {});
+		},
+	},
 	play: ({ canvasElement }) => {
 		if (isStaticSsrPreview(canvasElement)) return;
 		const host = canvasElement.querySelector('rui-file-upload')!;
-		const [waiting, moving, failed] = ['agenda.pdf', 'minutes.pdf', 'budget.pdf'].map(
+		host.files = ['agenda.pdf', 'minutes.pdf', 'budget.pdf'].map(
 			(name) => new File(['x'.repeat(24_000)], name, { type: 'application/pdf' }),
 		);
-		host.files = [waiting, moving, failed];
-		host.report(moving, { progress: 60 });
-		host.report(failed, { error: 'The connection was lost.' });
 	},
 };

@@ -8,7 +8,12 @@ const componentDirectory = dirname(fileURLToPath(import.meta.url));
 const stylesDirectory = join(componentDirectory, '..', '..', 'styles');
 const componentImportPattern = /import\s+(?!type\s)\{([^}]*)\}\s+from\s+'(\.\.\/[^']+)'/g;
 const primitiveStylePattern = /rui-(?:control-toggle|popover|floating|icon)|<RuiIcon[A-Z]/;
-const classStyleDependencies = [{ pattern: /rui-button/, component: 'button' }];
+const classStyleDependencies = [
+	{ pattern: /rui-button/, component: 'button' },
+	{ pattern: /rui-attachment-group|rui-file-upload__list/, component: 'attachment' },
+	{ pattern: /rui-file-upload__list/, component: 'button' },
+	{ pattern: /rui-file-upload__list/, component: 'primitives' },
+];
 
 type StyleDependencyManifest = {
 	components: Record<string, { direct: string[]; styles: string[] }>;
@@ -48,6 +53,20 @@ describe('component stylesheet dependencies', () => {
 			expect.arrayContaining([
 				'@ecopages/radiant-ui/button/styles.css',
 				'@ecopages/radiant-ui/pagination/styles.css',
+			]),
+		);
+	});
+
+	it.each(['attachment-list', 'file-upload'])('lists the styles of the rows that the element of %s draws', (name) => {
+		const { components } = JSON.parse(
+			readFileSync(join(stylesDirectory, 'style-dependencies.json'), 'utf8'),
+		) as StyleDependencyManifest;
+
+		expect(components[name]?.styles).toEqual(
+			expect.arrayContaining([
+				'@ecopages/radiant-ui/attachment/styles.css',
+				'@ecopages/radiant-ui/button/styles.css',
+				'@ecopages/radiant-ui/primitives.css',
 			]),
 		);
 	});

@@ -32,9 +32,10 @@ rui-conversation {
 	}
 
 	.rui-conversation__jump {
-		@apply absolute cursor-pointer border border-border bg-background font-medium text-on-background;
+		@apply absolute inline-flex cursor-pointer items-center border border-border bg-background font-medium text-on-background;
 		inset-block-end: var(--space-3);
 		inset-inline: 0;
+		gap: var(--space-1);
 		inline-size: fit-content;
 		margin-inline: auto;
 		padding: var(--space-1) var(--space-3);
@@ -43,7 +44,8 @@ rui-conversation {
 		font-size: var(--text-sm);
 	}
 
-	.rui-conversation__jump[hidden] {
+	rui-conversation:not(:defined) [data-ref='jump'],
+	rui-conversation [data-ref='jump'][hidden] {
 		@apply hidden;
 	}
 

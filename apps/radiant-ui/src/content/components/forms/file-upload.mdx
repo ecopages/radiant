@@ -20,7 +20,7 @@ export const config = {
 
 # File upload
 
-<p class="docs-lede">A native file input with a drop area, a list of the chosen files, and room for the progress and errors your app reports.</p>
+<p class="docs-lede">A native file input with a drop area, a list of the chosen files, and an upload for each if you wish.</p>
 
 ## Try it
 
@@ -58,28 +58,21 @@ In a [field](/docs/forms/field) the value is an array of `File`, also without `m
 
 ## Upload as files are chosen
 
-The component sends nothing. Upload the files yourself and report back per file.
+Pass `upload`. It gets a file, and gives the string that the form sends in its place. In a field the value is then an array of those strings.
 
 ```tsx
-async function upload(event: Event) {
-	const host = event.currentTarget as RuiFileUploadElement;
-	for (const file of host.files) {
-		host.report(file, { progress: null });
-		try {
-			await send(file, (percent) => host.report(file, { progress: percent }));
-			host.report(file, {});
-		} catch {
-			host.report(file, { error: 'The connection was lost.' });
-		}
-	}
-}
-
-<RuiFileUpload name="documents" multiple on:change={upload}>
+<RuiFileUpload name="documents" multiple upload={upload}>
 	Drop files here, or browse
 </RuiFileUpload>;
+
+async function upload(file: File, { signal }: AttachmentUploadOptions) {
+	const response = await fetch('/uploads', { method: 'POST', body: file, signal });
+	if (!response.ok) throw new Error(`${response.status}`);
+	return (await response.json()).key;
+}
 ```
 
-`change` also follows a removal, so remember which files you have sent.
+The form is held back while a file is on its way, or failed. See [attachment list](/docs/forms/attachment-list) for progress, uploads that wait for the send, and the server.
 
 ## Custom markup
 
@@ -111,8 +104,8 @@ Override these on `rui-file-upload`.
 
 - The native input covers the drop area: Tab reaches it, and Enter or Space opens the file dialog.
 - The children name the input, together with the field's label.
-- Refused files and failed uploads are announced. Progress is not; announce the end of an upload yourself.
-- After a removal, focus moves to the next file, or back to the input.
+- Refused files and the outcome of each upload are announced. Progress is not.
+- After a removal, focus moves to the next file, or back to the input. After trying again, it moves to the remove button of that file.
 
 ## API
 
@@ -128,6 +121,7 @@ Override these on `rui-file-upload`.
 | `max-size` | `number` | `0` | Largest file in bytes; `0` is no limit. |
 | `max-files` | `number` | `0` | Most files with `multiple`; `0` is no limit. |
 | `required` · `disabled` | `boolean` | `false` | As on a native input. |
+| `manual` | `boolean` | `false` | Waits with the uploads for `startUploads()`. |
 | `locale` | `string` | browser's | Language of the file sizes. |
 | `remove-label` | `string` | `Remove {label}` | Name of a remove button. |
 | `type-error-text` | `string` | `{name} is not an accepted type.` | Message for a refused type. |
@@ -141,19 +135,23 @@ Override these on `rui-file-upload`.
 | `[data-ref="input"]` | Yes | Native `input type="file"` with `data-rui-control`. |
 | `[data-ref="list"]` | Yes | Empty list; the host renders its items. |
 | `[data-ref="dropzone"]` | No | Gets `data-dragging` while files are over it. |
-| `[data-ref="message"]` | No | Live region for refused files and failed uploads. |
+| `[data-ref="message"]` | No | Live region for refused files. |
 
 ### Properties and methods
 
 | Member | Description |
 | --- | --- |
 | `files` | The chosen files. Assign to replace them without an event. |
-| `report(file, { progress, error })` | Replaces what is shown for a file. `progress` is a percentage, or `null` when unknown. |
+| `upload` | `(file, { signal, report }) => Promise<string>`. Uploads a file. |
+| `uploadTexts` | The words for an upload: `waiting`, `uploading`, `done`, `error`, `retry`, `pending` and `blocked`. |
+| `attachments` | The files with `id`, `state`, `progress`, `value` and `error`. |
+| `value` | What the form sends for each file: its string, or else the file. |
+| `startUploads()` | Starts the uploads that wait, and gives `true` once every file is done. |
 | `removeFile(file)` | Takes a file out and sends `input` and `change`. |
 
 ### Events
 
 | Event | Detail | Description |
 | --- | --- | --- |
-| `input` · `change` | | From the native input, on a choice, a drop or a removal. |
+| `input` · `change` | | From the native input, on a choice, a drop, a removal, or an upload that ends. |
 | `rui-file-reject` | `{ rejected: { file, reason }[] }` | `reason` is `type`, `size` or `count`. |

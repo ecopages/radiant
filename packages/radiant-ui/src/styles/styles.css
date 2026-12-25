@@ -4,6 +4,8 @@
  */
 @import './primitives.css';
 @import '../components/ui/alert/alert.css';
+@import '../components/ui/attachment/attachment.css';
+@import '../components/ui/attachment-list/attachment-list.css';
 @import '../components/ui/autocomplete/autocomplete.css';
 @import '../components/ui/avatar/avatar.css';
 @import '../components/ui/badge/badge.css';

@@ -15,7 +15,7 @@ export type StickToBottomControllerConfig = {
 	/** The scrolling element. Read on `attach()`. */
 	getScroller: () => HTMLElement | null;
 	/** The element whose element children are the items, in order along the block axis. Read on `attach()`. Defaults to the scroller. */
-	getContent?: () => HTMLElement;
+	getContent?: () => HTMLElement | null;
 	/** How far from the end, in px, still counts as at the bottom. Default 16. */
 	threshold?: number;
 	/** Receives the state on `attach()` and each time it changes. */
@@ -25,16 +25,27 @@ export type StickToBottomControllerConfig = {
 const DEFAULT_THRESHOLD_PX = 16;
 
 /**
- * Whether no element follows, given the node after an inserted one.
+ * The elements a batch of mutations brought to the end of `list`, in its order.
  *
- * @remarks A renderer can keep a comment or empty text after the items it manages.
+ * @remarks
+ * A renderer can insert the items of one render in any order, so what counts is where they are after it. An item is at
+ * the end when only others of the batch follow, or busy ones (`aria-busy="true"`), such as a row that says somebody is
+ * typing. An item that only moved is not new.
  */
-export function isLastElement(next: Node | null): boolean {
-	let node = next;
-	while (node && !(node instanceof Element)) {
-		node = node.nextSibling;
+export function elementsAddedAtEnd(records: readonly MutationRecord[], list: Element): Element[] {
+	const isNew = new Map<Node, boolean>();
+	for (const { target, addedNodes, removedNodes } of records) {
+		if (target !== list) continue;
+		for (const node of removedNodes) isNew.set(node, isNew.get(node) ?? false);
+		for (const node of addedNodes) isNew.set(node, isNew.get(node) ?? true);
 	}
-	return node === null;
+	const added: Element[] = [];
+	if (isNew.size === 0) return added;
+	for (let item = list.lastElementChild; item; item = item.previousElementSibling) {
+		if (isNew.get(item)) added.push(item);
+		else if (item.ariaBusy !== 'true') break;
+	}
+	return added.reverse();
 }
 
 /** Items are observed by their border box, so padding or a border that grows them keeps the end in view too. */
@@ -47,11 +58,19 @@ const BORDER_BOX: ResizeObserverOptions = { box: 'border-box' };
  * `attach()` scrolls to the end and starts following. A scroll up that leaves the bottom stops following; a scroll
  * down that reaches the bottom, or `scrollToBottom()`, starts it again. A scroll up that stays within `threshold`
  * keeps following. While following, appended items, items that grow (streamed text) and a scroller that shrinks
- * keep the end in view: a `MutationObserver` sees children come and go and a `ResizeObserver` watches the
- * scroller, the content and each item. While not following, element children appended at the end of the content
- * count as `unseen`, and the controller keeps the first visible item where it was when content above it is
+ * keep the end in view, and so does what stands beside the content in the scroller, such as a line that says a reply is
+ * on its way: a `MutationObserver` sees children come and go and a `ResizeObserver` watches the scroller, its children
+ * and each item. While not following, element children added at the end of the content, or above busy ones that stay
+ * last, count as `unseen`, and the controller keeps the first visible item where it was when content above it is
  * prepended or changes size. When the content fits without scrolling there is nothing to scroll back to, so the
  * controller follows.
+ *
+ * It also stops following while focus is on something inside the scroller, such as a field of a form in an item, so
+ * content that arrives does not move what the reader works in. Following starts again when focus leaves the scroller's
+ * content while the end is in view. When content arrived below in the meantime it does not, because that would move
+ * the reader for leaving a field: they reach the end or `scrollToBottom()` is called, as after a scroll up. Focus on
+ * the scroller itself does not stop it. An embedded page (`iframe`) counts too. It sends no focus event, so the
+ * controller looks for it when the content changes.
  *
  * It does that anchoring itself and sets `overflow-anchor: none` on the scroller while attached, restoring the
  * previous inline value on `destroy()`, because native scroll anchoring is missing in some browsers and would add
@@ -82,6 +101,10 @@ export class StickToBottomController implements Controller {
 	private previousOverflowAnchor = '';
 	private following = true;
 	private atBottom = false;
+	/** Following stopped for focus inside, not for a scroll up, so it starts again once focus has left the end. */
+	private pausedByFocus = false;
+	/** What had focus inside when `scrollToBottom()` was called. It does not stop following until focus moves. */
+	private overruled: Element | null = null;
 	private unseen = 0;
 	private lastOffset = 0;
 	private lastScrollHeight = 0;
@@ -98,7 +121,8 @@ export class StickToBottomController implements Controller {
 	/**
 	 * @remarks
 	 * Attaching again with the same scroller and content changes nothing; with others it moves there and starts
-	 * following again. Without a scroller yet it attaches to nothing: attach again once there is one.
+	 * following again, unless focus is already inside. Without a scroller yet it attaches to nothing: attach again once
+	 * there is one.
 	 */
 	attach(): void {
 		const scroller = this.config.getScroller();
@@ -115,18 +139,26 @@ export class StickToBottomController implements Controller {
 		this.previousOverflowAnchor = scroller.style.overflowAnchor;
 		scroller.style.overflowAnchor = 'none';
 		scroller.addEventListener('scroll', this.onScroll, { passive: true });
+		scroller.addEventListener('focusin', this.onFocusIn);
+		scroller.addEventListener('focusout', this.onFocusOut);
 		const resize = new ResizeObserver(() => this.reconcile());
 		resize.observe(scroller);
 		resize.observe(content);
-		for (const item of content.children) {
+		for (const item of [...scroller.children, ...content.children]) {
 			resize.observe(item, BORDER_BOX);
 		}
 		this.resize = resize;
 		this.mutation = new MutationObserver((records) => this.onMutation(records));
 		this.mutation.observe(content, { childList: true });
-		this.following = true;
-		this.unseen = 0;
-		this.pin();
+		this.mutation.observe(scroller, { childList: true });
+		this.follow();
+		if (this.following) {
+			this.pin();
+		} else {
+			this.remember();
+			this.record();
+			this.atBottom = this.isAtBottom();
+		}
 		this.report();
 	}
 
@@ -135,6 +167,8 @@ export class StickToBottomController implements Controller {
 			return;
 		}
 		this.scroller.removeEventListener('scroll', this.onScroll);
+		this.scroller.removeEventListener('focusin', this.onFocusIn);
+		this.scroller.removeEventListener('focusout', this.onFocusOut);
 		this.scroller.style.overflowAnchor = this.previousOverflowAnchor;
 		this.resize!.disconnect();
 		this.mutation!.disconnect();
@@ -147,7 +181,8 @@ export class StickToBottomController implements Controller {
 	}
 
 	/**
-	 * Scrolls to the end, clears `unseen` and follows again.
+	 * Scrolls to the end, clears `unseen` and follows again, also while focus is inside, until it moves to another
+	 * element there.
 	 *
 	 * @remarks
 	 * With `behavior: 'smooth'`, content that changes size during the animation pins at once and ends it. Does
@@ -158,6 +193,8 @@ export class StickToBottomController implements Controller {
 			return;
 		}
 		this.following = true;
+		this.pausedByFocus = false;
+		this.overruled = this.focusedInside();
 		this.unseen = 0;
 		if (behavior === 'smooth') {
 			this.scroller.scrollTo({ top: this.scroller.scrollHeight, behavior });
@@ -177,18 +214,37 @@ export class StickToBottomController implements Controller {
 			return;
 		}
 		this.following = false;
+		this.pausedByFocus = false;
 		this.record();
 		this.report();
 	}
+
+	private readonly onFocusIn = (): void => {
+		if (this.syncFocus()) {
+			this.record();
+			this.report();
+		}
+	};
+
+	/**
+	 * @remarks While focus moves, the document has no focused element, so the event tells where it goes. When the window
+	 * loses focus the event tells nothing, and the document still has the element.
+	 */
+	private readonly onFocusOut = ({ relatedTarget }: FocusEvent): void => {
+		if (!this.isInside(relatedTarget as Element | null)) {
+			this.syncFocus();
+			this.report();
+		}
+	};
 
 	private readonly onScroll = (): void => {
 		const offset = this.scroller!.scrollTop;
 		const atBottom = this.isAtBottom();
 		if (offset < this.lastOffset && !atBottom) {
 			this.following = false;
-		} else if (offset > this.lastOffset && atBottom) {
-			this.following = true;
-			this.unseen = 0;
+			this.pausedByFocus = false;
+		} else if (!this.following && offset > this.lastOffset && atBottom) {
+			this.follow();
 		}
 		this.remember();
 		this.atBottom = atBottom;
@@ -197,14 +253,14 @@ export class StickToBottomController implements Controller {
 	};
 
 	private onMutation(records: MutationRecord[]): void {
-		const released = this.releaseIfScrolledUp();
+		const released = this.syncFocus() || this.releaseIfScrolledUp();
+		if (!this.following) {
+			this.unseen += elementsAddedAtEnd(records, this.content!).length;
+		}
 		for (const record of records) {
 			for (const node of record.addedNodes) {
 				if (node instanceof Element) {
 					this.resize!.observe(node, BORDER_BOX);
-					if (!this.following && isLastElement(record.nextSibling)) {
-						this.unseen += 1;
-					}
 				}
 			}
 			for (const node of record.removedNodes) {
@@ -216,13 +272,56 @@ export class StickToBottomController implements Controller {
 		this.reconcile(released);
 	}
 
-	/** @param released - The caller already stopped following for a scroll up, so the remembered anchor is stale. */
+	/** Follows from the end the reader is at, or waits to while focus is inside. */
+	private follow(): void {
+		this.following = true;
+		this.pausedByFocus = false;
+		this.overruled = null;
+		this.unseen = 0;
+		this.syncFocus();
+	}
+
+	/**
+	 * Stops following while focus is inside, and starts again once it has left the end.
+	 *
+	 * @remarks
+	 * Content changes ask too, because no event tells that focus went into an embedded page, and browsers differ in
+	 * whether removing the focused element sends one.
+	 *
+	 * @returns Whether it stopped following.
+	 */
+	private syncFocus(): boolean {
+		const focused = this.focusedInside();
+		if (focused !== this.overruled) {
+			this.overruled = null;
+		}
+		if (this.following && focused && !this.overruled) {
+			this.following = false;
+			this.pausedByFocus = true;
+			return true;
+		}
+		if (this.pausedByFocus && !focused) {
+			this.pausedByFocus = false;
+			this.following = this.atBottom;
+		}
+		return false;
+	}
+
+	private focusedInside(): Element | null {
+		const { activeElement } = this.scroller!.getRootNode() as Document | ShadowRoot;
+		return this.isInside(activeElement) ? activeElement : null;
+	}
+
+	private isInside(element: Element | null): boolean {
+		return element !== this.scroller && this.scroller!.contains(element);
+	}
+
+	/** @param released - The caller already stopped following for focus inside or a scroll up, so the remembered anchor is stale. */
 	private reconcile(released = false): void {
 		const scroller = this.scroller!;
-		const stale = this.releaseIfScrolledUp() || released;
+		const stale = this.syncFocus() || this.releaseIfScrolledUp() || released;
 		if (!this.following && scroller.scrollHeight <= scroller.clientHeight) {
-			this.following = true;
-			this.unseen = 0;
+			this.follow();
 		}
 		if (this.following) {
 			this.pin();

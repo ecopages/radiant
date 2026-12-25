@@ -45,13 +45,13 @@ jump.addEventListener('click', () => stick.scrollToBottom({ behavior: 'smooth' }
 | `threshold`   | How far from the end, in px, still counts as at the bottom. Default `16`.                                                         |
 | `onState`     | Receives `{ following, atBottom, unseen }` on `attach()` and each time it changes.                                                |
 
-`following` is true while the controller keeps the end in view, `atBottom` while the scroller is within `threshold` of its end, and `unseen` counts the element children appended to the end of the content since following stopped.
+`following` is true while the controller keeps the end in view, `atBottom` while the scroller is within `threshold` of its end, and `unseen` counts the element children added at the end of the content since following stopped. One that goes in above a busy item (`aria-busy="true"`) that stays last counts too.
 
 ## Methods
 
 | Method                          | Description                                                                                                                             |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `scrollToBottom({ behavior? })` | Scrolls to the end, clears `unseen` and follows again. With `'smooth'`, content that changes size during the animation pins at once.    |
+| `scrollToBottom({ behavior? })` | Scrolls to the end, clears `unseen` and follows again, also while focus is inside, until it moves to another element there. With `'smooth'`, content that changes size during the animation pins at once.    |
 | `release()`                     | Stops following without scrolling, as a scroll up would.                                                                                |
 
 The `state` property holds the current `{ following, atBottom, unseen }`.
@@ -62,6 +62,7 @@ The `state` property holds the current `{ following, atBottom, unseen }`.
 - A scroll up that leaves the bottom stops following; a scroll up that stays within `threshold` does not. A scroll down that reaches the bottom follows again.
 - While following, appended items, items that grow and a scroller that gets shorter keep the end in view. A `MutationObserver` sees items come and go, and a `ResizeObserver` watches the scroller, the content and each item.
 - While not following, the first visible item stays where it is when items are prepended or change size above it. The controller does this itself and sets `overflow-anchor: none` on the scroller while attached, because native scroll anchoring is missing in some browsers and would add its own correction in others.
+- While focus is on something inside the scroller, such as a field of a form or an embedded page in an item, it does not follow, so the reader is not moved out of what they work in. When focus leaves and the end is in view, it follows again. When content arrived below in the meantime, it follows once the reader reaches the end or you call `scrollToBottom()`. Focus on the scroller itself changes nothing.
 - When the content fits without scrolling, it follows, since there is nothing to scroll back to.
 
 ## Lifecycle

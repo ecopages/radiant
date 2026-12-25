@@ -29,7 +29,7 @@ export const config = {
 
 ## Usage
 
-A message is a list item. Place it in a [conversation](/components/data-display/conversation), or in any list. Every part is optional.
+A message is a list item. Place it in a [conversation](/docs/data-display/conversation), or in any list. Every part is optional.
 
 ```tsx
 import {
@@ -63,11 +63,14 @@ Use `variant="plain"` for text that reads as a page, and `RuiMessageActions` for
 
 ## Files
 
-```tsx
-<RuiMessageAttachment name="schedule.pdf" detail="240 kB" href="/files/schedule.pdf" />
-```
+Place [attachments](/docs/data-display/attachment) in the content, above or below the bubble.
 
-The link covers the whole attachment, and `actions` stay on top of it.
+```tsx
+<RuiMessageContent>
+	<RuiAttachment name="schedule.pdf" description="240 kB" href="/files/schedule.pdf" />
+	<RuiMessageBubble>Here is last year's schedule.</RuiMessageBubble>
+</RuiMessageContent>
+```
 
 ## Dates and new messages
 
@@ -106,5 +109,4 @@ Presentational views, no custom element and no script.
 | `RuiMessageHeader` | `div` | - |
 | `RuiMessageBubble` | `div` | `variant`: `filled` (default) or `plain` |
 | `RuiMessageActions` | `div` | - |
-| `RuiMessageAttachment` | `div` | `name` (required), `detail`, `media`, `href`, `actions` |
 | `RuiMessageMarker` | `li` | `highlight` |

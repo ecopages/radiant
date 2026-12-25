@@ -1,0 +1,98 @@
+@reference '../../../styles/radiant-ui.css';
+
+@layer components {
+	.rui-attachment {
+		--rui-attachment-surface: var(--background);
+		--rui-attachment-radius: var(--radius-control);
+		@apply relative box-border inline-flex list-none flex-wrap content-center items-center border border-border text-on-background;
+		max-inline-size: min(100%, 20rem);
+		gap: var(--space-2);
+		padding: var(--space-2);
+		background-color: var(--rui-attachment-surface);
+		border-radius: var(--rui-attachment-radius);
+		font-size: var(--text-sm);
+	}
+
+	.rui-attachment[data-state] {
+		min-inline-size: min(100%, 14rem);
+	}
+
+	.rui-attachment[data-state='error'] {
+		@apply border-error;
+	}
+
+	.rui-attachment__media {
+		@apply flex shrink-0 items-center justify-center overflow-hidden;
+		border-radius: calc(var(--rui-attachment-radius) / 2);
+	}
+
+	.rui-attachment__picture {
+		@apply block object-cover;
+		inline-size: 2.5rem;
+		block-size: 2.5rem;
+	}
+
+	.rui-attachment__content {
+		@apply flex min-w-0 flex-1 flex-col;
+	}
+
+	.rui-attachment__title {
+		@apply font-medium;
+		overflow-wrap: anywhere;
+		unicode-bidi: isolate;
+	}
+
+	.rui-attachment__description,
+	.rui-attachment__state-text {
+		color: color-mix(in oklab, currentColor var(--rui-text-muted-mix), transparent);
+	}
+
+	.rui-attachment__trigger {
+		@apply cursor-pointer border-0 bg-transparent p-0 text-start text-inherit;
+		font: inherit;
+	}
+
+	a.rui-attachment__trigger {
+		@apply underline;
+	}
+
+	.rui-attachment__trigger::after {
+		@apply absolute inset-0;
+		content: '';
+		border-radius: var(--rui-attachment-radius);
+	}
+
+	.rui-attachment__trigger:focus-visible {
+		outline: none;
+	}
+
+	.rui-attachment__trigger:focus-visible::after {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	.rui-attachment__actions {
+		@apply relative z-1 flex shrink-0;
+	}
+
+	/* No width of its own, so a long reason wraps in the card and does not widen it. */
+	.rui-attachment__state {
+		inline-size: 0;
+		min-inline-size: 100%;
+		overflow-wrap: anywhere;
+	}
+
+	/* Only for screen readers then, so it takes no line. */
+	.rui-attachment[data-state='done'] .rui-attachment__state {
+		@apply absolute;
+	}
+
+	.rui-attachment[data-state='error'] .rui-attachment__state-text {
+		@apply text-error;
+	}
+
+	.rui-attachment-group {
+		@apply m-0 flex max-w-full list-none flex-wrap p-0;
+		gap: var(--space-2);
+	}
+}

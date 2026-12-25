@@ -29,7 +29,7 @@ export const config = {
 
 ## Usage
 
-Limit its height, and give it a `label`. Its children are [messages](/components/data-display/message), oldest first.
+Limit its height, and give it a `label`. Its children are [messages](/docs/data-display/message), oldest first.
 
 ```tsx
 import { RuiConversation } from '@ecopages/radiant-ui/conversation';
@@ -51,17 +51,85 @@ New messages and streamed text stay in view while the reader is at the end. Afte
 conversation.scrollToEnd();
 ```
 
+A message can hold a form or a link. While focus is on something inside a message, nothing moves either, so the reader can finish what they are doing, and the button shows when there is more below. When focus leaves, the conversation follows again if the end is still in view. Otherwise the reader goes there with the button or by scrolling, because leaving a field should not move the page.
+
 Messages added above, such as an earlier page, keep the ones in view in place.
+
+## Composing
+
+With `label`, the conversation builds itself around its messages. Leave `label` out and write the parts yourself to move, replace or leave out the button, or to add something that scrolls with the messages.
+
+```tsx
+import {
+	RuiConversation,
+	RuiConversationJump,
+	RuiConversationJumpText,
+	RuiConversationMessages,
+	RuiConversationScroller,
+} from '@ecopages/radiant-ui/conversation';
+
+<RuiConversation style="block-size: 24rem">
+	<RuiConversationScroller label="Studio">
+		<RuiButton variant="ghost">Earlier messages</RuiButton>
+		<RuiConversationMessages>{messages}</RuiConversationMessages>
+	</RuiConversationScroller>
+	<RuiConversationJump>
+		<RuiIconChevronDown />
+		<RuiConversationJumpText />
+	</RuiConversationJump>
+</RuiConversation>;
+```
+
+| Part | What it draws |
+| --- | --- |
+| `RuiConversationScroller` | The log that scrolls. Takes `label`. |
+| `RuiConversationMessages` | The list of messages. Takes `skipOffscreen`. |
+| `RuiConversationJump` | The button that returns to the end. Without children it shows its text, and an icon alone gets that text as its name. Your own text or `aria-label` stays. |
+| `RuiConversationJumpText` | The text, among other content of the button. |
+
+The scroller is required. What stands beside the list in the scroller, such as a line that says a reply is on its way, stays in view too. The button sits over the end of the messages. Give it `style="position: static"` to place it in the flow, after the scroller.
+
+## An empty chat, and another one
+
+Keep the list in place while there are no messages, and put the empty state beside it. Then the first message is read out like any other.
+
+```tsx
+<RuiConversationScroller label="Studio chat">
+	{messages.length === 0 ? <p>Ask about your firing schedule.</p> : null}
+	<RuiConversationMessages>
+		{messages.map((message) => (
+			<RuiMessage key={message.id}>{message.text}</RuiMessage>
+		))}
+	</RuiConversationMessages>
+</RuiConversationScroller>
+```
+
+A list that is added later counts as history, with the messages in it, and is not read out. So add the list once a history has loaded, and replace it when the reader opens another chat: give `RuiConversationMessages` the chat's id as `key`.
+
+When you keep the list and all messages in it are new, as after loading a history or for another chat, only the last one is read out. Messages that come later are all read out, also several at once.
+
+So when a new chat starts with the reader's message and its reply in one render, only the reply is read out, and not that a file of the first message failed. Render the reader's message first, as soon as it is sent.
+
+Keep the `key` of a message for as long as it is shown. With another one, such as the id the server gave it, it is a new message, and it is read out again.
 
 ## A reply that streams in
 
 Set `streaming` on the message, or `aria-busy="true"` on its element, and remove it when the reply is complete. A screen reader then hears the reply once, and not word by word.
 
+Put a line that says somebody is typing beside the list, in the scroller. In the list it would count as a message.
+
+```tsx
+<RuiConversationScroller label="Studio chat">
+	<RuiConversationMessages>…</RuiConversationMessages>
+	{isTyping ? <p>Ada is typing</p> : null}
+</RuiConversationScroller>
+```
+
 ## A long history
 
 `skipOffscreen` leaves messages far from view out of layout and painting. They stay in the page, so find in page and screen readers reach all of them.
 
-For tens of thousands of messages, the elements themselves cost too much. Render a window of them with the [virtualizer controller](/components/controllers/virtualizer).
+For tens of thousands of messages, the elements themselves cost too much. Render a window of them with the [virtualizer controller](/docs/controllers/virtualizer).
 
 ## Theming
 
@@ -73,8 +141,8 @@ For tens of thousands of messages, the elements themselves cost too much. Render
 ## Accessibility
 
 - It is a `role="log"` with a name, and it takes focus, so the arrow keys scroll it.
-- The element reads messages out itself, because screen readers differ in whether they wait for a busy message. It leaves out the reader's own messages and those added above.
-- It reads the `RuiMessageBubble` parts of a message, or all of it when there are none.
+- The element reads messages out itself, because screen readers differ in whether they wait for a busy message. It leaves out messages added above, and the reader's own, except for how the uploads of their attachments ended.
+- It reads the `RuiMessageBubble` parts of a message and the names of its attachments, or all of it when there are none. It leaves out buttons. Mark a part of your own with `data-message-text` to have it read instead of the whole message.
 
 ## API
 
@@ -82,7 +150,7 @@ For tens of thousands of messages, the elements themselves cost too much. Render
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `label` | `string` | - | Name of the log. Required. |
+| `label` | `string` | - | Name of the log. Without it, the children are the parts. |
 | `jumpLabel` | `string` | `Jump to latest` | Text of the button. |
 | `unseenLabel` | `string` | `{count} new` | Its text with messages below. |
 | `skipOffscreen` | `boolean` | `false` | Skips messages far from view. |

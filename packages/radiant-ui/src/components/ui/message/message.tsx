@@ -1,4 +1,4 @@
-import type { JsxElementProps, JsxRenderable } from '@ecopages/jsx';
+import type { JsxElementProps } from '@ecopages/jsx';
 import { cx } from '@/lib/cx';
 
 export type RuiMessageProps = JsxElementProps<HTMLLIElement> & {
@@ -107,56 +107,6 @@ export function RuiMessageActions({ children, class: className, ...props }: JsxE
 	return (
 		<div {...props} class={cx('rui-message__actions', className)}>
 			{children}
-		</div>
-	);
-}
-
-export type RuiMessageAttachmentProps = Omit<JsxElementProps<HTMLDivElement>, 'children'> & {
-	/** File name. */
-	name: string;
-	/** A second line, such as the size. */
-	detail?: JsxRenderable;
-	/** Icon or small picture. */
-	media?: JsxRenderable;
-	/** Makes the name a link that covers the attachment. */
-	href?: string;
-	/** Buttons, such as one that removes it. */
-	actions?: JsxRenderable;
-};
-
-/**
- * A file that belongs to a message, or to one being written.
- *
- * @cssclass rui-message-attachment - Row.
- * @cssclass rui-message-attachment__media - Icon or small picture.
- * @cssclass rui-message-attachment__text - Column of name and detail.
- * @cssclass rui-message-attachment__name - File name.
- * @cssclass rui-message-attachment__detail - Second line.
- * @cssclass rui-message-attachment__actions - Buttons.
- */
-export function RuiMessageAttachment({
-	name,
-	detail,
-	media,
-	href,
-	actions,
-	class: className,
-	...props
-}: RuiMessageAttachmentProps) {
-	return (
-		<div {...props} class={cx('rui-message-attachment', className)}>
-			{media ? <div class="rui-message-attachment__media">{media}</div> : null}
-			<div class="rui-message-attachment__text">
-				{href ? (
-					<a class="rui-message-attachment__name" href={href}>
-						{name}
-					</a>
-				) : (
-					<span class="rui-message-attachment__name">{name}</span>
-				)}
-				{detail ? <span class="rui-message-attachment__detail">{detail}</span> : null}
-			</div>
-			{actions ? <div class="rui-message-attachment__actions">{actions}</div> : null}
 		</div>
 	);
 }

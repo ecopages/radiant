@@ -6,6 +6,29 @@
 				"@ecopages/radiant-ui/alert/styles.css"
 			]
 		},
+		"attachment": {
+			"direct": [
+				"progress"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/progress/styles.css",
+				"@ecopages/radiant-ui/attachment/styles.css"
+			]
+		},
+		"attachment-list": {
+			"direct": [
+				"attachment",
+				"button",
+				"primitives"
+			],
+			"styles": [
+				"@ecopages/radiant-ui/progress/styles.css",
+				"@ecopages/radiant-ui/attachment/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
+				"@ecopages/radiant-ui/attachment-list/styles.css"
+			]
+		},
 		"autocomplete": {
 			"direct": [],
 			"styles": [
@@ -262,8 +285,16 @@
 			]
 		},
 		"file-upload": {
-			"direct": [],
+			"direct": [
+				"attachment",
+				"button",
+				"primitives"
+			],
 			"styles": [
+				"@ecopages/radiant-ui/progress/styles.css",
+				"@ecopages/radiant-ui/attachment/styles.css",
+				"@ecopages/radiant-ui/button/styles.css",
+				"@ecopages/radiant-ui/primitives.css",
 				"@ecopages/radiant-ui/file-upload/styles.css"
 			]
 		},

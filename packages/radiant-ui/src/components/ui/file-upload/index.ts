@@ -1,9 +1,10 @@
-export {
-	RuiFileUpload as RuiFileUploadElement,
-	type RuiFileRejection,
-	type RuiFileRejectionReason,
-	type RuiFileUploadProps,
-	type RuiFileUploadRejectDetail,
-	type RuiFileUploadStatus,
-} from './file-upload.script';
+export { RuiFileUpload as RuiFileUploadElement, type RuiFileUploadProps } from './file-upload.script';
 export { RuiFileUpload } from './file-upload';
+export type {
+	Attachment,
+	AttachmentUpload,
+	AttachmentUploadOptions,
+	RuiFileRejection,
+	RuiFileRejectionReason,
+} from '../../../controllers/attachments-controller';
+export type { RuiFileUploadRejectDetail, RuiUploadTexts } from '../shared/attachments-host';

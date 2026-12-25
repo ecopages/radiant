@@ -3,7 +3,7 @@ title: Composer
 description: A composer is a form for writing a message, with a text field that grows, tools, and send and stop.
 ---
 
-import { meta as ComposerMeta, Default, Failed } from '@/content/stories/composer';
+import { meta as ComposerMeta, Default, Failed, WithoutStop } from '@/content/stories/composer';
 import Canvas from '@/components/component-docs/canvas';
 import Demo from '@/components/component-docs/demo';
 
@@ -38,37 +38,114 @@ import { RuiComposer } from '@ecopages/radiant-ui/composer';
 ```
 
 ```ts
+let request;
+
+composer.addEventListener('rui-stop', () => request.abort());
+
 composer.addEventListener('submit', async (event) => {
 	event.preventDefault();
 	const text = new FormData(event.target).get('message');
 	event.target.reset();
+	request = new AbortController();
 	composer.status = 'sending';
-	await send(text);
-	composer.status = 'ready';
+	try {
+		await send(text, { signal: request.signal });
+		composer.status = 'ready';
+	} catch {
+		composer.error = 'Not sent. Try again.';
+		composer.status = request.signal.aborted ? 'ready' : 'error';
+	}
 });
 ```
 
-A form with only spaces is not sent, and your listener does not hear of it. Set `allowEmpty` while there are attachments.
+`send` is yours. It passes the `signal` on to `fetch`, which rejects when the reader stops.
+
+A form with only spaces is not sent, and your listener does not hear of it. A chosen file is something to send too.
+
+## Attachments
+
+Add an [attachment list](/docs/forms/attachment-list) and its input. It takes files from the dialog, a drop or a paste, and uploads them if you wish.
+
+```tsx
+<RuiComposer
+	label="Message"
+	action="/messages"
+	enctype="multipart/form-data"
+	attachments={<RuiAttachmentList />}
+	tools={<RuiAttachmentInput label="Add files" name="files" multiple />}
+/>
+```
+
+While a file is on its way, or failed, the composer says so under the form and does not send. Focus stays in the text field.
 
 ## Status
 
 | `status` | What it does |
 | --- | --- |
 | `ready` | Sends. |
-| `sending` | Holds back another send. The text field stays open. |
-| `streaming` | Also shows the stop button, which dispatches `rui-stop`. |
+| `sending` | Holds back another send, and shows the stop button with a pulsing icon. The text field stays open. |
+| `streaming` | The same, while the reply arrives. The icon stays still. |
 | `error` | Shows `error`, and sends again. |
 
 <Canvas of={Failed} meta={ComposerMeta} />
 
+The stop button dispatches `rui-stop` in both. Stop the work then and set the status back to `ready`: the wait for the first word can be long.
+
 Keep the text until you know it was sent, and reset the form then, if a failure should leave it in place.
+
+## Composing
+
+The props build the composer from its parts. Write the parts yourself to put them in another order, to add something between them, or to leave one out.
+
+```tsx
+import {
+	RuiComposer,
+	RuiComposerAttachments,
+	RuiComposerFooter,
+	RuiComposerInput,
+	RuiComposerSend,
+	RuiComposerStop,
+	RuiComposerTools,
+} from '@ecopages/radiant-ui/composer';
+
+<RuiComposer action="/messages">
+	<RuiComposerAttachments>
+		<RuiAttachmentList />
+	</RuiComposerAttachments>
+	<RuiComposerInput label="Message" />
+	<RuiComposerFooter>
+		<RuiComposerTools>
+			<RuiAttachmentInput label="Add files" name="files" multiple />
+		</RuiComposerTools>
+		<RuiComposerSend />
+		<RuiComposerStop />
+	</RuiComposerFooter>
+</RuiComposer>;
+```
+
+| Part | What it draws |
+| --- | --- |
+| `RuiComposer` | The form around the parts, and the line for `error` after it. |
+| `RuiComposerAttachments` | A row for the files to send. |
+| `RuiComposerInput` | The text field. Takes `name`, which is `message` by default. A composer has exactly one. |
+| `RuiComposerFooter` | The bottom row. |
+| `RuiComposerTools` | The start of the bottom row. |
+| `RuiComposerSend`, `RuiComposerStop` | The buttons. Place both, and the composer shows the one that fits. |
+
+`RuiComposerSend` and `RuiComposerStop` take the props of a [`RuiButton`](/docs/actions/button), and children replace the icon. If the children are words, give the same words as `aria-label`.
+
+### Without a stop button
+
+Leave `RuiComposerStop` out when your app cannot cancel. The send button stays, and is held back until the reply is there.
+
+<Canvas of={WithoutStop} meta={ComposerMeta} />
 
 ## Tools and attachments
 
 ```tsx
 <RuiComposer
 	label="Message"
-	attachments={<RuiMessageAttachment name="schedule.pdf" detail="240 kB" />}
+	attachments={<RuiAttachment name="schedule.pdf" description="240 kB" />}
 	tools={
 		<RuiButton size="sm" variant="ghost" square aria-label="Add a file">
 			<RuiIconPlus />
@@ -79,14 +156,14 @@ Keep the text until you know it was sent, and reset the form then, if a failure 
 
 ## Your own editor
 
-Pass it as `field`. Mark the element the reader writes in with `data-composer-field`, and keep its text in a form control called `message`, such as a hidden input. An editor that uses Enter itself, such as to pick from a menu, prevents the event's default and the composer does not send.
+Pass it as `input`, or write it in place of `RuiComposerInput`. Mark the element the reader writes in with `data-composer-input`, and keep its text in a form control, such as a hidden input. The composer reads the element's `value`, or its text, to tell whether there is something to send. An editor that draws its placeholder as text needs a string `value`, or the placeholder counts as something to send. An editor that uses Enter itself, such as to pick from a menu, prevents the event's default and the composer does not send.
 
 ```tsx
 <RuiComposer
 	label="Message"
-	field={
+	input={
 		<my-editor>
-			<div contenteditable="true" role="textbox" aria-label="Message" data-composer-field />
+			<div contenteditable="true" role="textbox" aria-label="Message" data-composer-input />
 			<input type="hidden" name="message" />
 		</my-editor>
 	}
@@ -105,8 +182,10 @@ Pass it as `field`. Mark the element the reader writes in with `data-composer-fi
 
 - Enter sends and Shift+Enter adds a line. Enter that ends a composition, as in Japanese, only ends it.
 - A held back send button keeps focus and says it is disabled with `aria-disabled`.
-- When send and stop swap, focus moves to the one that shows.
-- The error is a `role="alert"`.
+- Pressing send or stop with a pointer leaves focus where it is, so the reader can go on writing and a touch keyboard does not open or close.
+- When send and stop swap while one of them has focus, focus moves to the text field. It does not move to the other button, where a second press would stop the reply just asked for.
+- The second half of a double click, double tap or double Enter on send or stop is ignored, and so is a key that is held down. It would stop the reply just asked for, or send the draft after a stop.
+- The error is a `role="alert"`. It also says why a file holds the send back, in place of the browser, which would move focus to the file input. It interrupts once for each send that is held back; when the reason changes later, it waits its turn.
 
 ## API
 
@@ -114,14 +193,15 @@ Pass it as `field`. Mark the element the reader writes in with `data-composer-fi
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `label` | `string` | - | Name of the text field. Required. |
+| `label` | `string` | - | Accessible name of the text field. Required without children. |
+| `children` | renderable | - | The parts. Then the props of the parts, such as `label` and `tools`, are not taken. |
 | `status` | `ready` · `sending` · `streaming` · `error` | `ready` | What the app is doing. |
 | `error` | `string` | - | Shown with `status="error"`. |
 | `name` | `string` | `message` | Name of the text field in the form. |
-| `allowEmpty` | `boolean` | `false` | Sends with no text too. |
+| `allowEmpty` | `boolean` | `false` | Sends with no text and no file too. |
 | `placeholder`, `value` | `string` | - | For the text field. |
-| `action`, `method` | `string` | `post` | For the form. |
-| `field` | renderable | - | Replaces the text field. |
+| `action`, `method`, `enctype` | `string` | `post` | For the form. Use `enctype="multipart/form-data"` with files. |
+| `input` | renderable | - | Replaces the text field. |
 | `attachments`, `tools` | renderable | - | Above the text field, and in the bottom row. |
 | `sendLabel`, `stopLabel` | `string` | `Send`, `Stop` | Names of the buttons. |
 
