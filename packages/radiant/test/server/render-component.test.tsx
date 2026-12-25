@@ -20,6 +20,7 @@ import { RadiantElement } from '../../src/core/radiant-element';
 import { controller } from '../../src/decorators/controller';
 import { customElement } from '../../src/decorators/custom-element';
 import { registerController } from '../../src/controller-registry';
+import { createRenderId } from '../../src/helpers/create-render-id';
 import { createServerRenderEnvironment } from '../../src/server/light-dom-shim';
 import {
 	modulePreloadAsset,
@@ -335,7 +336,51 @@ class RenderComponentSubclassParent extends RadiantElement {
 	}
 }
 
+@customElement('render-id-card-test')
+class RenderIdCard extends RadiantElement {
+	readonly titleId = createRenderId();
+
+	override render() {
+		return (
+			<section aria-labelledby={this.titleId}>
+				<h2 id={this.titleId}>Title</h2>
+				<p id={createRenderId()}>Text</p>
+			</section>
+		);
+	}
+}
+
+class RenderIdController extends RadiantController {
+	override render() {
+		return <p id={createRenderId()}>Text</p>;
+	}
+}
+
+registerController('render-id-controller-test', RenderIdController);
+
 describe('render-component server helpers', () => {
+	test('gives a host the same ids in each render with the same idPrefix', async () => {
+		const render = (idPrefix: string) => renderComponentToString(RenderIdCard, { renderOptions: { idPrefix } });
+
+		const markup = await render('page');
+
+		expect(markup).toContain('aria-labelledby="page_ssr0"');
+		expect(markup).toContain('id="page_ssr0"');
+		expect(markup).toContain('id="page_ssr1"');
+		expect(await render('page')).toBe(markup);
+		expect(await render('aside')).toBe(markup.replaceAll('page_ssr', 'aside_ssr'));
+	});
+
+	test('gives a controller the same id in each render with the same idPrefix', async () => {
+		const render = () =>
+			renderControllerToPayload(RenderIdController, { tagName: 'div', renderOptions: { idPrefix: 'page' } });
+
+		const { markup } = await render();
+
+		expect(markup).toContain('id="page_ssr0"');
+		expect((await render()).markup).toBe(markup);
+	});
+
 	test('a subclass registered with customElements.define() renders under its own tag', async () => {
 		const direct = await renderComponentToString(RenderComponentDefinedSubclass);
 		const nested = await renderComponentToString(RenderComponentSubclassParent);

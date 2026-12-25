@@ -7,6 +7,7 @@ import {
 	type AsyncContentCollector,
 	type AsyncHtml,
 } from './async-content.ts';
+import { resolveRenderIds } from './render-ids.ts';
 import { serializeRenderable } from './serialize-renderable.ts';
 import { createServerRenderedCustomElement as createServerRenderedIntrinsicCustomElement } from './server-rendered-custom-element.ts';
 import {
@@ -48,6 +49,14 @@ export type RenderToStringOptions = {
 	 * an element inside `svg` or `math`, such as the view of a custom element the browser parses there.
 	 */
 	foreignContent?: 'svg' | 'math';
+	/**
+	 * Starts the ids elements of this render get from `createRenderId()`, and the ids of the `Loading` elements of a stream.
+	 *
+	 * @remarks Give each render in one document its own, and the same one each time, so the same view gives the same HTML.
+	 * Use a letter first, then letters, digits, `-` and `_`: another one throws. Without it, or when it is empty,
+	 * the ids of elements start with a random token.
+	 */
+	idPrefix?: string;
 };
 
 /**
@@ -117,6 +126,7 @@ function withRenderContext<T>(options: RenderToStringOptions, render: (context: 
 		customElementRenderHookOwnsChildren: activeSsrContext?.customElementRenderHookOwnsChildren,
 		renderChild: renderCustomElementLightDom,
 		scopeValues: hydrationBindingScope.scopeValues,
+		renderIds: resolveRenderIds(options.idPrefix),
 	};
 	const context: RenderContext = {
 		ssr,

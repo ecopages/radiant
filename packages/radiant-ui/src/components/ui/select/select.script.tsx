@@ -8,7 +8,7 @@ import {
 	ref,
 	registerSsrPreparationCallback,
 } from '@ecopages/radiant';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { syncFieldLabel } from '../shared/field-label';
 import { DeferredChipList } from '../shared/deferred-chip-list';
 import { ListboxHost } from '../shared/listbox-host';
@@ -366,7 +366,6 @@ export class RuiSelect extends MultiValueFormControl {
 	private syncLabel(): void {
 		const trigger = this.getTrigger();
 		syncFieldLabel(this, trigger, {
-			controlId: this.triggerId,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});
@@ -392,7 +391,7 @@ export class RuiSelect extends MultiValueFormControl {
 			return;
 		}
 
-		if (!trigger.id) {
+		if (needsUniqueId(trigger)) {
 			trigger.id = this.triggerId;
 		}
 
@@ -520,8 +519,8 @@ export class RuiSelect extends MultiValueFormControl {
 		this.syncPortal();
 		this.listboxPopover.ensureOptionIds();
 		this.collection.linkDescriptions();
-		this.syncLabel();
 		this.syncTrigger();
+		this.syncLabel();
 		this.collection.syncSelection();
 		this.syncValueDisplay();
 		this.setOpen(false);
@@ -545,8 +544,8 @@ export class RuiSelect extends MultiValueFormControl {
 	onPropsUpdated(): void {
 		if (this.effectiveDisabled && this.open) this.setOpen(false);
 		this.syncPortal();
-		this.syncLabel();
 		this.syncTrigger();
+		this.syncLabel();
 		this.collection.syncSelection();
 		this.syncValueDisplay();
 	}

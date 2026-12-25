@@ -1,6 +1,6 @@
 import '../install/install-ssr-runtime';
 import { createMarkupNodeLike } from '@ecopages/jsx';
-import type { RenderToStringOptions } from '@ecopages/jsx/server';
+import { withRenderIds, type RenderToStringOptions } from '@ecopages/jsx/server';
 import type { SsrSerializableContextProvider } from '../../context/context-provider';
 import { runSsrPreparationCallbacks } from '../../core/ssr-preparation';
 import { runWithSsrProviderStack, withSsrContextProviders } from '../context-ssr';
@@ -267,34 +267,36 @@ async function renderResolvedComponent<TComponent extends ServerRenderableCompon
 	const generatedAt = (normalizedOptions.now ?? createDefaultRenderTimestamp)().toISOString();
 	const renderOptions = normalizeRenderOptions(normalizedOptions.renderOptions);
 
-	return withRadiantElementSsrRuntime(getOrCreateRadiantElementSsrRuntime(), () =>
-		runWithSsrProviderStack(() =>
-			withSsrContextProviders(createAmbientSsrContextProviders(normalizedOptions.ssrContext), () => {
-				const component = new Component();
-				alignMinimalDomHostTagName(component, tagName);
-				ensureLegacyHostReady(component, 'ssr');
-				prepareRenderedComponentHost(
-					environment,
-					component,
-					normalizedOptions.authoredContent,
-					normalizedOptions.prepareHost,
-				);
-				runSsrPreparationCallbacks(component, 'beforeOnUpdated');
-				normalizedOptions.initialize?.(component);
+	return withRenderIds(renderOptions.idPrefix, () =>
+		withRadiantElementSsrRuntime(getOrCreateRadiantElementSsrRuntime(), () =>
+			runWithSsrProviderStack(() =>
+				withSsrContextProviders(createAmbientSsrContextProviders(normalizedOptions.ssrContext), () => {
+					const component = new Component();
+					alignMinimalDomHostTagName(component, tagName);
+					ensureLegacyHostReady(component, 'ssr');
+					prepareRenderedComponentHost(
+						environment,
+						component,
+						normalizedOptions.authoredContent,
+						normalizedOptions.prepareHost,
+					);
+					runSsrPreparationCallbacks(component, 'beforeOnUpdated');
+					normalizedOptions.initialize?.(component);
 
-				const markup = requireRegisteredRadiantElementMarkup(component, renderOptions);
+					const markup = requireRegisteredRadiantElementMarkup(component, renderOptions);
 
-				return {
-					markup,
-					metadata: {
-						assets,
-						clientModuleUrl: clientModuleSrc,
-						generatedAt,
-						tagName,
-					},
-					preview: createMarkupNodeLike(markup),
-				};
-			}),
+					return {
+						markup,
+						metadata: {
+							assets,
+							clientModuleUrl: clientModuleSrc,
+							generatedAt,
+							tagName,
+						},
+						preview: createMarkupNodeLike(markup),
+					};
+				}),
+			),
 		),
 	);
 }

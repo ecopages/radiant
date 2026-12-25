@@ -1,11 +1,10 @@
 import { isNativeTextControl, RUI_FIELD_MANAGED_ATTR } from '@/lib/form/control-protocol';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 
 /** Tracks the fallback so clearing the host's label prop preserves a target's authored name. */
 const managedFallbacks = new WeakMap<HTMLElement, string>();
 
 export type FieldLabelSyncOptions = {
-	controlId: string;
 	label: string;
 	labelId: string;
 };
@@ -236,17 +235,21 @@ export function focusTargetOnLabelPress(label: HTMLLabelElement, getTarget?: () 
 	});
 }
 
-/** Points a visible label at a composed control and prefers it over `aria-label`. */
+/**
+ * Points a visible label at a composed control and prefers it over `aria-label`.
+ *
+ * @remarks The label's `for` is the control's `id`, so give the control its id first.
+ */
 export function bindVisibleLabel(
 	label: HTMLLabelElement,
 	control: HTMLElement,
-	options: { controlId: string; labelId: string; extraLabelIds?: readonly string[] },
+	options: { labelId: string; extraLabelIds?: readonly string[] },
 ): void {
-	if (!label.id) {
+	if (needsUniqueId(label)) {
 		label.id = options.labelId;
 	}
 	if (!label.getAttribute('for')) {
-		pointLabelAt(label, control, options.controlId);
+		pointLabelAt(label, control);
 	}
 	control.setAttribute('aria-labelledby', [label.id, ...(options.extraLabelIds ?? [])].join(' '));
 	control.removeAttribute('aria-label');
@@ -280,7 +283,8 @@ export function releaseVisibleLabel(control: HTMLElement, label: string): void {
 }
 
 /**
- * Binds a visible label or applies the control's `label` fallback.
+ * Binds a visible label or applies the control's `label` fallback. The control needs its `id` before this, as for
+ * {@link bindVisibleLabel}.
  *
  * @remarks The field owns `aria-labelledby` on managed targets. The control supplies `aria-label` while
  * the target has no visible label, including a native label linked with `for`.

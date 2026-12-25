@@ -1,6 +1,7 @@
 import { getLoadingProps } from '../loading.ts';
 import type { JsxRenderable } from '../types/index.ts';
 import { ignoreRejections } from './ignore-rejections.ts';
+import { forkRenderIds } from './render-ids.ts';
 import { serializeRenderable, type SerializeRenderableOptions } from './serialize-renderable.ts';
 import { getActiveSsrRenderContext, withActiveSsrRenderContext } from './ssr-render-scope.ts';
 
@@ -83,8 +84,9 @@ export function serializeAsyncContent(value: JsxRenderable, options: SerializeRe
 		...options,
 		hydrationBindingState: options.hydrationBindingState && { nextBindingIndex: 0 },
 	};
+	const inContentIds = forkRenderIds();
 	const render = (content: JsxRenderable): AsyncHtml =>
-		collectAsyncHtml(collector, () => serializeView(content, contentOptions));
+		inContentIds(() => collectAsyncHtml(collector, () => serializeView(content, contentOptions)));
 	const token = `${collector.tokenPrefix}${collector.nextToken.index++}`;
 	const loading = getLoadingProps(value);
 
@@ -107,14 +109,16 @@ export function serializeAsyncContent(value: JsxRenderable, options: SerializeRe
 		);
 	};
 
+	const inFallbackIds = forkRenderIds();
+	const inErrorIds = forkRenderIds();
 	let startErrorView!: () => void;
 	const errorHtml = new Promise<void>((resolve) => (startErrorView = resolve)).then(() =>
-		loading.error === undefined ? undefined : renderSync(loading.error),
+		loading.error === undefined ? undefined : inErrorIds(() => renderSync(loading.error)),
 	);
 
 	collector.holes.set(token, {
 		content: handled(new Promise((resolve) => resolve(render(loading.children)))),
-		fallback: collector.rendersFallbacks ? renderSync(loading.fallback) : undefined,
+		fallback: collector.rendersFallbacks ? inFallbackIds(() => renderSync(loading.fallback)) : undefined,
 		renderError: () => {
 			startErrorView();
 			return errorHtml;

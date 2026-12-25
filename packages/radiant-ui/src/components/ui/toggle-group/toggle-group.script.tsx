@@ -3,7 +3,7 @@ import { customElement, onEvent, onUpdated, prop, ref, registerSsrPreparationCal
 import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
 import { stringArrayValueAdapter } from '@/lib/form/value-adapters';
 import { multiValuePropOptions, type ViewMultiValue } from '@/lib/multi-value';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { createMutationController } from '../../../controllers/mutation-controller';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { createSelectionController } from '../../../controllers/selection-controller';
@@ -115,8 +115,10 @@ export class RuiToggleGroup extends MultiValueFormControl {
 
 	@onUpdated(['value', 'label', 'required', 'effectiveDisabled', 'selectionMode'])
 	sync(): void {
+		if (this.rootTarget && needsUniqueId(this.rootTarget)) {
+			this.rootTarget.id = `${this.uid}-root`;
+		}
 		syncFieldLabel(this, this.rootTarget, {
-			controlId: `${this.uid}-root`,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});
