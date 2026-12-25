@@ -186,7 +186,7 @@ export class RuiSelect extends MultiValueFormControl {
 		getOpen: () => this.open,
 		getOptions: () => this.collection.getOptions(),
 		getActiveDescendantHost: () => this.getActiveDescendantHost(),
-		getOptionIdPrefix: () => `${this.uid}-option`,
+		getOptionIdPrefix: () => 'rui-select-option',
 		getPortalContainer: () => resolvePortalContainer(this.portalContainer),
 		onDismiss: () => this.setOpen(false),
 		onPick: (option) => this.selectOption(option),

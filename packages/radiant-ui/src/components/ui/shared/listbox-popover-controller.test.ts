@@ -53,11 +53,26 @@ describe('ListboxPopoverController', () => {
 		behavior.ensureOptionIds();
 		behavior.setActiveOption(1);
 
-		expect(options[1].id).toBe('rui-test-option-1');
+		expect(options[1].id).toMatch(/^rui-test-option-/);
 		expect(options[1].getAttribute('data-active')).toBe('true');
-		expect(activeHost.getAttribute('aria-activedescendant')).toBe('rui-test-option-1');
+		expect(activeHost.getAttribute('aria-activedescendant')).toBe(options[1].id);
 		expect(behavior.activeOptionIndex).toBe(1);
 		expect(behavior.hasVisualFocus).toBe(true);
+	});
+
+	it('gives an option that takes the place of another an id of its own', () => {
+		const options = [createOption('', 'Rome'), createOption('', 'Paris')];
+		const { behavior } = createBehavior(options);
+		behavior.ensureOptionIds();
+		const [, paris] = options;
+		const parisId = paris.id;
+
+		options.splice(0, 2, paris, createOption('', 'Oslo'));
+		behavior.ensureOptionIds();
+
+		expect(paris.id).toBe(parisId);
+		expect(options[1].id).not.toBe('');
+		expect(options[1].id).not.toBe(parisId);
 	});
 
 	it('opens on first arrow press when closed', () => {

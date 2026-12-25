@@ -1,3 +1,4 @@
+import { uniqueId } from '@/lib/unique-id';
 import { bindController, type Controller, type ControllerHost } from '../../../controllers/controller';
 import type { DismissReason } from '../../../controllers/dismiss-controller';
 import { EventListenerController } from '../../../controllers/event-listener-controller';
@@ -158,12 +159,18 @@ export class ListboxPopoverController implements Controller {
 		return this.visualFocus;
 	}
 
+	/**
+	 * Gives each option without an id one of its own, which it keeps.
+	 *
+	 * @remarks The id does not follow the option's place: options come and go, and one that moved up would share its id
+	 * with the one that took its place.
+	 */
 	ensureOptionIds(): void {
-		this.config.getOptions().forEach((option, index) => {
+		for (const option of this.config.getOptions()) {
 			if (!option.id) {
-				option.id = `${this.config.getOptionIdPrefix()}-${index}`;
+				option.id = uniqueId(this.config.getOptionIdPrefix());
 			}
-		});
+		}
 	}
 
 	getVisibleOptions(): HTMLElement[] {
