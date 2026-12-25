@@ -127,8 +127,12 @@ export class AnnouncerController implements Controller {
 		}
 	}
 
+	/**
+	 * @remarks A `<span>`, since a container's own children are more often a `<div>`: hydration finds those by tag, and
+	 * cannot tell them from an added node of the same tag beside them.
+	 */
 	private createRegion(politeness: Politeness): HTMLElement {
-		const node = document.createElement('div');
+		const node = document.createElement('span');
 		node.setAttribute('aria-live', politeness);
 		node.setAttribute('aria-atomic', 'true');
 		if (politeness === 'assertive') {

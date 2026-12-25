@@ -32,7 +32,11 @@ export type RuiConversationViewProps = Omit<
  * Conversation view: a scrolling log for `RuiMessage` children, and a button that returns to the newest. With `label`
  * the children are the messages. Without it, write the parts as children.
  *
- * @remarks Limit its height, or place it in a flex or grid area that does.
+ * @remarks
+ * Limit its height, or place it in a flex or grid area that does.
+ *
+ * With `label` the parts are children of their own, not a fragment. Hydration of a view around the element keeps it only
+ * then: beside a list it cannot tell the live regions that the element added.
  *
  * @cssclass rui-conversation - Host.
  *
@@ -46,18 +50,20 @@ export function RuiConversation({
 	class: className,
 	...props
 }: RuiConversationViewProps) {
+	const classes = cx('rui-conversation', className);
+	if (label === undefined) {
+		return (
+			<RuiConversationElement {...props} class={classes}>
+				{children}
+			</RuiConversationElement>
+		);
+	}
 	return (
-		<RuiConversationElement {...props} class={cx('rui-conversation', className)}>
-			{label === undefined ? (
-				children
-			) : (
-				<>
-					<RuiConversationScroller label={label}>
-						<RuiConversationMessages skipOffscreen={skipOffscreen}>{children}</RuiConversationMessages>
-					</RuiConversationScroller>
-					<RuiConversationJump />
-				</>
-			)}
+		<RuiConversationElement {...props} class={classes}>
+			<RuiConversationScroller label={label}>
+				<RuiConversationMessages skipOffscreen={skipOffscreen}>{children}</RuiConversationMessages>
+			</RuiConversationScroller>
+			<RuiConversationJump />
 		</RuiConversationElement>
 	);
 }
