@@ -17,8 +17,9 @@ import {
 	REACTIVE_RANGE_END,
 	REACTIVE_RANGE_START,
 } from './constants.ts';
+import { takesChildrenValue } from '../factory/jsx-factory.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
-import { isKeyedJsxValue, isListRenderable } from '../types/renderable-guards.ts';
+import { isListRenderable } from '../types/renderable-guards.ts';
 import type { ChildTemplatePart, CompiledTemplate, TemplatePart } from './types.ts';
 import { isSkippedFunction, isEmptyChild } from '../warnings/dev-warnings.ts';
 
@@ -653,19 +654,19 @@ function listExpectedChildren(values: readonly unknown[], hasRanges = true): Exp
  * The layout of a custom element's authored children in `host`, which can have added nodes before its parent
  * hydrates.
  *
- * @returns `undefined` when `host` cannot be the server's rendering of the children: one is missing, or a node is left
- * over where the server can have rendered more.
+ * @returns `undefined` when `host` cannot be the server's rendering of the children, or when it is not certain which
+ * nodes are theirs.
  *
- * @remarks Nothing marks the nodes an element added. The server fills the same slots, so a node that no child matches
- * is the element's own, unless a slot beside it can hold more on the server, see {@link canVary}. A child the element
- * moved past another one counts as missing.
+ * @remarks Nothing marks the nodes an element added. A node that is left over is taken for the element's own when the
+ * children fit the other nodes in one way only, see {@link matchOnlyWay}, and no slot beside it can hold more on the
+ * server, see {@link canVary}.
  *
  * The server writes no range comments in a nested custom element, so without them a signal is matched by its value.
  */
 export function lineUpAuthoredChildren(template: TemplateResultLike, host: Element): HydrationLayout | undefined {
 	const layout = getHydrationLayout(getCompiledTemplate(template));
 	const [group] = layout.groups;
-	if (!group) return layout;
+	if (!group) return host.children.length === 0 || takesChildrenValue(host.localName) ? layout : undefined;
 	if (layout.groups.length > 1 || group.parentPath.length > 1) return undefined;
 
 	const values = group.slots.map(({ part }) => unwrapKeyedValue(template.values[part.index]));
@@ -683,17 +684,17 @@ function placeSlots(
 ): HydrationSlot[] | undefined {
 	const hasRanges = units.some((unit) => unit.length > 1);
 	const children = listExpectedChildren(values, hasRanges);
-	const matches = matchInOrder(children, units);
+	const matches = matchOnlyWay(children, units);
+	if (!matches) return undefined;
+
 	const placed = [...slots];
 	let nextUnit = 0;
 	let lastSlot = 0;
 
 	for (const [index, { first, last }] of children.entries()) {
 		const match = matches[index]!;
-		if (match === -1) return undefined;
-
 		const isInsideSlot = index > 0 && first === lastSlot;
-		if (match > nextUnit && (isInsideSlot || values.slice(lastSlot, first + 1).some(canVary))) return undefined;
+		if (match > nextUnit && values.slice(lastSlot, first + 1).some(canVary)) return undefined;
 		if (!isInsideSlot) {
 			placed[first] = { ...slots[first]!, staticNodesBefore: units.slice(nextUnit, match).flat().length };
 		}
@@ -705,13 +706,37 @@ function placeSlots(
 	return nextUnit < units.length && values.slice(lastSlot).some(canVary) ? undefined : placed;
 }
 
-/** Whether the server can have rendered more for `value`: it is empty, or a list with a key or an empty child. */
+/**
+ * The unit of each child in order, or `undefined` when a child has none or the children fit in more than one way.
+ *
+ * @remarks Each child takes its first fit from the front, then its first fit from the back. Every other way lies
+ * between the two, so it is the only one when they are equal.
+ */
+function matchOnlyWay(children: readonly ExpectedChild[], units: readonly ChildNode[][]): number[] | undefined {
+	const matches: number[] = [];
+	let unit = 0;
+
+	for (const child of children) {
+		while (unit < units.length && rateMatch(child, units[unit]!) === 0) unit += 1;
+		matches.push(unit);
+		unit += 1;
+	}
+
+	unit = units.length;
+
+	for (let index = children.length - 1; index >= 0; index -= 1) {
+		unit -= 1;
+		while (unit >= 0 && rateMatch(children[index]!, units[unit]!) === 0) unit -= 1;
+		if (unit !== matches[index]) return undefined;
+	}
+
+	return matches;
+}
+
+/** Whether the server can have rendered more for `value`, because it is empty or a list. */
 function canVary(value: unknown): boolean {
 	const resolved = resolveHydratedRangeValue(value);
-	if (!isListRenderable(resolved)) return rendersNothing(resolved);
-
-	const items = materializeIterableChildren(resolved);
-	return items.length === 0 || items.some((item) => isKeyedJsxValue(item) || canVary(item));
+	return isListRenderable(resolved) || rendersNothing(resolved);
 }
 
 /** Splits `nodes` into reactive ranges, comments included, and single nodes. */

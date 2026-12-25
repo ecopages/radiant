@@ -39,6 +39,34 @@ customElements.define(
 		}
 	},
 );
+/** Defines an element that adds `node` once it is connected, before the child at `index`. */
+function defineAdding(tag: string, index: number, createNode: () => Node): string {
+	customElements.define(
+		tag,
+		class extends HTMLElement {
+			private isDone = false;
+			connectedCallback(): void {
+				if (this.isDone) return;
+				this.isDone = true;
+				this.insertBefore(createNode(), this.childNodes[index] ?? null);
+			}
+		},
+	);
+	return tag;
+}
+
+const ownParagraph = () => {
+	const node = document.createElement('p');
+	node.className = 'own';
+	node.append('own');
+	return node;
+};
+const PARAGRAPH_FIRST = defineAdding('adopted-paragraph-first-test', 0, ownParagraph);
+const PARAGRAPH_SECOND = defineAdding('adopted-paragraph-second-test', 1, ownParagraph);
+const PARAGRAPH_LAST = defineAdding('adopted-paragraph-last-test', 9, ownParagraph);
+const TEXT_FIRST = defineAdding('adopted-text-first-test', 0, () => new Text('own'));
+const TEXT_LAST = defineAdding('adopted-text-last-test', 9, () => new Text('own'));
+
 customElements.define(
 	MOVING,
 	class extends HTMLElement {
@@ -53,7 +81,10 @@ const fields = (title = 'before') =>
 	jsxs('p', { title, children: [jsx('input', { name: 'text' }), jsx('input', { name: 'file', type: 'file' })] });
 const label = (text = 'Name') => jsx('label', { children: text });
 const rows = (...names: string[]) => names.map((name) => jsx('label', { children: name }, name));
-const host = (tag: string, children: JsxRenderable[]) => jsxs(tag, { children });
+const note = () => jsx('p', { children: 'note' });
+const keyed = () =>
+	jsx('p', { children: [jsx('input', { name: 'text' }), jsx('input', { name: 'file', type: 'file' })] }, 'k');
+const host = (tag: string, children: JsxRenderable[]) => (children.length > 0 ? jsxs(tag, { children }) : jsx(tag, {}));
 const page = (child: JsxRenderable) => jsxs('main', { children: [jsx('i', { title: 'x' }), child] });
 
 describe('a nested custom element with DOM children', () => {
@@ -182,13 +213,6 @@ describe('a nested custom element with DOM children', () => {
 		expect(element.querySelector('p')!.title).toBe('after');
 	});
 
-	test('leaves what the element added after the children it was passed', () => {
-		const view = host(APPENDING, [[label(), fields()]]);
-		const { element, expectKept } = hydrate(APPENDING, view, view);
-		expectKept();
-		expect(element.querySelectorAll('output')).toHaveLength(2);
-	});
-
 	test('keeps a field in a signal that is its only child', () => {
 		const child = state<JsxRenderable>(fields());
 		const { element, expectKept } = hydrate(PLAIN, host(PLAIN, [child]), host(PLAIN, [child]));
@@ -198,23 +222,22 @@ describe('a nested custom element with DOM children', () => {
 		expect(element.querySelector('p')!.title).toBe('after');
 	});
 
-	test('keeps the content of an element without children', () => {
-		const view = host('div', [jsx(APPENDING, {}), fields()]);
-		const container = document.createElement('div');
-		document.body.append(container);
-		container.innerHTML = renderToString(page(view), { mode: 'hydrate' });
-		const nodes = [...container.querySelectorAll('*')];
-		expect(container.querySelectorAll('output')).toHaveLength(2);
-		createRoot(container).hydrate(page(view));
-		expect([...container.querySelectorAll('*')]).toEqual(nodes);
-	});
-
 	test.each<[string, string, JsxRenderable[], JsxRenderable[]]>([
 		['another element', PLAIN, [jsx('b', {}), fields()], [label(), fields()]],
 		['an element the client does not have', PLAIN, [label(), fields()], [null, fields()]],
 		['an element the client does not have, at the end', PLAIN, [fields(), label()], [fields(), null]],
 		['fewer elements', PLAIN, [null, fields()], [label(), fields()]],
 		['a child the element moved past another', MOVING, [label(), fields()], [label(), fields()]],
+		['an own node of the same tag before its child', PARAGRAPH_FIRST, [fields()], [fields()]],
+		['an own node of the same tag before a child with a key', PARAGRAPH_FIRST, [keyed()], [keyed()]],
+		['an own node of the same tag between its children', PARAGRAPH_SECOND, [note(), fields()], [note(), fields()]],
+		['an own node of the same tag after its child', PARAGRAPH_LAST, [label(), fields()], [label(), fields()]],
+		['an own text before its text', TEXT_FIRST, ['Name', fields()], ['Name', fields()]],
+		['an own text after its text', TEXT_LAST, [fields(), 'Hi ', 'Ada'], [fields(), 'Hi ', 'Bo']],
+		['a longer list without keys', PLAIN, [fields(), [note(), note(), note()]], [fields(), [note(), note()]]],
+		['a longer list of other elements', PLAIN, [fields(), [note(), label()]], [fields(), [note()]]],
+		['an own node after a list', APPENDING, [[label(), fields()]], [[label(), fields()]]],
+		['a child where the client has no slot', PLAIN, [fields()], []],
 		['a longer list', PLAIN, [fields(), rows('a', 'b')], [fields(), rows('a')]],
 		['a shorter list', PLAIN, [fields(), rows('a')], [fields(), rows('a', 'b')]],
 		['an extra element where the client has an empty slot', APPENDING, [fields(), null], [fields(), null]],
@@ -224,6 +247,9 @@ describe('a nested custom element with DOM children', () => {
 		document.body.append(fresh);
 		createRoot(fresh).render(page(host(tag, client)));
 		expect(container.querySelector(tag)).not.toBe(element);
+		expect(container.querySelectorAll('[name="text"]')).toHaveLength(
+			fresh.querySelectorAll('[name="text"]').length,
+		);
 		expect(container.innerHTML.replace(/<!--.*?-->/g, '')).toBe(fresh.innerHTML.replace(/<!--.*?-->/g, ''));
 	});
 
