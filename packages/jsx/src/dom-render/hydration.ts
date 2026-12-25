@@ -46,6 +46,8 @@ export type HydrateTemplateInstanceOptions = {
 	 * reads `target.childNodes` in blueprint order instead.
 	 */
 	hostRoots?: readonly Node[];
+	/** Where the slots of a custom element's authored children are, see {@link lineUpAuthoredChildren}. */
+	layout?: HydrationLayout;
 	rootTarget?: HTMLElement;
 };
 
@@ -72,7 +74,7 @@ export function hydrateTemplateInstance(
 	const indexPlan = planTemplateHydrationIndices(template, options.bindingBaseIndex ?? 0);
 	const resolveHostNode = createHostPathResolver(hostRoots);
 	const compiledTemplate = getCompiledTemplate(template);
-	const layout = getHydrationLayout(compiledTemplate);
+	const layout = options.layout ?? getHydrationLayout(compiledTemplate);
 	separateTemplateText(layout, template.values, resolveHostNode);
 	const hydratedChildRanges = collectHydratedChildRanges(layout, template.values, resolveHostNode);
 
