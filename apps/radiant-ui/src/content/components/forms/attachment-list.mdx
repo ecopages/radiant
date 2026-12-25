@@ -195,6 +195,15 @@ export class MyFiles extends RadiantElement {
 		this.attachments.sync();
 	}
 
+	/** The button goes away with its file, so focus moves to the next one, or to the input. */
+	private async removeFile(id: string): Promise<void> {
+		const index = this.files.findIndex((file) => file.id === id);
+		this.attachments.remove(id);
+		await this.updateComplete;
+		const buttons = this.querySelectorAll('button');
+		(buttons[Math.min(index, buttons.length - 1)] ?? this.querySelector('input'))?.focus();
+	}
+
 	override render() {
 		return (
 			<>
@@ -206,7 +215,7 @@ export class MyFiles extends RadiantElement {
 							<button
 								type="button"
 								aria-label={`Remove ${file.name}`}
-								on:click={() => this.attachments.remove(id)}
+								on:click={() => this.removeFile(id)}
 							>
 								Remove
 							</button>

@@ -80,7 +80,7 @@ export const renderedAt = new Date(2026, 0, 8, 12);
 
 /**
  * A view of each part that generates ids. The SSR test renders them, and writes the markup the hydration test loads for
- * those with ids in it.
+ * those with ids in it. `chat` generates none: it shows only that its markup is the same in each render.
  */
 export const viewsWithGeneratedIds: Record<string, () => JsxRenderable> = {
 	carousel: () => (
