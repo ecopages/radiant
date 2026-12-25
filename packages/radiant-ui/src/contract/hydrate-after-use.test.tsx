@@ -102,7 +102,7 @@ describe('what an element wrote before the view around it hydrates', () => {
 		expect(line.textContent).toBe(reason);
 	});
 
-	it.each(['conversation', 'conversation-without-jump'] as const)(
+	it.each(['conversation', 'conversation-parts', 'conversation-without-jump'] as const)(
 		'stays in the %s: scroll and focus',
 		async (name) => {
 			const { find, hydrate } = await serve(name);
