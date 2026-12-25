@@ -12,8 +12,8 @@ import {
 	componentCssExportKey,
 	isOptionalComponentSkin,
 	listComponentCssFiles,
+	readDrawnSource,
 	readPlainViewSource,
-	readViewSource,
 } from './component-style-files.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -25,13 +25,8 @@ const STYLES_CSS_PATH = path.join(ROOT, 'src', 'styles', 'styles.css');
 const STYLE_DEPENDENCIES_PATH = path.join(ROOT, 'src', 'styles', 'style-dependencies.json');
 const COMPONENT_IMPORT_PATTERN = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+'(\.\.\/[^']+)'/g;
 const PRIMITIVE_STYLE_PATTERN = /rui-(?:control-toggle|popover|floating|icon)|<RuiIcon[A-Z]/;
-/** Styles that a class in a view stands for, such as those of the rows its element draws, which no import shows. */
-const CLASS_STYLE_DEPENDENCIES = [
-	{ pattern: /rui-button/, component: 'button' },
-	{ pattern: /rui-attachment-group|rui-file-upload__list/, component: 'attachment' },
-	{ pattern: /rui-file-upload__list/, component: 'button' },
-	{ pattern: /rui-file-upload__list/, component: 'primitives' },
-];
+/** Markup that takes the look of a button without `RuiButton`. */
+const BUTTON_CLASS_PATTERN = /rui-button/;
 
 type StyleDependencies = Record<string, { direct: string[]; styles: string[] }>;
 
@@ -195,32 +190,31 @@ function buildSemanticAliasBlock(source: string): string {
 	return source.replace(/:where\(:root, \.dark, \.light\) \{[\s\S]*?\n\}/, () => block);
 }
 
-function renderedComponentName(bindings: string, viewSource: string): string | undefined {
-	const componentNames = bindings.match(/\bRui[A-Z]\w*/g) ?? [];
-	return componentNames.find((componentName) => new RegExp(`<${componentName}(?:\\s|/|>)`).test(viewSource));
+/** Whether `source` draws one of the imported `bindings`. A name after a word is a type argument, as in `Map<Name>`. */
+function drawsOneOf(bindings: string, source: string): boolean {
+	const componentNames = bindings.match(/\b[A-Z]\w*/g) ?? [];
+	return componentNames.some((componentName) => new RegExp(`(?<!\\w)<${componentName}[\\s/>]`).test(source));
 }
 
 function componentNameFromImport(importPath: string): string {
 	return importPath.slice(3).split('/')[0];
 }
 
-function directStyleDependencies(component: string, components: Set<string>, viewSource: string): string[] {
+function directStyleDependencies(component: string, components: Set<string>, source: string): string[] {
 	const dependencies = new Set<string>();
-	for (const match of viewSource.matchAll(COMPONENT_IMPORT_PATTERN)) {
+	for (const match of source.matchAll(COMPONENT_IMPORT_PATTERN)) {
 		const [, bindings, importPath] = match;
 		const dependency = componentNameFromImport(importPath);
-		if (dependency !== component && components.has(dependency) && renderedComponentName(bindings, viewSource)) {
+		if (dependency !== component && components.has(dependency) && drawsOneOf(bindings, source)) {
 			dependencies.add(dependency);
 		}
 	}
 
-	if (PRIMITIVE_STYLE_PATTERN.test(viewSource)) {
+	if (PRIMITIVE_STYLE_PATTERN.test(source)) {
 		dependencies.add('primitives');
 	}
-	for (const dependency of CLASS_STYLE_DEPENDENCIES) {
-		if (dependency.component !== component && dependency.pattern.test(viewSource)) {
-			dependencies.add(dependency.component);
-		}
+	if (component !== 'button' && BUTTON_CLASS_PATTERN.test(source)) {
+		dependencies.add('button');
 	}
 
 	return [...dependencies].sort();
@@ -237,7 +231,7 @@ function buildStyleDependencyManifest(components: string[]): StyleDependencyMani
 	const direct = new Map(
 		components.map((component) => [
 			component,
-			directStyleDependencies(component, componentSet, readViewSource(path.join(UI_DIR, component))),
+			directStyleDependencies(component, componentSet, readDrawnSource(path.join(UI_DIR, component))),
 		]),
 	);
 

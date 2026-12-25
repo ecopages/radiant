@@ -64,6 +64,28 @@ describe('what an element wrote before the view around it hydrates', () => {
 		expect(container.querySelectorAll('[data-file]')).toHaveLength(1);
 	});
 
+	it.each(['composer', 'file-upload'] as const)(
+		'leaves the %s working when nothing was chosen before, and takes a file after',
+		async (name) => {
+			const { container, find, hydrate } = await serve(name);
+			const input = find<HTMLInputElement>('input[type="file"]');
+
+			const root = await hydrate();
+
+			expect(find('input[type="file"]')).toBe(input);
+			expect(container.querySelectorAll('[data-file]')).toHaveLength(0);
+
+			choose(input, 'late.txt');
+			await settle();
+			root.render(views[name]());
+			await settle();
+
+			const rows = [...container.querySelectorAll('[data-file]')];
+			expect(rows).toHaveLength(1);
+			expect(rows[0].textContent).toContain('late.txt');
+		},
+	);
+
 	it('stays in the composer: why the message is not sent', async () => {
 		const { find, hydrate } = await serve('composer');
 		find<HTMLElementTagNameMap['rui-attachment-list']>('rui-attachment-list').upload = () => new Promise(() => {});
@@ -80,7 +102,7 @@ describe('what an element wrote before the view around it hydrates', () => {
 		expect(line.textContent).toBe(reason);
 	});
 
-	it.each(['conversation', 'conversation-without-jump'] as const)(
+	it.each(['conversation', 'conversation-parts', 'conversation-without-jump'] as const)(
 		'stays in the %s: scroll and focus',
 		async (name) => {
 			const { find, hydrate } = await serve(name);

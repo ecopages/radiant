@@ -53,6 +53,22 @@ export function readViewSource(componentDir: string): string {
 	return readWithSiblings(path.join(componentDir, `${path.basename(componentDir)}.tsx`));
 }
 
+/**
+ * The source of all that a component draws: its view, its `*.script.tsx` files, and the shared `.tsx` modules those
+ * import, without the comments.
+ */
+export function readDrawnSource(componentDir: string): string {
+	const scripts = readdirSync(componentDir)
+		.filter((entry) => entry.endsWith('.script.tsx'))
+		.map((entry) => readFileSync(path.join(componentDir, entry), 'utf8'))
+		.join('\n');
+	const shared = [...scripts.matchAll(/from\s+'\.\.\/shared\/([\w-]+)'/g)]
+		.map(([, name]) => path.join(componentDir, '..', 'shared', `${name}.tsx`))
+		.filter((modulePath) => existsSync(modulePath));
+	const sources = [readViewSource(componentDir), scripts, ...[...new Set(shared)].map(readWithSiblings)];
+	return sources.join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
 /** The source of the parts a component exports from `view.ts`, those without a custom element, or `''` without any. */
 export function readPlainViewSource(componentDir: string): string {
 	return readWithSiblings(path.join(componentDir, 'view.ts'));

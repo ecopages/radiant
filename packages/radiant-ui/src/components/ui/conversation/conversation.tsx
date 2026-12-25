@@ -35,8 +35,8 @@ export type RuiConversationViewProps = Omit<
  * @remarks
  * Limit its height, or place it in a flex or grid area that does.
  *
- * With `label` the parts are children of their own, not a fragment. Hydration of a view around the element keeps it only
- * then: beside a list it cannot tell the live regions that the element added.
+ * It writes the live regions of the element, so that a view that hydrates around it finds no child it does not know. With
+ * one, hydration would render the whole conversation anew.
  *
  * @cssclass rui-conversation - Host.
  *
@@ -55,6 +55,7 @@ export function RuiConversation({
 		return (
 			<RuiConversationElement {...props} class={classes}>
 				{children}
+				<LiveRegions />
 			</RuiConversationElement>
 		);
 	}
@@ -64,7 +65,18 @@ export function RuiConversation({
 				<RuiConversationMessages skipOffscreen={skipOffscreen}>{children}</RuiConversationMessages>
 			</RuiConversationScroller>
 			<RuiConversationJump />
+			<LiveRegions />
 		</RuiConversationElement>
+	);
+}
+
+/** The regions that the `AnnouncerController` of the element sets up and writes to. */
+function LiveRegions() {
+	return (
+		<>
+			<span data-live-region="polite" />
+			<span data-live-region="assertive" />
+		</>
 	);
 }
 

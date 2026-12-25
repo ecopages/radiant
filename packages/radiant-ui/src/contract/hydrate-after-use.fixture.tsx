@@ -1,7 +1,12 @@
 import type { JsxRenderable } from '@ecopages/jsx';
 import { RuiAttachmentInput, RuiAttachmentList } from '@/components/ui/attachment-list';
 import { RuiComposer, type RuiComposerProps } from '@/components/ui/composer';
-import { RuiConversation, RuiConversationMessages, RuiConversationScroller } from '@/components/ui/conversation';
+import {
+	RuiConversation,
+	RuiConversationJump,
+	RuiConversationMessages,
+	RuiConversationScroller,
+} from '@/components/ui/conversation';
 import { RuiFileUpload } from '@/components/ui/file-upload';
 import { RuiMessage } from '@/components/ui/message';
 
@@ -42,6 +47,18 @@ export const views = {
 		<main title="App">
 			<RuiConversation label="Support" style="height: 100px">
 				<Messages />
+			</RuiConversation>
+		</main>
+	),
+	'conversation-parts': () => (
+		<main title="App">
+			<RuiConversation style="height: 100px">
+				<RuiConversationScroller label="Support">
+					<RuiConversationMessages>
+						<Messages />
+					</RuiConversationMessages>
+				</RuiConversationScroller>
+				<RuiConversationJump />
 			</RuiConversation>
 		</main>
 	),

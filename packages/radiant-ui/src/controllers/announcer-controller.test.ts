@@ -41,6 +41,39 @@ describe('AnnouncerController', () => {
 		announcer.destroy();
 	});
 
+	it('uses the regions that a view wrote, and leaves them there', () => {
+		container.innerHTML =
+			'<p>Text</p><span data-live-region="polite"></span><span data-live-region="assertive"></span>';
+		const children = [...container.children];
+		const [, authored] = children;
+		const announcer = new AnnouncerController({ getContainer: () => container });
+		announcer.prepare();
+		announcer.announce('Saved');
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+
+		expect([...container.children]).toEqual(children);
+		expect(polite()).toBe(authored);
+		expect(authored.textContent).toBe('Saved');
+		expect(polite()?.style.position).toBe('absolute');
+
+		announcer.destroy();
+		expect([...container.children]).toEqual(children);
+		expect(authored.textContent).toBe('');
+	});
+
+	it('moves to the regions of a view that replaced them before the message is written', () => {
+		const regions = '<span data-live-region="polite"></span><span data-live-region="assertive"></span>';
+		container.innerHTML = regions;
+		const announcer = new AnnouncerController({ getContainer: () => container });
+		announcer.announce('Saved');
+		container.innerHTML = regions;
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+
+		expect(container.children).toHaveLength(2);
+		expect(polite()?.textContent).toBe('Saved');
+		announcer.destroy();
+	});
+
 	it('announces a repeated message twice by clearing the region first', async () => {
 		const announcer = new AnnouncerController({ getContainer: () => container });
 		announcer.prepare();

@@ -28,6 +28,8 @@ type Politeness = 'polite' | 'assertive';
 
 type Region = {
 	node: HTMLElement | null;
+	/** The view wrote the node, so it stays when the controller goes. */
+	isAuthored: boolean;
 	pending: string[];
 	timer: ReturnType<typeof setTimeout> | null;
 };
@@ -58,21 +60,30 @@ const VISUALLY_HIDDEN: Partial<CSSStyleDeclaration> = {
  * with `role="alert"` (an error toast) out of them: it announces itself, and a screen reader can read an alert nested
  * in a live region twice.
  *
+ * A view can write the two regions itself, as empty children of the container marked `data-live-region="polite"` and
+ * `data-live-region="assertive"`. The controller then uses those and adds nothing, so a view that hydrates around the
+ * container finds only children it knows.
+ *
  * `attach()` creates nothing, because a host's attributes and rendered children are not settled when it runs: call
  * `prepare()` from `onConnected`, or when the owner starts needing announcements. `announce()` also prepares, and so does
  * the write after the gap, for a container that appeared or replaced its children since. `destroy()` cancels pending messages and removes both regions.
  */
 export class AnnouncerController implements Controller {
 	private readonly regions: Record<Politeness, Region> = {
-		polite: { node: null, pending: [], timer: null },
-		assertive: { node: null, pending: [], timer: null },
+		polite: { node: null, isAuthored: false, pending: [], timer: null },
+		assertive: { node: null, isAuthored: false, pending: [], timer: null },
 	};
 
 	constructor(private readonly config: AnnouncerControllerConfig) {}
 
 	attach(): void {}
 
-	/** Inserts the two empty regions into `getContainer()`, unless they are already there. */
+	/**
+	 * Inserts the two empty regions into `getContainer()`, unless they are already there.
+	 *
+	 * @remarks They are `<span>` elements, since a container's own children are more often a `<div>`: hydration finds
+	 * those by tag, and cannot tell them from an added node of the same tag beside them.
+	 */
 	prepare(): void {
 		const container = this.config.getContainer();
 		if (!container) {
@@ -80,8 +91,15 @@ export class AnnouncerController implements Controller {
 		}
 		for (const politeness of ['polite', 'assertive'] as const) {
 			const region = this.regions[politeness];
-			region.node ??= this.createRegion(politeness);
-			if (region.node.parentNode !== container) {
+			if (region.node?.parentNode === container) {
+				continue;
+			}
+			const authored = findAuthoredRegion(container, politeness);
+			const own = region.isAuthored ? null : region.node;
+			if (authored) own?.remove();
+			region.isAuthored = authored !== null;
+			region.node = this.setUpRegion(authored ?? own ?? document.createElement('span'), politeness);
+			if (!authored) {
 				container.append(region.node);
 			}
 		}
@@ -98,19 +116,18 @@ export class AnnouncerController implements Controller {
 		}
 		this.prepare();
 		const region = this.regions[assertive ? 'assertive' : 'polite'];
-		const node = region.node;
-		if (!node) {
+		if (!region.node) {
 			return;
 		}
 		region.pending.push(message);
 		if (region.timer != null) {
 			return;
 		}
-		node.textContent = '';
+		region.node.textContent = '';
 		region.timer = setTimeout(() => {
 			region.timer = null;
 			this.prepare();
-			node.textContent = joinSentences(region.pending);
+			if (region.node) region.node.textContent = joinSentences(region.pending);
 			region.pending = [];
 		}, this.config.gap ?? DEFAULT_ANNOUNCER_GAP_MS);
 	}
@@ -122,17 +139,14 @@ export class AnnouncerController implements Controller {
 			}
 			region.timer = null;
 			region.pending = [];
-			region.node?.remove();
+			if (region.isAuthored) region.node!.textContent = '';
+			else region.node?.remove();
 			region.node = null;
+			region.isAuthored = false;
 		}
 	}
 
-	/**
-	 * @remarks A `<span>`, since a container's own children are more often a `<div>`: hydration finds those by tag, and
-	 * cannot tell them from an added node of the same tag beside them.
-	 */
-	private createRegion(politeness: Politeness): HTMLElement {
-		const node = document.createElement('span');
+	private setUpRegion(node: HTMLElement, politeness: Politeness): HTMLElement {
 		node.setAttribute('aria-live', politeness);
 		node.setAttribute('aria-atomic', 'true');
 		if (politeness === 'assertive') {
@@ -144,6 +158,12 @@ export class AnnouncerController implements Controller {
 		Object.assign(node.style, VISUALLY_HIDDEN);
 		return node;
 	}
+}
+
+/** @remarks Reads the children, because a host also prepares in a server render, whose selectors do not know `:scope`. */
+function findAuthoredRegion(container: HTMLElement, politeness: Politeness): HTMLElement | null {
+	const children = Array.from(container.children) as HTMLElement[];
+	return children.find((child) => child.getAttribute('data-live-region') === politeness) ?? null;
 }
 
 /** Joins messages into sentences without doubling terminal punctuation: `['Saved', 'Synced!']` reads `Saved. Synced!`. */
