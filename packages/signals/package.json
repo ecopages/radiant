@@ -1,6 +1,6 @@
 {
 	"name": "@ecopages/signals",
-	"version": "0.16.3",
+	"version": "0.17.0",
 	"description": "Renderer-agnostic signal primitives based on the TC39 Signals proposal",
 	"repository": {
 		"type": "git",

@@ -1,5 +1,15 @@
 # @ecopages/storybook-radiant-vite
 
+## 0.2.7
+
+### Patch Changes
+
+- Updated dependencies [[`8b5cfed`](https://github.com/ecopages/radiant/commit/8b5cfed6fbbb59502f8ac2a81f0dcb8d1c84ae5d), [`6cd8966`](https://github.com/ecopages/radiant/commit/6cd8966a9ec3126bc351dede83f44e1f938a9105), [`e7065cd`](https://github.com/ecopages/radiant/commit/e7065cdf4e5965bcd8084bc93014c84af8bcc60a), [`dde6f0a`](https://github.com/ecopages/radiant/commit/dde6f0aefd1d0e3df506184fc45103f558b1a963), [`b471c88`](https://github.com/ecopages/radiant/commit/b471c8880208301ec6889b58b7b69a771416b634), [`5eca1c3`](https://github.com/ecopages/radiant/commit/5eca1c3d5ddc3cb3843d98334708319b6a29a6b6), [`cfa6a65`](https://github.com/ecopages/radiant/commit/cfa6a655d83cc1ca2dfea9b6633d3d02ce3f1a8f)]:
+    - @ecopages/jsx@0.17.0
+    - @ecopages/vite-plugin-radiant@0.2.7
+    - @ecopages/radiant@0.17.0
+    - @ecopages/signals@0.17.0
+
 ## 0.2.6
 
 ### Patch Changes

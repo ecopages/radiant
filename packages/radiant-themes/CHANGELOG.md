@@ -1,5 +1,22 @@
 # @ecopages/radiant-themes
 
+## 0.11.0
+
+### Patch Changes
+
+- [#1004](https://github.com/ecopages/radiant/pull/1004) [`aeec02f`](https://github.com/ecopages/radiant/commit/aeec02f222a1783029c7cdd833d387273571fb52) Thanks [@andeeplus](https://github.com/andeeplus)! - GitHub theme: small blue text, such as the line above a heading, is now readable in dark mode.
+
+- [#1004](https://github.com/ecopages/radiant/pull/1004) [`40a450b`](https://github.com/ecopages/radiant/commit/40a450bce24fbe21285204c15d162dddef5fa311) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `RuiDetails`, `RuiDetailsSummary` and `RuiDetailsPanel`, a `<details>` in the disclosure's classes that needs no script.
+
+    A `RuiButton` with `aria-disabled="true"` now looks disabled and stays in the tab order. In an interactive `RuiItem`, controls outside the actions stay above the title's link, and a title link with `aria-current="page"` is underlined.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`eac220a`](https://github.com/ecopages/radiant/commit/eac220aa183c129f71e9a03dc713ac8a0d60ed32) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `RuiCard`, `RuiEmptyState`, `RuiSkeleton` and `RuiKbd`, which need no script.
+
+    `RuiAvatar` keeps its initials behind the image, so they show while it loads and when it fails, and takes your own `img` or `picture` as `image`. The avatar is now one image named by `alt`; the `img` inside has an empty `alt`.
+
+- Updated dependencies [[`ba54bb4`](https://github.com/ecopages/radiant/commit/ba54bb428c992ce114b136f79f2e20ef59ab33f1), [`d378e6c`](https://github.com/ecopages/radiant/commit/d378e6c5a042a5cc639fe51bd1b3e6862919aa97), [`7450306`](https://github.com/ecopages/radiant/commit/74503068623af0d8fbbc5d8c8c2844d1b9a9f0b8), [`eac220a`](https://github.com/ecopages/radiant/commit/eac220aa183c129f71e9a03dc713ac8a0d60ed32), [`cb73261`](https://github.com/ecopages/radiant/commit/cb73261e8161d3212de5d7ab7bfaaad006189ddd), [`09acfaf`](https://github.com/ecopages/radiant/commit/09acfaf0bde6448fb702f1782cae1adaffe1fcdd), [`81157c5`](https://github.com/ecopages/radiant/commit/81157c55f1a1885ed5f9736efb066ee801b633a9), [`40a450b`](https://github.com/ecopages/radiant/commit/40a450bce24fbe21285204c15d162dddef5fa311), [`f16b3a1`](https://github.com/ecopages/radiant/commit/f16b3a15b80363921f568df7e7e4ed7456969e61), [`eac220a`](https://github.com/ecopages/radiant/commit/eac220aa183c129f71e9a03dc713ac8a0d60ed32), [`83dbeb0`](https://github.com/ecopages/radiant/commit/83dbeb04f0ca4ed3df4e485a556ac902c01da42d), [`1098ad0`](https://github.com/ecopages/radiant/commit/1098ad0a4be85a49e4a49ef3326705ca898fcbb6), [`0953c28`](https://github.com/ecopages/radiant/commit/0953c2865cc68545a5f0cb505ef735c0c50194d0), [`292be7e`](https://github.com/ecopages/radiant/commit/292be7e5b6315b21fd735bbdf2e8ad647eb59bf4), [`2b00028`](https://github.com/ecopages/radiant/commit/2b00028f98f07501333556c62151d48398d262ea), [`0a70376`](https://github.com/ecopages/radiant/commit/0a7037640b0be30f04a7e691b9c9b9aeb50493ff), [`22009ae`](https://github.com/ecopages/radiant/commit/22009ae326a3a2ba7ca155a7be140a0f9db16b51), [`4ec2002`](https://github.com/ecopages/radiant/commit/4ec2002b8d1b67eecab8f9e39ceb3e89580759b5), [`a485b1f`](https://github.com/ecopages/radiant/commit/a485b1f9d5d13386597d3c3cd7fffa3a612b4f9b)]:
+    - @ecopages/radiant-ui@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes
