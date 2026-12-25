@@ -218,6 +218,169 @@ describe('RuiAttachmentList in a composer', () => {
 		expect(alert.hasAttribute('aria-live')).toBe(false);
 	});
 
+	it('stops an upload beside the remove button, says why the send waits, and starts it again', async () => {
+		const signals: AbortSignal[] = [];
+		const upload: AttachmentUpload = (_, { signal }) => {
+			signals.push(signal);
+			return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+		};
+		const { container, paste, form, alert } = await mount({ upload, text: 'Look' });
+		const labels = () =>
+			[...container.querySelectorAll('.rui-attachment button')].map((button) =>
+				button.getAttribute('aria-label'),
+			);
+		await paste(file('a.txt'));
+		expect(labels()).toEqual(['Stop upload: a.txt', 'Remove a.txt']);
+
+		container.querySelector<HTMLElement>('[aria-label="Stop upload: a.txt"]')!.focus();
+		await userEvent.keyboard('{Enter}');
+		await settle();
+		expect(signals.map(({ aborted }) => aborted)).toEqual([true]);
+		expect(labels()).toEqual(['Try again: a.txt', 'Remove a.txt']);
+		expect(document.activeElement!.getAttribute('aria-label')).toBe('Try again: a.txt');
+		expect(container.querySelector('.rui-attachment')!.textContent).toContain('Stopped');
+		form.requestSubmit();
+		expect(alert.textContent).toBe('a.txt was not uploaded. Try again, or remove it.');
+
+		await userEvent.click(container.querySelector('[aria-label="Try again: a.txt"]')!);
+		expect(signals.map(({ aborted }) => aborted)).toEqual([true, false]);
+		expect(labels()).toEqual(['Stop upload: a.txt', 'Remove a.txt']);
+
+		container.remove();
+		await settle();
+		expect(signals.every(({ aborted }) => aborted)).toBe(true);
+	});
+
+	describe('a second press', () => {
+		async function uploading() {
+			const upload = vi.fn<AttachmentUpload>(() => new Promise(() => {}));
+			const { container, host, paste } = await mount({ upload });
+			await paste(file('a.txt'));
+			const button = (label: string) => container.querySelector<HTMLElement>(`[aria-label="${label}: a.txt"]`)!;
+			const states = () => host.attachments.map(({ state }) => state);
+			return { upload, button, states };
+		}
+
+		it('does not start the upload again on a double click on stop, but does with the next click', async () => {
+			const { upload, button, states } = await uploading();
+			await userEvent.dblClick(button('Stop upload'));
+			await settle();
+			expect(states()).toEqual(['stopped']);
+			expect(upload).toHaveBeenCalledOnce();
+
+			await userEvent.click(button('Try again'));
+			expect(states()).toEqual(['uploading']);
+		});
+
+		it('does not start the upload again on a triple click on stop', async () => {
+			const { upload, button, states } = await uploading();
+			await userEvent.tripleClick(button('Stop upload'));
+			await settle();
+			expect(states()).toEqual(['stopped']);
+			expect(upload).toHaveBeenCalledOnce();
+		});
+
+		it('does not stop the upload again on a double click on try again', async () => {
+			const { button, states } = await uploading();
+			await userEvent.click(button('Stop upload'));
+			await settle();
+			const retry = button('Try again');
+			await userEvent.dblClick(retry, { position: { x: retry.offsetWidth - 4, y: 8 } });
+			await settle();
+			expect(states()).toEqual(['uploading']);
+		});
+
+		it('takes two quick taps for one, where the browser does not count them', async () => {
+			const { button, states } = await uploading();
+			const tap = (target: HTMLElement) =>
+				target.dispatchEvent(new PointerEvent('click', { bubbles: true, detail: 1, pointerType: 'touch' }));
+			tap(button('Stop upload'));
+			tap(button('Try again'));
+			expect(states()).toEqual(['stopped']);
+			await new Promise((resolve) => setTimeout(resolve, 550));
+			tap(button('Try again'));
+			expect(states()).toEqual(['uploading']);
+		});
+
+		it('does nothing more for a quick second Enter, or one that is held down', async () => {
+			const { upload, button, states } = await uploading();
+			button('Stop upload').focus();
+			await userEvent.keyboard('{Enter}{Enter}');
+			expect(states()).toEqual(['stopped']);
+			await new Promise((resolve) => setTimeout(resolve, 550));
+			await userEvent.keyboard('{Enter>30/}');
+			expect(states()).toEqual(['uploading']);
+			expect(upload).toHaveBeenCalledTimes(2);
+		});
+	});
+
+	it('moves focus from a stop button to the file when the upload ends, where Enter does nothing', async () => {
+		const { upload, ends } = createUpload();
+		const { container, names, input, paste } = await mount({ upload });
+		await paste(file('a.txt'));
+		container.querySelector<HTMLElement>('[aria-label="Stop upload: a.txt"]')!.focus();
+		input.disabled = true;
+		ends.get('a.txt')!.resolve('key-a');
+		await settle();
+		expect(document.activeElement).toBe(container.querySelector('.rui-attachment'));
+		await userEvent.keyboard('{Enter}');
+		expect(names()).toEqual(['a.txt']);
+	});
+
+	it('moves focus from a stop button to the one that tries again when the upload fails', async () => {
+		const { upload, ends } = createUpload();
+		const { container, paste } = await mount({ upload });
+		await paste(file('a.txt'));
+		container.querySelector<HTMLElement>('[aria-label="Stop upload: a.txt"]')!.focus();
+		ends.get('a.txt')!.reject(new Error('No'));
+		await settle();
+		expect(document.activeElement!.getAttribute('aria-label')).toBe('Try again: a.txt');
+	});
+
+	it('moves focus to the file after another try while the input is disabled, as its remove button is then', async () => {
+		const { upload, ends } = createUpload();
+		const { container, host, input, paste } = await mount({ upload });
+		await paste(file('a.txt'));
+		ends.get('a.txt')!.reject(new Error('No'));
+		await settle();
+		input.disabled = true;
+		await userEvent.click(container.querySelector('[aria-label="Try again: a.txt"]')!);
+		await settle();
+		expect(host.attachments.map(({ state }) => state)).toEqual(['uploading']);
+		expect(document.activeElement).toBe(container.querySelector('.rui-attachment'));
+	});
+
+	it('keeps focus on the file while the window is in the background, where `:focus` matches nothing', async () => {
+		const { upload, ends } = createUpload();
+		const { container, paste } = await mount({ upload });
+		await paste(file('a.txt'));
+		container.querySelector<HTMLElement>('[aria-label="Stop upload: a.txt"]')!.focus();
+		const { matches, querySelector } = Element.prototype;
+		vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+			return !selector.includes(':focus') && matches.call(this, selector);
+		});
+		vi.spyOn(Element.prototype, 'querySelector').mockImplementation(function (this: Element, selector: string) {
+			return selector.includes(':focus') ? null : querySelector.call(this, selector);
+		});
+		ends.get('a.txt')!.resolve('key-a');
+		await settle();
+		vi.restoreAllMocks();
+		expect(document.activeElement).toBe(container.querySelector('.rui-attachment'));
+	});
+
+	it('stops the uploads of a send with the signal of that send', async () => {
+		const { upload } = createUpload();
+		const { host, paste, form } = await mount({ upload, manual: true, text: 'Look' });
+		await paste(file('a.txt'));
+		const send = new AbortController();
+		const started = host.startUploads({ signal: send.signal });
+		expect(form.checkValidity()).toBe(false);
+		send.abort();
+		expect(await started).toBe(false);
+		expect(host.attachments.map(({ state }) => state)).toEqual(['waiting']);
+		expect(form.checkValidity()).toBe(true);
+	});
+
 	it('drops the reason when the app replaces the file input it came from', async () => {
 		const { upload, ends } = createUpload();
 		const { paste, form, input, alert, sent } = await mount({ upload, text: 'Look' });
@@ -282,6 +445,10 @@ describe('RuiAttachmentList in a composer', () => {
 		await userEvent.click(host.querySelector('[aria-label="Try again: a.txt"]')!);
 		ends.get('a.txt')!.reject(new Error('Too slow'));
 		expect(await said()).toEqual(['a.txt: Too slow']);
+
+		await userEvent.click(host.querySelector('[aria-label="Try again: a.txt"]')!);
+		await userEvent.click(host.querySelector('[aria-label="Stop upload: a.txt"]')!);
+		expect(await said()).toEqual(['a.txt: Stopped']);
 		observer.disconnect();
 	});
 

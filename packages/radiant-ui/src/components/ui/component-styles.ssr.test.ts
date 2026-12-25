@@ -19,7 +19,7 @@ describe('component stylesheet dependencies', () => {
 	it.each([
 		['tag-group', 'its view imports from a sibling module', ['primitives']],
 		['attachment-list', 'its element draws through a shared host', ['attachment', 'button', 'primitives']],
-		['file-upload', 'its element draws through a shared host', ['attachment', 'button', 'primitives']],
+		['file-upload', 'its element draws through a shared host', ['attachment']],
 		['toast', 'its element draws', ['button', 'primitives']],
 		['sidebar', 'the element of its trigger draws', ['button']],
 		['context-menu', 'its view composes', ['menu-button', 'separator']],
@@ -28,6 +28,18 @@ describe('component stylesheet dependencies', () => {
 	])('lists for %s what %s', (name, _, direct) => {
 		expect(manifest.components[name].direct).toEqual(direct);
 	});
+
+	it.each(['attachment', 'attachment-list', 'file-upload'])(
+		'lists for %s the styles of the buttons in a file row',
+		(name) => {
+			expect(manifest.components[name].styles).toEqual(
+				expect.arrayContaining([
+					'@ecopages/radiant-ui/button/styles.css',
+					'@ecopages/radiant-ui/primitives.css',
+				]),
+			);
+		},
+	);
 
 	it('lists for an entry without a custom element only what its own parts draw', () => {
 		const { components, views } = manifest;

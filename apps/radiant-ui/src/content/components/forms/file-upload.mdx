@@ -104,8 +104,8 @@ Override these on `rui-file-upload`.
 
 - The native input covers the drop area: Tab reaches it, and Enter or Space opens the file dialog.
 - The children name the input, together with the field's label.
-- Refused files and the outcome of each upload are announced. Progress is not.
-- After a removal, focus moves to the next file, or back to the input. After trying again, it moves to the remove button of that file.
+- Refused files and the outcome of each upload are announced, also when it was stopped. Progress is not.
+- After a removal, focus moves to the next file, or back to the input. After trying again, it moves to the remove button of that file, or to the file while the input is disabled.
 
 ## API
 
@@ -143,10 +143,10 @@ Override these on `rui-file-upload`.
 | --- | --- |
 | `files` | The chosen files. Assign to replace them without an event. |
 | `upload` | `(file, { signal, report }) => Promise<string>`. Uploads a file. |
-| `uploadTexts` | The words for an upload: `waiting`, `uploading`, `done`, `error`, `retry`, `pending` and `blocked`. |
+| `uploadTexts` | The words for an upload: `waiting`, `uploading`, `done`, `error`, `stopped`, `stop`, `retry`, `pending` and `blocked`. |
 | `attachments` | The files with `id`, `state`, `progress`, `value` and `error`. |
 | `value` | What the form sends for each file: its string, or else the file. |
-| `startUploads()` | Starts the uploads that wait, and gives `true` once every file is done. |
+| `startUploads({ signal })` | Starts the uploads that wait, and gives `true` once every file is done. An aborted `signal` stops them. |
 | `removeFile(file)` | Takes a file out and sends `input` and `change`. |
 
 ### Events

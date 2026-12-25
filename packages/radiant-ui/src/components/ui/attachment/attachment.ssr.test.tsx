@@ -9,6 +9,9 @@ import {
 	RuiAttachmentDescription,
 	RuiAttachmentGroup,
 	RuiAttachmentMedia,
+	RuiAttachmentRemove,
+	RuiAttachmentRetry,
+	RuiAttachmentStop,
 	RuiAttachmentTitle,
 	RuiAttachmentTrigger,
 } from './attachment';
@@ -52,6 +55,7 @@ describe('RuiAttachment SSR', () => {
 
 	it.each([
 		['waiting', 'Waiting'],
+		['stopped', 'Stopped'],
 		['error', 'Not uploaded'],
 		['done', 'Uploaded'],
 	] as const)('says %s in words', (state, text) => {
@@ -84,6 +88,21 @@ describe('RuiAttachment SSR', () => {
 
 	it('draws only the parts it is given, also when there are none', () => {
 		expect(renderToString(<RuiAttachment name="plan.pdf">{null}</RuiAttachment>)).not.toContain('__title');
+	});
+
+	it.each([
+		['stop', RuiAttachmentStop, '<svg'],
+		['retry', RuiAttachmentRetry, 'Try again'],
+		['remove', RuiAttachmentRemove, '<svg'],
+	])('names its %s button, which sends no form and can hold something else', (_, Part, content) => {
+		const html = renderToString(<Part label="Name of plan.pdf" />);
+		expect(html).toMatch(/^<button[^>]*type="button"/);
+		expect(html).toContain('aria-label="Name of plan.pdf"');
+		expect(html).toContain(content);
+
+		const own = renderToString(<Part label="Name of plan.pdf">Own</Part>);
+		expect(own).toContain('Own');
+		expect(own).not.toContain(content);
 	});
 
 	it('keeps a button that opens it from sending the form', () => {

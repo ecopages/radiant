@@ -21,6 +21,7 @@ export {
 	createAttachmentsController,
 	type Attachment,
 	type AttachmentLimits,
+	type AttachmentStartOptions,
 	type AttachmentState,
 	type AttachmentUpload,
 	type AttachmentUploadOptions,

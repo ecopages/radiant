@@ -70,9 +70,10 @@ async function upload(file: File, { signal }: AttachmentUploadOptions) {
 <Canvas of={Uploading} meta={AttachmentListMeta} />
 
 - Three uploads run at a time, in the order of the list.
-- The form is held back while a file is on its way, or failed. A composer says why under the form, and other forms leave that to the browser.
+- The form is held back while a file is on its way, failed or was stopped. A composer says why under the form, and other forms leave that to the browser.
 - An upload that throws or is rejected has failed, and the person can try again. An empty string, or no string, counts as failed too. `fetch` is rejected without a connection, or when the file was changed or deleted on the disk.
-- Removing a file aborts `signal`.
+- A file that uploads has a button that stops it. The file stays, and the person can try again or remove it. One that still waits for its turn has only the remove button.
+- Stopping or removing a file aborts `signal`. Pass it on: an `upload` that ignores it goes on unseen after a stop, and trying again sends the file twice.
 
 Hide the file input with a class such as `sr-only`, or use `RuiAttachmentInput`. The browser cannot say why the form is held back at an input with `hidden` or `display: none`.
 
@@ -109,17 +110,33 @@ A time limit, a direct upload to your storage, or one that goes on where it stop
 
 ## Upload when the person sends
 
-With `manual` the files wait, and do not hold the form back. `startUploads()` gives `true` once every file is done. It does not repeat a failed upload.
+With `manual` the files wait, and do not hold the form back. `startUploads()` gives `true` once every file is done. It does not repeat a failed or stopped upload.
 
 ```ts
+let sending: AbortController;
+
 composer.addEventListener('submit', async (event) => {
 	event.preventDefault();
+	const form = event.target;
+	sending = new AbortController();
+	const { signal } = sending;
 	composer.status = 'sending';
-	const isUploaded = await list.startUploads();
-	composer.status = 'ready';
-	if (isUploaded) await send(new FormData(event.target));
+	try {
+		if (await list.startUploads({ signal })) await send(new FormData(form), { signal });
+		composer.status = 'ready';
+	} catch {
+		composer.error = 'Not sent. Try again.';
+		composer.status = signal.aborted ? 'ready' : 'error';
+	}
 });
+composer.addEventListener('rui-stop', () => sending.abort());
 ```
+
+`signal` is optional. When it is aborted, `startUploads()` gives `false`, the uploads the call started stop, and their files wait again for the next send. It leaves alone:
+
+- uploads that another call still waits for,
+- with `manual`, a file the person tried again before the send,
+- without `manual`, uploads that already run.
 
 ## On the server
 
@@ -139,7 +156,7 @@ for (const entry of form.getAll('files')) {
 }
 ```
 
-Check type and size there as well. Delete uploads that no message used after a day: people close the page.
+Check type and size there as well. Delete uploads that no message used after a day: people close the page, or stop an upload just as it ends.
 
 ## After the send
 
@@ -200,7 +217,7 @@ export class MyFiles extends RadiantElement {
 		const index = this.files.findIndex((file) => file.id === id);
 		this.attachments.remove(id);
 		await this.updateComplete;
-		const buttons = this.querySelectorAll('button');
+		const buttons = this.querySelectorAll<HTMLElement>('[data-remove]');
 		(buttons[Math.min(index, buttons.length - 1)] ?? this.querySelector('input'))?.focus();
 	}
 
@@ -214,6 +231,7 @@ export class MyFiles extends RadiantElement {
 							{file.name}
 							<button
 								type="button"
+								data-remove
 								aria-label={`Remove ${file.name}`}
 								on:click={() => this.removeFile(id)}
 							>
@@ -228,13 +246,35 @@ export class MyFiles extends RadiantElement {
 }
 ```
 
-Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `getBlockedText` for the reason the form waits.
+Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `getBlockedText` for the reason the form waits. `stop(id)` stops the upload of a file, and `retry(id)` starts a stopped or failed one again.
+
+Draw each file with an [attachment](/docs/data-display/attachment). Its buttons do nothing by themselves, so give them `on:click`.
+
+```tsx
+<RuiAttachment
+	as="li"
+	name={file.name}
+	state={state}
+	progress={progress}
+	actions={[
+		state === 'uploading' ? (
+			<RuiAttachmentStop label={`Stop upload: ${file.name}`} on:click={() => this.attachments.stop(id)} />
+		) : null,
+		state === 'stopped' || state === 'error' ? (
+			<RuiAttachmentRetry label={`Try again: ${file.name}`} on:click={() => this.attachments.retry(id)} />
+		) : null,
+		<RuiAttachmentRemove label={`Remove ${file.name}`} data-remove on:click={() => this.removeFile(id)} />,
+	]}
+/>
+```
+
+The two buttons take each other's place at once, so ignore the second half of a double click, and move focus when one goes away. A later version can add states: keep a default branch where you handle them.
 
 ## Accessibility
 
 - `RuiAttachmentInput` is a native input: Tab reaches it, and Enter or Space opens the dialog.
-- A screen reader hears refused files, and the outcome of each upload. It does not hear each step of the progress.
-- After a removal, focus moves to the next file, or to the input. After trying again, it moves to the remove button of that file.
+- A screen reader hears refused files, and the outcome of each upload, also when it was stopped. It does not hear each step of the progress.
+- After a removal, focus moves to the next file, or to the input. After trying again, it moves to the remove button of that file, or to the file while the input is disabled, and after stopping to the button that tries again. When an upload ends by itself while its stop button has focus, focus moves to the file, or to the button that tries again after a failure.
 - The pictures are decoration, since the name is next to them.
 
 ## API
@@ -246,7 +286,7 @@ Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `get
 | `name` | `string` | | Name of its file input, for a form with more than one. |
 | `upload` | `(file, { signal, report }) => Promise<string>` | | Uploads a file. A property. |
 | `manual` | `boolean` | `false` | Waits for `startUploads()`. |
-| `uploadTexts` | object | English | `waiting`, `uploading`, `done`, `error`, `retry`, `pending` and `blocked`. A property. |
+| `uploadTexts` | object | English | `waiting`, `uploading`, `done`, `error`, `stopped`, `stop`, `retry`, `pending` and `blocked`. A property. |
 | `max-size` | `number` | `0` | Largest file in bytes; `0` is no limit. |
 | `max-files` | `number` | `0` | Most files; `0` is no limit. |
 | `locale` | `string` | browser's | Language of the file sizes. |
@@ -255,11 +295,11 @@ Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `get
 
 | Member | Description |
 | --- | --- |
-| `attachments` | The files with `id`, `state`, `progress`, `value` and `error`. |
+| `attachments` | The files with `id`, `state`, `progress`, `value` and `error`. `state` is `waiting`, `uploading`, `stopped`, `error` or `done`; later versions can add one. |
 | `files` | The files. Assign to replace them without an event. |
 | `value` | What the form sends for each file: its string, or else the file. |
 | `removeFile(file)` | Takes a file out and sends `input` and `change`. |
-| `startUploads()` | Starts the uploads that wait. |
+| `startUploads({ signal })` | Starts the uploads that wait, and gives `true` once every file is done. An aborted `signal` stops them. |
 
 | Event | Detail | Description |
 | --- | --- | --- |
@@ -284,4 +324,4 @@ Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `get
 
 The host sets `data-dragging` on the form while files are over it. A composer is highlighted then; style your own form with it.
 
-Out of the page, the uploads stop and the files wait. They start anew if the list comes back. Moving it in the page does not stop them.
+Out of the page, the uploads stop and the files wait. They start anew if the list comes back; those of `startUploads()` wait for the next call. Moving it in the page does not stop them.

@@ -2,17 +2,17 @@ import { createRoot } from '@ecopages/jsx';
 import { RadiantElement, event, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
 import { formatFileSize } from '@/lib/file-size';
-import { RuiIconX } from '@/lib/icons';
 import { resolveLocale } from '@/lib/intl/locale';
 import {
 	createAttachmentsController,
 	type Attachment,
+	type AttachmentStartOptions,
+	type AttachmentState,
 	type AttachmentUpload,
 	type RuiFileRejection,
 	type RuiFileRejectionReason,
 } from '../../../controllers/attachments-controller';
-import { AttachmentCard } from '../attachment/attachment';
-import { RuiButton } from '../button/button';
+import { AttachmentCard, RuiAttachmentRemove, RuiAttachmentRetry, RuiAttachmentStop } from '../attachment/attachment';
 import { createAnnouncerController } from '../../../controllers/announcer-controller';
 import { formatRemoveLabel } from './remove-label';
 
@@ -26,11 +26,15 @@ export type RuiUploadTexts = {
 	done: string;
 	/** Says what went wrong, or makes it from what the upload was rejected with. Default: `Not uploaded`. */
 	error: string | ((error: unknown, file: File) => string);
-	/** Button of a failed upload. Default: `Try again`. */
+	/** Default: `Stopped`. */
+	stopped: string;
+	/** Name of the button that stops an upload. Default: `Stop upload`. */
+	stop: string;
+	/** Button of a failed or stopped upload. Default: `Try again`. */
 	retry: string;
 	/** Why the form is not sent while a file is on its way. Default: `{name} is not uploaded yet.` */
 	pending: string;
-	/** Why the form is not sent with a failed file. Default: `{name} was not uploaded. Try again, or remove it.` */
+	/** Why the form is not sent with a failed or stopped file. Default: `{name} was not uploaded. Try again, or remove it.` */
 	blocked: string;
 };
 
@@ -42,7 +46,7 @@ export type AttachmentsHostProps = {
 	/**
 	 * Uploads a file and gives the string the form sends in its place. Leave it out to send the files in the form.
 	 *
-	 * @remarks The form is held back while a file is on its way, or failed.
+	 * @remarks The form is held back while a file is on its way, failed or was stopped.
 	 */
 	upload?: AttachmentUpload;
 	/** Waits with the uploads for `startUploads()`. Default: `false`. */
@@ -61,6 +65,13 @@ export type AttachmentsHostProps = {
 	countErrorText?: string;
 };
 
+/**
+ * Milliseconds in which a second press counts as part of the first.
+ *
+ * @remarks Longer than the pause in a double press.
+ */
+const DOUBLE_PRESS_MS = 500;
+
 export type RuiFileUploadRejectDetail = { rejected: RuiFileRejection[] };
 
 const UPLOAD_TEXTS: RuiUploadTexts = {
@@ -68,6 +79,8 @@ const UPLOAD_TEXTS: RuiUploadTexts = {
 	uploading: 'Uploading',
 	done: 'Uploaded',
 	error: 'Not uploaded',
+	stopped: 'Stopped',
+	stop: 'Stop upload',
 	retry: 'Try again',
 	pending: '{name} is not uploaded yet.',
 	blocked: '{name} was not uploaded. Try again, or remove it.',
@@ -105,7 +118,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		getLimits: () => this,
 		getUpload: () => this.upload,
 		getManual: () => this.manual,
-		getBlockedText: ({ file, state }) => this.uploadText(state === 'error' ? 'blocked' : 'pending', file),
+		getBlockedText: ({ file, state }) => this.uploadText(canRetry(state) ? 'blocked' : 'pending', file),
 		onChange: (attachments) => this.onAttachmentsChange(attachments),
 		onReject: (rejected) => {
 			this.rejected = rejected;
@@ -120,6 +133,8 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	/** The files that were refused last. */
 	private rejected: readonly RuiFileRejection[] = [];
 	private form: HTMLFormElement | null = null;
+	/** When which file was last stopped or tried again, on the clock of `event.timeStamp`. */
+	private lastPress = { id: '', time: -Infinity };
 
 	/**
 	 * @remarks
@@ -198,10 +213,12 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	/**
 	 * Starts the uploads that wait, and resolves once none is on its way: `true` when every file is done.
 	 *
-	 * @remarks It does not repeat a failed upload; the person does, with the button of that file.
+	 * @remarks
+	 * It does not repeat a failed or stopped upload; the person does, with the button of that file. Abort `signal` when the
+	 * person stops the send: the uploads this started stop, their files wait again, and it resolves with `false`.
 	 */
-	startUploads(): Promise<boolean> {
-		return this.controller.startUploads();
+	startUploads(options?: AttachmentStartOptions): Promise<boolean> {
+		return this.controller.startUploads(options);
 	}
 
 	@onUpdated(['upload', 'manual'])
@@ -215,19 +232,51 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	}
 
 	@onEvent({ selector: '[data-file-remove]', type: 'click' })
-	onRemoveClick(event: Event): void {
+	onRemoveClick(event: PointerEvent): void {
 		const { id, index } = this.locate(event);
+		if (this.isSecondPress(event, id)) return;
 		this.controller.remove(id);
 		const buttons = this.querySelectorAll<HTMLElement>('[data-file-remove]');
 		(buttons[Math.min(index, buttons.length - 1)] ?? this.findInput())?.focus();
 	}
 
-	/** @remarks The button goes away with the failure, so focus moves to the one next to it. */
+	@onEvent({ selector: '[data-file-stop]', type: 'click' })
+	onStopClick(event: PointerEvent): void {
+		const { id } = this.locate(event);
+		if (this.isSecondPress(event, id)) return;
+		this.lastPress = { id, time: event.timeStamp };
+		this.controller.stop(id);
+	}
+
+	/** @remarks The button goes away, so focus moves to the one next to it, or to the file where the input is disabled. */
 	@onEvent({ selector: '[data-file-retry]', type: 'click' })
-	onRetryClick(event: Event): void {
+	onRetryClick(event: PointerEvent): void {
 		const { id, item } = this.locate(event);
-		item.querySelector<HTMLElement>('[data-file-remove]')?.focus();
+		if (this.isSecondPress(event, id)) return;
+		this.lastPress = { id, time: event.timeStamp };
+		focusFile(item, this.isDisabled() ? null : item.querySelector<HTMLElement>('[data-file-remove]:enabled'));
 		this.controller.retry(id);
+	}
+
+	/** @remarks Enter that is held down would press the button focus moved to: try again, and then remove. */
+	@onEvent({ selector: '[data-file] button', type: 'keydown' })
+	onButtonKeydown(event: KeyboardEvent): void {
+		if (event.key === 'Enter' && event.repeat) event.preventDefault();
+	}
+
+	/**
+	 * Whether this belongs to a double or triple press on a button of the file that went away with the first part.
+	 *
+	 * @remarks
+	 * Stop and try again take each other's place at once, so a double click lands on the other one, and focus moves on, so
+	 * a double Enter does too. For a mouse the browser tells it by `detail`, which follows the user's double click speed.
+	 * Not every browser counts taps there, and a key has `detail` 0, so for those the time tells.
+	 */
+	private isSecondPress(event: PointerEvent, id: string): boolean {
+		if (this.lastPress.id !== id) return false;
+		return event.pointerType === 'mouse'
+			? event.detail > 1
+			: event.timeStamp - this.lastPress.time < DOUBLE_PRESS_MS;
 	}
 
 	private locate(event: Event): { id: string; index: number; item: HTMLElement } {
@@ -244,7 +293,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		this.renderList();
 		if (!this.upload) return;
 		for (const { id, file, state, error } of attachments) {
-			const isOutcome = state === 'done' || state === 'error';
+			const isOutcome = state === 'done' || canRetry(state);
 			if (isOutcome && before.get(id)?.state !== state) {
 				this.announcer.announce(`${file.name}: ${this.uploadText(state, file, error)}`);
 			}
@@ -272,6 +321,12 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		if (this.messageTarget) this.messageTarget.textContent = text;
 	}
 
+	/**
+	 * @remarks
+	 * A stop button with focus goes away when its upload ends. Focus moves to the button that tries again, or else to the
+	 * file itself: on the remove button, an Enter meant for the stop button would delete the file. It is read from the
+	 * root, since `:focus` matches nothing while the window is in the background.
+	 */
 	protected renderList(): void {
 		const list = this.listTarget;
 		if (!list) return;
@@ -279,7 +334,16 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 			this.listRoot = { list, root: createRoot(list) };
 		}
 		const { attachments } = this;
+		const root = this.getRootNode() as Document | ShadowRoot;
+		const focused = root.activeElement;
+		const item =
+			focused?.matches('[data-file-stop]') && list.contains(focused)
+				? focused.closest<HTMLElement>('[data-file]')
+				: null;
 		this.listRoot.root.render(attachments.map((attachment) => this.renderItem(attachment)));
+		if (item?.isConnected && !item.contains(root.activeElement)) {
+			focusFile(item, item.querySelector<HTMLElement>('[data-file-retry]'));
+		}
 	}
 
 	private renderItem({ id, file, progress, error, ...attachment }: Attachment) {
@@ -303,24 +367,35 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 				description={formatFileSize(file.size, resolveLocale(this.locale))}
 				actions={
 					<>
-						{state === 'error' ? (
-							<RuiButton variant="ghost" size="sm" aria-label={`${retry}: ${file.name}`} data-file-retry>
-								{retry}
-							</RuiButton>
+						{state === 'uploading' ? (
+							<RuiAttachmentStop
+								label={`${this.uploadText('stop', file)}: ${file.name}`}
+								data-file-stop
+							/>
 						) : null}
-						<RuiButton
-							variant="ghost"
-							size="sm"
-							square
-							aria-label={formatRemoveLabel(this.removeLabel, file.name)}
+						{state && canRetry(state) ? (
+							<RuiAttachmentRetry label={`${retry}: ${file.name}`} data-file-retry>
+								{retry}
+							</RuiAttachmentRetry>
+						) : null}
+						<RuiAttachmentRemove
+							label={formatRemoveLabel(this.removeLabel, file.name)}
 							disabled={this.isDisabled()}
 							data-file-remove
-						>
-							<RuiIconX />
-						</RuiButton>
+						/>
 					</>
 				}
 			/>
 		);
 	}
+}
+
+/** Focuses a button of the file, or the file itself without one. */
+function focusFile(item: HTMLElement, button: HTMLElement | null): void {
+	if (!button) item.tabIndex = -1;
+	(button ?? item).focus();
+}
+
+function canRetry(state: AttachmentState): boolean {
+	return state === 'error' || state === 'stopped';
 }

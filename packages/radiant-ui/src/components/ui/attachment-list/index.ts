@@ -2,6 +2,7 @@ export { RuiAttachmentList as RuiAttachmentListElement, type RuiAttachmentListPr
 export { RuiAttachmentInput, RuiAttachmentList, type RuiAttachmentInputProps } from './attachment-list';
 export type {
 	Attachment,
+	AttachmentStartOptions,
 	AttachmentUpload,
 	AttachmentUploadOptions,
 	RuiFileRejection,
