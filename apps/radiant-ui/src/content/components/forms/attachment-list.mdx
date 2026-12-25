@@ -72,8 +72,8 @@ async function upload(file: File, { signal }: AttachmentUploadOptions) {
 - Three uploads run at a time, in the order of the list.
 - The form is held back while a file is on its way, failed or was stopped. A composer says why under the form, and other forms leave that to the browser.
 - An upload that throws or is rejected has failed, and the person can try again. An empty string, or no string, counts as failed too. `fetch` is rejected without a connection, or when the file was changed or deleted on the disk.
-- Each file has a button that stops its upload. The file stays, and the person can try again or remove it.
-- Stopping or removing a file aborts `signal`.
+- A file that uploads has a button that stops it. The file stays, and the person can try again or remove it. One that still waits for its turn has only the remove button.
+- Stopping or removing a file aborts `signal`. Pass it on: an `upload` that ignores it goes on unseen after a stop, and trying again sends the file twice.
 
 Hide the file input with a class such as `sr-only`, or use `RuiAttachmentInput`. The browser cannot say why the form is held back at an input with `hidden` or `display: none`.
 
@@ -117,16 +117,25 @@ let sending: AbortController;
 
 composer.addEventListener('submit', async (event) => {
 	event.preventDefault();
+	const form = event.target;
 	sending = new AbortController();
+	const { signal } = sending;
 	composer.status = 'sending';
-	const isUploaded = await list.startUploads({ signal: sending.signal });
-	composer.status = 'ready';
-	if (isUploaded) await send(new FormData(event.target));
+	try {
+		if (await list.startUploads({ signal })) await send(new FormData(form), { signal });
+		composer.status = 'ready';
+	} catch {
+		composer.error = 'Not sent. Try again.';
+		composer.status = signal.aborted ? 'ready' : 'error';
+	}
 });
 composer.addEventListener('rui-stop', () => sending.abort());
 ```
 
-An aborted `signal` stops the uploads the call started. Their files wait again, `startUploads()` gives `false`, and the next send starts them anew. Without `manual`, uploads that already run go on.
+`signal` is optional. When it is aborted, `startUploads()` gives `false`, the uploads the call started stop, and their files wait again for the next send. It leaves alone:
+
+- uploads that another call still waits for,
+- without `manual`, uploads that already run.
 
 ## On the server
 
@@ -235,7 +244,36 @@ export class MyFiles extends RadiantElement {
 }
 ```
 
-Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `getBlockedText` for the reason the form waits. `stop(id)` stops the upload of a file, and `retry(id)` starts a stopped or failed one again. For the buttons, use `RuiAttachmentStop` and `RuiAttachmentRemove` of an [attachment](/docs/data-display/attachment).
+Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `getBlockedText` for the reason the form waits. `stop(id)` stops the upload of a file, and `retry(id)` starts a stopped or failed one again.
+
+Draw each file with an [attachment](/docs/data-display/attachment). Its buttons do nothing by themselves, so give them `on:click`.
+
+```tsx
+<RuiAttachment
+	as="li"
+	name={file.name}
+	state={state}
+	progress={progress}
+	actions={[
+		state === 'uploading' ? (
+			<RuiAttachmentStop label={`Stop upload: ${file.name}`} on:click={() => this.attachments.stop(id)} />
+		) : null,
+		state === 'stopped' || state === 'error' ? (
+			<RuiButton
+				variant="ghost"
+				size="sm"
+				aria-label={`Try again: ${file.name}`}
+				on:click={() => this.attachments.retry(id)}
+			>
+				Try again
+			</RuiButton>
+		) : null,
+		<RuiAttachmentRemove label={`Remove ${file.name}`} on:click={() => this.removeFile(id)} />,
+	]}
+/>
+```
+
+The two buttons take each other's place at once, so ignore the second half of a double click, and move focus when one goes away. A later version can add states: keep a default branch where you handle them.
 
 ## Accessibility
 
@@ -262,7 +300,7 @@ Place `<my-files>` in a form. To upload the files too, add `getUpload`, and `get
 
 | Member | Description |
 | --- | --- |
-| `attachments` | The files with `id`, `state`, `progress`, `value` and `error`. |
+| `attachments` | The files with `id`, `state`, `progress`, `value` and `error`. `state` is `waiting`, `uploading`, `stopped`, `error` or `done`; later versions can add one. |
 | `files` | The files. Assign to replace them without an event. |
 | `value` | What the form sends for each file: its string, or else the file. |
 | `removeFile(file)` | Takes a file out and sends `input` and `change`. |

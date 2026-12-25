@@ -66,6 +66,13 @@ export type AttachmentsHostProps = {
 	countErrorText?: string;
 };
 
+/**
+ * Milliseconds in which a second press counts as part of the first.
+ *
+ * @remarks Longer than the pause in a double press.
+ */
+const DOUBLE_PRESS_MS = 500;
+
 export type RuiFileUploadRejectDetail = { rejected: RuiFileRejection[] };
 
 const UPLOAD_TEXTS: RuiUploadTexts = {
@@ -127,6 +134,8 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	/** The files that were refused last. */
 	private rejected: readonly RuiFileRejection[] = [];
 	private form: HTMLFormElement | null = null;
+	/** When which file was last stopped or tried again, on the clock of `event.timeStamp`. */
+	private lastPress = { id: '', time: -Infinity };
 
 	/**
 	 * @remarks
@@ -224,8 +233,9 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	}
 
 	@onEvent({ selector: '[data-file-remove]', type: 'click' })
-	onRemoveClick(event: Event): void {
+	onRemoveClick(event: PointerEvent): void {
 		const { id, index } = this.locate(event);
+		if (this.isSecondPress(event, id)) return;
 		this.controller.remove(id);
 		const buttons = this.querySelectorAll<HTMLElement>('[data-file-remove]');
 		(buttons[Math.min(index, buttons.length - 1)] ?? this.findInput())?.focus();
@@ -233,18 +243,43 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 
 	/** @remarks The button goes away with the upload, so focus moves to the one that starts it again. */
 	@onEvent({ selector: '[data-file-stop]', type: 'click' })
-	onStopClick(event: Event): void {
+	onStopClick(event: PointerEvent): void {
 		const { id, item } = this.locate(event);
+		if (this.isSecondPress(event, id)) return;
+		this.lastPress = { id, time: event.timeStamp };
 		this.controller.stop(id);
 		item.querySelector<HTMLElement>('[data-file-retry]')?.focus();
 	}
 
 	/** @remarks The button goes away with the failure, so focus moves to the one next to it. */
 	@onEvent({ selector: '[data-file-retry]', type: 'click' })
-	onRetryClick(event: Event): void {
+	onRetryClick(event: PointerEvent): void {
 		const { id, item } = this.locate(event);
+		if (this.isSecondPress(event, id)) return;
+		this.lastPress = { id, time: event.timeStamp };
 		item.querySelector<HTMLElement>('[data-file-remove]')?.focus();
 		this.controller.retry(id);
+	}
+
+	/** @remarks Enter that is held down would press the button focus moved to: try again, and then remove. */
+	@onEvent({ selector: '[data-file] button', type: 'keydown' })
+	onButtonKeydown(event: KeyboardEvent): void {
+		if (event.key === 'Enter' && event.repeat) event.preventDefault();
+	}
+
+	/**
+	 * Whether this is the second half of a double press on a button of the file that went away with the first half.
+	 *
+	 * @remarks
+	 * Stop and try again take each other's place at once, so a double click lands on the other one, and focus moves on, so
+	 * a double Enter does too. For a mouse the browser tells it by `detail`, which follows the user's double click speed.
+	 * Not every browser counts taps there, and a key has `detail` 0, so for those the time tells.
+	 */
+	private isSecondPress(event: PointerEvent, id: string): boolean {
+		if (this.lastPress.id !== id) return false;
+		return event.pointerType === 'mouse'
+			? event.detail === 2
+			: event.timeStamp - this.lastPress.time < DOUBLE_PRESS_MS;
 	}
 
 	private locate(event: Event): { id: string; index: number; item: HTMLElement } {

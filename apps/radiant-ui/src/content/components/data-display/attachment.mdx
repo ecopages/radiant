@@ -82,6 +82,8 @@ The props build the attachment from its parts. Write the parts yourself when you
 | `RuiAttachmentActions` | Buttons, on top of the trigger. |
 | `RuiAttachmentStop` | A button that stops the upload. Place it before the remove button while `state` is `uploading`. |
 | `RuiAttachmentRemove` | A button that takes the file out. |
+
+The stop and remove buttons do nothing by themselves: give them `on:click`.
 | `RuiAttachmentGroup` | A list of attachments. |
 
 Do not open a file that somebody chose at an object URL. A document there, such as an SVG or HTML file, runs its scripts with the rights of your page.

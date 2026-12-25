@@ -249,6 +249,61 @@ describe('RuiAttachmentList in a composer', () => {
 		expect(signals.every(({ aborted }) => aborted)).toBe(true);
 	});
 
+	describe('a second press', () => {
+		async function uploading() {
+			const upload = vi.fn<AttachmentUpload>(() => new Promise(() => {}));
+			const { container, host, paste } = await mount({ upload });
+			await paste(file('a.txt'));
+			const button = (label: string) => container.querySelector<HTMLElement>(`[aria-label="${label}: a.txt"]`)!;
+			const states = () => host.attachments.map(({ state }) => state);
+			return { upload, button, states };
+		}
+
+		it('does not start the upload again on a double click on stop, but does with the next click', async () => {
+			const { upload, button, states } = await uploading();
+			await userEvent.dblClick(button('Stop upload'));
+			await settle();
+			expect(states()).toEqual(['stopped']);
+			expect(upload).toHaveBeenCalledOnce();
+
+			await userEvent.click(button('Try again'));
+			expect(states()).toEqual(['uploading']);
+		});
+
+		it('does not stop the upload again on a double click on try again', async () => {
+			const { button, states } = await uploading();
+			await userEvent.click(button('Stop upload'));
+			await settle();
+			const retry = button('Try again');
+			await userEvent.dblClick(retry, { position: { x: retry.offsetWidth - 4, y: 8 } });
+			await settle();
+			expect(states()).toEqual(['uploading']);
+		});
+
+		it('takes two quick taps for one, where the browser does not count them', async () => {
+			const { button, states } = await uploading();
+			const tap = (target: HTMLElement) =>
+				target.dispatchEvent(new PointerEvent('click', { bubbles: true, detail: 1, pointerType: 'touch' }));
+			tap(button('Stop upload'));
+			tap(button('Try again'));
+			expect(states()).toEqual(['stopped']);
+			await new Promise((resolve) => setTimeout(resolve, 550));
+			tap(button('Try again'));
+			expect(states()).toEqual(['uploading']);
+		});
+
+		it('does nothing more for a quick second Enter, or one that is held down', async () => {
+			const { upload, button, states } = await uploading();
+			button('Stop upload').focus();
+			await userEvent.keyboard('{Enter}{Enter}');
+			expect(states()).toEqual(['stopped']);
+			await new Promise((resolve) => setTimeout(resolve, 550));
+			await userEvent.keyboard('{Enter>30/}');
+			expect(states()).toEqual(['uploading']);
+			expect(upload).toHaveBeenCalledTimes(2);
+		});
+	});
+
 	it('moves focus from a stop button to the remove button when the upload ends', async () => {
 		const { upload, ends } = createUpload();
 		const { container, paste } = await mount({ upload });

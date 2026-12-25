@@ -226,7 +226,9 @@ export type RuiAttachmentButtonProps = Omit<
 /**
  * Button that stops the upload, for `RuiAttachmentActions` beside `RuiAttachmentRemove`.
  *
- * @remarks Draw it while the file is `uploading`. The file stays, so give it a button that tries again, and move focus there.
+ * @remarks
+ * It does nothing by itself: stop the upload in `on:click`. Draw it while the file is `uploading`. The file stays, so give
+ * it a button that tries again, and move focus there.
  */
 export function RuiAttachmentStop({ label, children, ...props }: RuiAttachmentButtonProps) {
 	return (
@@ -236,7 +238,11 @@ export function RuiAttachmentStop({ label, children, ...props }: RuiAttachmentBu
 	);
 }
 
-/** Button that takes the file out, for `RuiAttachmentActions`. */
+/**
+ * Button that takes the file out, for `RuiAttachmentActions`.
+ *
+ * @remarks It does nothing by itself: take the file out in `on:click`.
+ */
 export function RuiAttachmentRemove({ label, children, ...props }: RuiAttachmentButtonProps) {
 	return (
 		<RuiButton variant="ghost" size="sm" square {...props} aria-label={label}>
