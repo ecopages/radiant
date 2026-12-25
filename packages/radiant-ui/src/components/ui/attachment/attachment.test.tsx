@@ -67,14 +67,15 @@ describe('RuiAttachment', () => {
 			const regions = records.map(({ target }) => (target as Element).closest?.(REGION)?.textContent);
 			heard.push(...regions.filter((text) => !!text).map(String));
 		});
-		/** Longer than the gap after which the announcer writes. */
+		/** Longer than two gaps of the announcer, which waits a second one after its region was replaced. */
 		const said = async () => {
 			await new Promise((resolve) => setTimeout(resolve, 250));
 			return heard.splice(0);
 		};
 
-		beforeEach(() => {
-			heard.length = 0;
+		/** @remarks The page announcer outlives a test, so a message of the test before is let out first. */
+		beforeEach(async () => {
+			await said();
 			observer.observe(document.body, { childList: true, subtree: true });
 			return () => observer.disconnect();
 		});
