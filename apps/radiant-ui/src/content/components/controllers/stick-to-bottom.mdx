@@ -45,7 +45,7 @@ jump.addEventListener('click', () => stick.scrollToBottom({ behavior: 'smooth' }
 | `threshold`   | How far from the end, in px, still counts as at the bottom. Default `16`.                                                         |
 | `onState`     | Receives `{ following, atBottom, unseen }` on `attach()` and each time it changes.                                                |
 
-`following` is true while the controller keeps the end in view, `atBottom` while the scroller is within `threshold` of its end, and `unseen` counts the element children appended to the end of the content since following stopped.
+`following` is true while the controller keeps the end in view, `atBottom` while the scroller is within `threshold` of its end, and `unseen` counts the element children added at the end of the content since following stopped. One that goes in above a busy item (`aria-busy="true"`) that stays last counts too.
 
 ## Methods
 

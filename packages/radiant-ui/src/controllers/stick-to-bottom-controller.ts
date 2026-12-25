@@ -25,16 +25,27 @@ export type StickToBottomControllerConfig = {
 const DEFAULT_THRESHOLD_PX = 16;
 
 /**
- * Whether no element follows, given the node after an inserted one.
+ * The elements a batch of mutations brought to the end of `list`, in its order.
  *
- * @remarks A renderer can keep a comment or empty text after the items it manages.
+ * @remarks
+ * A renderer can insert the items of one render in any order, so what counts is where they are after it. An item is at
+ * the end when only others of the batch follow, or busy ones (`aria-busy="true"`), such as a row that says somebody is
+ * typing. An item that only moved is not new.
  */
-export function isLastElement(next: Node | null): boolean {
-	let node = next;
-	while (node && !(node instanceof Element)) {
-		node = node.nextSibling;
+export function elementsAddedAtEnd(records: readonly MutationRecord[], list: Element): Element[] {
+	const isNew = new Map<Node, boolean>();
+	for (const { target, addedNodes, removedNodes } of records) {
+		if (target !== list) continue;
+		for (const node of removedNodes) isNew.set(node, isNew.get(node) ?? false);
+		for (const node of addedNodes) isNew.set(node, isNew.get(node) ?? true);
 	}
-	return node === null;
+	const added: Element[] = [];
+	if (isNew.size === 0) return added;
+	for (let item = list.lastElementChild; item; item = item.previousElementSibling) {
+		if (isNew.get(item)) added.push(item);
+		else if (item.ariaBusy !== 'true') break;
+	}
+	return added.reverse();
 }
 
 /** Items are observed by their border box, so padding or a border that grows them keeps the end in view too. */
@@ -49,8 +60,8 @@ const BORDER_BOX: ResizeObserverOptions = { box: 'border-box' };
  * keeps following. While following, appended items, items that grow (streamed text) and a scroller that shrinks
  * keep the end in view, and so does what stands beside the content in the scroller, such as a line that says a reply is
  * on its way: a `MutationObserver` sees children come and go and a `ResizeObserver` watches the scroller, its children
- * and each item. While not following, element children appended at the end of the content
- * count as `unseen`, and the controller keeps the first visible item where it was when content above it is
+ * and each item. While not following, element children added at the end of the content, or above busy ones that stay
+ * last, count as `unseen`, and the controller keeps the first visible item where it was when content above it is
  * prepended or changes size. When the content fits without scrolling there is nothing to scroll back to, so the
  * controller follows.
  *
@@ -243,13 +254,13 @@ export class StickToBottomController implements Controller {
 
 	private onMutation(records: MutationRecord[]): void {
 		const released = this.syncFocus() || this.releaseIfScrolledUp();
+		if (!this.following) {
+			this.unseen += elementsAddedAtEnd(records, this.content!).length;
+		}
 		for (const record of records) {
 			for (const node of record.addedNodes) {
 				if (node instanceof Element) {
 					this.resize!.observe(node, BORDER_BOX);
-					if (record.target === this.content && !this.following && isLastElement(record.nextSibling)) {
-						this.unseen += 1;
-					}
 				}
 			}
 			for (const node of record.removedNodes) {

@@ -1,4 +1,5 @@
 import '@ecopages/radiant/client/install-hydrator';
+import type { JsxRenderable } from '@ecopages/jsx';
 import { createRoot, hydrate } from '@ecopages/jsx/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -223,6 +224,50 @@ describe('RuiAttachment', () => {
 			expect(await said()).toEqual([]);
 			render(2);
 			expect(await said()).toEqual(['plan-1.pdf: Not uploaded. map-1.png: Uploaded']);
+		});
+
+		it("says the outcome in the reader's own message that comes with a reply, or above a typing row", async () => {
+			const { root } = mount();
+			const own = (id: string) => (
+				<RuiMessage key={id} own>
+					<RuiAttachment name={`${id}.pdf`} state="error" />
+				</RuiMessage>
+			);
+			const other = (id: string, streaming = false) => (
+				<RuiMessage key={id} streaming={streaming}>
+					<RuiMessageBubble>{id}</RuiMessageBubble>
+				</RuiMessage>
+			);
+			const render = (...messages: JsxRenderable[]) =>
+				root.render(<RuiConversation label="Studio">{messages}</RuiConversation>);
+			render(other('one'));
+			await said();
+			render(other('one'), own('two'), other('three'));
+			expect(await said()).toEqual(['two.pdf: Not uploaded. three']);
+
+			const history = [other('one'), own('two'), other('three')];
+			render(...history, other('typing', true));
+			expect(await said()).toEqual([]);
+			render(...history, own('four'), other('typing', true));
+			expect(await said()).toEqual(['four.pdf: Not uploaded']);
+		});
+
+		it("says an outcome that comes later to a file without a state in the reader's own message", async () => {
+			const { root } = mount();
+			const render = (state?: RuiAttachmentProps['state']) =>
+				root.render(
+					<RuiConversation label="Studio">
+						<RuiMessage key="mine" own>
+							<RuiAttachment name="plan.pdf" state={state} />
+						</RuiMessage>
+					</RuiConversation>,
+				);
+			render();
+			await said();
+			render('error');
+			expect(await said()).toEqual(['plan.pdf: Not uploaded']);
+			render('done');
+			expect(await said()).toEqual(['plan.pdf: Uploaded']);
 		});
 	});
 

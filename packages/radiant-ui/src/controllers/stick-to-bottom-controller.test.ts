@@ -104,6 +104,25 @@ describe('StickToBottomController', () => {
 		controller.destroy();
 	});
 
+	it('counts each item of a batch at the end, in whatever order it came, and none that moved', async () => {
+		const { scroller, content, item, controller } = mount(10);
+		controller.attach();
+		await scrollTo(scroller, 40);
+
+		const last = item('Last');
+		content.append(last);
+		last.before(item('Second'));
+		content.prepend(item('Earlier'));
+		await frame();
+		expect(controller.state.unseen).toBe(2);
+
+		content.append(content.children[3]!);
+		await frame();
+		expect(controller.state.unseen).toBe(2);
+
+		controller.destroy();
+	});
+
 	it('keeps following when removing an item clamps the position to the new end', async () => {
 		const { scroller, content, item, controller, max } = mount(10);
 		controller.attach();

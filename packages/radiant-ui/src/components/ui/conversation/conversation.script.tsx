@@ -4,7 +4,8 @@ import { isServer } from '@ecopages/radiant/is-server';
 import { warnOnceInDevelopment } from '@ecopages/radiant/helpers/dev-warnings';
 import { createAnnouncerController, joinSentences } from '../../../controllers/announcer-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
-import { createStickToBottomController, isLastElement } from '../../../controllers/stick-to-bottom-controller';
+import type { RuiAttachmentOutcome } from '../attachment/attachment.script';
+import { createStickToBottomController, elementsAddedAtEnd } from '../../../controllers/stick-to-bottom-controller';
 
 export type RuiConversationProps = {
 	/** Text of the button that returns to the end. Default: `Jump to latest`. */
@@ -37,7 +38,8 @@ const MESSAGE_PART = '[data-message-text]';
  * - `[data-ref="jump-text"]` — in the button: host writes the text here instead.
  *
  * Per message:
- * - `aria-busy="true"` — while it is being written. Remove it when the message is complete.
+ * - `aria-busy="true"` — while it is being written. Remove it when the message is complete. A row that stays last, such as
+ *   one that says somebody is typing, keeps it: messages that come in above it count as new.
  * - `data-own` — written by the reader, so it is not read out. Only the outcomes of its attachments are.
  * - `[data-message-text]` — what is read out, such as the text or the name of a file. Each is a sentence of its own, and
  *   one inside another is not read twice. Without any, the whole message is read. Buttons are left out, unless they are
@@ -163,39 +165,46 @@ export class RuiConversation extends RadiantElement {
 	}
 
 	private announceComplete(records: MutationRecord[]): void {
-		const complete = new Set<Element>();
-		const added = new Set<Element>();
-		for (const record of records) {
-			if (record.type === 'attributes') {
-				if (record.oldValue === 'true') complete.add(record.target as Element);
-			} else if (record.target === this.messagesTarget && isLastElement(record.nextSibling)) {
-				for (const node of record.addedNodes) {
-					if (node instanceof Element) added.add(node);
-				}
-			}
+		const list = this.messagesTarget;
+		if (!list) return;
+		const added = elementsAddedAtEnd(records, list);
+		const complete = new Set(added);
+		for (const { type, target, oldValue } of records) {
+			if (type === 'attributes' && oldValue === 'true') complete.add(target as Element);
 		}
-		for (const message of added) {
-			if (!message.hasAttribute('data-own')) complete.add(message);
-			else if (message.parentElement === this.messagesTarget) this.announcer.announce(outcomeText(message));
-		}
-		for (const message of complete) {
-			const isMessage = message.parentElement === this.messagesTarget;
-			if (isMessage && message.ariaBusy !== 'true' && !message.hasAttribute('data-own')) {
-				this.announcer.announce(messageText(message));
-			}
+		const outcomes = [...added.filter(isOwn), ...lateOwnContent(records, list, added)].flatMap(findOutcomes);
+		this.announcer.announce(joinSentences([...new Set(outcomes)].map(({ text }) => text).filter(Boolean)));
+		if (complete.size === 0) return;
+		for (const message of list.children) {
+			const isRead = complete.has(message) && message.ariaBusy !== 'true' && !isOwn(message);
+			if (isRead) this.announcer.announce(messageText(message));
 		}
 	}
+}
+
+function isOwn(message: Element): boolean {
+	return message.hasAttribute('data-own');
+}
+
+/** What came into the reader's own messages that were there before, such as the state of a file that had none. */
+function lateOwnContent(records: MutationRecord[], list: Element, added: Element[]): Element[] {
+	return records.flatMap(({ target, addedNodes }) => {
+		const elements = Array.from(addedNodes).filter((node) => node instanceof Element);
+		if (elements.length === 0 || target === list) return [];
+		const message = (target as Element).closest('[data-own]');
+		return message?.parentElement === list && !added.includes(message) ? elements : [];
+	});
+}
+
+/** The outcomes of uploads in `root`. Each later change is read out by the attachment itself. */
+function findOutcomes(root: Element): RuiAttachmentOutcome[] {
+	const inside = Array.from(root.querySelectorAll('rui-attachment-outcome'));
+	return root.matches('rui-attachment-outcome') ? [root as RuiAttachmentOutcome, ...inside] : inside;
 }
 
 function setLabel(button: HTMLElement, label: string | null): void {
 	if (label === null) button.removeAttribute('aria-label');
 	else button.setAttribute('aria-label', label);
-}
-
-/** How the uploads of the attachments in `message` ended. Each later change is read out by the attachment itself. */
-function outcomeText(message: Element): string {
-	const outcomes = Array.from(message.querySelectorAll('rui-attachment-outcome'), ({ text }) => text);
-	return joinSentences(outcomes.filter(Boolean));
 }
 
 function messageText(message: Element): string {

@@ -133,6 +133,35 @@ describe('RuiConversation', () => {
 		expect(spoken()).toBe('Theirs');
 	});
 
+	it('reads every message of a batch in order, whatever order they came in, and not one that moved', async () => {
+		const { list, spoken } = await mount();
+		await announced();
+		const second = message('Second');
+		list.append(second);
+		second.before(message('First'));
+		list.prepend(message('Old'));
+		await announced();
+		expect(spoken()).toBe('First. Second');
+
+		list.append(list.children[2]);
+		await announced();
+		expect(spoken()).toBe('First. Second');
+	});
+
+	it('reads a message that comes in above a busy row that stays last, and not one above a complete row', async () => {
+		const { list, spoken } = await mount();
+		const typing = message('Ada is typing', { 'aria-busy': 'true' });
+		list.append(typing);
+		await announced();
+		typing.before(message('Hello'));
+		await announced();
+		expect(spoken()).toBe('Hello');
+
+		list.children[3].before(message('Old'));
+		await announced();
+		expect(spoken()).toBe('Hello');
+	});
+
 	it('leaves reading to the element: the log itself is not live', async () => {
 		const { scroller } = await mount();
 		expect(scroller.getAttribute('aria-live')).toBe('off');
