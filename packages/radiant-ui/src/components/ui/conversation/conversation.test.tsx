@@ -162,6 +162,43 @@ describe('RuiConversation', () => {
 		expect(spoken()).toBe('Hello');
 	});
 
+	it('reads only the last message of a history that fills the list, and every one that comes later', async () => {
+		const { list, spoken } = await mount({}, 0);
+		const history = (chat: string) => Array.from({ length: 50 }, (_, index) => message(`${chat} ${index}`));
+		list.append(...history('Old'));
+		await announced();
+		expect(spoken()).toBe('Old 49');
+
+		const second = message('Second');
+		list.append(second);
+		second.before(message('First'));
+		await announced();
+		expect(spoken()).toBe('First. Second');
+
+		list.replaceChildren(...history('Other'));
+		await announced();
+		expect(spoken()).toBe('Other 49');
+	});
+
+	it('reads only the last message when an app shows another chat in the same list', async () => {
+		const container = document.createElement('div');
+		document.body.append(container);
+		const root = createRoot(container);
+		const render = (chat: string) =>
+			root.render(
+				<RuiConversation label="Studio">
+					{Array.from({ length: 5 }, (_, index) => (
+						<li key={`${chat}-${index}`}>{`${chat} ${index}`}</li>
+					))}
+				</RuiConversation>,
+			);
+		render('Ada');
+		await announced();
+		render('Grace');
+		await announced();
+		expect(container.querySelector('[aria-live="polite"]')!.textContent).toBe('Grace 4');
+	});
+
 	it('leaves reading to the element: the log itself is not live', async () => {
 		const { scroller } = await mount();
 		expect(scroller.getAttribute('aria-live')).toBe('off');

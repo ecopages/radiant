@@ -104,7 +104,11 @@ Keep the list in place while there are no messages, and put the empty state besi
 </RuiConversationScroller>
 ```
 
-A list that is added later counts as history, with the messages in it, and is not read out. So add the list once a history has loaded, and replace it when the reader opens another chat: give `RuiConversationMessages` the chat's id as `key`. Messages loaded into an empty list that is there already are all read out.
+A list that is added later counts as history, with the messages in it, and is not read out. So add the list once a history has loaded, and replace it when the reader opens another chat: give `RuiConversationMessages` the chat's id as `key`.
+
+When you keep the list and all messages in it are new, as after loading a history or for another chat, only the last one is read out. Messages that come later are all read out, also several at once.
+
+So when a new chat starts with the reader's message and its reply in one render, only the reply is read out, and not that a file of the first message failed. Render the reader's message first, as soon as it is sent.
 
 Keep the `key` of a message for as long as it is shown. With another one, such as the id the server gave it, it is a new message, and it is read out again.
 
@@ -112,19 +116,13 @@ Keep the `key` of a message for as long as it is shown. With another one, such a
 
 Set `streaming` on the message, or `aria-busy="true"` on its element, and remove it when the reply is complete. A screen reader then hears the reply once, and not word by word.
 
-Mark a row that says somebody is typing the same way, if it is a message of the list. It is not read out, and messages that go in above it count as new.
+Put a line that says somebody is typing beside the list, in the scroller. In the list it would count as a message.
 
 ```tsx
-<RuiConversationMessages>
-	{messages.map((message) => (
-		<RuiMessage key={message.id}>{message.text}</RuiMessage>
-	))}
-	{isTyping ? (
-		<RuiMessage key="typing" streaming>
-			Ada is typing
-		</RuiMessage>
-	) : null}
-</RuiConversationMessages>
+<RuiConversationScroller label="Studio chat">
+	<RuiConversationMessages>…</RuiConversationMessages>
+	{isTyping ? <p>Ada is typing</p> : null}
+</RuiConversationScroller>
 ```
 
 ## A long history

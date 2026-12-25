@@ -185,6 +185,30 @@ describe('RuiAttachment', () => {
 			expect(await said()).toEqual(['plan.pdf: Uploaded']);
 		});
 
+		it("says nothing for files that enter the reader's own older message with their outcome", async () => {
+			const { root } = mount();
+			const render = (...files: string[]) =>
+				root.render(
+					<RuiConversation label="Studio">
+						<RuiMessage key="mine" own>
+							{files.length > 0 ? (
+								files.map((name) => <RuiAttachment key={name} name={name} state="done" />)
+							) : (
+								<textarea aria-label="Edit" />
+							)}
+						</RuiMessage>
+					</RuiConversation>,
+				);
+			render('plan.pdf');
+			await said();
+			render();
+			expect(await said()).toEqual([]);
+			render('plan.pdf');
+			expect(await said()).toEqual([]);
+			render('plan.pdf', 'map.png');
+			expect(await said()).toEqual([]);
+		});
+
 		it('leaves a new message to its conversation, and says what changes in it later', async () => {
 			const { root } = mount();
 			const render = (...states: RuiAttachmentProps['state'][]) =>
@@ -250,6 +274,29 @@ describe('RuiAttachment', () => {
 			expect(await said()).toEqual([]);
 			render(...history, own('four'), other('typing', true));
 			expect(await said()).toEqual(['four.pdf: Not uploaded']);
+		});
+
+		it("says the outcome in the reader's own first message of a new chat, and none of a history that fills it", async () => {
+			const { root } = mount();
+			const render = (...ids: string[]) =>
+				root.render(
+					<RuiConversation label="Studio">
+						{ids.map((id) => (
+							<RuiMessage key={id} own>
+								<RuiAttachment name={`${id}.pdf`} state="error" />
+							</RuiMessage>
+						))}
+					</RuiConversation>,
+				);
+			render();
+			await said();
+			render('first');
+			expect(await said()).toEqual(['first.pdf: Not uploaded']);
+
+			render();
+			await said();
+			render('one', 'two', 'three');
+			expect(await said()).toEqual(['three.pdf: Not uploaded']);
 		});
 
 		it("says an outcome that comes later to a file without a state in the reader's own message", async () => {

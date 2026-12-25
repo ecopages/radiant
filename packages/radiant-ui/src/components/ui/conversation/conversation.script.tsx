@@ -57,7 +57,8 @@ const MESSAGE_PART = '[data-message-text]';
  * ones in view in place.
  *
  * The log's own live region is off, because screen readers differ in whether they wait for a busy message. The element
- * reads each message out itself, once, when it is added complete or when it stops being busy. It reads nothing that was
+ * reads each message out itself, once, when it is added complete or when it stops being busy. When all
+ * messages in the list came together, it reads the last. It reads nothing that was
  * there when it connected, was added above others, or is the reader's own. A list that is added later counts as history,
  * with the messages in it.
  */
@@ -164,15 +165,20 @@ export class RuiConversation extends RadiantElement {
 		this.scrollerTarget?.focus({ preventScroll: true });
 	}
 
+	/**
+	 * @remarks When no message from before a batch is left, the app most likely loaded a history or shows another chat, and
+	 * nothing tells that from new messages. So only the last one is read, which is the only one when a new chat begins.
+	 */
 	private announceComplete(records: MutationRecord[]): void {
 		const list = this.messagesTarget;
 		if (!list) return;
 		const added = elementsAddedAtEnd(records, list);
-		const complete = new Set(added);
+		const news = added[0] === list.firstElementChild ? added.slice(-1) : added;
+		const complete = new Set(news);
 		for (const { type, target, oldValue } of records) {
 			if (type === 'attributes' && oldValue === 'true') complete.add(target as Element);
 		}
-		const outcomes = [...added.filter(isOwn), ...lateOwnContent(records, list, added)].flatMap(findOutcomes);
+		const outcomes = [...news.filter(isOwn), ...lateOwnContent(records)].flatMap(findOutcomes);
 		this.announcer.announce(joinSentences([...new Set(outcomes)].map(({ text }) => text).filter(Boolean)));
 		if (complete.size === 0) return;
 		for (const message of list.children) {
@@ -186,13 +192,18 @@ function isOwn(message: Element): boolean {
 	return message.hasAttribute('data-own');
 }
 
-/** What came into the reader's own messages that were there before, such as the state of a file that had none. */
-function lateOwnContent(records: MutationRecord[], list: Element, added: Element[]): Element[] {
+/**
+ * What came into an attachment of the reader's own messages, such as the state of a file that had none.
+ *
+ * @remarks Not into one that is new itself: an app that swaps an old message for a form and back brings old outcomes.
+ */
+function lateOwnContent(records: MutationRecord[]): Element[] {
+	const added = records.flatMap(({ addedNodes }) => Array.from(addedNodes));
 	return records.flatMap(({ target, addedNodes }) => {
-		const elements = Array.from(addedNodes).filter((node) => node instanceof Element);
-		if (elements.length === 0 || target === list) return [];
-		const message = (target as Element).closest('[data-own]');
-		return message?.parentElement === list && !added.includes(message) ? elements : [];
+		if (addedNodes.length === 0) return [];
+		const attachment = (target as Element).closest('[data-own] .rui-attachment');
+		if (!attachment || added.some((node) => node.contains(attachment))) return [];
+		return Array.from(addedNodes).filter((node) => node instanceof Element);
 	});
 }
 
