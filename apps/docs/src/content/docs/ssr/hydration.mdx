@@ -43,7 +43,7 @@ if (container instanceof HTMLElement) {
 }
 ```
 
-That flow only cares about JSX hydration markers inside a normal target element.
+That flow only cares about the server markup inside a normal target element.
 
 ### Radiant host hydration
 
@@ -76,7 +76,7 @@ In application code, the higher-level server helpers under `@ecopages/radiant/se
 
 ### 2. Hydrated server markup
 
-The server render must emit hydration markers.
+The server render must emit hydration markers for the bindings of the view. A view without bindings has none, and hydrates all the same.
 
 For JSX this means:
 

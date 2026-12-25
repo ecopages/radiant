@@ -1,10 +1,10 @@
 import { mountReactiveChildSource, updateRangeContent } from './dom-render/child-range-update.ts';
 import { createBoundaryMarker } from './dom-render/dom-operations.ts';
 import { captureFocusSnapshot, restoreFocusSnapshot } from './dom-render/focus-snapshot.ts';
-import { isServerRenderingOf } from './dom-render/hydration-planning.ts';
+import { countHydratedRangeNodes, isServerRenderingOf } from './dom-render/hydration-planning.ts';
 import { hydrateIterableRoot } from './dom-render/hydration-iterable.ts';
 import { hydrateTemplateInstance } from './dom-render/hydration.ts';
-import { canAdoptMarkerlessTemplate, fillsRenderedElement } from './dom-render/hydration-mounted-range.ts';
+import { fillsRenderedElement, layOutCustomElement } from './dom-render/hydration-mounted-range.ts';
 import { disposeMountedRoot } from './dom-render/mounted-disposal.ts';
 import {
 	isReactiveChildSource,
@@ -19,6 +19,7 @@ import type { DeferredPropertyBinding, MountedRangeContent, MountedRoot } from '
 
 export { pauseSubscriptions, resumeSubscriptions } from './dom-render/runtime-helpers.ts';
 import { containsHydrationMarker } from './hydration/hydration-bindings.ts';
+import { isCustomElementSubtreeRoot } from './hydration/hydration-subtree-policy.ts';
 import { isIterableRenderable } from './types/renderable-guards.ts';
 import type { JsxRenderable } from './types/index.ts';
 
@@ -114,8 +115,9 @@ export function hydrate(element: JsxRenderable, target: HTMLElement): void {
  * custom-element root it cannot hydrate ({@link fillsRenderedElement}). Reactive
  * wrappers are unwrapped by the caller before this runs.
  *
- * @remarks The marker check looks inside nested custom elements, unlike {@link hasHydrationMarkers}: a view whose
- * only bindings are on the custom elements it renders leaves none of its own, and those elements are still adopted.
+ * @remarks A view without a binding on an element leaves no marker, so markers cannot tell server output from other
+ * content. Without one, the target must hold as many nodes as the template has. Content that differs is corrected,
+ * as it is with markers.
  *
  * @returns The reconnected range content, or `undefined` when the DOM cannot be recovered.
  */
@@ -125,33 +127,33 @@ function reconnectSsrRoot(
 	deferredProperties: DeferredPropertyBinding[],
 ): MountedRangeContent | undefined {
 	const nextValue = unwrapKeyedValue(element);
+	const { firstChild } = target;
+
+	if (!firstChild) {
+		return undefined;
+	}
 
 	if (isTemplateResultLike(nextValue)) {
-		const hasMarkers = containsHydrationMarker(target, true);
-		const canAdoptMarkerless =
-			!hasMarkers && canAdoptMarkerlessTemplate(nextValue, target, (root) => ROOT_RENDER_STATE.has(root));
+		const { rootLocalName } = nextValue;
 
-		if ((!hasMarkers && !canAdoptMarkerless) || fillsRenderedElement(nextValue)) {
+		if (
+			fillsRenderedElement(nextValue) ||
+			(rootLocalName && !isServerRenderingOf(nextValue, [firstChild])) ||
+			(target.childNodes.length !== countHydratedRangeNodes(nextValue) && !containsHydrationMarker(target, true))
+		) {
 			return undefined;
 		}
 
-		if (nextValue.rootLocalName && target.firstChild && !isServerRenderingOf(nextValue, [target.firstChild])) {
-			return undefined;
-		}
-
-		const instance = hydrateTemplateInstance(nextValue, target, deferredProperties);
+		const layout = isCustomElementSubtreeRoot(rootLocalName ?? '')
+			? layOutCustomElement(nextValue, firstChild as Element)
+			: undefined;
+		const instance = hydrateTemplateInstance(nextValue, target, deferredProperties, { layout });
 		return instance ? { instance, kind: 'template' } : undefined;
 	}
 
-	if (isIterableRenderable(nextValue)) {
-		if (!containsHydrationMarker(target, true)) {
-			return undefined;
-		}
-
-		return hydrateIterableRoot(nextValue, target, deferredProperties, { rootTarget: target });
-	}
-
-	return undefined;
+	return isIterableRenderable(nextValue)
+		? hydrateIterableRoot(nextValue, target, deferredProperties, { rootTarget: target })
+		: undefined;
 }
 
 function getOrCreateMountedRoot(target: HTMLElement): MountedRoot {

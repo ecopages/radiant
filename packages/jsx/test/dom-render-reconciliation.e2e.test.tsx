@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { JsxRenderable, TemplateResultLike } from '../src/index.ts';
+import type { JsxRenderable } from '../src/index.ts';
 import {
 	HYDRATE_ADJACENT_FIELDS_HTML,
 	HYDRATE_BUTTON_ALPHA_HTML,
@@ -666,32 +666,6 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		expect(container.innerHTML).not.toContain('secret');
 		expect(paragraph?.textContent).toBe('BeforeAfter');
 		expect(paragraph?.hasAttribute('title')).toBe(false);
-	});
-
-	test('a markerless page adopts the server markup around an owning element and a plain function child', async () => {
-		const [{ jsx, jsxs }, { canAdoptMarkerlessTemplate }] = await Promise.all([
-			loadJsxRuntime(),
-			loadModule<typeof import('../src/dom-render/hydration-mounted-range.ts')>(
-				'../src/dom-render/hydration-mounted-range.ts',
-			),
-		]);
-		const target = document.createElement('div');
-		target.innerHTML = `<main><${markerlessResetElementTagName}></${markerlessResetElementTagName}></main>`;
-		const authored = jsxs('main', {
-			children: [jsx(markerlessResetElementTagName, {}), null],
-		}) as TemplateResultLike;
-		const template = {
-			...authored,
-			values: authored.values.map((value) => (value === null ? () => 'secret source' : value)),
-		};
-
-		expect(
-			canAdoptMarkerlessTemplate(
-				template,
-				target,
-				(element) => element.localName === markerlessResetElementTagName,
-			),
-		).toBe(true);
 	});
 
 	test('hydrates a fragment with a conditional hole and keeps its sibling when the hole fills', async () => {
@@ -1930,7 +1904,7 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		expect(end.compareDocumentPosition(serverItem as Node)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
 	});
 
-	test('hydrate performs a full rerender when the target has no hydration markers', async () => {
+	test('hydrate keeps an element without hydration markers and corrects its content', async () => {
 		const [{ jsx }, { createRoot }] = await Promise.all([loadJsxRuntime(), loadJsxModule()]);
 		const container = document.createElement('div');
 		const root = createRoot(container);
@@ -1942,7 +1916,7 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		root.hydrate(renderView('beta'));
 
 		const hydratedButton = container.querySelector('button');
-		expect(hydratedButton).not.toBe(serverButton);
+		expect(hydratedButton).toBe(serverButton);
 		expect(container.innerHTML).toBe('<button class="action">beta</button>');
 	});
 

@@ -846,7 +846,7 @@ describe('hydrating page-level JSX over a host the server rendered with Authored
 		expect(warn).not.toHaveBeenCalled();
 	});
 
-	test('renders a stale markerless page shell instead of adopting it', async () => {
+	test('corrects a stale page without markers around a host, and keeps the host', async () => {
 		installRadiantHydrator();
 		container.innerHTML = serverMarkup('static-page-slot-card').replace('<main>', '<main><aside>stale</aside>');
 		const serverHost = container.querySelector('hydrated-slot-card-test') as HydratedSlotCard;
@@ -857,10 +857,11 @@ describe('hydrating page-level JSX over a host the server rendered with Authored
 
 		expect(container.firstElementChild?.localName).toBe('main');
 		expect(container.querySelector('aside')).toBeNull();
-		expect(container.querySelector('hydrated-slot-card-test')).not.toBe(serverHost);
+		expect(container.querySelector('hydrated-slot-card-test')).toBe(serverHost);
+		expectServerChildren(serverHost);
 	});
 
-	test('renders stale static page content instead of adopting it', async () => {
+	test('corrects stale text of a page without markers beside a host, and keeps the host', async () => {
 		installRadiantHydrator();
 		container.innerHTML = serverMarkup('static-page-slot-card').replace('SSR title', 'stale title');
 		const serverHost = container.querySelector('hydrated-slot-card-test') as HydratedSlotCard;
@@ -870,7 +871,8 @@ describe('hydrating page-level JSX over a host the server rendered with Authored
 		await settle();
 
 		expect(container.querySelector('h1')?.textContent).toBe('SSR title');
-		expect(container.querySelector('hydrated-slot-card-test')).not.toBe(serverHost);
+		expect(container.querySelector('hydrated-slot-card-test')).toBe(serverHost);
+		expectServerChildren(serverHost);
 	});
 
 	test('keeps bindings in the children the page JSX passes to the host live', async () => {
@@ -1032,4 +1034,47 @@ describe('a nested host rendered in plain mode', () => {
 			expect(element.querySelectorAll('.child > b')).toHaveLength(1);
 		});
 	}
+});
+
+describe('hydrating a host whose view has no binding, around an element with fields', () => {
+	class FieldsElement extends HTMLElement {}
+	customElements.define('bindless-fields-test', FieldsElement);
+	const Fields = () =>
+		jsx(
+			'bindless-fields-test' as never,
+			{
+				children: [<label>Name</label>, <input name="text" />, <input name="file" type="file" />],
+			} as never,
+		);
+
+	const views: [string, string, () => JsxRenderable, (fields: string) => string][] = [
+		['inside an element', 'bindless-around-test', () => <div>{Fields()}</div>, (fields) => `<div>${fields}</div>`],
+		['as the whole view', 'bindless-whole-test', Fields, (fields) => fields],
+	];
+
+	test.each(views)('keeps typed text, files and focus %s', async (_name, tag, view, wrap) => {
+		class Host extends RadiantElement {
+			override render() {
+				return view();
+			}
+		}
+		installRadiantHydrator();
+		const fields =
+			'<bindless-fields-test><label>Name</label><input name="text"><input type="file" name="file"></bindless-fields-test>';
+		document.body.innerHTML = `<${tag} data-radiant-ssr>${wrap(fields)}</${tag}>`;
+		const [text, file] = document.querySelectorAll('input');
+		const chosen = new DataTransfer();
+		chosen.items.add(new File(['x'], 'early.txt'));
+		file!.files = chosen.files;
+		text!.value = 'typed';
+		text!.focus();
+
+		customElements.define(tag, Host);
+		await settle();
+		expect((document.querySelector(tag) as Host).isServerRendered).toBe(true);
+		expect([...document.querySelectorAll('input')]).toEqual([text, file]);
+		expect(text!.value).toBe('typed');
+		expect(file!.files).toHaveLength(1);
+		expect(document.activeElement).toBe(text);
+	});
 });
