@@ -10,6 +10,7 @@ export {
 	RuiAttachmentGroup,
 	RuiAttachmentMedia,
 	RuiAttachmentRemove,
+	RuiAttachmentRetry,
 	RuiAttachmentStop,
 	RuiAttachmentTitle,
 	RuiAttachmentTrigger,

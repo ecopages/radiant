@@ -219,7 +219,7 @@ export type RuiAttachmentButtonProps = Omit<
 > & {
 	/** Accessible name, with the file in it, such as `Remove schedule.pdf`. */
 	label: string;
-	/** Replaces the icon. */
+	/** Replaces the icon, or the words `Try again` of `RuiAttachmentRetry`. */
 	children?: JsxRenderable;
 };
 
@@ -227,13 +227,28 @@ export type RuiAttachmentButtonProps = Omit<
  * Button that stops the upload, for `RuiAttachmentActions` beside `RuiAttachmentRemove`.
  *
  * @remarks
- * It does nothing by itself: stop the upload in `on:click`. Draw it while the file is `uploading`. The file stays, so give
- * it a button that tries again, and move focus there.
+ * It does nothing by itself: stop the upload in `on:click`. Draw it while the file is `uploading`. The file stays, so follow it
+ * with `RuiAttachmentRetry`, and move focus there.
  */
 export function RuiAttachmentStop({ label, children, ...props }: RuiAttachmentButtonProps) {
 	return (
 		<RuiButton variant="ghost" size="sm" square {...props} aria-label={label}>
 			{children ?? <RuiIconStop />}
+		</RuiButton>
+	);
+}
+
+/**
+ * Button that starts a stopped or failed upload again, for `RuiAttachmentActions` beside `RuiAttachmentRemove`.
+ *
+ * @remarks
+ * It does nothing by itself: start the upload in `on:click`. Begin `label` with the words on the button, so that somebody
+ * who speaks them to their device presses it.
+ */
+export function RuiAttachmentRetry({ label, children, ...props }: RuiAttachmentButtonProps) {
+	return (
+		<RuiButton variant="ghost" size="sm" {...props} aria-label={label}>
+			{children ?? 'Try again'}
 		</RuiButton>
 	);
 }

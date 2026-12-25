@@ -290,8 +290,7 @@
 		},
 		"file-upload": {
 			"direct": [
-				"attachment",
-				"button"
+				"attachment"
 			],
 			"styles": [
 				"@ecopages/radiant-ui/button/styles.css",

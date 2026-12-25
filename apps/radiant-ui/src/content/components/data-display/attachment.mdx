@@ -47,8 +47,8 @@ Set `state` and render again when it changes. It shows files, and does not uploa
 | --- | --- |
 | `waiting` | A word. |
 | `uploading` | A bar at `progress`, or a moving one while the amount is unknown. |
-| `stopped` | A word. Place a button that tries again in `actions`. |
-| `error` | `stateText`. Say why, and place a button that tries again in `actions`. |
+| `stopped` | A word. Place a `RuiAttachmentRetry` in `actions`. |
+| `error` | `stateText`. Say why, and place a `RuiAttachmentRetry` in `actions`. |
 | `done` | Nothing more. A screen reader hears it. |
 
 Leave `state` out for a file that is already there, such as one in a message.
@@ -81,9 +81,10 @@ The props build the attachment from its parts. Write the parts yourself when you
 | `RuiAttachmentTrigger` | A link with `href`, or a button. It covers the card and is named by its children. |
 | `RuiAttachmentActions` | Buttons, on top of the trigger. |
 | `RuiAttachmentStop` | A button that stops the upload. Place it before the remove button while `state` is `uploading`. |
+| `RuiAttachmentRetry` | A button that starts the upload again, in the place of the stop button once `state` is `stopped` or `error`. |
 | `RuiAttachmentRemove` | A button that takes the file out. |
 
-The stop and remove buttons do nothing by themselves: give them `on:click`.
+The last three buttons do nothing by themselves: give them `on:click`.
 | `RuiAttachmentGroup` | A list of attachments. |
 
 Do not open a file that somebody chose at an object URL. A document there, such as an SVG or HTML file, runs its scripts with the rights of your page.
@@ -120,11 +121,11 @@ Presentational views. With a `state`, the attachment holds a `rui-attachment-out
 | `href` | `string` | - | Makes the name a link. |
 | `as` | `div` · `li` | `div` | Root element. |
 
-### `RuiAttachmentStop`, `RuiAttachmentRemove`
+### `RuiAttachmentStop`, `RuiAttachmentRetry`, `RuiAttachmentRemove`
 
 Also take the props of a [button](/docs/actions/button), except `type`.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `label` | `string` | - | Accessible name, such as `Remove schedule.pdf`. Required. |
-| `children` | renderable | an icon | Replaces the icon. |
+| `children` | renderable | an icon; `Try again` for `RuiAttachmentRetry` | Replaces the icon or the words. |

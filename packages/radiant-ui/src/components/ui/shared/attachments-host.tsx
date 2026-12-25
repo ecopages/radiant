@@ -12,8 +12,7 @@ import {
 	type RuiFileRejection,
 	type RuiFileRejectionReason,
 } from '../../../controllers/attachments-controller';
-import { AttachmentCard, RuiAttachmentRemove, RuiAttachmentStop } from '../attachment/attachment';
-import { RuiButton } from '../button/button';
+import { AttachmentCard, RuiAttachmentRemove, RuiAttachmentRetry, RuiAttachmentStop } from '../attachment/attachment';
 import { createAnnouncerController } from '../../../controllers/announcer-controller';
 import { formatRemoveLabel } from './remove-label';
 
@@ -373,9 +372,9 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 							<RuiAttachmentStop label={`${this.uploadText('stop', file)}: ${file.name}`} data-file-stop />
 						) : null}
 						{state && canRetry(state) ? (
-							<RuiButton variant="ghost" size="sm" aria-label={`${retry}: ${file.name}`} data-file-retry>
+							<RuiAttachmentRetry label={`${retry}: ${file.name}`} data-file-retry>
 								{retry}
-							</RuiButton>
+							</RuiAttachmentRetry>
 						) : null}
 						<RuiAttachmentRemove
 							label={formatRemoveLabel(this.removeLabel, file.name)}

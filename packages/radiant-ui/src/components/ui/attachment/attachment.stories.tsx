@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
-import { RuiButton } from '../button';
 import {
 	RuiAttachment,
 	RuiAttachmentActions,
@@ -7,6 +6,7 @@ import {
 	RuiAttachmentDescription,
 	RuiAttachmentGroup,
 	RuiAttachmentRemove,
+	RuiAttachmentRetry,
 	RuiAttachmentStop,
 	RuiAttachmentTitle,
 	RuiAttachmentTrigger,
@@ -53,9 +53,7 @@ export const States: Story = {
 				description="12 MB"
 				state="stopped"
 				actions={[
-					<RuiButton size="sm" variant="ghost" aria-label="Try again: bowls.mov">
-						Try again
-					</RuiButton>,
+					<RuiAttachmentRetry label="Try again: bowls.mov" />,
 					<RuiAttachmentRemove label="Remove bowls.mov" />,
 				]}
 			/>
@@ -66,9 +64,7 @@ export const States: Story = {
 				state="error"
 				stateText="The connection was lost."
 				actions={[
-					<RuiButton size="sm" variant="ghost" aria-label="Try again: shelves.jpg">
-						Try again
-					</RuiButton>,
+					<RuiAttachmentRetry label="Try again: shelves.jpg" />,
 					<RuiAttachmentRemove label="Remove shelves.jpg" />,
 				]}
 			/>

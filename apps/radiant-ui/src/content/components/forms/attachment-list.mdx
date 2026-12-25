@@ -259,14 +259,7 @@ Draw each file with an [attachment](/docs/data-display/attachment). Its buttons 
 			<RuiAttachmentStop label={`Stop upload: ${file.name}`} on:click={() => this.attachments.stop(id)} />
 		) : null,
 		state === 'stopped' || state === 'error' ? (
-			<RuiButton
-				variant="ghost"
-				size="sm"
-				aria-label={`Try again: ${file.name}`}
-				on:click={() => this.attachments.retry(id)}
-			>
-				Try again
-			</RuiButton>
+			<RuiAttachmentRetry label={`Try again: ${file.name}`} on:click={() => this.attachments.retry(id)} />
 		) : null,
 		<RuiAttachmentRemove label={`Remove ${file.name}`} on:click={() => this.removeFile(id)} />,
 	]}
