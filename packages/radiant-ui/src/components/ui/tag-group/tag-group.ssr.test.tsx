@@ -49,3 +49,10 @@ describe('remove button names in server markup', () => {
 		]);
 	});
 });
+
+it('renders a reorderable group, which prepares its live regions on the server too', () => {
+	const html = renderToString(<RuiTagGroup reorderable tags={[{ value: 'a', label: 'Apple' }]} />);
+
+	expect(html).toContain('Apple');
+	expect(html).toContain('reorderable');
+});

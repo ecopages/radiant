@@ -94,7 +94,7 @@ export class AnnouncerController implements Controller {
 			if (region.node?.parentNode === container) {
 				continue;
 			}
-			const authored = container.querySelector<HTMLElement>(`:scope > [data-live-region="${politeness}"]`);
+			const authored = findAuthoredRegion(container, politeness);
 			const own = region.isAuthored ? null : region.node;
 			if (authored) own?.remove();
 			region.isAuthored = authored !== null;
@@ -158,6 +158,12 @@ export class AnnouncerController implements Controller {
 		Object.assign(node.style, VISUALLY_HIDDEN);
 		return node;
 	}
+}
+
+/** @remarks Reads the children, because a host also prepares in a server render, whose selectors do not know `:scope`. */
+function findAuthoredRegion(container: HTMLElement, politeness: Politeness): HTMLElement | null {
+	const children = Array.from(container.children) as HTMLElement[];
+	return children.find((child) => child.getAttribute('data-live-region') === politeness) ?? null;
 }
 
 /** Joins messages into sentences without doubling terminal punctuation: `['Saved', 'Synced!']` reads `Saved. Synced!`. */
