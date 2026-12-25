@@ -1,5 +1,6 @@
 import '@ecopages/radiant/server/install-ssr-runtime';
 import { renderToString } from '@ecopages/jsx/server';
+import { withRadiantServerCustomElementRenderBridge } from '@ecopages/radiant/server/radiant-element-ssr';
 import { describe, expect, it } from 'vitest';
 import { RuiCombobox } from '../combobox/combobox';
 import { RuiSelect } from '../select/select';
@@ -50,9 +51,11 @@ describe('remove button names in server markup', () => {
 	});
 });
 
-it('renders a reorderable group, which prepares its live regions on the server too', () => {
-	const html = renderToString(<RuiTagGroup reorderable tags={[{ value: 'a', label: 'Apple' }]} />);
+it('renders a reorderable group with its live regions', () => {
+	const html = withRadiantServerCustomElementRenderBridge(() =>
+		renderToString(<RuiTagGroup reorderable tags={[{ value: 'a', label: 'Apple' }]} />),
+	);
 
-	expect(html).toContain('Apple');
-	expect(html).toContain('reorderable');
+	expect(html).toMatch(/^<rui-tag-group[^>]* reorderable/);
+	expect(html).toMatch(/<span[^>]*aria-live="polite"[^>]*><\/span><span[^>]*aria-live="assertive"[^>]*><\/span>/);
 });
