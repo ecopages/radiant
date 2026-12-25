@@ -30,6 +30,8 @@ type Region = {
 	node: HTMLElement | null;
 	/** The view wrote the node, so it stays when the controller goes. */
 	isAuthored: boolean;
+	/** The node came into the container since the last gap began, so a screen reader may not have seen it empty yet. */
+	isNew: boolean;
 	pending: string[];
 	timer: ReturnType<typeof setTimeout> | null;
 };
@@ -70,8 +72,8 @@ const VISUALLY_HIDDEN: Partial<CSSStyleDeclaration> = {
  */
 export class AnnouncerController implements Controller {
 	private readonly regions: Record<Politeness, Region> = {
-		polite: { node: null, isAuthored: false, pending: [], timer: null },
-		assertive: { node: null, isAuthored: false, pending: [], timer: null },
+		polite: { node: null, isAuthored: false, isNew: false, pending: [], timer: null },
+		assertive: { node: null, isAuthored: false, isNew: false, pending: [], timer: null },
 	};
 
 	constructor(private readonly config: AnnouncerControllerConfig) {}
@@ -81,7 +83,10 @@ export class AnnouncerController implements Controller {
 	/**
 	 * Inserts the two empty regions into `getContainer()`, unless they are already there.
 	 *
-	 * @remarks They are `<span>` elements, since a container's own children are more often a `<div>`: hydration finds
+	 * @remarks
+	 * Regions of the view that arrive later take the place of the inserted ones.
+	 *
+	 * They are `<span>` elements, since a container's own children are more often a `<div>`: hydration finds
 	 * those by tag, and cannot tell them from an added node of the same tag beside them.
 	 */
 	prepare(): void {
@@ -91,13 +96,16 @@ export class AnnouncerController implements Controller {
 		}
 		for (const politeness of ['polite', 'assertive'] as const) {
 			const region = this.regions[politeness];
-			if (region.node?.parentNode === container) {
-				continue;
-			}
 			const authored = findAuthoredRegion(container, politeness);
 			const own = region.isAuthored ? null : region.node;
+			const current = authored ?? own;
+			if (current && current === region.node && current.parentNode === container) {
+				continue;
+			}
 			if (authored) own?.remove();
+			else if (own) own.textContent = '';
 			region.isAuthored = authored !== null;
+			region.isNew = true;
 			region.node = this.setUpRegion(authored ?? own ?? document.createElement('span'), politeness);
 			if (!authored) {
 				container.append(region.node);
@@ -124,10 +132,21 @@ export class AnnouncerController implements Controller {
 			return;
 		}
 		region.node.textContent = '';
+		this.writeAfterGap(region);
+	}
+
+	/** @remarks A region that came during the gap gets a gap of its own. */
+	private writeAfterGap(region: Region): void {
+		region.isNew = false;
 		region.timer = setTimeout(() => {
 			region.timer = null;
+			const container = this.config.getContainer();
 			this.prepare();
-			if (region.node) region.node.textContent = joinSentences(region.pending);
+			if (container && region.isNew) {
+				this.writeAfterGap(region);
+				return;
+			}
+			if (container && region.node) region.node.textContent = joinSentences(region.pending);
 			region.pending = [];
 		}, this.config.gap ?? DEFAULT_ANNOUNCER_GAP_MS);
 	}
@@ -143,6 +162,7 @@ export class AnnouncerController implements Controller {
 			else region.node?.remove();
 			region.node = null;
 			region.isAuthored = false;
+			region.isNew = false;
 		}
 	}
 

@@ -67,10 +67,62 @@ describe('AnnouncerController', () => {
 		const announcer = new AnnouncerController({ getContainer: () => container });
 		announcer.announce('Saved');
 		container.innerHTML = regions;
-		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+		vi.advanceTimersByTime(2 * DEFAULT_ANNOUNCER_GAP_MS);
 
 		expect(container.children).toHaveLength(2);
 		expect(polite()?.textContent).toBe('Saved');
+		announcer.destroy();
+	});
+
+	it('gives its place to the regions of a view that arrive later', () => {
+		const announcer = new AnnouncerController({ getContainer: () => container });
+		announcer.prepare();
+		container.insertAdjacentHTML(
+			'beforeend',
+			'<span data-live-region="polite"></span><span data-live-region="assertive"></span>',
+		);
+		const authored = [...container.querySelectorAll('[data-live-region]')];
+		announcer.announce('Saved');
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+		expect([...container.children]).toEqual(authored);
+		expect(authored[0].textContent).toBe('Saved');
+	});
+
+	it('leaves a region that arrives during the gap empty for another gap', () => {
+		const announcer = new AnnouncerController({ getContainer: () => container });
+		announcer.announce('Saved');
+		container.innerHTML = '<span data-live-region="polite"></span><span data-live-region="assertive"></span>';
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+		expect(polite()?.textContent).toBe('');
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+		expect(polite()?.textContent).toBe('Saved');
+	});
+
+	it('leaves its own region empty for another gap when it is put back late in the first', () => {
+		const announcer = new AnnouncerController({ getContainer: () => container });
+		announcer.announce('Saved');
+		const own = polite();
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS - 5);
+		container.replaceChildren();
+		announcer.prepare();
+		expect(polite()).toBe(own);
+
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+		expect(polite()?.textContent).toBe('');
+		vi.advanceTimersByTime(5);
+		expect(polite()?.textContent).toBe('Saved');
+		announcer.destroy();
+	});
+
+	it('puts its own region back without the last message', () => {
+		const announcer = new AnnouncerController({ getContainer: () => container });
+		announcer.announce('Saved');
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+		expect(polite()?.textContent).toBe('Saved');
+
+		container.replaceChildren();
+		announcer.prepare();
+		expect(polite()?.textContent).toBe('');
 		announcer.destroy();
 	});
 
@@ -131,7 +183,7 @@ describe('AnnouncerController', () => {
 		announcer.announce('3 results');
 		container.replaceChildren();
 
-		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+		vi.advanceTimersByTime(2 * DEFAULT_ANNOUNCER_GAP_MS);
 
 		expect(polite()?.textContent).toBe('3 results');
 		announcer.destroy();
