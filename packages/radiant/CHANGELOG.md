@@ -1,5 +1,23 @@
 # @ecopages/radiant
 
+## 0.17.0
+
+### Minor Changes
+
+- [#999](https://github.com/ecopages/radiant/pull/999) [`cfa6a65`](https://github.com/ecopages/radiant/commit/cfa6a655d83cc1ca2dfea9b6633d3d02ce3f1a8f) Thanks [@andeeplus](https://github.com/andeeplus)! - A server render can give its elements the same ids each time.
+
+    - `createRenderId()` from `@ecopages/radiant/helpers/create-render-id` gives a host an id for one of its parts: the same one each time in a server render, and a random one in the browser. Bind the part's `id` and every reference to it from one field, so hydration writes them all.
+    - `createRenderId()` from `@ecopages/jsx/server` is the same for adapters, and returns `undefined` outside a render.
+    - `withRenderIds()` from `@ecopages/jsx/server`, also for adapters, runs a render of their own with these ids.
+    - `renderToString`, `renderToStringAsync` and the `renderOptions` of `renderComponent` and `renderController` take `idPrefix`, as `renderToStream` does. Give each render in one document its own, and the same one on each request. Without it, or with an empty one, the ids of a render start with a random token.
+    - `idPrefix` has to start with a letter and hold only letters, digits, `-` and `_`. A render with another one throws a `TypeError`, also in `renderToStream`, which accepted any string before.
+
+### Patch Changes
+
+- Updated dependencies [[`8b5cfed`](https://github.com/ecopages/radiant/commit/8b5cfed6fbbb59502f8ac2a81f0dcb8d1c84ae5d), [`6cd8966`](https://github.com/ecopages/radiant/commit/6cd8966a9ec3126bc351dede83f44e1f938a9105), [`e7065cd`](https://github.com/ecopages/radiant/commit/e7065cdf4e5965bcd8084bc93014c84af8bcc60a), [`b471c88`](https://github.com/ecopages/radiant/commit/b471c8880208301ec6889b58b7b69a771416b634), [`5eca1c3`](https://github.com/ecopages/radiant/commit/5eca1c3d5ddc3cb3843d98334708319b6a29a6b6), [`cfa6a65`](https://github.com/ecopages/radiant/commit/cfa6a655d83cc1ca2dfea9b6633d3d02ce3f1a8f)]:
+    - @ecopages/jsx@0.17.0
+    - @ecopages/signals@0.17.0
+
 ## 0.16.3
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
 	"name": "@ecopages/storybook-radiant-vite",
-	"version": "0.2.6",
+	"version": "0.2.7",
 	"description": "Storybook framework for @ecopages/radiant — Vite builder, Radiant JSX renderer, and SSR story modes",
 	"keywords": [
 		"storybook",
@@ -81,9 +81,9 @@
 		"vitest": "^4.1.12"
 	},
 	"peerDependencies": {
-		"@ecopages/jsx": "workspace:>=0.16.3",
-		"@ecopages/radiant": "workspace:>=0.16.3",
-		"@ecopages/signals": "workspace:>=0.16.3",
+		"@ecopages/jsx": "workspace:>=0.17.0",
+		"@ecopages/radiant": "workspace:>=0.17.0",
+		"@ecopages/signals": "workspace:>=0.17.0",
 		"storybook": "^10.5.2",
 		"vite": "^8.0.0"
 	},

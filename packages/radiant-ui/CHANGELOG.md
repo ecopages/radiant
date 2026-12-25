@@ -1,5 +1,79 @@
 # @ecopages/radiant-ui
 
+## 0.11.0
+
+### Minor Changes
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`7450306`](https://github.com/ecopages/radiant/commit/74503068623af0d8fbbc5d8c8c2844d1b9a9f0b8) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `RuiFileUpload`, a native file input with a drop area and a list. It works in a plain form and in `RuiField`, and applies `accept` and its limits to dropped files. Give it `upload` and it uploads each file, shows progress, offers another try, and puts the string that `upload` returns into the form.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`09acfaf`](https://github.com/ecopages/radiant/commit/09acfaf0bde6448fb702f1782cae1adaffe1fcdd) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `RuiContextMenu`, a menu for what is under the pointer. It opens on a secondary click, a held touch, the context menu key and Shift+F10, and has the keyboard behaviour and look of the menu button.
+
+    `applyFloatingPosition`, `attachFloating` and `PopoverController` can place a surface at a point in an element (`FloatingPoint`) instead of beside the element.
+
+- [#1004](https://github.com/ecopages/radiant/pull/1004) [`40a450b`](https://github.com/ecopages/radiant/commit/40a450bce24fbe21285204c15d162dddef5fa311) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `RuiDetails`, `RuiDetailsSummary` and `RuiDetailsPanel`, a `<details>` in the disclosure's classes that needs no script.
+
+    A `RuiButton` with `aria-disabled="true"` now looks disabled and stays in the tab order. In an interactive `RuiItem`, controls outside the actions stay above the title's link, and a title link with `aria-current="page"` is underlined.
+
+- [#1004](https://github.com/ecopages/radiant/pull/1004) [`f16b3a1`](https://github.com/ecopages/radiant/commit/f16b3a15b80363921f568df7e7e4ed7456969e61) Thanks [@andeeplus](https://github.com/andeeplus)! - Add entries for the parts of a form that need no custom element: `@ecopages/radiant-ui/alert/view` (with `RuiAlertSurface`), `@ecopages/radiant-ui/field/view` (with `RuiStaticField`) and `@ecopages/radiant-ui/one-time-code/view` (`RuiOneTimeCodeInput`). Each is exported from its component's own entry too.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`eac220a`](https://github.com/ecopages/radiant/commit/eac220aa183c129f71e9a03dc713ac8a0d60ed32) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `RuiCard`, `RuiEmptyState`, `RuiSkeleton` and `RuiKbd`, which need no script.
+
+    `RuiAvatar` keeps its initials behind the image, so they show while it loads and when it fails, and takes your own `img` or `picture` as `image`. The avatar is now one image named by `alt`; the `img` inside has an empty `alt`.
+
+- [#1004](https://github.com/ecopages/radiant/pull/1004) [`83dbeb0`](https://github.com/ecopages/radiant/commit/83dbeb04f0ca4ed3df4e485a556ac902c01da42d) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `RuiStaticTable` and its parts, a native table for values that are only read, from `@ecopages/radiant-ui/table/view`. It registers no custom element and needs no script. It is exported from `@ecopages/radiant-ui/table` too.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`1098ad0`](https://github.com/ecopages/radiant/commit/1098ad0a4be85a49e4a49ef3326705ca898fcbb6) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `RuiProgress`, a bar or a ring that shows how far a task has come, or that it is still going when the amount is unknown. It needs no script.
+
+- [#999](https://github.com/ecopages/radiant/pull/999) [`0953c28`](https://github.com/ecopages/radiant/commit/0953c2865cc68545a5f0cb505ef735c0c50194d0) Thanks [@andeeplus](https://github.com/andeeplus)! - Server markup has the same ids on each request.
+
+    - The ids components generate, such as those of a combobox's input and list, were random in each server render, so a page never gave the same HTML twice. They now follow the place of the component in the render when the integration that renders the page passes an `idPrefix`. `uniqueId()` does the same.
+    - When server markup is in a page twice, the components give the second copy ids of its own.
+    - After hydration the trigger and the search field of a server-rendered `RuiSelect` point `aria-controls` at its list again.
+    - A `<label>` right before a server-rendered `RuiCombobox` or `RuiDateField` names the control again after hydration, so a click on the label focuses it.
+    - Requires `@ecopages/jsx` and `@ecopages/radiant` with `createRenderId`.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`292be7e`](https://github.com/ecopages/radiant/commit/292be7e5b6315b21fd735bbdf2e8ad647eb59bf4) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `RuiStepper`, `RuiTimeline`, `RuiRating`, `RuiRatingInput`, `RuiOneTimeCode`, `RuiToggleGroup`, `RuiScrollArea` and `RuiItem`. The stepper, timeline, rating, scroll area and item need no script.
+
+- [#1004](https://github.com/ecopages/radiant/pull/1004) [`2b00028`](https://github.com/ecopages/radiant/commit/2b00028f98f07501333556c62151d48398d262ea) Thanks [@andeeplus](https://github.com/andeeplus)! - `@ecopages/radiant-ui/pagination/view` exports the parts `RuiPagination` is drawn with, without its custom element: `RuiPaginationList`, `RuiPaginationLink`, `RuiPaginationEllipsis` and `getPageItems`, to draw a pagination of real links that needs no script. Its gaps now stay in a narrow row that shows no page position.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`22009ae`](https://github.com/ecopages/radiant/commit/22009ae326a3a2ba7ca155a7be140a0f9db16b51) Thanks [@andeeplus](https://github.com/andeeplus)! - Add `HoverIntentController`, which opens and closes a surface as the pointer or focus moves over its trigger. The tooltip, hover card and navigation menu use it.
+
+    - `RuiTooltip` takes `closeDelay`, in milliseconds. Default: `80`.
+    - A hover card stays open while its trigger or its content has keyboard focus and the pointer leaves, and closes when focus leaves its content.
+    - A navigation menu panel opened on hover stays open while something in it has keyboard focus.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`4ec2002`](https://github.com/ecopages/radiant/commit/4ec2002b8d1b67eecab8f9e39ceb3e89580759b5) Thanks [@andeeplus](https://github.com/andeeplus)! - Add the parts of a chat:
+
+    - `RuiMessage` and its parts, with no script.
+    - `RuiAttachment` and its parts, for a file in a message or a form. `state` shows whether it is waiting, uploading, failed or done.
+    - `RuiConversation`, a log that follows new messages while the reader is at the end and not working in a control inside it, and reads a streamed reply out once it is complete. Its parts, such as `RuiConversationJump`, let you replace the button or leave it out.
+    - `RuiComposer`, a message form with a growing text field, tools, and send and stop. The text field keeps focus when the reader sends or stops, and stop is there from the moment of sending. Build it from its props, or from parts such as `RuiComposerInput` and `RuiComposerSend`: leave `RuiComposerStop` out in an app that cannot cancel.
+    - `RuiAttachmentList` and `RuiAttachmentInput`, for the files of a form. They come from the dialog, a drop or a paste. Give the list `upload` and it uploads each one, and holds the form back until they are there. `createAttachmentsController` does the same for a list of your own.
+
+    Add `RuiIconArrowUp` and `RuiIconStop`. `StickToBottomController` does not follow while focus is on something inside the scroller, and `unseen` counts every item a render adds at the end, also above a busy one that stays last or a comment the renderer keeps there.
+
+    Add `enctype` to `RuiComposer` and `RuiForm`, for a form that sends files without the script.
+
+- [#1004](https://github.com/ecopages/radiant/pull/1004) [`a485b1f`](https://github.com/ecopages/radiant/commit/a485b1f9d5d13386597d3c3cd7fffa3a612b4f9b) Thanks [@andeeplus](https://github.com/andeeplus)! - `@ecopages/radiant-ui/breadcrumb/view` exports the breadcrumb's parts without its custom element, with `RuiBreadcrumbNav` for the trail's landmark, to draw a trail that needs no script.
+
+### Patch Changes
+
+- [#1008](https://github.com/ecopages/radiant/pull/1008) [`ba54bb4`](https://github.com/ecopages/radiant/commit/ba54bb428c992ce114b136f79f2e20ef59ab33f1) Thanks [@andeeplus](https://github.com/andeeplus)! - Options and tags keep an id of their own when the list changes. In a `RuiCombobox` or `RuiSelect` whose options were replaced, two options could share an id, and a screen reader could announce the wrong one.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`d378e6c`](https://github.com/ecopages/radiant/commit/d378e6c5a042a5cc639fe51bd1b3e6862919aa97) Thanks [@andeeplus](https://github.com/andeeplus)! - Split the field element into smaller modules, with no change in behaviour.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`eac220a`](https://github.com/ecopages/radiant/commit/eac220aa183c129f71e9a03dc713ac8a0d60ed32) Thanks [@andeeplus](https://github.com/andeeplus)! - `@ecopages/radiant-ui/icons` works again: the package had its types but not its code.
+
+- [#1002](https://github.com/ecopages/radiant/pull/1002) [`cb73261`](https://github.com/ecopages/radiant/commit/cb73261e8161d3212de5d7ab7bfaaad006189ddd) Thanks [@andeeplus](https://github.com/andeeplus)! - A closed `RuiSelect` no longer names a list that is not in the page in `aria-controls`.
+
+- [#998](https://github.com/ecopages/radiant/pull/998) [`81157c5`](https://github.com/ecopages/radiant/commit/81157c55f1a1885ed5f9736efb066ee801b633a9) Thanks [@andeeplus](https://github.com/andeeplus)! - `RuiField` no longer warns that a control has no name while a render is still assigning it, as when fields are reordered, and `RuiForm` keeps the registration of a control that is replaced in the same render that removes another field.
+
+- [#1009](https://github.com/ecopages/radiant/pull/1009) [`0a70376`](https://github.com/ecopages/radiant/commit/0a7037640b0be30f04a7e691b9c9b9aeb50493ff) Thanks [@andeeplus](https://github.com/andeeplus)! - The live regions of `AnnouncerController` are `<span>` elements instead of `<div>`. A view that hydrates around an element with such regions can then tell them from the element's own `<div>` children, and keeps those.
+- Updated dependencies [[`8b5cfed`](https://github.com/ecopages/radiant/commit/8b5cfed6fbbb59502f8ac2a81f0dcb8d1c84ae5d), [`6cd8966`](https://github.com/ecopages/radiant/commit/6cd8966a9ec3126bc351dede83f44e1f938a9105), [`e7065cd`](https://github.com/ecopages/radiant/commit/e7065cdf4e5965bcd8084bc93014c84af8bcc60a), [`b471c88`](https://github.com/ecopages/radiant/commit/b471c8880208301ec6889b58b7b69a771416b634), [`5eca1c3`](https://github.com/ecopages/radiant/commit/5eca1c3d5ddc3cb3843d98334708319b6a29a6b6), [`cfa6a65`](https://github.com/ecopages/radiant/commit/cfa6a655d83cc1ca2dfea9b6633d3d02ce3f1a8f)]:
+    - @ecopages/jsx@0.17.0
+    - @ecopages/radiant@0.17.0
+    - @ecopages/signals@0.17.0
+
 ## 0.10.0
 
 ### Minor Changes

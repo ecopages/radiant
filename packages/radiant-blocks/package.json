@@ -1,6 +1,6 @@
 {
 	"name": "@ecopages/radiant-blocks",
-	"version": "0.10.0",
+	"version": "0.11.0",
 	"description": "Page sections built with @ecopages/radiant-ui, complete without a script",
 	"repository": {
 		"type": "git",
@@ -34,8 +34,8 @@
 		"typecheck": "tsc --noEmit -p tsconfig.json"
 	},
 	"peerDependencies": {
-		"@ecopages/jsx": ">=0.16.3",
-		"@ecopages/radiant-ui": ">=0.10.0"
+		"@ecopages/jsx": ">=0.17.0",
+		"@ecopages/radiant-ui": ">=0.11.0"
 	},
 	"devDependencies": {
 		"@ecopages/jsx": "workspace:*",
