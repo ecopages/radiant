@@ -1,9 +1,13 @@
 import type { JsxRenderable } from '@ecopages/jsx';
+import { RuiAttachment } from '../components/ui/attachment';
+import { RuiAttachmentInput, RuiAttachmentList } from '../components/ui/attachment-list';
 import { RuiButton } from '../components/ui/button';
 import { RuiCarousel } from '../components/ui/carousel';
 import { RuiCheckboxGroup } from '../components/ui/checkbox-group';
 import { RuiCombobox } from '../components/ui/combobox';
 import { RuiCommandPalette } from '../components/ui/command-palette';
+import { RuiComposer } from '../components/ui/composer';
+import { RuiConversation } from '../components/ui/conversation';
 import { RuiDateField } from '../components/ui/date-field';
 import { RuiDateInput } from '../components/ui/date-input';
 import { RuiDateRangePicker } from '../components/ui/date-range-picker';
@@ -11,6 +15,7 @@ import { RuiDialog } from '../components/ui/dialog';
 import { RuiDisclosure } from '../components/ui/disclosure';
 import { RuiDrawer, RuiDrawerBody, RuiDrawerTitle } from '../components/ui/drawer';
 import { RuiField, RuiFieldDescription, RuiFieldError } from '../components/ui/field';
+import { RuiFileUpload } from '../components/ui/file-upload';
 import { RuiForm } from '../components/ui/form';
 import { RuiHoverCard, RuiHoverCardContent, RuiHoverCardTrigger } from '../components/ui/hover-card';
 import { RuiInput } from '../components/ui/input';
@@ -24,6 +29,7 @@ import {
 	RuiMenuButtonTrigger,
 } from '../components/ui/menu-button';
 import { RuiMenubar } from '../components/ui/menubar';
+import { RuiMessage, RuiMessageBubble } from '../components/ui/message';
 import {
 	RuiNavigationMenu,
 	RuiNavigationMenuBar,
@@ -87,6 +93,22 @@ export const viewsWithGeneratedIds: Record<string, () => JsxRenderable> = {
 			]}
 		/>
 	),
+	chat: () => (
+		<div>
+			<RuiConversation label="Studio">
+				<RuiMessage own>
+					<RuiMessageBubble>Here is the plan.</RuiMessageBubble>
+					<RuiAttachment name="plan.pdf" state="done" />
+					<RuiAttachment name="map.png" state="uploading" progress={40} />
+				</RuiMessage>
+			</RuiConversation>
+			<RuiComposer
+				label="Message"
+				attachments={<RuiAttachmentList />}
+				tools={<RuiAttachmentInput label="Add files" name="files" multiple />}
+			/>
+		</div>
+	),
 	combobox: () => <RuiCombobox label="Plan" options={options} />,
 	'combobox-multiple': () => (
 		<RuiCombobox label="Plan" selectionMode="multiple" value={['free', 'pro']} options={options} />
@@ -114,6 +136,7 @@ export const viewsWithGeneratedIds: Record<string, () => JsxRenderable> = {
 	'field-checkbox-group': () => inField(<RuiCheckboxGroup name="plan" options={options} />),
 	'field-combobox': () => inField(<RuiCombobox name="plan" options={options} />),
 	'field-date-input': () => inField(<RuiDateInput name="plan" locale="en-US" />),
+	'field-file-upload': () => inField(<RuiFileUpload name="plan" multiple />),
 	'field-input': () => inField(<RuiInput name="plan" />),
 	'field-listbox': () => inField(<RuiListbox name="plan" options={options} />),
 	'field-number-field': () => inField(<RuiNumberField name="plan" />),
