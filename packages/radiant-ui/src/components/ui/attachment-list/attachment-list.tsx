@@ -1,11 +1,13 @@
 import type { JsxCustomElementAttributes, JsxElementProps, JsxRenderable } from '@ecopages/jsx';
 import { cx } from '@/lib/cx';
 import { RuiIconPlus } from '@/lib/icons';
-import { RuiAttachmentGroup } from '../attachment/attachment';
 import { RuiAttachmentList as RuiAttachmentListElement, type RuiAttachmentListProps } from './attachment-list.script';
 
 /**
  * The files of a form's file input, with their uploads. Place it in the form, such as in `RuiComposerAttachments`.
+ *
+ * @remarks The list is a plain `<ul>`: `RuiAttachmentGroup` has a place for children, which a view around this one empties when
+ * it hydrates.
  *
  * @cssclass rui-attachment-list - Host.
  * @cssclass rui-attachment-list__message - Refused files.
@@ -23,7 +25,7 @@ export function RuiAttachmentList({
 			prop:uploadTexts={uploadTexts}
 			class={cx('rui-attachment-list', className)}
 		>
-			<RuiAttachmentGroup data-ref="list" />
+			<ul class="rui-attachment-group" data-ref="list" role="list" />
 			<p class="rui-attachment-list__message" data-ref="message" role="status" />
 		</RuiAttachmentListElement>
 	);
