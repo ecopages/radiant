@@ -88,7 +88,7 @@ if (container instanceof HTMLElement) {
 }
 ```
 
-If the target does not contain hydration markers, counting those inside nested custom elements, the runtime falls back to a normal client render.
+If the target does not hold the root nodes of the view, the runtime falls back to a normal client render. It does the same for markup without hydration markers that has an attribute on a plain element, such as a loading placeholder with a class. Other content that differs is corrected in place.
 
 On hydration, a `ref` callback receives the server node that was adopted, never a clone. See [Refs](/docs/jsx/authoring#refs).
 

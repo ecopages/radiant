@@ -541,7 +541,7 @@ flowchart TD
 	Fallback --> Out
 ```
 
-Hydrated SSR adds binding markers so `hydrate(...)` can attach listeners and dynamic parts without rebuilding the existing DOM tree. A page root with no marker of its own can also reconnect when a nested element already owns its content through its own client root, such as a custom element or an island root (it hydrated or rendered itself, possibly updating since) and the page's static markup still matches; otherwise the marker requirement remains.
+Hydrated SSR adds binding markers so `hydrate(...)` can attach listeners and dynamic parts without rebuilding the existing DOM tree. A view without a binding on an element leaves no marker, and reconnects all the same when the target can be its server markup: it holds as many root nodes as the view, and no attribute on a plain element, because the server writes a marker with each. Other content, such as a loading placeholder with a class, is rendered anew.
 
 Property bindings are client-only in generic JSX SSR. A `prop:*` value may be an object, function, DOM node, or framework instance, so JSX emits a hydration marker but does not stringify the value into HTML. If a custom element's pre-hydration state matters, represent that state through a reflected/serializable attribute or the owning framework's SSR bridge, and keep the custom element's default aligned with the server output.
 
@@ -614,7 +614,6 @@ An async component whose element is created but never rendered fails silently, a
 | ----------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------- |
 | Single template (`<section>...</section>`)                                                            | Template hydration | Reconnects attribute and child parts in place                                                     |
 | Custom element not defined yet, or one that takes a Children Value, with DOM children in the template | Client render      | Its server content may be its own render; a defined element that takes DOM children hydrates them |
-| Single template with no marker, around an element that owns its content through its own client root   | Template hydration | Only when the static markup matches and the template puts nothing inside that element             |
 | Iterable / fragment (`<>...</>`)                                                                      | Iterable hydration | Hydrates each child into the mounted ownership tree                                               |
 | Reactive wrapper around either shape                                                                  | Inner snapshot     | Reconnects the current value, then subscribes                                                     |
 | Anything else                                                                                         | Client render      | Full mount; leftover SSR markers are replaced                                                     |
@@ -670,7 +669,7 @@ flowchart TD
 
 **2. Index contract.** `hydration-bindings.ts` owns the marker prefix, descriptor format, index advancement, and DOM walks. Iterable hydration advances `nextBindingIndex` with `countHydrationMarkers(...)` per child. Each recovered child template then calls `planTemplateHydrationIndices(template, bindingBaseIndex)` so fragment siblings stay aligned with the same global namespace. A reactive child takes no indexes from its parent's namespace: its snapshot starts a namespace of its own at `0`, on the server and on the client.
 
-**3. Recover.** `hydrate(...)` dispatches on root shape as in [Hydration Root Shapes](#hydration-root-shapes). A markerless page root may use a nested element that owns its content through its own client root as its recovery signal when its static markup matches. Failed recovery disposes any parts that already subscribed, then falls back to a full client render.
+**3. Recover.** `hydrate(...)` dispatches on root shape as in [Hydration Root Shapes](#hydration-root-shapes). A view without a binding has no markers, and its nodes are matched by their structure alone. Failed recovery disposes any parts that already subscribed, then falls back to a full client render.
 
 Raw-text children (`style`, `script`, `xmp`, `iframe`, `noembed`, and `noframes`) are text-content parts on the client, so signal values stay live without comment anchors. String SSR joins their child values before escaping, then escapes the joined text once for the context the browser parses it in:
 
