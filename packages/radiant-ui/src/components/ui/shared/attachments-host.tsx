@@ -109,6 +109,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		onChange: (attachments) => this.onAttachmentsChange(attachments),
 		onReject: (rejected) => {
 			this.rejected = rejected;
+			this.findInput()?.form?.addEventListener('reset', this.onFormReset);
 			this.showMessage(rejected.map((rejection) => this.describe(rejection)).join(' '));
 			this.rejectEvent.emit({ rejected });
 		},
@@ -118,6 +119,18 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	private shown: readonly Attachment[] = [];
 	/** The files that were refused last. */
 	private rejected: readonly RuiFileRejection[] = [];
+
+	/**
+	 * @remarks
+	 * On the form itself, because a reset does not leave a shadow root. A later listener can still prevent it, and the app
+	 * can add files right after it, hence the timeout.
+	 */
+	private readonly onFormReset = (event: Event): void => {
+		const { rejected } = this;
+		setTimeout(() => {
+			if (!event.defaultPrevented && rejected === this.rejected) this.showMessage('');
+		}, 0);
+	};
 
 	protected abstract findInput(): HTMLInputElement | null;
 	protected abstract findDropTarget(): HTMLElement | null;
@@ -185,16 +198,6 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	@onUpdated(['removeLabel', 'locale', 'uploadTexts'])
 	onPresentationUpdated(): void {
 		this.renderList();
-	}
-
-	/** @remarks A later listener can still prevent the reset, and the app can add files right after it, hence the timeout. */
-	@onEvent({ document: true, type: 'reset', options: { capture: true } })
-	onFormReset(event: Event): void {
-		if (event.target !== this.findInput()?.form) return;
-		const { rejected } = this;
-		setTimeout(() => {
-			if (!event.defaultPrevented && rejected === this.rejected) this.showMessage('');
-		}, 0);
 	}
 
 	@onEvent({ selector: '[data-file-remove]', type: 'click' })

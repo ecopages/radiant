@@ -183,6 +183,24 @@ describe('rui-file-upload', () => {
 		expect(message()).toContain('other.zip is larger than');
 	});
 
+	it('drops the message about a refused file with a reset in a shadow root', async () => {
+		const outer = document.createElement('div');
+		document.body.append(outer);
+		const shadow = outer.attachShadow({ mode: 'open' });
+		createRoot(shadow as unknown as HTMLElement).render(
+			<form>
+				<RuiFileUpload name="docs" maxSize={5} />
+			</form>,
+		);
+		await settled();
+		choose(shadow.querySelector('input')!, file('big.zip', 9));
+		const message = shadow.querySelector('[role="status"]')!;
+		expect(message.textContent).toContain('big.zip is larger than');
+		shadow.querySelector('form')!.reset();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(message.textContent).toBe('');
+	});
+
 	it('shows that files are over the drop area, and nothing else', async () => {
 		const { host } = await mount();
 		const area = host.querySelector<HTMLElement>('[data-ref="dropzone"]')!;
