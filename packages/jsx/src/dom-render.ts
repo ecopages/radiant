@@ -15,13 +15,18 @@ import {
 	unwrapKeyedValue,
 	withKeys,
 } from './dom-render/runtime-helpers.ts';
-import type { DeferredPropertyBinding, MountedRangeContent, MountedRoot } from './dom-render/types.ts';
+import type {
+	DeferredPropertyBinding,
+	MountedRangeContent,
+	MountedRoot,
+	TemplateInstance,
+} from './dom-render/types.ts';
 
 export { pauseSubscriptions, resumeSubscriptions } from './dom-render/runtime-helpers.ts';
 import { containsHydrationMarker } from './hydration/hydration-bindings.ts';
 import { isCustomElementSubtreeRoot } from './hydration/hydration-subtree-policy.ts';
 import { isIterableRenderable } from './types/renderable-guards.ts';
-import type { JsxRenderable } from './types/index.ts';
+import type { JsxRenderable, TemplateResultLike } from './types/index.ts';
 
 /**
  * Per-root render state.
@@ -116,8 +121,9 @@ export function hydrate(element: JsxRenderable, target: HTMLElement): void {
  * wrappers are unwrapped by the caller before this runs.
  *
  * @remarks A view without a binding on an element leaves no marker, so markers cannot tell server output from other
- * content. Without one, the target must hold as many nodes as the template has. Content that differs is corrected,
- * as it is with markers.
+ * content, such as a loading placeholder. Without one, content the server cannot have written for this view is
+ * rendered anew: another number of root nodes, or an attribute on a plain element, which always comes with a marker.
+ * Anything else that differs is corrected, as it is with markers.
  *
  * @returns The reconnected range content, or `undefined` when the DOM cannot be recovered.
  */
@@ -127,33 +133,60 @@ function reconnectSsrRoot(
 	deferredProperties: DeferredPropertyBinding[],
 ): MountedRangeContent | undefined {
 	const nextValue = unwrapKeyedValue(element);
-	const { firstChild } = target;
+	const hasMarkers = containsHydrationMarker(target, true);
 
-	if (!firstChild) {
+	if (!target.firstChild || (!hasMarkers && hasPlainAttribute(target))) {
 		return undefined;
 	}
 
 	if (isTemplateResultLike(nextValue)) {
-		const { rootLocalName } = nextValue;
-
-		if (
-			fillsRenderedElement(nextValue) ||
-			(rootLocalName && !isServerRenderingOf(nextValue, [firstChild])) ||
-			(target.childNodes.length !== countHydratedRangeNodes(nextValue) && !containsHydrationMarker(target, true))
-		) {
-			return undefined;
-		}
-
-		const layout = isCustomElementSubtreeRoot(rootLocalName ?? '')
-			? layOutCustomElement(nextValue, firstChild as Element)
-			: undefined;
-		const instance = hydrateTemplateInstance(nextValue, target, deferredProperties, { layout });
+		const instance = reconnectRootTemplate(nextValue, target, deferredProperties, hasMarkers);
 		return instance ? { instance, kind: 'template' } : undefined;
 	}
 
 	return isIterableRenderable(nextValue)
 		? hydrateIterableRoot(nextValue, target, deferredProperties, { rootTarget: target })
 		: undefined;
+}
+
+function reconnectRootTemplate(
+	template: TemplateResultLike,
+	target: HTMLElement,
+	deferredProperties: DeferredPropertyBinding[],
+	hasMarkers: boolean,
+): TemplateInstance | undefined {
+	const { rootLocalName } = template;
+	const firstChild = target.firstChild!;
+
+	if (
+		fillsRenderedElement(template) ||
+		(rootLocalName && !isServerRenderingOf(template, [firstChild])) ||
+		(!hasMarkers && target.childNodes.length !== countHydratedRangeNodes(template))
+	) {
+		return undefined;
+	}
+
+	const isCustomElement = isCustomElementSubtreeRoot(rootLocalName ?? '');
+	const layout = isCustomElement ? layOutCustomElement(template, firstChild as Element) : undefined;
+	if (isCustomElement && !layout && !hasMarkers) return undefined;
+
+	return hydrateTemplateInstance(template, target, deferredProperties, { layout });
+}
+
+/**
+ * Whether an element inside `target` has an attribute that did not come from an element that owns its content.
+ *
+ * @remarks A custom element and an element with its own client root set their attributes and content themselves. A
+ * script is not part of the view, as in {@link hydrateIterableRoot}.
+ */
+function hasPlainAttribute(target: Element): boolean {
+	return Array.from(target.children).some(
+		(child) =>
+			child.localName !== 'script' &&
+			!isCustomElementSubtreeRoot(child.localName) &&
+			!ROOT_RENDER_STATE.has(child as HTMLElement) &&
+			(child.attributes.length > 0 || hasPlainAttribute(child)),
+	);
 }
 
 function getOrCreateMountedRoot(target: HTMLElement): MountedRoot {

@@ -541,7 +541,7 @@ flowchart TD
 	Fallback --> Out
 ```
 
-Hydrated SSR adds binding markers so `hydrate(...)` can attach listeners and dynamic parts without rebuilding the existing DOM tree. A view without a binding on an element leaves no marker, and reconnects all the same when the target holds as many root nodes as the view.
+Hydrated SSR adds binding markers so `hydrate(...)` can attach listeners and dynamic parts without rebuilding the existing DOM tree. A view without a binding on an element leaves no marker, and reconnects all the same when the target can be its server markup: it holds as many root nodes as the view, and no attribute on a plain element, because the server writes a marker with each. Other content, such as a loading placeholder with a class, is rendered anew.
 
 Property bindings are client-only in generic JSX SSR. A `prop:*` value may be an object, function, DOM node, or framework instance, so JSX emits a hydration marker but does not stringify the value into HTML. If a custom element's pre-hydration state matters, represent that state through a reflected/serializable attribute or the owning framework's SSR bridge, and keep the custom element's default aligned with the server output.
 

@@ -1904,7 +1904,7 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		expect(end.compareDocumentPosition(serverItem as Node)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
 	});
 
-	test('hydrate keeps an element without hydration markers and corrects its content', async () => {
+	test('hydrate performs a full rerender when the target has no hydration markers', async () => {
 		const [{ jsx }, { createRoot }] = await Promise.all([loadJsxRuntime(), loadJsxModule()]);
 		const container = document.createElement('div');
 		const root = createRoot(container);
@@ -1916,7 +1916,7 @@ describe('Radiant JSX DOM reconciliation behavior', () => {
 		root.hydrate(renderView('beta'));
 
 		const hydratedButton = container.querySelector('button');
-		expect(hydratedButton).toBe(serverButton);
+		expect(hydratedButton).not.toBe(serverButton);
 		expect(container.innerHTML).toBe('<button class="action">beta</button>');
 	});
 

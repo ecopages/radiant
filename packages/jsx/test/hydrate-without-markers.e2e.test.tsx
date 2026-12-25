@@ -69,6 +69,25 @@ describe('hydrating a view that has no binding of its own', () => {
 		expect(field.value).toBe('typed');
 	});
 
+	test('drops an attribute the next view does not have when it hydrates the same target again', () => {
+		const container = mount('');
+		const view = (props: object) => jsxs(Fragment, { children: [jsx('p', { ...props, children: 'x' })] });
+		const root = createRoot(container);
+		root.render(view({ title: 'old' }));
+		root.hydrate(view({}));
+		expect(withoutComments(container.innerHTML)).toBe('<p>x</p>');
+	});
+
+	test('keeps an element whose content has its own client root, with the attributes it set', () => {
+		const container = mount('<main><div></div></main>');
+		const island = container.querySelector('div')!;
+		createRoot(island).render(jsx('p', { class: 'own', children: 'own' }));
+		island.className = 'ready';
+		createRoot(container).hydrate(main(jsx('div', {})));
+		expect(container.querySelector('div')).toBe(island);
+		expect(island.outerHTML.replace(/<!--.*?-->/g, '')).toBe('<div class="ready"><p class="own">own</p></div>');
+	});
+
 	test('follows a signal after it hydrated', () => {
 		const name = state('Ada');
 		const view = () => main('Hello ', name, fields());
@@ -100,6 +119,23 @@ describe('hydrating a view that has no binding of its own', () => {
 			'attributes the server did not write',
 			'<main><b>x</b></main>',
 			() => main(jsx('b', { title: 'new', children: 'x' })),
+		],
+		['a placeholder with a class', '<div class="spinner">Loading</div>', () => jsx('div', { children: fields() })],
+		['a hidden placeholder', '<div hidden aria-busy="true"></div>', () => jsx('div', { children: fields() })],
+		[
+			'a placeholder with a nested element',
+			'<div><p class="bar">Loading</p></div>',
+			() => jsx('div', { children: jsx('p', { children: 'Ready' }) }),
+		],
+		[
+			'a placeholder in a fragment',
+			'<p class="bar">1</p>',
+			() => jsxs(Fragment, { children: [jsx('p', { children: '1' })] }),
+		],
+		[
+			'a custom element that has no children on the client',
+			`<${FIELDS}><p>old</p></${FIELDS}>`,
+			() => jsx(FIELDS, {}),
 		],
 		['text in place of an element', 'old', () => main('new')],
 	])('shows the content of the client over %s', (_name, html, view) => {
