@@ -155,7 +155,7 @@ for (const entry of form.getAll('files')) {
 }
 ```
 
-Check type and size there as well. Delete uploads that no message used after a day: people close the page.
+Check type and size there as well. Delete uploads that no message used after a day: people close the page, or stop an upload just as it ends.
 
 ## After the send
 
@@ -279,7 +279,7 @@ The two buttons take each other's place at once, so ignore the second half of a 
 
 - `RuiAttachmentInput` is a native input: Tab reaches it, and Enter or Space opens the dialog.
 - A screen reader hears refused files, and the outcome of each upload. It does not hear each step of the progress.
-- After a removal, focus moves to the next file, or to the input. After trying again, it moves to the remove button of that file, and after stopping to the button that tries again.
+- After a removal, focus moves to the next file, or to the input. After trying again, it moves to the remove button of that file, and after stopping to the button that tries again. When an upload ends by itself while its stop button has focus, focus moves to the file, or to the button that tries again after a failure.
 - The pictures are decoration, since the name is next to them.
 
 ## API
@@ -329,4 +329,4 @@ The two buttons take each other's place at once, so ignore the second half of a 
 
 The host sets `data-dragging` on the form while files are over it. A composer is highlighted then; style your own form with it.
 
-Out of the page, the uploads stop and the files wait. They start anew if the list comes back. Moving it in the page does not stop them.
+Out of the page, the uploads stop and the files wait. They start anew if the list comes back; those of `startUploads()` wait for the next call. Moving it in the page does not stop them.

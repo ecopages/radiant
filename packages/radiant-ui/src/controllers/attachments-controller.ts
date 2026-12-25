@@ -117,7 +117,7 @@ let lastId = 0;
  * file under the name of the input. A send that skips the validity, such as `form.submit()` or a `formnovalidate`
  * button, has the value where there is one and else the file.
  *
- * `destroy()` stops the uploads that run; `attach()` and `sync()` start them anew. While detached, an input whose files have values
+ * `destroy()` stops the uploads that run; `attach()` and `sync()` start them anew, except those of a `startUploads()`. While detached, an input whose files have values
  * blocks its form, which would otherwise send the files themselves.
  */
 export class AttachmentsController implements Controller {
@@ -193,8 +193,7 @@ export class AttachmentsController implements Controller {
 	stop(id: string): void {
 		const entry = this.entries.find(({ attachment }) => attachment.id === id);
 		if (!entry || (!entry.run && !isPending(entry))) return;
-		this.interrupt(entry, 'stopped');
-		entry.queued = false;
+		this.interrupt([entry], 'stopped');
 		this.commit();
 		this.notify();
 	}
@@ -218,7 +217,7 @@ export class AttachmentsController implements Controller {
 	 * attached, or is destroyed meanwhile.
 	 *
 	 * An aborted `signal` resolves it with `false`. The uploads stop with it, unless another call still waits for them or
-	 * they did not need a call to start.
+	 * they did not need a call to start. A host that comes back does not start them again either: the next call does.
 	 */
 	startUploads({ signal }: AttachmentStartOptions = {}): Promise<boolean> {
 		if (!this.listeners || signal?.aborted) return Promise.resolve(false);
@@ -264,10 +263,11 @@ export class AttachmentsController implements Controller {
 
 	destroy(): void {
 		this.pause();
-		for (const entry of this.entries) {
-			if (entry.run) this.interrupt(entry, 'waiting');
-			this.release(entry);
-		}
+		const forCall = this.entries.filter((entry) => entry.forCall && entry.queued);
+		const running = this.entries.filter((entry) => entry.run && !forCall.includes(entry));
+		this.interrupt(forCall, 'waiting');
+		this.interrupt(running, 'waiting', { isQueued: true });
+		for (const entry of this.entries) this.release(entry);
 		this.emitted = [];
 		this.endCalls(false);
 	}
@@ -282,14 +282,10 @@ export class AttachmentsController implements Controller {
 	private abortCall(call: UploadCall): void {
 		this.calls.delete(call);
 		call.resolve(false);
-		if (this.calls.size > 0) return;
+		if (this.calls.size > 0 || !this.isManual()) return;
 		const stopped = this.entries.filter((entry) => entry.forCall && entry.queued);
 		if (stopped.length === 0) return;
-		for (const entry of stopped) {
-			this.interrupt(entry, 'waiting');
-			entry.queued = this.isStarted();
-			entry.forCall = false;
-		}
+		this.interrupt(stopped, 'waiting');
 		this.commit();
 		this.notify();
 	}
@@ -300,11 +296,16 @@ export class AttachmentsController implements Controller {
 		entry.forCall = true;
 	}
 
-	private interrupt(entry: Entry, state: 'waiting' | 'stopped'): void {
-		const { run } = entry;
-		entry.run = null;
-		this.update(entry, { state, progress: null });
-		run?.abort();
+	/** @remarks The entries change before any signal, because a listener of the app can change the list, which starts what waits. */
+	private interrupt(entries: readonly Entry[], state: 'waiting' | 'stopped', { isQueued = false } = {}): void {
+		const runs = entries.map(({ run }) => run);
+		for (const entry of entries) {
+			entry.run = null;
+			entry.queued = isQueued;
+			entry.forCall = false;
+			this.update(entry, { state, progress: null });
+		}
+		for (const run of runs) run?.abort();
 	}
 
 	private listen(root: Node): void {
@@ -486,6 +487,7 @@ export class AttachmentsController implements Controller {
 		const hasUpload = Boolean(this.config.getUpload?.());
 		for (const entry of this.entries) {
 			const { state, value } = entry.attachment;
+			if (!this.isManual()) entry.forCall = false;
 			if (hasUpload && state === 'done' && value === null) {
 				this.update(entry, { state: 'waiting' });
 				this.queueStarted(entry);
@@ -528,11 +530,16 @@ export class AttachmentsController implements Controller {
 		if (!isBusy) this.endCalls(this.entries.every(({ attachment }) => attachment.state === 'done'));
 	}
 
+	/** @remarks Looks at the list anew for each file, because `upload` can change it. */
 	private startNext(): void {
 		const upload = this.config.getUpload?.();
 		if (!upload) return;
-		const free = (this.config.getParallel?.() ?? DEFAULT_PARALLEL) - this.entries.filter(({ run }) => run).length;
-		for (const entry of this.entries.filter(isPending).slice(0, Math.max(0, free))) this.start(entry, upload);
+		const parallel = this.config.getParallel?.() ?? DEFAULT_PARALLEL;
+		while (this.listeners) {
+			const next = this.entries.find(isPending);
+			if (!next || this.entries.filter(({ run }) => run).length >= parallel) return;
+			this.start(next, upload);
+		}
 	}
 
 	/** @remarks An upload whose file was removed can still report and settle, so each checks that it is the current one. */

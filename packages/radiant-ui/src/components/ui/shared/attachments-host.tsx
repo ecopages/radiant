@@ -241,14 +241,12 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		(buttons[Math.min(index, buttons.length - 1)] ?? this.findInput())?.focus();
 	}
 
-	/** @remarks The button goes away with the upload, so focus moves to the one that starts it again. */
 	@onEvent({ selector: '[data-file-stop]', type: 'click' })
 	onStopClick(event: PointerEvent): void {
-		const { id, item } = this.locate(event);
+		const { id } = this.locate(event);
 		if (this.isSecondPress(event, id)) return;
 		this.lastPress = { id, time: event.timeStamp };
 		this.controller.stop(id);
-		item.querySelector<HTMLElement>('[data-file-retry]')?.focus();
 	}
 
 	/** @remarks The button goes away with the failure, so focus moves to the one next to it. */
@@ -324,7 +322,12 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		if (this.messageTarget) this.messageTarget.textContent = text;
 	}
 
-	/** @remarks A stop button with focus goes away when its upload ends, so focus moves to the remove button beside it. */
+	/**
+	 * @remarks
+	 * A stop button with focus goes away when its upload ends. Focus moves to the button that tries again, or else to the
+	 * file itself: on the remove button, an Enter meant for the stop button would delete the file. It is read from the
+	 * root, since `:focus` matches nothing while the window is in the background.
+	 */
 	protected renderList(): void {
 		const list = this.listTarget;
 		if (!list) return;
@@ -332,10 +335,16 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 			this.listRoot = { list, root: createRoot(list) };
 		}
 		const { attachments } = this;
-		const item = list.querySelector('[data-file-stop]:focus')?.closest('[data-file]');
+		const root = this.getRootNode() as Document | ShadowRoot;
+		const focused = root.activeElement;
+		const item =
+			focused?.matches('[data-file-stop]') && list.contains(focused)
+				? focused.closest<HTMLElement>('[data-file]')
+				: null;
 		this.listRoot.root.render(attachments.map((attachment) => this.renderItem(attachment)));
-		if (item?.isConnected && !item.matches(':focus-within')) {
-			item.querySelector<HTMLElement>('[data-file-remove]')?.focus();
+		if (item?.isConnected && !item.contains(root.activeElement)) {
+			item.tabIndex = -1;
+			(item.querySelector<HTMLElement>('[data-file-retry]') ?? item).focus();
 		}
 	}
 

@@ -44,7 +44,8 @@ export type RuiAttachmentListProps = AttachmentsHostProps & {
  * @remarks
  * Listen to `input` or `change` of the form, which follow a choice, a drop, a paste, a removal and the end of an upload.
  *
- * Out of the page, the uploads stop and the files wait. They start anew if the element comes back.
+ * Out of the page, the uploads stop and the files wait. They start anew if the element comes back; those of
+ * `startUploads()` wait for the next call.
  */
 @customElement('rui-attachment-list')
 export class RuiAttachmentList extends AttachmentsHostElement {

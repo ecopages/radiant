@@ -73,7 +73,8 @@ registerCatalogControl('rui-file-upload', {
  * Read `files` or `attachments` on the input's `input` or `change`, which bubble and also follow a removal and the end of
  * an upload. In a `RuiField` the value is an array of `File`, or of strings with `upload`, which is a property.
  *
- * Out of the page, the uploads stop and the files wait. They start anew if the element comes back.
+ * Out of the page, the uploads stop and the files wait. They start anew if the element comes back; those of
+ * `startUploads()` wait for the next call.
  *
  * @cssprop --rui-file-upload-surface - Drop area background. Default: `--background`.
  * @cssprop --rui-file-upload-surface-active - While files are over it. Default: `--primary-container`.

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	createAttachmentsController,
 	type Attachment,
+	type AttachmentUpload,
 	type AttachmentUploadOptions,
 	type AttachmentsControllerConfig,
 } from './attachments-controller';
@@ -252,6 +253,28 @@ describe('AttachmentsController', () => {
 			expect(form.checkValidity()).toBe(true);
 		});
 
+		it('does not start a stopped file again when a listener on its signal changes the list', () => {
+			const { controller, find, names, states } = withUpload({ config: { getParallel: () => 1 } });
+			controller.add([file('a')]);
+			find('a').signal.addEventListener('abort', () => controller.add([file('b')]));
+			controller.stop(controller.attachments[0].id);
+			expect(names()).toEqual(['a', 'b']);
+			expect(states()).toEqual(['a stopped', 'b uploading']);
+		});
+
+		it('starts no further upload when the first one takes the files out', () => {
+			const started: string[] = [];
+			const upload: AttachmentUpload = ({ name }) => {
+				started.push(name);
+				controller.clear();
+				return new Promise(() => {});
+			};
+			const { controller } = mount({ config: { getUpload: () => upload } as never });
+			controller.add([file('a'), file('b')]);
+			expect(started).toEqual(['a']);
+			expect(controller.attachments).toEqual([]);
+		});
+
 		it('stops a file that waits for its turn, and no file that is done', async () => {
 			const { controller, find, names, states } = withUpload({ config: { getParallel: () => 1 } });
 			controller.add([file('a'), file('b')]);
@@ -431,7 +454,7 @@ describe('AttachmentsController', () => {
 			expect(await manual().controller.startUploads()).toBe(true);
 		});
 
-		it('holds an interrupted upload back, and starts it again with the host', async () => {
+		it('puts the files back when the host leaves, and starts them with the next call', async () => {
 			const { controller, form, disconnect, connect, find, names } = manual();
 			controller.add([file('a')]);
 			const started = controller.startUploads();
@@ -443,7 +466,44 @@ describe('AttachmentsController', () => {
 			expect(form.checkValidity()).toBe(false);
 
 			connect();
+			expect(names()).toEqual(['a']);
+			expect(form.checkValidity()).toBe(true);
+			const send = new AbortController();
+			const next = controller.startUploads({ signal: send.signal });
 			expect(names()).toEqual(['a', 'a']);
+			send.abort();
+			expect(await next).toBe(false);
+			expect(find('a').signal.aborted).toBe(true);
+		});
+
+		it('starts nothing again when a listener on the signal of an upload changes the list', async () => {
+			const { controller, form, find, names, states } = manual();
+			controller.add([file('a'), file('b')]);
+			const send = new AbortController();
+			const started = controller.startUploads({ signal: send.signal });
+			find('a').signal.addEventListener('abort', () => controller.add([file('c')]));
+			send.abort();
+			expect(await started).toBe(false);
+			expect(names()).toEqual(['a', 'b']);
+			expect(states()).toEqual(['a waiting', 'b waiting', 'c waiting']);
+			expect(form.checkValidity()).toBe(true);
+		});
+
+		it('lets the uploads go on when they stop being started by hand before the abort', async () => {
+			let isManual = true;
+			const { controller, find, names, states } = withUpload({ config: { getManual: () => isManual } });
+			controller.add([file('a')]);
+			const send = new AbortController();
+			const started = controller.startUploads({ signal: send.signal });
+			isManual = false;
+			controller.sync();
+			send.abort();
+			expect(await started).toBe(false);
+			expect(find('a').signal.aborted).toBe(false);
+			isManual = true;
+			void controller.startUploads();
+			expect(names()).toEqual(['a']);
+			expect(states()).toEqual(['a uploading']);
 		});
 	});
 

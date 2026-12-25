@@ -304,14 +304,45 @@ describe('RuiAttachmentList in a composer', () => {
 		});
 	});
 
-	it('moves focus from a stop button to the remove button when the upload ends', async () => {
+	it('moves focus from a stop button to the file when the upload ends, where Enter does nothing', async () => {
+		const { upload, ends } = createUpload();
+		const { container, names, input, paste } = await mount({ upload });
+		await paste(file('a.txt'));
+		container.querySelector<HTMLElement>('[aria-label="Stop upload: a.txt"]')!.focus();
+		input.disabled = true;
+		ends.get('a.txt')!.resolve('key-a');
+		await settle();
+		expect(document.activeElement).toBe(container.querySelector('.rui-attachment'));
+		await userEvent.keyboard('{Enter}');
+		expect(names()).toEqual(['a.txt']);
+	});
+
+	it('moves focus from a stop button to the one that tries again when the upload fails', async () => {
 		const { upload, ends } = createUpload();
 		const { container, paste } = await mount({ upload });
 		await paste(file('a.txt'));
 		container.querySelector<HTMLElement>('[aria-label="Stop upload: a.txt"]')!.focus();
+		ends.get('a.txt')!.reject(new Error('No'));
+		await settle();
+		expect(document.activeElement!.getAttribute('aria-label')).toBe('Try again: a.txt');
+	});
+
+	it('keeps focus on the file while the window is in the background, where `:focus` matches nothing', async () => {
+		const { upload, ends } = createUpload();
+		const { container, paste } = await mount({ upload });
+		await paste(file('a.txt'));
+		container.querySelector<HTMLElement>('[aria-label="Stop upload: a.txt"]')!.focus();
+		const { matches, querySelector } = Element.prototype;
+		vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+			return !selector.includes(':focus') && matches.call(this, selector);
+		});
+		vi.spyOn(Element.prototype, 'querySelector').mockImplementation(function (this: Element, selector: string) {
+			return selector.includes(':focus') ? null : querySelector.call(this, selector);
+		});
 		ends.get('a.txt')!.resolve('key-a');
 		await settle();
-		expect(document.activeElement!.getAttribute('aria-label')).toBe('Remove a.txt');
+		vi.restoreAllMocks();
+		expect(document.activeElement).toBe(container.querySelector('.rui-attachment'));
 	});
 
 	it('stops the uploads of a send with the signal of that send', async () => {
