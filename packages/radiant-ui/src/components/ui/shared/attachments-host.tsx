@@ -109,7 +109,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		onChange: (attachments) => this.onAttachmentsChange(attachments),
 		onReject: (rejected) => {
 			this.rejected = rejected;
-			this.findInput()?.form?.addEventListener('reset', this.onFormReset);
+			this.listenToForm();
 			this.showMessage(rejected.map((rejection) => this.describe(rejection)).join(' '));
 			this.rejectEvent.emit({ rejected });
 		},
@@ -119,6 +119,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	private shown: readonly Attachment[] = [];
 	/** The files that were refused last. */
 	private rejected: readonly RuiFileRejection[] = [];
+	private form: HTMLFormElement | null = null;
 
 	/**
 	 * @remarks
@@ -131,6 +132,18 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 			if (!event.defaultPrevented && rejected === this.rejected) this.showMessage('');
 		}, 0);
 	};
+
+	constructor() {
+		super();
+		this.registerCleanupCallback(() => this.listenToForm(null));
+	}
+
+	private listenToForm(form = this.findInput()?.form ?? null): void {
+		if (form === this.form) return;
+		this.form?.removeEventListener('reset', this.onFormReset);
+		form?.addEventListener('reset', this.onFormReset);
+		this.form = form;
+	}
 
 	protected abstract findInput(): HTMLInputElement | null;
 	protected abstract findDropTarget(): HTMLElement | null;
@@ -153,6 +166,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	protected override onConnected(): void {
 		this.announcer.prepare();
 		this.controller.sync();
+		this.listenToForm();
 		this.renderList();
 	}
 
