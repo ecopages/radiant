@@ -135,6 +135,7 @@ composer.addEventListener('rui-stop', () => sending.abort());
 `signal` is optional. When it is aborted, `startUploads()` gives `false`, the uploads the call started stop, and their files wait again for the next send. It leaves alone:
 
 - uploads that another call still waits for,
+- with `manual`, a file the person tried again before the send,
 - without `manual`, uploads that already run.
 
 ## On the server
@@ -216,7 +217,7 @@ export class MyFiles extends RadiantElement {
 		const index = this.files.findIndex((file) => file.id === id);
 		this.attachments.remove(id);
 		await this.updateComplete;
-		const buttons = this.querySelectorAll('button');
+		const buttons = this.querySelectorAll<HTMLElement>('[data-remove]');
 		(buttons[Math.min(index, buttons.length - 1)] ?? this.querySelector('input'))?.focus();
 	}
 
@@ -230,6 +231,7 @@ export class MyFiles extends RadiantElement {
 							{file.name}
 							<button
 								type="button"
+								data-remove
 								aria-label={`Remove ${file.name}`}
 								on:click={() => this.removeFile(id)}
 							>
@@ -261,7 +263,7 @@ Draw each file with an [attachment](/docs/data-display/attachment). Its buttons 
 		state === 'stopped' || state === 'error' ? (
 			<RuiAttachmentRetry label={`Try again: ${file.name}`} on:click={() => this.attachments.retry(id)} />
 		) : null,
-		<RuiAttachmentRemove label={`Remove ${file.name}`} on:click={() => this.removeFile(id)} />,
+		<RuiAttachmentRemove label={`Remove ${file.name}`} data-remove on:click={() => this.removeFile(id)} />,
 	]}
 />
 ```
@@ -271,8 +273,8 @@ The two buttons take each other's place at once, so ignore the second half of a 
 ## Accessibility
 
 - `RuiAttachmentInput` is a native input: Tab reaches it, and Enter or Space opens the dialog.
-- A screen reader hears refused files, and the outcome of each upload. It does not hear each step of the progress.
-- After a removal, focus moves to the next file, or to the input. After trying again, it moves to the remove button of that file, and after stopping to the button that tries again. When an upload ends by itself while its stop button has focus, focus moves to the file, or to the button that tries again after a failure.
+- A screen reader hears refused files, and the outcome of each upload, also when it was stopped. It does not hear each step of the progress.
+- After a removal, focus moves to the next file, or to the input. After trying again, it moves to the remove button of that file, or to the file while the input is disabled, and after stopping to the button that tries again. When an upload ends by itself while its stop button has focus, focus moves to the file, or to the button that tries again after a failure.
 - The pictures are decoration, since the name is next to them.
 
 ## API

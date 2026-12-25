@@ -248,13 +248,13 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		this.controller.stop(id);
 	}
 
-	/** @remarks The button goes away with the failure, so focus moves to the one next to it. */
+	/** @remarks The button goes away, so focus moves to the one next to it, or to the file where the input is disabled. */
 	@onEvent({ selector: '[data-file-retry]', type: 'click' })
 	onRetryClick(event: PointerEvent): void {
 		const { id, item } = this.locate(event);
 		if (this.isSecondPress(event, id)) return;
 		this.lastPress = { id, time: event.timeStamp };
-		item.querySelector<HTMLElement>('[data-file-remove]')?.focus();
+		focusFile(item, this.isDisabled() ? null : item.querySelector<HTMLElement>('[data-file-remove]:enabled'));
 		this.controller.retry(id);
 	}
 
@@ -265,7 +265,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	}
 
 	/**
-	 * Whether this is the second half of a double press on a button of the file that went away with the first half.
+	 * Whether this belongs to a double or triple press on a button of the file that went away with the first part.
 	 *
 	 * @remarks
 	 * Stop and try again take each other's place at once, so a double click lands on the other one, and focus moves on, so
@@ -275,7 +275,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 	private isSecondPress(event: PointerEvent, id: string): boolean {
 		if (this.lastPress.id !== id) return false;
 		return event.pointerType === 'mouse'
-			? event.detail === 2
+			? event.detail > 1
 			: event.timeStamp - this.lastPress.time < DOUBLE_PRESS_MS;
 	}
 
@@ -293,7 +293,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 		this.renderList();
 		if (!this.upload) return;
 		for (const { id, file, state, error } of attachments) {
-			const isOutcome = state === 'done' || state === 'error';
+			const isOutcome = state === 'done' || canRetry(state);
 			if (isOutcome && before.get(id)?.state !== state) {
 				this.announcer.announce(`${file.name}: ${this.uploadText(state, file, error)}`);
 			}
@@ -342,8 +342,7 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 				: null;
 		this.listRoot.root.render(attachments.map((attachment) => this.renderItem(attachment)));
 		if (item?.isConnected && !item.contains(root.activeElement)) {
-			item.tabIndex = -1;
-			(item.querySelector<HTMLElement>('[data-file-retry]') ?? item).focus();
+			focusFile(item, item.querySelector<HTMLElement>('[data-file-retry]'));
 		}
 	}
 
@@ -369,7 +368,10 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 				actions={
 					<>
 						{state === 'uploading' ? (
-							<RuiAttachmentStop label={`${this.uploadText('stop', file)}: ${file.name}`} data-file-stop />
+							<RuiAttachmentStop
+								label={`${this.uploadText('stop', file)}: ${file.name}`}
+								data-file-stop
+							/>
 						) : null}
 						{state && canRetry(state) ? (
 							<RuiAttachmentRetry label={`${retry}: ${file.name}`} data-file-retry>
@@ -386,6 +388,12 @@ export abstract class AttachmentsHostElement extends RadiantElement {
 			/>
 		);
 	}
+}
+
+/** Focuses a button of the file, or the file itself without one. */
+function focusFile(item: HTMLElement, button: HTMLElement | null): void {
+	if (!button) item.tabIndex = -1;
+	(button ?? item).focus();
 }
 
 function canRetry(state: AttachmentState): boolean {

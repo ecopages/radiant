@@ -226,7 +226,9 @@ describe('RuiAttachmentList in a composer', () => {
 		};
 		const { container, paste, form, alert } = await mount({ upload, text: 'Look' });
 		const labels = () =>
-			[...container.querySelectorAll('.rui-attachment button')].map((button) => button.getAttribute('aria-label'));
+			[...container.querySelectorAll('.rui-attachment button')].map((button) =>
+				button.getAttribute('aria-label'),
+			);
 		await paste(file('a.txt'));
 		expect(labels()).toEqual(['Stop upload: a.txt', 'Remove a.txt']);
 
@@ -268,6 +270,14 @@ describe('RuiAttachmentList in a composer', () => {
 
 			await userEvent.click(button('Try again'));
 			expect(states()).toEqual(['uploading']);
+		});
+
+		it('does not start the upload again on a triple click on stop', async () => {
+			const { upload, button, states } = await uploading();
+			await userEvent.tripleClick(button('Stop upload'));
+			await settle();
+			expect(states()).toEqual(['stopped']);
+			expect(upload).toHaveBeenCalledOnce();
 		});
 
 		it('does not stop the upload again on a double click on try again', async () => {
@@ -325,6 +335,19 @@ describe('RuiAttachmentList in a composer', () => {
 		ends.get('a.txt')!.reject(new Error('No'));
 		await settle();
 		expect(document.activeElement!.getAttribute('aria-label')).toBe('Try again: a.txt');
+	});
+
+	it('moves focus to the file after another try while the input is disabled, as its remove button is then', async () => {
+		const { upload, ends } = createUpload();
+		const { container, host, input, paste } = await mount({ upload });
+		await paste(file('a.txt'));
+		ends.get('a.txt')!.reject(new Error('No'));
+		await settle();
+		input.disabled = true;
+		await userEvent.click(container.querySelector('[aria-label="Try again: a.txt"]')!);
+		await settle();
+		expect(host.attachments.map(({ state }) => state)).toEqual(['uploading']);
+		expect(document.activeElement).toBe(container.querySelector('.rui-attachment'));
 	});
 
 	it('keeps focus on the file while the window is in the background, where `:focus` matches nothing', async () => {
@@ -422,6 +445,10 @@ describe('RuiAttachmentList in a composer', () => {
 		await userEvent.click(host.querySelector('[aria-label="Try again: a.txt"]')!);
 		ends.get('a.txt')!.reject(new Error('Too slow'));
 		expect(await said()).toEqual(['a.txt: Too slow']);
+
+		await userEvent.click(host.querySelector('[aria-label="Try again: a.txt"]')!);
+		await userEvent.click(host.querySelector('[aria-label="Stop upload: a.txt"]')!);
+		expect(await said()).toEqual(['a.txt: Stopped']);
 		observer.disconnect();
 	});
 

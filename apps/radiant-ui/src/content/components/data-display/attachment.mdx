@@ -83,9 +83,9 @@ The props build the attachment from its parts. Write the parts yourself when you
 | `RuiAttachmentStop` | A button that stops the upload. Place it before the remove button while `state` is `uploading`. |
 | `RuiAttachmentRetry` | A button that starts the upload again, in the place of the stop button once `state` is `stopped` or `error`. |
 | `RuiAttachmentRemove` | A button that takes the file out. |
-
-The last three buttons do nothing by themselves: give them `on:click`.
 | `RuiAttachmentGroup` | A list of attachments. |
+
+`RuiAttachmentStop`, `RuiAttachmentRetry` and `RuiAttachmentRemove` do nothing by themselves: give them `on:click`.
 
 Do not open a file that somebody chose at an object URL. A document there, such as an SVG or HTML file, runs its scripts with the rights of your page.
 
