@@ -1,5 +1,6 @@
 import type { JsxRenderable, ServerCustomElementRenderHook } from '../types/index.ts';
 import type { AsyncContentCollector } from './async-content.ts';
+import type { RenderIds } from './render-ids.ts';
 import { createLazyNodeAsyncLocalStorage } from './lazy-async-local-storage.ts';
 
 /**
@@ -19,6 +20,8 @@ export type SsrRenderContext = {
 	scopeValues?: Map<symbol, unknown>;
 	/** Collects async content. Absent in a synchronous render, which rejects it. */
 	asyncContent?: AsyncContentCollector;
+	/** Counts the ids of the render. Absent outside one. */
+	renderIds?: RenderIds;
 };
 
 const getAsyncLocalStorage = createLazyNodeAsyncLocalStorage<SsrRenderContext>();

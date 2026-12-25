@@ -1,7 +1,7 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { customElement, event, onEvent, onUpdated, prop, state } from '@ecopages/radiant';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { createRovingController } from '../../../controllers/roving-controller';
 import { createSelectionController } from '../../../controllers/selection-controller';
 import { createSortableController, type SortableChange } from '../../../controllers/sortable-controller';
@@ -263,12 +263,13 @@ export class RuiTagGroup extends MultiValueFormControl {
 		return tag.getAttribute('data-label') || tag.textContent?.trim() || '';
 	}
 
+	/** @remarks An id does not follow the tag's place, as tags come and go and each keeps the id it has. */
 	private ensureTagIds(): void {
-		this.getTags().forEach((tag, index) => {
-			if (!tag.id) {
-				tag.id = `${this.uid}-tag-${index}`;
+		for (const tag of this.getTags()) {
+			if (needsUniqueId(tag)) {
+				tag.id = uniqueId('rui-tag');
 			}
-		});
+		}
 	}
 
 	private syncList(): void {
@@ -277,7 +278,7 @@ export class RuiTagGroup extends MultiValueFormControl {
 			return;
 		}
 
-		if (!list.id) {
+		if (needsUniqueId(list)) {
 			list.id = `${this.uid}-list`;
 		}
 

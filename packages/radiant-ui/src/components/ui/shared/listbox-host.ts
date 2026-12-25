@@ -1,3 +1,4 @@
+import { needsUniqueId } from '@/lib/unique-id';
 import type { RuiListboxSelectionMode } from '../listbox/listbox.script';
 import type { ChipList } from './chip-list';
 import { findAssociatedLabel } from './field-label';
@@ -134,7 +135,7 @@ export class ListboxHost {
 		listbox: HTMLElement,
 		options: { owner: HTMLElement; listboxId: string; label: string; autocomplete: 'none' | 'list'; open: boolean },
 	): void {
-		if (!listbox.id) {
+		if (needsUniqueId(listbox)) {
 			listbox.id = options.listboxId;
 		}
 		combobox.setAttribute('role', 'combobox');

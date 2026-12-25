@@ -30,6 +30,7 @@ export type RadiantElementSsrRuntime = {
 export type RadiantElementSsrScopeAdapters = {
 	get<T>(key: symbol): T | undefined;
 	withValue<TValue, T>(key: symbol, value: TValue, render: () => T): T;
+	createRenderId(): string | undefined;
 };
 
 const RADIANT_ELEMENT_SSR_RUNTIME_SYMBOL = Symbol.for('@ecopages/radiant.element-ssr-runtime');
@@ -45,6 +46,11 @@ let scopeAdapters: RadiantElementSsrScopeAdapters | undefined;
  */
 export function installRadiantElementSsrScopeAdapters(adapters: RadiantElementSsrScopeAdapters): void {
 	scopeAdapters = adapters;
+}
+
+/** The next id of the active server render (`createRenderId` in `@ecopages/jsx/server`), or `undefined` outside one. */
+export function createServerRenderId(): string | undefined {
+	return scopeAdapters?.createRenderId();
 }
 
 export function getRadiantElementSsrRuntime(): RadiantElementSsrRuntime | undefined {

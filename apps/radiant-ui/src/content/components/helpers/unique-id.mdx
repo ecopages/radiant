@@ -21,17 +21,19 @@ import { uniqueId, isCssSafeId } from '@ecopages/radiant-ui/helpers';
 
 ## Ids
 
-`uniqueId(prefix)` returns `${prefix}-${uuid}` with the dashes of the UUID removed. A prefix that is not CSS-safe (it must start with a letter) is prefixed with `rui-`, or replaced by `rui`. It needs a global `crypto`.
+`uniqueId(prefix)` returns the prefix, a dash and a token. In the browser, and on the server outside a render, the token is random. In a server render it is the `idPrefix` given to the render and the place of the element in it, so the same page gets the same ids on each request. A render without an `idPrefix` gets random ones. A prefix that is not CSS-safe (it must start with a letter) is prefixed with `rui-`, or replaced by `rui`. It needs a global `crypto`.
+
+A component that hydrates mints another id than the one in its server markup. Write the element's `id` and every reference to it from the same field, or read the id back from the element before you write a reference.
 
 <HelperResults
 	rows={[
 		{
-			code: "uniqueId('menu').replace(/[0-9a-f]{32}$/, '<32 hex digits>')",
-			result: uniqueId('menu').replace(/[0-9a-f]{32}$/, '<32 hex digits>'),
+			code: "uniqueId('menu').startsWith('menu-')",
+			result: uniqueId('menu').startsWith('menu-'),
 		},
 		{
-			code: "uniqueId('1').replace(/[0-9a-f]{32}$/, '<32 hex digits>')",
-			result: uniqueId('1').replace(/[0-9a-f]{32}$/, '<32 hex digits>'),
+			code: "uniqueId('1').startsWith('rui-1-')",
+			result: uniqueId('1').startsWith('rui-1-'),
 		},
 		{ code: "isCssSafeId('menu-1')", result: isCssSafeId('menu-1') },
 		{ code: "isCssSafeId('1menu')", result: isCssSafeId('1menu') },

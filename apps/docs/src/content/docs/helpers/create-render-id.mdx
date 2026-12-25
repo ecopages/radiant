@@ -1,0 +1,67 @@
+---
+title: "createRenderId()"
+description: "Give a part of a host an id, the same one in each server render."
+order: 6
+---
+
+# createRenderId
+
+`createRenderId` returns an id no other element has. A host needs one for a part it points at, with `for`, `aria-controls`, `aria-labelledby` or `aria-describedby`.
+
+## Usage
+
+Create the id once, in a field, and bind the part's `id` and every reference to it from that field:
+
+```tsx
+import { RadiantElement } from '@ecopages/radiant';
+import { customElement } from '@ecopages/radiant/decorators/custom-element';
+import { createRenderId } from '@ecopages/radiant/helpers/create-render-id';
+
+@customElement('email-field')
+export class EmailField extends RadiantElement {
+	private readonly inputId = createRenderId();
+	private readonly hintId = createRenderId();
+
+	override render() {
+		return (
+			<p>
+				<label for={this.inputId}>Email</label>
+				<input id={this.inputId} type="email" aria-describedby={this.hintId} />
+				<small id={this.hintId}>Your work address</small>
+			</p>
+		);
+	}
+}
+```
+
+## Return Value
+
+A string that starts with a letter, so it works in a selector as it is, such as `#${id}`.
+
+- **In a server render** it is the `idPrefix` of the render and the place of the call in it, such as `page_ssr0`. The same render gives the same ids each time. See [Ids in server markup](/docs/ssr/jsx-ssr#ids-in-server-markup).
+- **In the browser**, and on the server outside a render, it is random. Hosts upgrade in any order there, among markup of several renders, so they cannot count along.
+
+## Hydration
+
+A host that hydrates creates another id than the one in its server markup. That is safe as long as the `id` and its references come from one place:
+
+- **Parts your `render()` writes:** bind both from the field, as above. Hydration writes the new id to the part and to each reference, also when the same markup is in the page twice.
+- **Parts the page's author writes:** they may have an id already. Give the part an id only when it has none, then read it back for the reference:
+
+```ts
+override onConnected() {
+	const panel = this.querySelector('[data-panel]');
+	const button = this.querySelector('button');
+	if (!panel || !button) return;
+
+	panel.id ||= createRenderId();
+	button.setAttribute('aria-controls', panel.id);
+}
+```
+
+Do not write a reference from the field to a part that kept its own id: it would name an element that is not there.
+
+## Learn More
+
+- [JSX SSR](/docs/ssr/jsx-ssr#ids-in-server-markup) — `idPrefix` and the ids of a server render.
+- [Hydration](/docs/ssr/hydration) — How a host takes over its server markup.

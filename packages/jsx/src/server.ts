@@ -19,6 +19,7 @@ export {
 	type StreamResult,
 } from './ssr/render-stream.ts';
 
+export { createRenderId, withRenderIds } from './ssr/render-ids.ts';
 export { getActiveSsrScopeValue, withActiveSsrScopeValue } from './ssr/ssr-render-scope.ts';
 
 export { renderServerLightDom } from './ssr/server-light-dom.ts';

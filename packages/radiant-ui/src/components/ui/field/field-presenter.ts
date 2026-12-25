@@ -16,7 +16,7 @@ import {
 	RUI_FIELD_MANAGED_ATTR,
 	supportsAriaFieldState,
 } from '@/lib/form/control-protocol';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId, uniqueIdPattern } from '@/lib/unique-id';
 import { replaceDescribedByIds } from '../shared/described-by';
 import {
 	bindVisibleLabel,
@@ -41,7 +41,7 @@ const ID_PREFIX = 'rui-field';
  * The description, error and controlled error ids a field writes: its {@link uniqueId}, then the part. A server render
  * wrote ids the field in the browser never published, so their shape is what tells them from authored ones.
  */
-const FIELD_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}-(?:desc|error|controlled-error-\\d+)$`);
+const FIELD_ID = uniqueIdPattern(ID_PREFIX, '-(?:desc|error|controlled-error-\\d+)');
 
 /** Keeps the authored id of `element`, and gives it `id` when it has none or one a field generated. */
 function claimId(element: HTMLElement | null, id: string): string {
@@ -152,7 +152,8 @@ export class FieldPresenter {
 		const ariaTargets = controlHost ? getAriaControlTargets(controlHost) : [];
 		const ariaTarget = ariaTargets[0] ?? null;
 		const paintedByHost = controlHost != null && paintsOwnFieldAria(controlHost);
-		const controlId = (!paintedByHost && ariaTarget?.id) || `${this.uid}-control`;
+		const controlId =
+			!paintedByHost && ariaTarget && !needsUniqueId(ariaTarget) ? ariaTarget.id : `${this.uid}-control`;
 		const { error: errorMessage, invalid, required } = state;
 
 		const { describedBy, descriptionId, errorId } = this.syncDescriptions(errorMessage);
@@ -195,7 +196,7 @@ export class FieldPresenter {
 		const errorId = claimId(error, `${this.uid}-error`);
 		if (error && errorMessage) describedBy.push(errorId);
 		for (const [index, controlled] of findControlledFieldErrors(this.field).entries()) {
-			controlled.id ||= `${this.uid}-controlled-error-${index}`;
+			if (needsUniqueId(controlled)) controlled.id = `${this.uid}-controlled-error-${index}`;
 			describedBy.push(controlled.id);
 		}
 		return { describedBy, descriptionId, errorId };
@@ -221,7 +222,7 @@ export class FieldPresenter {
 			return '';
 		}
 		if (paintedByHost) {
-			label.id ||= `${this.uid}-label`;
+			if (needsUniqueId(label)) label.id = `${this.uid}-label`;
 			const findTarget = () => findElementInLabelRoot(label, controlId);
 			pointLabelAt(label, findTarget(), controlId);
 			focusTargetOnLabelPress(label, findTarget);
@@ -237,9 +238,8 @@ export class FieldPresenter {
 			return label.id;
 		}
 
-		const labelId = label.id || `${this.uid}-label`;
 		for (const target of targets) {
-			bindVisibleLabel(label, target, { controlId: target.id, labelId });
+			bindVisibleLabel(label, target, { labelId: `${this.uid}-label` });
 			this.boundLabels.set(target, label.id);
 		}
 		focusTargetOnLabelPress(label, () => ariaTarget);
@@ -298,7 +298,7 @@ export class FieldPresenter {
 		required: boolean,
 	): void {
 		for (const [index, target] of targets.entries()) {
-			if (!target.id) {
+			if (needsUniqueId(target)) {
 				target.id = index === 0 ? controlId : `${controlId}-${index}`;
 				this.assignedIds.set(target, target.id);
 			}

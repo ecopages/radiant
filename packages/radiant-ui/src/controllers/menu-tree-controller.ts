@@ -1,7 +1,7 @@
 import { bindController, type Controller, type ControllerHost } from './controller';
 import { PopoverController } from './popover-controller';
 import { logicalArrowKey } from './direction';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import { createTypeahead, isTypeaheadKey } from '@/lib/typeahead';
 
 const SUBMENU_DELAY = 200;
@@ -66,7 +66,7 @@ export class MenuTreeController implements Controller {
 				if (!submenu) continue;
 				item.setAttribute('aria-haspopup', 'menu');
 				if (!item.hasAttribute('aria-expanded')) item.setAttribute('aria-expanded', 'false');
-				if (!submenu.id) submenu.id = uniqueId('rui-submenu');
+				if (needsUniqueId(submenu)) submenu.id = uniqueId('rui-submenu');
 				item.setAttribute('aria-controls', submenu.id);
 				submenu.hidden = item.getAttribute('aria-expanded') !== 'true';
 			}

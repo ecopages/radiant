@@ -1,9 +1,9 @@
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId, uniqueIdPattern } from '@/lib/unique-id';
 import { replaceDescribedByIds } from './described-by';
 
 const ID_PREFIX = 'rui-required';
 /** The id of a `Required` text: its {@link uniqueId}, so an authored id that only shares the prefix is kept. */
-const REQUIRED_ID = new RegExp(`^${ID_PREFIX}-[0-9a-f]{32}$`);
+const REQUIRED_ID = uniqueIdPattern(ID_PREFIX);
 const DESCRIPTION_ATTR = 'data-rui-required-description';
 
 /** What the `rui-field` around a group host says of it. */
@@ -52,6 +52,8 @@ export function holdRequiredDescription(holder: Element, required: boolean, text
 		description.setAttribute(DESCRIPTION_ATTR, '');
 		description.setAttribute('hidden', '');
 		holder.appendChild(description);
+	} else if (needsUniqueId(description)) {
+		description.setAttribute('id', uniqueId(ID_PREFIX));
 	}
 	if (description.textContent !== text) {
 		description.textContent = text;

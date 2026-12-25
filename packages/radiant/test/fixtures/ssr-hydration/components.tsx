@@ -3,6 +3,7 @@ import { RadiantElement } from '../../../src/core/radiant-element';
 import { customElement } from '../../../src/decorators/custom-element';
 import { prop } from '../../../src/decorators/prop';
 import { state } from '../../../src/decorators/state';
+import { createRenderId } from '../../../src/helpers/create-render-id';
 
 /**
  * Components rendered on the server by `test/server/ssr-hydration-fixtures.test.tsx` and hydrated in the browser
@@ -22,6 +23,22 @@ export class HydratedCounter extends RadiantElement {
 			<button type="button" on:click={this.increment}>
 				Count {this.count}
 			</button>
+		);
+	}
+}
+
+@customElement('hydrated-render-id-test')
+export class HydratedRenderId extends RadiantElement {
+	readonly inputId = createRenderId();
+	readonly hintId = createRenderId();
+
+	override render() {
+		return (
+			<p>
+				<label for={this.inputId}>Email</label>
+				<input id={this.inputId} aria-describedby={this.hintId} />
+				<small id={this.hintId}>Work address</small>
+			</p>
 		);
 	}
 }

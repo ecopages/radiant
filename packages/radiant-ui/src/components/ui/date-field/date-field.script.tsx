@@ -1,7 +1,7 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bindTo, customElement, onEvent, onUpdated, prop, state } from '@ecopages/radiant';
 import { effectiveVisibleMonths } from '@/lib/viewport/mobile-layout';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import type { RuiCalendarChangeDetail } from '../calendar/calendar.script';
 import { emitValueEvents, stopInnerValueEvents } from '@/lib/form/value-events';
 import { createCalendarPopoverController } from '../shared/calendar-popover-controller';
@@ -188,7 +188,6 @@ export class RuiDateField extends RadiantElement {
 	private syncLabel(): void {
 		const input = this.getDateInput();
 		syncFieldLabel(this, input, {
-			controlId: this.inputId,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});
@@ -196,8 +195,8 @@ export class RuiDateField extends RadiantElement {
 
 	private syncInput(): void {
 		const input = this.getDateInput();
-		if (!input?.id) {
-			input?.setAttribute('id', this.inputId);
+		if (input && needsUniqueId(input)) {
+			input.id = this.inputId;
 		}
 	}
 
@@ -239,8 +238,8 @@ export class RuiDateField extends RadiantElement {
 
 	private initialize(): void {
 		this.syncPortal();
-		this.syncLabel();
 		this.syncInput();
+		this.syncLabel();
 		this.syncToggle();
 		this.syncCalendar();
 		this.calendarPopover.setOpen(false);
@@ -254,8 +253,8 @@ export class RuiDateField extends RadiantElement {
 	@onUpdated(['value', 'min', 'max', 'label', 'disabled', 'readOnly', 'locale', 'visibleMonths', 'portal'])
 	onPropsUpdated(): void {
 		this.syncPortal();
-		this.syncLabel();
 		this.syncInput();
+		this.syncLabel();
 		this.syncToggle();
 		this.syncCalendar();
 	}

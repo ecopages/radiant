@@ -2,7 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import { RadiantElement, bound, customElement, event, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import { isServer } from '@ecopages/radiant/is-server';
 import type { EventEmitter } from '@ecopages/radiant/tools/event-emitter';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import type { DismissReason } from '../../../controllers/dismiss-controller';
 import { createEventListenerController } from '../../../controllers/event-listener-controller';
 import { createMutationController } from '../../../controllers/mutation-controller';
@@ -205,7 +205,9 @@ export class RuiPopover extends RadiantElement {
 		if (surface.getAttribute('role') !== 'dialog' || (labelledBy !== null && !written)) {
 			return;
 		}
-		anchor.id ||= uniqueId('rui-popover-anchor');
+		if (needsUniqueId(anchor)) {
+			anchor.id = uniqueId('rui-popover-anchor');
+		}
 		surface.setAttribute(LABELLED_BY_ATTR, anchor.id);
 		surface.setAttribute('aria-labelledby', anchor.id);
 	}

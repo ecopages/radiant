@@ -2,7 +2,7 @@ import type { JSX_PROPS } from '@ecopages/jsx';
 import type { FormValue } from '@ecopages/radiant/form-associated-element';
 import { customElement, onEvent, onUpdated, prop, ref, registerSsrPreparationCallback } from '@ecopages/radiant';
 import { textContains } from '@/lib/text-filter';
-import { uniqueId } from '@/lib/unique-id';
+import { needsUniqueId, uniqueId } from '@/lib/unique-id';
 import type { RuiAutocomplete } from '../autocomplete/autocomplete.script';
 import { syncFieldLabel } from '../shared/field-label';
 import { SELECTION_TEXT_ATTRIBUTE, readFilterQuery } from '../shared/filter-query';
@@ -189,7 +189,7 @@ export class RuiCombobox extends MultiValueFormControl {
 		getOpen: () => this.open,
 		getOptions: () => this.collection.getOptions(),
 		getActiveDescendantHost: () => this.getInput(),
-		getOptionIdPrefix: () => `${this.uid}-option`,
+		getOptionIdPrefix: () => 'rui-combobox-option',
 		getPortalContainer: () => resolvePortalContainer(this.portalContainer),
 		onDismiss: () => this.setOpen(false),
 		onPick: (option) => this.select(option),
@@ -268,7 +268,6 @@ export class RuiCombobox extends MultiValueFormControl {
 	private syncLabel(): void {
 		const input = this.getInput();
 		syncFieldLabel(this, input, {
-			controlId: this.inputId,
 			label: this.label,
 			labelId: `${this.uid}-label`,
 		});
@@ -295,7 +294,7 @@ export class RuiCombobox extends MultiValueFormControl {
 			return;
 		}
 
-		if (!input.id) {
+		if (needsUniqueId(input)) {
 			input.id = this.inputId;
 		}
 
@@ -489,8 +488,8 @@ export class RuiCombobox extends MultiValueFormControl {
 		this.syncPortal();
 		this.listboxPopover.ensureOptionIds();
 		this.collection.linkDescriptions();
-		this.syncLabel();
 		this.syncInput();
+		this.syncLabel();
 		this.syncFromValue();
 		this.collection.syncSelection();
 		this.setOpen(false);
@@ -542,8 +541,8 @@ export class RuiCombobox extends MultiValueFormControl {
 	onPropsUpdated(): void {
 		if (this.effectiveDisabled && this.open) this.setOpen(false);
 		this.syncPortal();
-		this.syncLabel();
 		this.syncInput();
+		this.syncLabel();
 		this.syncFromValue();
 		this.syncFilterWithoutQuery();
 		this.collection.syncSelection();

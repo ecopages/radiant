@@ -109,7 +109,7 @@ describe('a required field whose painted target is a group', () => {
 	});
 
 	it('keeps the one the server rendered and listed on the target', async () => {
-		const id = `rui-required-${'0'.repeat(32)}`;
+		const id = `rui-required-r${'0'.repeat(32)}`;
 		const field = document.createElement('rui-field');
 		field.setAttribute('required', '');
 		field.innerHTML = `

@@ -1,7 +1,7 @@
 /** @jsxImportSource @ecopages/jsx */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { describe, expect, test, vi } from 'vitest';
-import { jsx, Loading, unsafeHtml, type JsxNodeLike, type JsxRenderable } from '@ecopages/jsx';
+import { Fragment, jsx, Loading, unsafeHtml, type JsxNodeLike, type JsxRenderable } from '@ecopages/jsx';
 import {
 	getActiveSsrScopeValue,
 	renderReveal,
@@ -73,6 +73,14 @@ describe('renderToStringAsync', () => {
 		));
 
 		expect(html).toBe('<ol><b>x</b><b>y</b></ol>');
+	});
+
+	test('writes content inside two keys', async () => {
+		const html = await renderToStringAsync(() => (
+			<main>{jsx(Fragment, { children: <Now key="inner" text="deep" /> }, 'outer')}</main>
+		));
+
+		expect(html).toBe('<main><b>deep</b></main>');
 	});
 
 	test('numbers the markers of async content on their own, so a sibling keeps its number', async () => {
@@ -686,6 +694,15 @@ describe('promises that are never rendered', () => {
 				<div>
 					<title>{fail()}</title>
 					{fail()}
+				</div>
+			)),
+		],
+		[
+			'content inside two keys',
+			all(() => (
+				<div>
+					<title>{fail()}</title>
+					{jsx(Fragment, { children: jsx(Fragment, { children: fail() }, 'inner') }, 'outer')}
 				</div>
 			)),
 		],
