@@ -36,6 +36,8 @@ const MESSAGE_PART = '[data-message-text]';
  * - `[data-ref="jump"]` — button that returns to the end. Host sets `hidden`, and its text when it is empty. With content
  *   but no text or `aria-label` of its own, such as an icon, that text becomes its `aria-label`.
  * - `[data-ref="jump-text"]` — in the button: host writes the text here instead.
+ * - `[data-live-region="polite"]` and `[data-live-region="assertive"]` — empty direct children, where host writes what is
+ *   read out. Without them it adds its own, which a view that hydrates around the element does not know.
  *
  * Per message:
  * - `aria-busy="true"` — while it is being written. Remove it when the message is complete. A row that stays last, such as
@@ -113,12 +115,12 @@ export class RuiConversation extends RadiantElement {
 	}
 
 	protected override onConnected(): void {
-		this.announcer.prepare();
 		this.syncParts();
 	}
 
 	/** @remarks The element can connect before its parts are in it, and the app can add or replace one at any time. */
 	private syncParts(): void {
+		this.announcer.prepare();
 		this.stick.attach();
 		this.messageChanges.attach();
 		this.jumpTarget?.toggleAttribute('hidden', this.atEnd);

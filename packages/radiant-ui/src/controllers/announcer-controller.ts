@@ -81,7 +81,10 @@ export class AnnouncerController implements Controller {
 	/**
 	 * Inserts the two empty regions into `getContainer()`, unless they are already there.
 	 *
-	 * @remarks They are `<span>` elements, since a container's own children are more often a `<div>`: hydration finds
+	 * @remarks
+	 * Regions of the view that arrive later take the place of the inserted ones.
+	 *
+	 * They are `<span>` elements, since a container's own children are more often a `<div>`: hydration finds
 	 * those by tag, and cannot tell them from an added node of the same tag beside them.
 	 */
 	prepare(): void {
@@ -91,11 +94,12 @@ export class AnnouncerController implements Controller {
 		}
 		for (const politeness of ['polite', 'assertive'] as const) {
 			const region = this.regions[politeness];
-			if (region.node?.parentNode === container) {
-				continue;
-			}
 			const authored = findAuthoredRegion(container, politeness);
 			const own = region.isAuthored ? null : region.node;
+			const current = authored ?? own;
+			if (current && current === region.node && current.parentNode === container) {
+				continue;
+			}
 			if (authored) own?.remove();
 			region.isAuthored = authored !== null;
 			region.node = this.setUpRegion(authored ?? own ?? document.createElement('span'), politeness);
@@ -124,10 +128,22 @@ export class AnnouncerController implements Controller {
 			return;
 		}
 		region.node.textContent = '';
+		this.writeAfterGap(region);
+	}
+
+	/** @remarks A region inserted meanwhile gets a gap of its own, since a screen reader has not seen it empty yet. */
+	private writeAfterGap(region: Region): void {
+		const { node } = region;
 		region.timer = setTimeout(() => {
 			region.timer = null;
+			const container = this.config.getContainer();
+			const wasInPlace = node?.parentNode === container;
 			this.prepare();
-			if (region.node) region.node.textContent = joinSentences(region.pending);
+			if (container && (region.node !== node || !wasInPlace)) {
+				this.writeAfterGap(region);
+				return;
+			}
+			if (container && node) node.textContent = joinSentences(region.pending);
 			region.pending = [];
 		}, this.config.gap ?? DEFAULT_ANNOUNCER_GAP_MS);
 	}
