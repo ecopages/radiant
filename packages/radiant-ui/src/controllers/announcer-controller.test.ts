@@ -98,6 +98,34 @@ describe('AnnouncerController', () => {
 		expect(polite()?.textContent).toBe('Saved');
 	});
 
+	it('leaves its own region empty for another gap when it is put back late in the first', () => {
+		const announcer = new AnnouncerController({ getContainer: () => container });
+		announcer.announce('Saved');
+		const own = polite();
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS - 5);
+		container.replaceChildren();
+		announcer.prepare();
+		expect(polite()).toBe(own);
+
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+		expect(polite()?.textContent).toBe('');
+		vi.advanceTimersByTime(5);
+		expect(polite()?.textContent).toBe('Saved');
+		announcer.destroy();
+	});
+
+	it('puts its own region back without the last message', () => {
+		const announcer = new AnnouncerController({ getContainer: () => container });
+		announcer.announce('Saved');
+		vi.advanceTimersByTime(DEFAULT_ANNOUNCER_GAP_MS);
+		expect(polite()?.textContent).toBe('Saved');
+
+		container.replaceChildren();
+		announcer.prepare();
+		expect(polite()?.textContent).toBe('');
+		announcer.destroy();
+	});
+
 	it('announces a repeated message twice by clearing the region first', async () => {
 		const announcer = new AnnouncerController({ getContainer: () => container });
 		announcer.prepare();

@@ -240,6 +240,26 @@ describe('RuiConversation', () => {
 		expect(host.querySelector('[aria-live="polite"]')!.textContent).toBe('Theirs');
 	});
 
+	it('uses the live regions of its view when its children arrive later, and keeps none of its own', async () => {
+		const host = document.createElement('rui-conversation');
+		document.body.append(host);
+		await frames();
+		const regions = () => [...host.querySelectorAll('[aria-atomic]')];
+		expect(regions()).toHaveLength(2);
+
+		const view = document.createElement('div');
+		createRoot(view).render(
+			<RuiConversation label="Support">
+				<li>Earlier</li>
+			</RuiConversation>,
+		);
+		host.append(...view.querySelector('rui-conversation')!.childNodes);
+		const authored = [...host.querySelectorAll('[data-live-region]')];
+		expect(authored).toHaveLength(2);
+		await frames();
+		expect(regions()).toEqual(authored);
+	});
+
 	it('counts and reads out messages that a re-render adds', async () => {
 		const container = document.createElement('div');
 		document.body.append(container);

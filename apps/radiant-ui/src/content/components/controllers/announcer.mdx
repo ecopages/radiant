@@ -109,7 +109,7 @@ The `MutationController` is only there to show the regions on this page; an anno
 
 | Method                              | Description                                                                                                                                                                                         |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prepare()`                         | Inserts the two empty regions into `getContainer()`, unless they are already there.                                                                                                                 |
+| `prepare()`                         | Inserts the two empty regions into `getContainer()`, unless they are already there. Regions of the view that arrived since replace them.                                                                                                                 |
 | `announce(message, { assertive? })` | Clears the polite region (or, with `assertive: true`, the assertive one) and writes `message` into it after `gap`. An empty message, or one sent while `getContainer()` returns `null`, announces nothing. |
 
 ## Behavior
@@ -117,8 +117,8 @@ The `MutationController` is only there to show the regions on this page; an anno
 - A screen reader announces a live region only when its text changes, and ignores a region inserted already holding text. So the regions go in empty, before the first message, and each message clears its region and is written after `gap`: a repeated message is a real change and is announced again.
 - Messages sent to one region within the gap are joined into one announcement, as sentences: `Saved` and `Synced` read `Saved. Synced`, and a message that already ends in `.`, `!` or `?` gets no second period. The last one does not overwrite the rest.
 - Both regions are `aria-atomic="true"`, so the whole message is read. The assertive one is marked `data-assertive`.
-- Each region is a `<span>` that the controller adds. If a view hydrates around the container, write the regions in the view instead: two empty children, `<span data-live-region="polite" />` and `<span data-live-region="assertive" />`. The controller then uses them and adds none, so hydration finds every child it expects.
-- The write after the gap prepares again, so a container that appeared, or replaced its children, since the message was sent still gets it.
+- Each region is a `<span>` that the controller adds. If a view hydrates around the container, write the regions in the view instead: two empty children, `<span data-live-region="polite" />` and `<span data-live-region="assertive" />`. The controller then uses them and adds none, so hydration finds every child it expects. Regions of the view that arrive later replace the ones the controller added.
+- The write after the gap prepares again, so a container that appeared, or replaced its children, since the message was sent still gets it. A message whose region was replaced or put back meanwhile waits one more gap, because a screen reader has to find the region empty first.
 
 ## Lifecycle
 
