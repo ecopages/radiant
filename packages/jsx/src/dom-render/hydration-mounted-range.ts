@@ -14,7 +14,9 @@ import {
 	isEmptyTextNode,
 	isServerRenderingOf,
 	isServerRenderingOfMarkup,
+	lineUpAuthoredChildren,
 	takeHydratedChildNodes,
+	type HydrationLayout,
 } from './hydration-planning.ts';
 import { disposeMountedRangeContent } from './mounted-disposal.ts';
 import { createHydratedRangeRecord, mountedContentFromNodes } from './range-records.ts';
@@ -77,10 +79,7 @@ function hydrateMountedRangeContentSnapshot(
 ): MountedRangeContent {
 	const bootstrapMounted = mountedContentFromNodes(existingNodes);
 
-	if (
-		isTemplateResultLike(nextValue) &&
-		(!isCustomElementSubtreeRoot(nextValue.rootLocalName ?? '') || canAdoptCustomElement(nextValue, existingNodes))
-	) {
+	if (isTemplateResultLike(nextValue)) {
 		const hydratedTemplateInstance = hydrateTemplateRange(nextValue, existingNodes, rootTarget, bindingBaseIndex);
 
 		if (hydratedTemplateInstance) {
@@ -156,69 +155,36 @@ function hydrateTemplateRange(
 		return undefined;
 	}
 
+	const isCustomElement = isCustomElementSubtreeRoot(template.rootLocalName ?? '');
+	const layout = isCustomElement ? layOutCustomElement(template, existingNodes[0] as Element) : undefined;
+
+	if (isCustomElement && !layout) {
+		return undefined;
+	}
+
 	return runRangePass((deferredProperties) =>
 		hydrateTemplateInstance(template, rootTarget, deferredProperties, {
 			bindingBaseIndex,
 			hostRoots: existingNodes,
+			layout,
 			rootTarget,
 		}),
 	);
 }
 
 /**
- * Whether the parent can keep the server node of a custom-element child and reconnect its authored template in place.
+ * The layout with which the parent reconnects a custom-element child in place, or `undefined` when it cannot keep
+ * the server node.
  *
  * @remarks A custom element's content belongs to the element: SSR serialized it through the render hook, and the
  * element hydrates it itself. A children-value host has no authored DOM children in its template, so the parent binds
- * only the host's own parts and the children value reaches the host's renderer. Other custom elements can be adopted
- * when their tag is defined and authored DOM children are present in the matching server host; hydrating that template
- * keeps the host identity while reconnecting the parent's light-DOM bindings. A late-defined or mismatched host, or an
- * unrecoverable template, still falls back to reconciliation.
+ * only the host's own parts and the children value reaches the host's renderer. Any other host must be defined and
+ * hold the authored children, see {@link lineUpAuthoredChildren}. Otherwise the child is rendered anew.
  */
-function canAdoptCustomElement(template: TemplateResultLike, existingNodes: readonly Node[]): boolean {
-	const [host] = existingNodes;
-	const localName = template.rootLocalName ?? '';
-	const isDefinedCustomElement = Boolean(globalThis.customElements?.get(localName));
-	const compiledTemplate = getCompiledTemplate(template);
-
-	return (
-		host instanceof Element &&
-		host.localName === localName &&
-		isDefinedCustomElement &&
-		(takesChildrenValue(localName)
-			? !compiledTemplate.blueprint.content.firstChild?.hasChildNodes()
-			: matchesAuthoredElementChildren(template, host, compiledTemplate))
-	);
-}
-
-function matchesAuthoredElementChildren(
-	template: TemplateResultLike,
-	host: Element,
-	compiledTemplate: ReturnType<typeof getCompiledTemplate>,
-): boolean {
-	const childParts = compiledTemplate.parts.filter((part) => part.type === 'child');
-
-	if (childParts.length === 0) {
-		return host.children.length === 0;
-	}
-
-	if (childParts.length !== 1) {
-		return false;
-	}
-
-	const childPart = childParts[0];
-
-	if (!childPart) {
-		return false;
-	}
-
-	const childValue = unwrapKeyedValue(template.values[childPart.index]);
-
-	if (!isTemplateResultLike(childValue) || !childValue.rootLocalName) {
-		return host.children.length === 0;
-	}
-
-	return host.children.length === 1 && host.children[0]?.localName === childValue.rootLocalName;
+function layOutCustomElement(template: TemplateResultLike, host: Element): HydrationLayout | undefined {
+	return globalThis.customElements?.get(template.rootLocalName!) && !fillsRenderedElement(template)
+		? lineUpAuthoredChildren(template, host)
+		: undefined;
 }
 
 /**
