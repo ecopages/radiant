@@ -3,7 +3,15 @@ import { cx } from '@/lib/cx';
 import type { NumericRange } from '@/lib/numeric-range';
 import { createValueModel } from '@/lib/value-model';
 import { createKnobRing } from './knob-geometry';
-import { hasKnobPart, knobPartName, replaceKnobParts, type KnobPart, type RuiKnobControlProps } from './knob-parts';
+import {
+	hasKnobPart,
+	knobPartName,
+	replaceKnobParts,
+	type KnobPart,
+	type RuiKnobControlProps,
+	type RuiKnobLabelProps,
+	type RuiKnobValueProps,
+} from './knob-parts';
 import { KNOB_DEFAULT_VALUE, RuiKnob as RuiKnobElement, type RuiKnobProps } from './knob.script';
 
 export type RuiKnobViewProps = JsxCustomElementAttributes<RuiKnobElement, RuiKnobProps>;
@@ -200,15 +208,16 @@ function renderPart(part: KnobPart, body: KnobBodyProps, inRing = false): JsxRen
 	if (name === 'control') {
 		const props = part.props as RuiKnobControlProps;
 		return (
-			<KnobControl {...body} indicator={props.indicator} disc={props.disc}>
+			<KnobControl {...body} class={props.class} indicator={props.indicator} disc={props.disc}>
 				{replaceKnobParts(props.children, (inner) => renderPart(inner, body, true))}
 			</KnobControl>
 		);
 	}
 	if (name === 'value') {
+		const { class: className } = part.props as RuiKnobValueProps;
 		return (
 			<span
-				class={cx('rui-knob__value', !inRing && 'rui-knob__value--below')}
+				class={cx('rui-knob__value', !inRing && 'rui-knob__value--below', className)}
 				data-ref="value"
 				aria-hidden="true"
 			>
@@ -216,14 +225,14 @@ function renderPart(part: KnobPart, body: KnobBodyProps, inRing = false): JsxRen
 			</span>
 		);
 	}
-	const { children } = part.props as { children?: JsxRenderable };
+	const { children, class: className } = part.props as RuiKnobLabelProps;
 	/* Only a label without content of its own is filled by the host, which would overwrite any. */
 	return children == null ? (
-		<span class="rui-knob__label" data-ref="label" aria-hidden="true" hidden={!body.knob.label}>
+		<span class={cx('rui-knob__label', className)} data-ref="label" aria-hidden="true" hidden={!body.knob.label}>
 			{body.knob.label}
 		</span>
 	) : (
-		<span class="rui-knob__label" aria-hidden="true">
+		<span class={cx('rui-knob__label', className)} aria-hidden="true">
 			{children}
 		</span>
 	);
@@ -235,12 +244,13 @@ function KnobControl({
 	range,
 	indicator,
 	disc,
+	class: className,
 	children,
-}: KnobBodyProps & { indicator?: boolean; disc?: boolean; children?: unknown }) {
+}: KnobBodyProps & { indicator?: boolean; disc?: boolean; class?: string; children?: unknown }) {
 	return (
 		<button
 			type="button"
-			class="rui-knob__control"
+			class={cx('rui-knob__control', className)}
 			data-ref="control"
 			data-knob-control
 			role="slider"

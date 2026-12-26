@@ -68,7 +68,7 @@ export function createKnobRing(
 		angle: KNOB_START_ANGLE + position * KNOB_ARC_ANGLE,
 		valueText: formatValue
 			? formatValue(clamped)
-			: formatKnobValue(clamped, readoutPrecision(clamped, step, valuePrecision, snap), valueTemplate),
+			: formatKnobValue(clamped, readoutPrecision(clamped, step, valuePrecision, snap, min), valueTemplate),
 	};
 }
 

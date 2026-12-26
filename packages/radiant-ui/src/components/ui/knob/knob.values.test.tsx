@@ -316,17 +316,30 @@ describe('rui-knob cut off mid-drag', () => {
 		expect(key(document.body, 'Escape').defaultPrevented).toBe(false);
 	});
 
-	it('ends the drag when it is disabled, without change', async () => {
-		const { knob, control, log } = await mount({ drag: 'relative', value: 0 });
+	it.each([
+		['disabled', 'absolute'],
+		['disabled', 'relative'],
+		['readOnly', 'absolute'],
+	] as const)('ends the drag when it gets %s in an %s drag, keeping the value', async (state, drag) => {
+		const { knob, control, log } = await mount({ drag, value: 0 });
+		const reasons: string[] = [];
+		knob.addEventListener('rui-drag-end', (event) => reasons.push((event as CustomEvent).detail.reason));
 
-		pointer(control, 'pointerdown', 100, 300);
-		move(100, 215);
-		knob.disabled = true;
+		pointer(control, 'pointerdown', ...onArc(control, 0));
+		move(...onArc(control, 0.5));
+		const dragged = knob.value;
+		knob[state] = true;
 		await knob.updateComplete;
-		move(100, 130);
-		pointer(document, 'pointerup', 100, 130);
+		move(...onArc(control, 0.9));
+		pointer(document, 'pointerup', ...onArc(control, 0.9));
 
-		expect([knob.value, log.includes('change'), control.hasAttribute('data-dragging')]).toEqual([0, false, false]);
+		expect(dragged).toBeGreaterThan(0);
+		expect([knob.value, reasons, log.filter((type) => type === 'change')]).toEqual([
+			dragged,
+			['release'],
+			['change'],
+		]);
+		expect(control.hasAttribute('data-dragging')).toBe(false);
 	});
 });
 
@@ -338,6 +351,48 @@ describe('rui-knob readout and keys', () => {
 		await knob.updateComplete;
 
 		expect(control.getAttribute('aria-valuetext')).toBe('0.3');
+	});
+
+	it('writes the digits of the step for a kept value on a step, also at zero', async () => {
+		const { knob, control } = await mount({ snap: 'input', min: -0.3, max: 0.3, step: 0.1, value: -0.1 });
+
+		key(control, 'ArrowUp');
+		await knob.updateComplete;
+
+		expect(control.getAttribute('aria-valuetext')).toMatch(/^-?0\.0$/);
+	});
+
+	it('shows a value outside the bounds clamped, and leaves it until it is moved', async () => {
+		const { knob, control, log } = await mount({ value: 50 });
+
+		knob.value = 150;
+		await knob.updateComplete;
+		key(control, 'ArrowUp');
+		pointer(control, 'focusout', 0, 0);
+		await knob.updateComplete;
+
+		expect([knob.value, control.getAttribute('aria-valuenow'), log]).toEqual([150, '100', []]);
+		key(control, 'ArrowDown');
+		expect([knob.value, log]).toEqual([99, ['input', 'change']]);
+	});
+
+	it('goes finer on a scale with Shift and an arrow', async () => {
+		const { knob, control } = await mount({ drag: 'relative', scale: 'log', min: 20, max: 20_000, value: 1000 });
+
+		control.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, bubbles: true }));
+
+		expect(knob.value).toBeGreaterThan(1000);
+		expect(knob.value).toBeLessThan(1010);
+	});
+
+	it('gives its parts a class of their own', async () => {
+		const { knob, control } = await mount({
+			children: [<RuiKnobControl class="a" />, <RuiKnobLabel class="b" />, <RuiKnobValue class="c" />],
+		});
+
+		expect(control.classList.contains('a')).toBe(true);
+		expect(knob.querySelector('.rui-knob__label.b')).not.toBeNull();
+		expect(knob.querySelector('.rui-knob__value.c')).not.toBeNull();
 	});
 
 	it('goes a step with scale="linear", as without a scale', async () => {

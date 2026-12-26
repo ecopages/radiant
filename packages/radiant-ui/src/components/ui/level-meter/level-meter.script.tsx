@@ -35,7 +35,7 @@ type RuiLevelMeterBindings = {
 type Peak = { level: number; time: number };
 
 /** What the canvas is painted with, read from its computed style. */
-type Paint = { fill: string; warm: string; hot: string; track: string; peak: string; gap: number };
+type Paint = { fill: string; warm: string; hot: string; track: string; peak: string; gap: number; tint: number };
 
 /** A stretch of every bar, ending `to` pixels along it. Its `tint` shows on the empty part, to mark the zone. */
 type Zone = { to: number; color: string; tint: boolean };
@@ -68,9 +68,6 @@ function measureBars(canvas: HTMLCanvasElement, vertical: boolean, count: number
 	};
 }
 
-/** How much of a zone's color its empty part keeps. */
-const ZONE_TINT = 0.35;
-
 /** Draws one bar filled to `fill` pixels, with its peak mark ending at `mark`, `0` for none. */
 function drawBar(
 	context: CanvasRenderingContext2D,
@@ -96,8 +93,9 @@ function drawBar(
 	let from = 0;
 	for (const { to, color, tint } of zones) {
 		/* A tint over the track would turn muddy, so a zone takes its place. */
-		context.globalAlpha = tint ? ZONE_TINT : 1;
-		span(tint ? color : paint.track, Math.max(from, fill), to);
+		const isTinted = tint && paint.tint > 0;
+		context.globalAlpha = isTinted ? paint.tint : 1;
+		span(isTinted ? color : paint.track, Math.max(from, fill), to);
 		context.globalAlpha = 1;
 		span(color, from, Math.min(to, fill));
 		from = to;
@@ -146,6 +144,8 @@ function drawBar(
  * @cssprop --rui-level-meter-fill-color - Filled part. Default: `--primary`.
  * @cssprop --rui-level-meter-warm-color - Filled part from `warm` on. Default: a clear amber mixed from `--warning-light` and `--warning`.
  * @cssprop --rui-level-meter-hot-color - Filled part from `hot` on. Default: a clear red mixed from `--error-light` and `--error`.
+ * @cssprop --rui-level-meter-zone-opacity - How much of a zone's color its empty part shows; `0` leaves it as the rest
+ *   of the empty part. Default: `0.35`.
  * @cssprop --rui-level-meter-track-color - Empty part. Default: `--rui-track-color` / `--rui-track-fill`.
  * @cssprop --rui-level-meter-peak-color - Peak mark. Default: `--on-surface`.
  * @cssprop --rui-level-meter-thickness - Thickness of one bar. Default: `0.5rem`.
@@ -180,6 +180,8 @@ export class RuiLevelMeter extends RadiantElement<RuiLevelMeterBindings> {
 	private drawn: string[] = [];
 	private paint: Paint | undefined;
 	private isSized = false;
+	/** The size the observer last reported. */
+	private box: ResizeObserverEntry | undefined;
 	private positionOf: ((level: number) => number) | undefined;
 	private resize: ResizeController | null = null;
 	/** The levels last shown and when, to place them again in another range. */
@@ -190,8 +192,12 @@ export class RuiLevelMeter extends RadiantElement<RuiLevelMeterBindings> {
 	protected override onConnected(): void {
 		this.observeSize();
 		this.watchRatio();
+		/* `contextrestored` does not bubble, so it is caught on its way down. */
+		this.addEventListener('contextrestored', this.onContextRestored, true);
 		this.registerCleanupCallback(() => {
 			this.resize?.destroy();
+			this.removeEventListener('contextrestored', this.onContextRestored, true);
+			this.box = undefined;
 			this.ratioQuery?.removeEventListener('change', this.onRatio);
 			this.ratioQuery = null;
 			this.isSized = false;
@@ -249,6 +255,11 @@ export class RuiLevelMeter extends RadiantElement<RuiLevelMeterBindings> {
 		}
 	}
 
+	/** A restored context is empty, so everything is drawn again. */
+	private readonly onContextRestored = (): void => {
+		this.onPaintChanged();
+	};
+
 	/**
 	 * Shows one level for each channel, without a render.
 	 *
@@ -267,8 +278,6 @@ export class RuiLevelMeter extends RadiantElement<RuiLevelMeterBindings> {
 
 		if (this.isSized) {
 			this.draw();
-		} else {
-			this.fit();
 		}
 		return isUp;
 	}
@@ -304,17 +313,25 @@ export class RuiLevelMeter extends RadiantElement<RuiLevelMeterBindings> {
 		return this.positionOf;
 	}
 
-	/** Gives the canvas one pixel for each of the screen's, then draws it again, which a new size requires. */
-	private fit(entry?: ResizeObserverEntry): void {
+	/**
+	 * Gives the canvas one pixel for each of the screen's, then draws it again, which a new size requires.
+	 *
+	 * @remarks
+	 * The size comes from the observer alone, so that no frame reads layout. A meter without one, as when it is
+	 * hidden, draws nothing until the observer reports one.
+	 */
+	private fit(entry = this.box): void {
 		const canvas = this.canvas;
-		if (!canvas) {
+		if (!canvas || !entry) {
 			return;
 		}
-		const device = entry?.devicePixelContentBoxSize?.[0];
-		const box = device ? undefined : canvas.getBoundingClientRect();
-		const width = Math.round(device ? device.inlineSize : (box?.width ?? 0) * window.devicePixelRatio);
-		const height = Math.round(device ? device.blockSize : (box?.height ?? 0) * window.devicePixelRatio);
+		this.box = entry;
+		const device = entry.devicePixelContentBoxSize?.[0];
+		const { width: cssWidth, height: cssHeight } = entry.contentRect;
+		const width = Math.round(device ? device.inlineSize : cssWidth * window.devicePixelRatio);
+		const height = Math.round(device ? device.blockSize : cssHeight * window.devicePixelRatio);
 		if (width === 0 || height === 0) {
+			this.isSized = false;
 			return;
 		}
 		canvas.width = width;
@@ -334,6 +351,7 @@ export class RuiLevelMeter extends RadiantElement<RuiLevelMeterBindings> {
 			track: style.textDecorationColor,
 			peak: style.caretColor,
 			gap: Number.parseFloat(style.columnGap) || 0,
+			tint: Number.parseFloat(style.strokeOpacity),
 		};
 	}
 

@@ -32,8 +32,11 @@ export type ValueModel = {
 	originPosition: (origin: number | undefined) => number | undefined;
 	/** The value on a step at `position`. */
 	valueAt: (position: number) => number;
-	/** The value a key moves to from `current`; `undefined` for a key that is not a slider key. */
-	valueForKey: (current: number, key: string) => number | undefined;
+	/**
+	 * The value a key moves to from `current`; `undefined` for a key that is not a slider key. `fine` takes a tenth of
+	 * an arrow's way on a scale, still at least one step.
+	 */
+	valueForKey: (current: number, key: string, fine?: boolean) => number | undefined;
 	/** What a relative drag that found `before` sets at `position`. */
 	dragged: (before: number, position: number) => number;
 };
@@ -55,12 +58,23 @@ const unit = (position: number): number => Math.min(1, Math.max(0, position));
 /**
  * The fraction digits of a readout.
  *
- * @remarks A value kept between two steps is written in full, so what is read is what a form submits.
+ * @remarks
+ * A value kept between two steps is written in full, so what is read is what a form submits. One on a step has the
+ * digits of the step and of `min`, which the steps count from, whatever float noise it carries.
  */
-export function readoutPrecision(value: number, step: number, valuePrecision?: number, snap?: RuiValueSnap): number {
+export function readoutPrecision(
+	value: number,
+	step: number,
+	valuePrecision?: number,
+	snap?: RuiValueSnap,
+	min = 0,
+): number {
 	const precision = resolveValuePrecision(step, valuePrecision);
 	const isKept = snap === 'input' && !(typeof valuePrecision === 'number' && valuePrecision >= 0);
-	return isKept ? Math.max(precision, fractionDigitsFromStep(Math.abs(Number(value.toPrecision(12))))) : precision;
+	if (!isKept) return precision;
+	const ticks = (value - min) / step;
+	const written = Math.abs(ticks - Math.round(ticks)) < 1e-9 ? min : value;
+	return Math.max(precision, fractionDigitsFromStep(Math.abs(Number(written.toPrecision(12)))));
 }
 
 export function createValueModel({ min, max, step, scale, snap }: ValueModelOptions): ValueModel {
@@ -89,11 +103,14 @@ export function createValueModel({ min, max, step, scale, snap }: ValueModelOpti
 	/** The step a key counts from, so that from between two steps it goes to the next one and not past it. */
 	const stepBefore = (current: number, direction: number): number => {
 		const near = snapped.clamp(current);
-		return Math.sign(near - current) === direction ? near - direction * snapped.step : near;
+		/* Float noise does not put a value between two steps. */
+		const off = near - current;
+		const isPast = Math.abs(off) > snapped.step * 1e-9 && Math.sign(off) === direction;
+		return isPast ? near - direction * snapped.step : near;
 	};
 
 	/** @remarks Where a scale is flat, a small move on it rounds to no move at all, so it goes one step. */
-	const valueForKey = (current: number, key: string): number | undefined => {
+	const valueForKey = (current: number, key: string, fine?: boolean): number | undefined => {
 		const steps = KEY_STEPS[key];
 		if (steps === undefined) {
 			return valueFromSliderKey(snapped, current, key);
@@ -102,7 +119,8 @@ export function createValueModel({ min, max, step, scale, snap }: ValueModelOpti
 		if (!spread) {
 			return valueFromSliderKey(snapped, from, key);
 		}
-		const next = valueAt(positionOf(current) + steps * KEY_SHARE);
+		const share = fine && Math.abs(steps) === 1 ? KEY_SHARE / 10 : KEY_SHARE;
+		const next = valueAt(positionOf(current) + steps * share);
 		return Math.sign(next - current) === Math.sign(steps)
 			? next
 			: snapped.clamp(from + Math.sign(steps) * snapped.step);

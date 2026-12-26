@@ -4,6 +4,7 @@ rui-level-meter {
 	--rui-level-meter-fill-color: var(--primary);
 	--rui-level-meter-warm-color: color-mix(in oklab, var(--warning-light) 70%, var(--warning));
 	--rui-level-meter-hot-color: color-mix(in oklab, var(--error-light) 70%, var(--error));
+	--rui-level-meter-zone-opacity: 0.35;
 	--rui-level-meter-track-color: var(--rui-track-color, var(--rui-track-fill));
 	--rui-level-meter-peak-color: var(--on-surface);
 	--rui-level-meter-thickness: 0.5rem;
@@ -54,6 +55,7 @@ rui-level-meter[orientation='vertical'] {
 		color: var(--rui-level-meter-fill-color, var(--primary));
 		border-block-start-color: var(--rui-level-meter-warm-color);
 		border-block-end-color: var(--rui-level-meter-hot-color);
+		stroke-opacity: var(--rui-level-meter-zone-opacity, 0.35);
 		text-decoration-color: var(--rui-level-meter-track-color, var(--rui-track-fill));
 		caret-color: var(--rui-level-meter-peak-color, var(--on-surface));
 		transition:
@@ -62,6 +64,7 @@ rui-level-meter[orientation='vertical'] {
 			caret-color 1ms,
 			border-block-start-color 1ms,
 			border-block-end-color 1ms,
+			stroke-opacity 1ms,
 			column-gap 1ms;
 	}
 

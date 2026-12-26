@@ -17,4 +17,5 @@ export {
 	RuiKnobValue,
 	type RuiKnobControlProps,
 	type RuiKnobLabelProps,
+	type RuiKnobValueProps,
 } from './knob-parts';

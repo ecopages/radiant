@@ -4,6 +4,7 @@ import { isTemplateResultLike } from '@ecopages/jsx/jsx-runtime';
 const KNOB_PART = Symbol('rui-knob-part');
 
 export type RuiKnobControlProps = {
+	class?: string;
 	/** Draws a line from the center towards the value. */
 	indicator?: boolean;
 	/** Draws a disc inside the ring. */
@@ -12,7 +13,12 @@ export type RuiKnobControlProps = {
 	children?: unknown;
 };
 
+export type RuiKnobValueProps = {
+	class?: string;
+};
+
 export type RuiKnobLabelProps = {
+	class?: string;
 	/** Instead of the `label` of the knob, such as an icon. It is not read: `label` stays the accessible name. */
 	children?: JsxRenderable;
 };
@@ -20,7 +26,7 @@ export type RuiKnobLabelProps = {
 export type KnobPart =
 	| { [KNOB_PART]: 'control'; props: RuiKnobControlProps }
 	| { [KNOB_PART]: 'label'; props: RuiKnobLabelProps }
-	| { [KNOB_PART]: 'value'; props: object };
+	| { [KNOB_PART]: 'value'; props: RuiKnobValueProps };
 
 export function isKnobPart(child: unknown): child is KnobPart {
 	return typeof child === 'object' && child !== null && KNOB_PART in child;
@@ -64,6 +70,6 @@ export function RuiKnobLabel(props: RuiKnobLabelProps) {
 }
 
 /** The value readout, where a `RuiKnob` with children shows it; in the ring as a child of `RuiKnobControl`. */
-export function RuiKnobValue(props: Record<never, never> = {}) {
+export function RuiKnobValue(props: RuiKnobValueProps = {}) {
 	return part('value', props);
 }

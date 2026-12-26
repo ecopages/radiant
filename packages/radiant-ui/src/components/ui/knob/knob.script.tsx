@@ -152,7 +152,7 @@ registerCatalogControl('rui-knob', {
  * the value changes and then writes the number.
  *
  * A `value` set during a drag is taken and a relative drag goes on from there, while `change` and a cancel still go by
- * the value of the press; disabling or `read-only` cancels the drag; setting the value the knob just
+ * the value of the press; disabling or `read-only` ends the drag as a release does; setting the value the knob just
  * sent changes nothing. An absolute drag sets the value at the pointer again with its next move.
  *
  * @fires input - Dispatched on the host on each pointer move or key that changes the value, after `value` holds it.
@@ -242,18 +242,24 @@ export class RuiKnob extends FormAssociatedElement {
 	/** The value the drag last saw, to tell one set from outside from its own. */
 	private dragValue = 0;
 	private stopEscape: (() => void) | null = null;
-	private readonly cancelDrag: () => void;
+	/** Ends a drag as a release would, which keeps the value: for a control disabled or made read-only under it. */
+	private readonly releaseDrag: () => void;
+	private isReleasing = false;
 
 	constructor() {
 		super();
-		this.cancelDrag = () => pointer.cancel();
+		this.releaseDrag = () => {
+			this.isReleasing = true;
+			pointer.cancel();
+			this.isReleasing = false;
+		};
 		const pointer = createPointerDragController(this, {
 			getTarget: (): HTMLElement => this,
 			getHandle: () => this.controlTarget,
 			canStart: () => !this.effectiveDisabled && !this.readOnly,
-			onStart: (info) => this.startDrag(info, this.cancelDrag),
+			onStart: (info) => this.startDrag(info, () => pointer.cancel()),
 			onMove: ({ event }) => this.dragTo(event),
-			onEnd: (info) => this.endDrag(info),
+			onEnd: (info) => this.endDrag(this.isReleasing ? { ...info, reason: 'release' } : info),
 		});
 	}
 
@@ -352,7 +358,7 @@ export class RuiKnob extends FormAssociatedElement {
 	])
 	onPropsUpdated(): void {
 		if (this.pressValue !== null && (this.effectiveDisabled || this.readOnly)) {
-			this.cancelDrag();
+			this.releaseDrag();
 		}
 		this.syncPresentation();
 	}
@@ -472,7 +478,9 @@ export class RuiKnob extends FormAssociatedElement {
 			this.rangeCommitQueued = false;
 			const value = this.numericRange.clamp(this.value);
 			this.paint(value);
-			if (!valuesAlignOnStep(this.value, value, this.step)) {
+			/* One outside the bounds is only shown clamped: writing it back would change it under the app. */
+			const isOutside = this.value < this.numericRange.lowerBound || this.value > this.numericRange.upperBound;
+			if (!isOutside && !valuesAlignOnStep(this.value, value, this.step)) {
 				this.value = value;
 			}
 		});
@@ -486,7 +494,8 @@ export class RuiKnob extends FormAssociatedElement {
 
 		const value = this.numericRange.clamp(next);
 		this.paint(value);
-		if (valuesAlignOnStep(value, this.value, this.step)) {
+		/* Compared with what is shown, so that a key at a bound writes nothing over a value beyond it. */
+		if (valuesAlignOnStep(value, this.numericRange.clamp(this.value), this.step)) {
 			return;
 		}
 
@@ -535,7 +544,8 @@ export class RuiKnob extends FormAssociatedElement {
 			return;
 		}
 
-		const next = this.model.valueForKey(this.value, event.key);
+		const isFine = event.shiftKey && this.drag === 'relative';
+		const next = this.model.valueForKey(this.numericRange.clamp(this.value), event.key, isFine);
 		if (next == null) {
 			return;
 		}

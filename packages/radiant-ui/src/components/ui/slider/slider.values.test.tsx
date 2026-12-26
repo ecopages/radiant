@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { RuiSlider, type RuiSliderViewProps } from './slider';
 import type { RuiSlider as RuiSliderElement } from './slider.script';
+import { powerScale } from '@/lib/value-scale';
 import './slider.css';
 
 const cleanups: Array<() => void> = [];
@@ -276,21 +277,60 @@ describe('rui-slider cut off mid-drag', () => {
 		expect(escape.defaultPrevented).toBe(false);
 	});
 
-	it('ends the drag when it is disabled, without change', async () => {
-		const { slider, thumb, track, at, log } = await mount({ value: 20 });
+	it.each([
+		['disabled', 'absolute'],
+		['disabled', 'relative'],
+		['readOnly', 'absolute'],
+	] as const)('ends the drag when it gets %s in an %s drag, keeping the value', async (state, drag) => {
+		const { slider, thumb, track, at, log } = await mount({ drag, value: 20 });
+		const reasons: string[] = [];
+		slider.addEventListener('rui-drag-end', (event) => reasons.push((event as CustomEvent).detail.reason));
 
 		pointer(thumb, 'pointerdown', ...at(0.2));
 		pointer(document, 'pointermove', ...at(0.5));
-		slider.disabled = true;
+		slider[state] = true;
 		await slider.updateComplete;
 		pointer(document, 'pointermove', ...at(0.8));
 		pointer(document, 'pointerup', ...at(0.8));
 
-		expect([slider.value, log.includes('change'), track.hasAttribute('data-dragging')]).toEqual([
-			[20],
-			false,
-			false,
+		expect([slider.value, reasons, log.filter((type) => type === 'change')]).toEqual([
+			[50],
+			['release'],
+			['change'],
 		]);
+		expect(track.hasAttribute('data-dragging')).toBe(false);
+	});
+});
+
+describe('rui-slider a value outside the bounds', () => {
+	it('is shown clamped and left as given until it is moved', async () => {
+		const { slider, thumb, track, at, log } = await mount({ drag: 'relative', value: 50 });
+
+		slider.value = [150];
+		await slider.updateComplete;
+		key(thumb, 'ArrowUp');
+		pointer(thumb, 'pointerdown', ...at(1));
+		pointer(document, 'pointerup', ...at(1));
+		await slider.updateComplete;
+
+		expect([slider.value, thumb.getAttribute('aria-valuenow'), log]).toEqual([[150], '100', []]);
+		pointer(track, 'pointerdown', ...at(0.5));
+		pointer(document, 'pointerup', ...at(0.5));
+		expect([slider.value, log]).toEqual([[50], ['input', 'change']]);
+	});
+});
+
+describe('rui-slider a press between two thumbs', () => {
+	it.each([
+		['no scale', undefined],
+		['a scale', powerScale(1)],
+	])('takes the minimum at the exact middle with %s', async (_, scale) => {
+		const { slider, track, at } = await mount({ variant: 'range', min: 0, max: 10, value: [1, 3], scale });
+
+		pointer(track, 'pointerdown', ...at(0.2));
+		pointer(document, 'pointerup', ...at(0.2));
+
+		expect(slider.value).toEqual([2, 3]);
 	});
 });
 

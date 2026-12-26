@@ -180,7 +180,7 @@ By default the thumb goes where the pointer is. With `drag="relative"` a press o
 
 ### Marks
 
-`marks={[0, 50, { value: 100, label: 'Full' }]}` writes values beside the track, placed by the scale. A number is written by `formatValue`. Marks follow later changes of `marks`, `min`, `max`, `scale` and `formatValue`. They take their own room beside the track, so a neighbor never lies over them, and are hidden from assistive technology, which reads the value from the thumb. See the [level meter](/docs/feedback/level-meter) for a fader beside a meter.
+`marks={[0, 50, { value: 100, label: 'Full' }]}` writes values beside the track, placed by the scale. A number is written by `formatValue`. Give `marks` from the first render: the element cannot add them to a slider rendered without. Marks follow later changes of `marks`, `min`, `max`, `scale` and `formatValue`. They take their own room beside the track, so a neighbor never lies over them, and are hidden from assistive technology, which reads the value from the thumb. See the [level meter](/docs/feedback/level-meter) for a fader beside a meter.
 
 ### Filling a height
 
@@ -195,15 +195,17 @@ An upright slider takes the height of its place when `--rui-slider-height` and `
 
 ### Scales
 
-With `scale="log"` equal distances stand for equal ratios, as for a frequency. A `min` of 0 or below has no logarithm, so the range is then spread as `powerScale(2)` does. `powerScale(exponent)` and your own `RuiValueScale`, an object with `toPosition(value, { min, max })` and `toValue(position, { min, max })` over 0 to 1, are properties. A result that is not a finite number is taken as linear. With a scale, an arrow key moves a hundredth of the way and a page key a tenth, at least one `step`; without one, keys move by `step`.
+With `scale="log"` equal distances stand for equal ratios, as for a frequency. A `min` of 0 or below has no logarithm, so the range is then spread as `powerScale(2)` does. `powerScale(exponent)` and your own `RuiValueScale`, an object with `toPosition(value, { min, max })` and `toValue(position, { min, max })` over 0 to 1, are properties. A result that is not a finite number is taken as linear. With a scale, an arrow key moves a hundredth of the way and a page key a tenth, at least one `step` (with `drag="relative"`, Shift makes an arrow a tenth of that); without one, keys move by `step`.
 
 ### Formats
 
-`formatValue={(value) => `${value} dB`}` writes the readout and `aria-valuetext`. The library ships no units. A function cannot cross a server render: the server writes its text, a parent that hydrates hands the client the function, and without one the element keeps the server's text until the value changes and then writes the number.
+``formatValue={(value) => `${value} dB`}`` writes the readout and `aria-valuetext`. The library ships no units. A function cannot cross a server render: the server writes its text, a parent that hydrates hands the client the function, and without one the element keeps the server's text until the value changes and then writes the number.
 
 ### A value set during a drag
 
-Setting the value the control just sent changes nothing. Another value is taken, and the drag goes on from there; `change` and Escape still go by the value of the press. A value that an `input` listener writes, such as a rounded one, is shown and does not hold a `relative` drag back. An `absolute` drag sets the value at the pointer again with its next move. A control disabled or made read-only during a drag cancels it.
+Setting the value the control just sent changes nothing. Another value is taken, and the drag goes on from there; `change` and Escape still go by the value of the press. A value that an `input` listener writes, such as a rounded one, is shown and does not hold a `relative` drag back. An `absolute` drag sets the value at the pointer again with its next move. A control disabled or made read-only during a drag ends it as a release does: the value stays, and `change` fires if it differs from the one at the press. Only Escape restores.
+
+A `value` outside `min` and `max` is shown clamped. The control fires nothing for it and leaves it as given until somebody moves it.
 
 ### Light-DOM contract
 

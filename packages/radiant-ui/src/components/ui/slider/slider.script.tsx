@@ -15,7 +15,7 @@ import { numberArrayTransform, type ViewNumericValue } from '@/lib/multi-value';
 import { formatNumericValue, type NumericRange, valuesAlignOnStep } from '@/lib/numeric-range';
 import { createValueModel, readoutPrecision, type RuiValueSnap } from '@/lib/value-model';
 import { cancelOnEscape, createRelativeDrag, type RelativeDrag, type RuiValueDrag } from '@/lib/value-drag';
-import { scaleTransform, type RuiValueScaleOption } from '@/lib/value-scale';
+import { resolveValueScale, scaleTransform, type RuiValueScaleOption } from '@/lib/value-scale';
 import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
 import { readHostValue, writeHostValue } from '@/lib/form/value-adapters';
 import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
@@ -178,10 +178,11 @@ export function formatSliderReadout(
 	valuePrecision?: number,
 	formatValue?: ((value: number) => string) | null,
 	snap?: RuiValueSnap,
+	min?: number,
 ): string {
 	const format =
 		formatValue ??
-		((value: number) => formatNumericValue(value, readoutPrecision(value, step, valuePrecision, snap)));
+		((value: number) => formatNumericValue(value, readoutPrecision(value, step, valuePrecision, snap, min)));
 	if (values.length === 2) {
 		return `${format(values[0])} – ${format(values[1])}`;
 	}
@@ -219,7 +220,7 @@ export function seedSliderView(options: {
 	});
 	const model = createValueModel({ min, max, step, scale: options.scale, snap: options.snap });
 	const format = (value: number): string =>
-		formatSliderReadout([value], step, options.valuePrecision, options.formatValue, options.snap);
+		formatSliderReadout([value], step, options.valuePrecision, options.formatValue, options.snap, min);
 	const resolvedVariant: RuiSliderVariant = committed.length === 2 ? 'range' : 'single';
 
 	return {
@@ -231,7 +232,14 @@ export function seedSliderView(options: {
 		committed,
 		format,
 		positionOf: model.positionOf,
-		readoutText: formatSliderReadout(committed, step, options.valuePrecision, options.formatValue, options.snap),
+		readoutText: formatSliderReadout(
+			committed,
+			step,
+			options.valuePrecision,
+			options.formatValue,
+			options.snap,
+			min,
+		),
 		trackStyle: sliderTrackCssVars(committed, model.range, model.positionOf, model.originPosition(options.origin)),
 		isRange: committed.length === 2,
 		valuePrecision:
@@ -369,7 +377,7 @@ registerCatalogControl('rui-slider', {
  * the parent does not hydrate, keeps that text until the value changes and then writes the number.
  *
  * A `value` set during a drag is taken and the drag goes on from there, while `change` and a cancel still go by the
- * value of the press; disabling or `read-only` cancels the drag; setting the value the slider just sent
+ * value of the press; disabling or `read-only` ends the drag as a release does; setting the value the slider just sent
  * changes nothing. An absolute drag sets the value at the pointer again with its next move.
  *
  * @cssprop --rui-slider-track-size - Track thickness. Default: `0.375rem`.
@@ -463,20 +471,26 @@ export class RuiSlider extends FormAssociatedElement {
 	/** The values the drag last saw, joined, to tell ones set from outside from its own. */
 	private dragValues = '';
 	private stopEscape: (() => void) | null = null;
-	private readonly cancelDrag: () => void;
+	/** Ends a drag as a release would, which keeps the value: for a control disabled or made read-only under it. */
+	private readonly releaseDrag: () => void;
+	private isReleasing = false;
 	/** Set while `input` is out, so that what its listener writes does not move a relative drag. */
 	private emitting = false;
 
 	constructor() {
 		super();
-		this.cancelDrag = () => pointer.cancel();
+		this.releaseDrag = () => {
+			this.isReleasing = true;
+			pointer.cancel();
+			this.isReleasing = false;
+		};
 		const pointer = createPointerDragController(this, {
 			getTarget: (): HTMLElement => this,
 			getHandle: () => this.rangeTrack,
 			canStart: () => !this.effectiveDisabled && !this.readOnly,
-			onStart: (info) => this.startDrag(info, this.cancelDrag),
+			onStart: (info) => this.startDrag(info, () => pointer.cancel()),
 			onMove: ({ event }) => this.dragTo(event),
-			onEnd: (info) => this.endDrag(info),
+			onEnd: (info) => this.endDrag(this.isReleasing ? { ...info, reason: 'release' } : info),
 		});
 	}
 
@@ -580,7 +594,7 @@ export class RuiSlider extends FormAssociatedElement {
 	])
 	onPropsUpdated(): void {
 		if (this.dragging && (this.effectiveDisabled || this.readOnly)) {
-			this.cancelDrag();
+			this.releaseDrag();
 		}
 		if (this.activeThumb) {
 			this.takeOutsideValue();
@@ -630,7 +644,7 @@ export class RuiSlider extends FormAssociatedElement {
 		if (format) {
 			return typeof format === 'string' ? format : format(value);
 		}
-		return formatSliderReadout([value], this.step, this.valuePrecision, null, this.snap);
+		return formatSliderReadout([value], this.step, this.valuePrecision, null, this.snap, this.min);
 	}
 
 	private formatValues(values: number[], texts = values.map((value) => this.formatOne(value))): string {
@@ -686,14 +700,21 @@ export class RuiSlider extends FormAssociatedElement {
 		});
 	}
 
-	private reflectValues(values: number[]): void {
+	/** @remarks Unless somebody `moved` it, a value outside the bounds is only shown clamped, not written back. */
+	private reflectValues(values: number[], moved = false): void {
 		const current = this.value;
 		const sameLength = current.length === values.length;
+		const { lowerBound, upperBound } = this.numericRange;
+		const isOutside = (entry: number) => entry < lowerBound || entry > upperBound;
+		const written =
+			moved || !sameLength
+				? values
+				: values.map((entry, index) => (isOutside(current[index]) ? current[index] : entry));
 		const aligned =
-			sameLength && values.every((entry, index) => valuesAlignOnStep(current[index], entry, this.step));
-		this.dragValues = (aligned ? current : values).join(',');
+			sameLength && written.every((entry, index) => valuesAlignOnStep(current[index], entry, this.step));
+		this.dragValues = (aligned ? current : written).join(',');
 		if (!aligned) {
-			this.value = values;
+			this.value = written;
 		}
 	}
 
@@ -852,11 +873,16 @@ export class RuiSlider extends FormAssociatedElement {
 		if (!this.isRange) {
 			return 'value';
 		}
-		/* By their places on the track, which a scale moves away from their values. */
-		const { positionOf } = this.model;
-		const [low, high] = this.currentValues().map(positionOf);
-		const at = positionOf(next);
-		return Math.abs(at - low) <= Math.abs(at - high) ? 'min' : 'max';
+		/*
+		 * A scale moves the places on the track away from the values, so they are compared there, where float noise
+		 * must not decide a tie.
+		 */
+		const hasScale = resolveValueScale(this.scale) !== undefined;
+		const place = hasScale ? this.model.positionOf : (value: number) => value;
+		const [low, high] = this.currentValues().map(place);
+		const at = place(next);
+		const tie = hasScale ? 1e-9 : 0;
+		return Math.abs(at - low) <= Math.abs(at - high) + tie ? 'min' : 'max';
 	}
 
 	/**
@@ -872,9 +898,10 @@ export class RuiSlider extends FormAssociatedElement {
 		const values = this.isRange
 			? this.constrainPair(thumb === 'min' ? next : current[0], thumb === 'max' ? next : current[1], thumb)
 			: [this.numericRange.clamp(next)];
-		this.reflectValues(values);
+		const moved = values.join(',') !== current.join(',');
+		this.reflectValues(values, moved);
 		this.paint(values);
-		if (values.join(',') !== current.join(',')) {
+		if (moved) {
 			this.emitInputToListeners(values);
 		}
 	}
@@ -1028,7 +1055,8 @@ export class RuiSlider extends FormAssociatedElement {
 		const values = this.currentValues();
 		const current = thumb === 'max' ? values[values.length - 1] : values[0];
 		const key = this.isVertical ? event.key : logicalArrowKey(event.key, this);
-		const next = this.model.valueForKey(current, key);
+		const isFine = event.shiftKey && this.drag === 'relative';
+		const next = this.model.valueForKey(current, key, isFine);
 		if (next == null) {
 			return;
 		}

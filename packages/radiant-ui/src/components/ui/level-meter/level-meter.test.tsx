@@ -178,6 +178,44 @@ describe('rui-level-meter', () => {
 		}
 	});
 
+	it('reads no layout while it has no size, and draws once it is shown', async () => {
+		const { meter, canvas, at } = await mount({});
+		const shown = () => new Promise((resolve) => setTimeout(resolve, 100));
+		meter.style.display = 'none';
+		await shown();
+		const read = vi.spyOn(canvas, 'getBoundingClientRect');
+		const draw = vi.spyOn(canvas.getContext('2d')!, 'fillRect');
+
+		meter.showLevels([50], 0);
+		meter.showLevels([60], 16);
+
+		expect(read).not.toHaveBeenCalled();
+		expect(draw).not.toHaveBeenCalled();
+		meter.style.display = '';
+		await shown();
+		expect([at(0.55), at(0.65)]).toEqual(['fill', 'track']);
+	});
+
+	it('draws again once a lost context is restored', async () => {
+		const { meter, canvas, at } = await mount({});
+		meter.showLevels([50], 0);
+		canvas.getContext('2d')!.clearRect(0, 0, canvas.width, canvas.height);
+
+		canvas.dispatchEvent(new Event('contextrestored'));
+
+		expect([at(0.25), at(0.75)]).toEqual(['fill', 'track']);
+	});
+
+	it('shows the empty part of a zone as the rest with a zone opacity of 0', async () => {
+		const { meter, at } = await mount({ warm: 60, hot: 80 });
+		meter.style.setProperty('--rui-level-meter-zone-opacity', '0');
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		meter.showLevels([0], 0);
+
+		expect([at(0.7), at(0.9)]).toEqual(['track', 'track']);
+	});
+
 	it('keeps its levels when the range changes', async () => {
 		const { meter, at } = await mount({});
 		meter.showLevels([50], 0);
