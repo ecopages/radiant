@@ -1,0 +1,127 @@
+---
+title: DeferredContentController
+description: 'Has content built shortly before it comes into view, and removed when it is far again.'
+order: 30
+badge: experimental
+---
+
+import { PrimitiveExample } from '@/components/primitive-example';
+
+export const config = {
+	dependencies: {
+		components: [PrimitiveExample],
+		scripts: ['./deferred-content.script.ts'],
+	},
+};
+
+# DeferredContentController
+
+<p class="docs-lede">Has content built shortly before it comes into view, and removed when it is far again.</p>
+
+> Experimental. The API may change in any release. Vertical layouts only.
+
+Where the content is cheap to construct, try CSS `content-visibility: auto` with `contain-intrinsic-size` first: it skips layout and paint while the content stays in the document. Reach for this controller when building or keeping the content costs. For many rows of one list, use [VirtualizerController](/docs/controllers/virtualizer).
+
+## Import
+
+```ts
+import { DeferredContentController, createDeferredContentController } from '@ecopages/radiant-ui/controllers';
+```
+
+## Try it
+
+The box is built when it is near the view of the list and removed when it is far. `Go to it` builds it before scrolling there.
+
+<PrimitiveExample name="deferred-content">
+	<button type="button">Go to it</button>
+	<div data-scroller style="height: 6rem; overflow: auto">
+		<div style="height: 40rem">Scroll down</div>
+		<app-part data-part style="display: block"></app-part>
+		<div style="height: 40rem"></div>
+	</div>
+	<p data-status></p>
+</PrimitiveExample>
+
+```html
+<div data-example="deferred-content">
+	<button type="button">Go to it</button>
+	<div data-scroller style="height: 6rem; overflow: auto">
+		<div style="height: 40rem">Scroll down</div>
+		<app-part data-part style="display: block"></app-part>
+		<div style="height: 40rem"></div>
+	</div>
+	<p data-status></p>
+</div>
+```
+
+```ts
+import { DeferredContentController } from '@ecopages/radiant-ui/controllers';
+
+export function mount(root: HTMLElement): () => void {
+	const part = root.querySelector<HTMLElement>('[data-part]')!;
+	const status = root.querySelector('[data-status]')!;
+
+	const content = new DeferredContentController({
+		getTarget: () => part,
+		estimate: () => 48,
+		margin: '100px',
+		onChange: (built) => {
+			part.textContent = built ? 'An expensive part' : '';
+			status.textContent = built ? 'Built' : 'Not built';
+		},
+	});
+	content.attach();
+
+	root.querySelector('button')!.addEventListener('click', () => {
+		content.build();
+		part.scrollIntoView({ block: 'nearest' });
+	});
+	return () => content.destroy();
+}
+```
+
+`mount` runs once for each example element on the page, and the function it returns undoes it; see [how the examples run](/docs/controllers/overview#how-the-examples-run).
+
+## Config
+
+| Option       | Description                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| `getTarget`  | The element the content goes in. It must be a block; give a custom element `display: block`.           |
+| `estimate`   | The height in px to keep before the content was ever built.                                            |
+| `onChange`   | Render the content on `true`, remove it on `false`. On `false` it can still be measured.               |
+| `margin`     | How far outside the view the content is built. Default `600px`.                                        |
+| `shouldKeep` | Optional. Return `true` to keep built content although it is far.                                      |
+
+## Methods and state
+
+| Member      | Description                                                                                                          |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `built`     | Whether the content was asked for. It stays true while the element is moved.                                         |
+| `build()`   | Builds at once, such as before a jump. The content stays until it next goes out of range after being in it.          |
+| `refresh()` | Reads `shouldKeep` and the other reasons to stay again.                                                              |
+
+## What keeps content
+
+Focus inside the target, a press on it, an open popover inside it and `shouldKeep()`. A popover rendered elsewhere, such as one moved to `document.body`, is not seen, apart from focus in one that a `PortalController` moved: answer for it in `shouldKeep` and call `refresh()` when it closes. While pressed content waits, the controller listens for `pointerup` and `pointercancel` on `window`.
+
+## Height and margin
+
+Not built, the target keeps its last height, or `estimate()`, by an inline `min-height` and `box-sizing: border-box`. They are taken back once the target has content with a height, so content that loads late does not let it collapse. While content is being built, say that it is not ready with `aria-busy="true"` on the target or on an element in it, such as a placeholder: the place is held until no such element is left, and that height is not remembered. Content that is only positioned absolutely or fixed, or only floated, has no height, so the reserved one stays.
+
+`margin` applies inside scrolling ancestors where the browser supports `scrollMargin`. Elsewhere content in such a scroller is built as it scrolls into view. Only the height is kept, so horizontal layouts are not supported.
+
+## What content that is not built loses
+
+It is not in the document: find in page, screen readers, printing, the Tab order and links to an anchor inside it do not reach it. A server renders none of it, so the server output should be the unbuilt state. Keeping the same elements from one build to the next is the job of the component; rendering anew loses what only the elements held, such as typed text or scroll positions.
+
+## Lifecycle
+
+`destroy()` calls no `onChange` and puts the inline styles back; attaching again, as after a move, holds the place of content that was still loading and keeps a pending `build()`. On the server `attach()` does nothing, so the content stays unbuilt. The same goes for tests that run in Node with a simulated DOM; test it in a browser. With a host, `createDeferredContentController(host, config)` attaches on connect and destroys on disconnect; see [bindController](/docs/controllers/bind-controller).
+
+## Accessibility: what the controller does and what you must provide
+
+It keeps content that holds the focus. Do not defer headings, landmarks or anything a person must be able to find, and give a way to the content that does not depend on scrolling to it.
+
+## Protected hooks
+
+None. Change behavior through the config callbacks.

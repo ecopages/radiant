@@ -1,0 +1,110 @@
+---
+title: FrameLoopController
+description: 'A callback on the one frame loop of the page, which rests when nothing changes.'
+order: 29
+---
+
+import { PrimitiveExample } from '@/components/primitive-example';
+
+export const config = {
+	dependencies: {
+		components: [PrimitiveExample],
+		scripts: ['./frame-loop.script.ts'],
+	},
+};
+
+# FrameLoopController
+
+<p class="docs-lede">A callback on the one frame loop of the page, which rests when nothing changes.</p>
+
+Reach for it to draw what has no event of its own, such as a level meter or a playhead. To react to size or visibility, use [ResizeController](/docs/controllers/resize) or [IntersectionController](/docs/controllers/intersection).
+
+## Import
+
+```ts
+import { FrameLoopController, createFrameLoopController } from '@ecopages/radiant-ui/controllers';
+```
+
+## Try it
+
+Each press fills the bar, which then drains. The loop runs while the bar moves and rests once it is empty. `wake()` starts it again: without that call the bar stays as it was.
+
+<PrimitiveExample name="frame-loop">
+	<meter data-level min="0" max="1" value="0"></meter>
+	<button type="button">Fill</button>
+	<p data-status></p>
+</PrimitiveExample>
+
+```html
+<div data-example="frame-loop">
+	<meter data-level min="0" max="1" value="0"></meter>
+	<button type="button">Fill</button>
+	<p data-status></p>
+</div>
+```
+
+```ts
+import { FrameLoopController } from '@ecopages/radiant-ui/controllers';
+
+export function mount(root: HTMLElement): () => void {
+	const meter = root.querySelector<HTMLMeterElement>('[data-level]')!;
+	const status = root.querySelector('[data-status]')!;
+	let level = 0;
+
+	const loop = new FrameLoopController({
+		getTargets: () => [meter],
+		onFrame: () => {
+			level = Math.max(0, level - 0.05);
+			meter.value = level;
+			status.textContent = level > 0 ? 'Draining' : 'Resting';
+			return level > 0;
+		},
+	});
+	loop.attach();
+
+	root.querySelector('button')!.addEventListener('click', () => {
+		level = 1;
+		loop.wake();
+	});
+	return () => loop.destroy();
+}
+```
+
+`mount` runs once for each example element on the page, and the function it returns undoes it; see [how the examples run](/docs/controllers/overview#how-the-examples-run).
+
+## Config
+
+| Option         | Description                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `onFrame`      | Receives `time` from `performance.now()`. Returning `false` lets the loop rest; anything else runs it again.  |
+| `getTargets`   | Optional. The callback runs only while one of them is in view. Resolved on every `attach()`.                  |
+| `restInterval` | Optional. While this loop rests, call `onFrame` again every this many ms.                                     |
+
+## Methods
+
+| Method        | Description                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `wake()`      | Calls `onFrame` on the next frame again. Acts on this loop only.                                                    |
+| `keepAwake()` | Calls `onFrame` on every frame until the returned function is called, as during playback. Acts on this loop only.   |
+
+## When it runs
+
+All controllers share one `requestAnimationFrame` loop, and a resting one is not called. While every loop rests, no frames are asked for. The controller listens to nothing that could tell it of a change, so call `wake()` after one.
+
+Without `getTargets` the callback always runs. With them it waits for the browser to report one in view, `keepAwake()` does not override that, and while all of them are `null` it does not run until `attach()` is called again.
+
+A background tab gets no frames and the rest timers stop, so `time` jumps once the page is shown again; limit the step of an animation that moves by the time that passed.
+
+A callback that throws is reported with `reportError` and leaves the loop; the others go on. `destroy()` and `attach()` bring it back.
+
+## Lifecycle
+
+`destroy()` leaves the loop and ends what `keepAwake()` started; a reconnect of the host does that too, so call it again after one. On the server `attach()` does nothing. With a host, `createFrameLoopController(host, config)` attaches on connect and destroys on disconnect; see [bindController](/docs/controllers/bind-controller).
+
+## Accessibility: what the controller does and what you must provide
+
+The loop does not know of reduced motion: respect `prefers-reduced-motion` in `onFrame`, or do not attach. What is painted on a canvas needs a text alternative.
+
+## Protected hooks
+
+None. Change behavior through the config callbacks.

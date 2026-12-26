@@ -10,6 +10,21 @@
  */
 export { bindController, type Controller, type ControllerHost } from './controllers/controller';
 export {
+	DeferredContentController,
+	createDeferredContentController,
+	type DeferredContentControllerConfig,
+} from './controllers/deferred-content-controller';
+export {
+	FrameLoopController,
+	createFrameLoopController,
+	type FrameLoopControllerConfig,
+} from './controllers/frame-loop-controller';
+export {
+	IntersectionController,
+	createIntersectionController,
+	type IntersectionControllerConfig,
+} from './controllers/intersection-controller';
+export {
 	AnnouncerController,
 	DEFAULT_ANNOUNCER_GAP_MS,
 	createAnnouncerController,
