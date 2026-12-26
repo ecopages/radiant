@@ -128,6 +128,52 @@ Set the mix or a solid color on an ancestor to theme slider and knob together:
 | `show-value` | `boolean` | `true` | Shows the value inside the ring. |
 | `value-position` | `center` · `below` | `center` | Places the value inside or below the knob. |
 | `value-template` | `string` | `'{value}'` | Readout template. |
+| `drag` | `absolute` · `relative` | `absolute` | How a pointer moves the value, see below. |
+| `scale` | `linear` · `log` | `linear` | How the values are spread. The property also takes a `RuiValueScale`. |
+| `origin` | `number` | `min` | Where the fill starts, clamped to the bounds. |
+| `snap` | `always` · `input` | `always` | `input` keeps a given value between two steps until it is moved. |
+
+`formatValue` is a property that replaces `value-template` and `value-precision`.
+
+### Composing
+
+Without children the knob is label, ring, value. With children it shows them in their order, so the label and value can go below, one above and one below, with anything else between them.
+
+```tsx
+import { RuiKnob, RuiKnobControl, RuiKnobLabel, RuiKnobValue } from '@ecopages/radiant-ui/knob';
+
+<RuiKnob label="Cutoff" value={440} min={20} max={20_000} scale="log" formatValue={(value) => `${value} Hz`}>
+	<RuiKnobControl indicator disc />
+	<RuiKnobLabel />
+	<RuiKnobValue />
+</RuiKnob>
+```
+
+`label` stays the accessible name, and the visible label and value are hidden from assistive technology. `RuiKnobLabel` takes content of its own, such as an icon. A `RuiKnobValue` inside `RuiKnobControl` sits in the ring. `--rui-knob-direction: row` puts the parts side by side. Parts may sit inside elements, fragments and lists, such as a `div` that groups the label and value, but not behind a component that renders its children later; `showValue` and `valuePosition` apply only without parts. A label and value next to each other stand close (`--rui-knob-text-gap`).
+
+A value never breaks, and its digits have one width. A value that gets longer or shorter still changes how wide the knob is, so keep room for the longest where the knob has neighbors:
+
+```css
+.synth rui-knob {
+	--rui-knob-value-width: 8ch;
+}
+```
+
+### Dragging
+
+By default the value follows the angle of the pointer. With `drag="relative"` a press only takes hold, up to 3px move nothing, and up and right increase: 170px of up plus right cover the range, so a diagonal up and to the left stays put. Shift moves a tenth as fast and may be pressed or let go during the drag. Escape restores the value and leaves a dialog around the knob open. The control sets `touch-action: none`, so a finger drags the knob instead of scrolling the page.
+
+### Scales
+
+With `scale="log"` equal distances stand for equal ratios, as for a frequency. A `min` of 0 or below has no logarithm, so the range is then spread as `powerScale(2)` does. `powerScale(exponent)` and your own `RuiValueScale`, an object with `toPosition(value, { min, max })` and `toValue(position, { min, max })` over 0 to 1, are properties. A result that is not a finite number is taken as linear. With a scale, an arrow key moves a hundredth of the way and a page key a tenth, at least one `step`; without one, keys move by `step`.
+
+### Formats
+
+`formatValue={(value) => `${value} dB`}` writes the readout and `aria-valuetext`. The library ships no units. A function cannot cross a server render: the server writes its text, a parent that hydrates hands the client the function, and without one the element keeps the server's text until the value changes and then writes the number.
+
+### A value set during a drag
+
+Setting the value the control just sent changes nothing. Another value is taken, and the drag goes on from there; `change` and Escape still go by the value of the press. A value that an `input` listener writes, such as a rounded one, is shown and does not hold a `relative` drag back. An `absolute` drag sets the value at the pointer again with its next move. A control disabled or made read-only during a drag cancels it.
 
 ### Light-DOM contract
 
@@ -138,6 +184,8 @@ Set the mix or a solid color on an ancestor to theme slider and knob together:
 | `[data-ref="track"]` | yes | `r`, `stroke-width`, `stroke-dasharray` | SVG track circle; view seeds geometry |
 | `[data-ref="progress"]` | yes | `r`, `stroke-width`, `stroke-dasharray` | SVG progress circle; view seeds geometry |
 | `[data-ref="label"]` | no | `hidden`, `textContent` | visible label |
+| `[data-ref="value"]` | no | `textContent` | readout of a composed knob |
+| `[data-ref="indicator"]` | no | `transform` | SVG line from the center; `RuiKnobControl` stamps it with `indicator` |
 | `[data-ref="centerValue"]` | no | `textContent`, `hidden` | in-ring readout; view seeds the formatted value |
 | `[data-ref="belowValue"]` | no | `textContent`, `hidden` | below-ring readout; view seeds the formatted value |
 
@@ -172,6 +220,10 @@ Do not set control `tabindex`. Nested hosts: none. The `RuiKnob` view seeds read
 | `.rui-knob__track` | Unfilled range arc. |
 | `.rui-knob__progress` | Filled range arc. |
 | `.rui-knob__value` | Value readout inside the ring. |
+| `.rui-knob__disc` | Optional disc. |
+| `.rui-knob__indicator` | Optional pointer line. |
+
+The disc and line take `--rui-knob-disc-color`, `--rui-knob-disc-border-color`, `--rui-knob-indicator-color` and `--rui-knob-indicator-width`.
 
 ## Accessibility
 

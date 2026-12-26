@@ -236,6 +236,22 @@ describe('PointerDragController on plain elements', () => {
 		expect(onStart).toHaveBeenCalledTimes(2);
 	});
 
+	it('cancel() ends a drag once with reason cancel, and does nothing without one', () => {
+		const { element, onMove, onEnd, controller } = mount();
+		controller.attach();
+		controller.cancel();
+		expect(onEnd).not.toHaveBeenCalled();
+
+		fire(element, 'pointerdown', { x: 10, y: 10 });
+		controller.cancel();
+		controller.cancel();
+		fire(document, 'pointermove', { x: 20, y: 20 });
+
+		expect(onEnd).toHaveBeenCalledTimes(1);
+		expect(onEnd.mock.calls[0][0].reason).toBe('cancel');
+		expect(onMove).not.toHaveBeenCalled();
+	});
+
 	it('destroy during a drag ends it with reason destroy, releases capture and stops moves', () => {
 		const { element, release, onMove, onEnd, controller } = mount();
 		controller.attach();

@@ -25,4 +25,16 @@ describe('RuiSlider SSR', () => {
 		expect(html).toContain('--rui-slider-fill-start: 25%');
 		expect(html).toContain('--rui-slider-fill-size: 50%');
 	});
+
+	it('writes the text of formatValue to the thumb, readout and marks on the server', () => {
+		const html = withRadiantServerCustomElementRenderBridge(() =>
+			renderToString(
+				<RuiSlider value={0} min={-10} showValue marks={[-10, 0]} formatValue={(value) => `${value} dB`} />,
+			),
+		);
+
+		expect(html).toContain('aria-valuetext="0 dB"');
+		expect(html).toContain('>0 dB</span>');
+		expect(html).toContain('>-10 dB</span>');
+	});
 });

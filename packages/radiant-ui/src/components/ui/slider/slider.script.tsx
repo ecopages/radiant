@@ -12,14 +12,10 @@ import {
 } from '../../../controllers/pointer-drag-controller';
 import { isRtl, logicalArrowKey } from '../../../controllers/direction';
 import { numberArrayTransform, type ViewNumericValue } from '@/lib/multi-value';
-import {
-	createNumericRange,
-	formatNumericValue,
-	type NumericRange,
-	resolveValuePrecision,
-	valueFromSliderKey,
-	valuesAlignOnStep,
-} from '@/lib/numeric-range';
+import { formatNumericValue, type NumericRange, valuesAlignOnStep } from '@/lib/numeric-range';
+import { createValueModel, readoutPrecision, type RuiValueSnap } from '@/lib/value-model';
+import { cancelOnEscape, createRelativeDrag, type RelativeDrag, type RuiValueDrag } from '@/lib/value-drag';
+import { scaleTransform, type RuiValueScaleOption } from '@/lib/value-scale';
 import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
 import { readHostValue, writeHostValue } from '@/lib/form/value-adapters';
 import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
@@ -31,6 +27,12 @@ export type RuiSliderOrientation = 'horizontal' | 'vertical';
 export type RuiSliderThumb = 'value' | 'min' | 'max';
 
 export type { RuiDragEndDetail, RuiDragStartDetail } from '@/lib/drag-events';
+export type { RuiValueDrag } from '@/lib/value-drag';
+export type { RuiValueSnap } from '@/lib/value-model';
+export type { RuiValueRange, RuiValueScale, RuiValueScaleOption } from '@/lib/value-scale';
+
+/** A value written beside the track: its own text, or the value as the readout writes it. */
+export type RuiSliderMark = number | { value: number; label: string };
 
 export type RuiSliderProps = {
 	variant?: RuiSliderVariant;
@@ -53,6 +55,18 @@ export type RuiSliderProps = {
 	showValue?: boolean;
 	/** Mirrors the live value in the control `title` for hover tooltips. */
 	valueTitle?: boolean;
+	/** `relative` moves the thumb by the way of the pointer. Default `absolute`. */
+	drag?: RuiValueDrag;
+	/** How the values are spread along the track. Default linear. */
+	scale?: RuiValueScaleOption;
+	/** Writes a value for the readout, tooltips, marks and `aria-valuetext`, instead of `valuePrecision`. */
+	formatValue?: (value: number) => string;
+	/** Where the fill of a single slider starts. Default the minimum. */
+	origin?: number;
+	/** `input` leaves a given value between two steps until it is moved. Default `always`. */
+	snap?: RuiValueSnap;
+	/** Values written beside the track. */
+	marks?: readonly RuiSliderMark[];
 };
 
 /**
@@ -146,8 +160,9 @@ export function resolveSliderValues(options: {
 	max: number;
 	step: number;
 	minDistance?: number;
+	snap?: RuiValueSnap;
 }): number[] {
-	const range = createNumericRange(options.min, options.max, options.step);
+	const { range } = createValueModel(options);
 	if (options.variant === 'range' || options.values.length >= 2) {
 		const low = options.values[0] ?? SLIDER_DEFAULT_RANGE_MIN;
 		const high = options.values[1] ?? SLIDER_DEFAULT_RANGE_MAX;
@@ -157,12 +172,20 @@ export function resolveSliderValues(options: {
 }
 
 /** Formats the live readout, tooltips, and `aria-valuetext`. */
-export function formatSliderReadout(values: number[], step: number, valuePrecision?: number): string {
-	const precision = resolveValuePrecision(step, valuePrecision);
+export function formatSliderReadout(
+	values: number[],
+	step: number,
+	valuePrecision?: number,
+	formatValue?: ((value: number) => string) | null,
+	snap?: RuiValueSnap,
+): string {
+	const format =
+		formatValue ??
+		((value: number) => formatNumericValue(value, readoutPrecision(value, step, valuePrecision, snap)));
 	if (values.length === 2) {
-		return `${formatNumericValue(values[0], precision)} – ${formatNumericValue(values[1], precision)}`;
+		return `${format(values[0])} – ${format(values[1])}`;
 	}
-	return formatNumericValue(values[0], precision);
+	return format(values[0]);
 }
 
 /** Clamped values, readout, and track CSS vars the view stamps for SSR. */
@@ -174,6 +197,10 @@ export function seedSliderView(options: {
 	step?: number;
 	minDistance?: number;
 	valuePrecision?: number;
+	scale?: RuiValueScaleOption;
+	formatValue?: (value: number) => string;
+	origin?: number;
+	snap?: RuiValueSnap;
 }) {
 	const variant = options.variant ?? 'single';
 	const min = options.min ?? 0;
@@ -188,8 +215,11 @@ export function seedSliderView(options: {
 		max,
 		step,
 		minDistance,
+		snap: options.snap,
 	});
-	const range = createNumericRange(min, max, step);
+	const model = createValueModel({ min, max, step, scale: options.scale, snap: options.snap });
+	const format = (value: number): string =>
+		formatSliderReadout([value], step, options.valuePrecision, options.formatValue, options.snap);
 	const resolvedVariant: RuiSliderVariant = committed.length === 2 ? 'range' : 'single';
 
 	return {
@@ -199,9 +229,10 @@ export function seedSliderView(options: {
 		step,
 		minDistance,
 		committed,
-		readoutPrecision: resolveValuePrecision(step, options.valuePrecision),
-		readoutText: formatSliderReadout(committed, step, options.valuePrecision),
-		trackStyle: sliderTrackCssVars(committed, range),
+		format,
+		positionOf: model.positionOf,
+		readoutText: formatSliderReadout(committed, step, options.valuePrecision, options.formatValue, options.snap),
+		trackStyle: sliderTrackCssVars(committed, model.range, model.positionOf, model.originPosition(options.origin)),
 		isRange: committed.length === 2,
 		valuePrecision:
 			typeof options.valuePrecision === 'number' && Number.isFinite(options.valuePrecision)
@@ -210,20 +241,49 @@ export function seedSliderView(options: {
 	};
 }
 
-/** Inline track CSS variables for fill and thumb positions. */
-export function sliderTrackCssVars(values: number[], range: NumericRange): Record<string, string> {
-	const start = values[0];
-	const end = values.length === 2 ? values[1] : values[0];
-	const startPercent = `${range.ratioFor(start) * 100}%`;
-	const endPercent = `${range.ratioFor(end) * 100}%`;
-	const fillSize = `${(range.ratioFor(end) - range.ratioFor(start)) * 100}%`;
+/**
+ * Inline track CSS variables for fill and thumb positions.
+ *
+ * @param positionOf - Where a value sits from 0 to 1; linear by default.
+ * @param origin - The position the fill of a single value starts at; a range ignores it.
+ */
+export function sliderTrackCssVars(
+	values: number[],
+	range: NumericRange,
+	positionOf: (value: number) => number = range.ratioFor,
+	origin = 0,
+): Record<string, string> {
+	const single = values.length !== 2;
+	const start = positionOf(values[0]);
+	const end = single ? start : positionOf(values[1]);
+	const percent = (position: number) => `${position * 100}%`;
 	return {
-		'--rui-slider-fill-start': values.length === 2 ? startPercent : '0%',
-		'--rui-slider-fill-size': values.length === 2 ? fillSize : endPercent,
-		'--rui-slider-value': startPercent,
-		'--rui-slider-min': startPercent,
-		'--rui-slider-max': endPercent,
+		'--rui-slider-fill-start': percent(single ? Math.min(start, origin) : start),
+		'--rui-slider-fill-size': percent(single ? Math.abs(start - origin) : end - start),
+		'--rui-slider-value': percent(start),
+		'--rui-slider-min': percent(start),
+		'--rui-slider-max': percent(end),
 	};
+}
+
+/** Gives `container` one element for each mark, keeping those it has, so a parent's re-render finds them again. */
+function syncMarkElements(container: HTMLElement, marks: readonly RuiSliderMark[]): void {
+	while (container.children.length > marks.length) {
+		container.lastElementChild?.remove();
+	}
+	marks.forEach((mark, index) => {
+		let element = container.children[index] as HTMLElement | undefined;
+		if (!element) {
+			element = container.appendChild(container.ownerDocument.createElement('span'));
+			element.className = 'rui-slider__mark';
+			element.setAttribute('aria-hidden', 'true');
+		}
+		element.setAttribute('data-mark', String(typeof mark === 'number' ? mark : mark.value));
+		element.toggleAttribute('data-mark-label', typeof mark !== 'number');
+		if (typeof mark !== 'number') {
+			element.textContent = mark.label;
+		}
+	});
 }
 
 registerCatalogControl('rui-slider', {
@@ -262,6 +322,8 @@ registerCatalogControl('rui-slider', {
  *   the formatted value for SSR.
  * - `[data-default-value]` — default readout stamped by the view when `children` is omitted.
  *   Host toggles `hidden` via `showValue`.
+ * - `[data-ref="marks"]` — container for marks. With the `marks` property the host fills it.
+ * - `[data-mark="<value>"]` — a mark. Host sets `--rui-slider-mark` and, without `data-mark-label`, `textContent`.
  * - `[data-ref="singleThumb"]`, `[data-ref="rangeMinThumb"]`, `[data-ref="rangeMaxThumb"]`
  *   — map to `[data-thumb]` targets above.
  *
@@ -289,9 +351,30 @@ registerCatalogControl('rui-slider', {
  * @attr {string} name - Form field name on this host. Range mode also submits `{name}-max`. Default: `''`.
  * @attr {boolean} show-value - Shows the default value readout below the track. Default: `false`.
  * @attr {boolean} value-title - Mirrors the live value in control `title` tooltips on hover. Default: `false`.
+ * @attr {('absolute'|'relative')} drag - `absolute` sets the value where the pointer is. With `relative` a press on a
+ *   thumb only takes hold, a press on the track goes there, up to 3px move nothing, the thumb then follows the
+ *   pointer along the track (the length of the track is the range), Shift is a tenth as fast and Escape cancels.
+ *   Default: `absolute`.
+ * @attr {('linear'|'log')} scale - How the values are spread; the property also takes a `RuiValueScale`, such as
+ *   `powerScale(3)`.
+ * @attr {number} origin - Where the fill of a single slider starts, clamped to the bounds. Default: the minimum. A
+ *   range ignores it.
+ * @attr {('always'|'input')} snap - `input` keeps a given value between two steps, clamped to the bounds, until it is
+ *   moved. Default: `always`.
+ *
+ * With a `scale`, an arrow key goes a hundredth of the track and a page key a tenth, at least one step.
+ *
+ * The properties `formatValue` (`(value) => string`, called once for each thumb) and `marks` have no attribute.
+ * `formatValue` replaces `valuePrecision`. A server render shows its text; a client that sets no function, because
+ * the parent does not hydrate, keeps that text until the value changes and then writes the number.
+ *
+ * A `value` set during a drag is taken and the drag goes on from there, while `change` and a cancel still go by the
+ * value of the press; disabling or `read-only` cancels the drag; setting the value the slider just sent
+ * changes nothing. An absolute drag sets the value at the pointer again with its next move.
  *
  * @cssprop --rui-slider-track-size - Track thickness. Default: `0.375rem`.
  * @cssprop --rui-slider-track-length - Track length for vertical sliders and horizontal max length. Default: `12rem`.
+ *   An upright slider fills the height of its place with this at `100%` and `--rui-slider-height` at `100%`.
  * @cssprop --rui-slider-width - Root control width. Default: `100%` (`auto` when vertical).
  * @cssprop --rui-slider-height - Root control height. Default: `auto`.
  * @cssprop --rui-slider-gap - Spacing between label, track, and value. Default: `--space-inline`.
@@ -353,11 +436,19 @@ export class RuiSlider extends FormAssociatedElement {
 	@bindTo({ selector: '[data-default-value]', bool: 'hidden', invert: true })
 	showValue: boolean;
 	@prop({ type: Boolean, attribute: 'value-title', defaultValue: false }) valueTitle: boolean;
+	@prop({ type: String, defaultValue: undefined }) drag: RuiValueDrag | undefined;
+	@prop({ type: String, transform: scaleTransform })
+	scale: RuiValueScaleOption | undefined;
+	@prop({ type: Object, attribute: false }) formatValue: ((value: number) => string) | undefined;
+	@prop({ type: Number, defaultValue: undefined }) origin: number | undefined;
+	@prop({ type: String, defaultValue: undefined }) snap: RuiValueSnap | undefined;
+	@prop({ type: Array, attribute: false }) marks: readonly RuiSliderMark[] | undefined;
 
 	@ref('root') rootTarget: HTMLElement | null;
 	@ref('header') headerTarget: HTMLElement | null;
 	@ref('label') labelTarget: HTMLElement | null;
 	@ref('rangeTrack') rangeTrack: HTMLElement | null;
+	@ref('marks') marksTarget: HTMLElement | null;
 	@ref('value') valueTarget: HTMLElement | null;
 	@ref('singleThumb') singleThumb: HTMLButtonElement | null;
 	@ref('rangeMinThumb') rangeMinThumb: HTMLButtonElement | null;
@@ -368,14 +459,22 @@ export class RuiSlider extends FormAssociatedElement {
 	private dragging = false;
 	/** The value when the drag started, restored if the drag is cancelled. */
 	private pressValues: number[] | null = null;
+	private relative: RelativeDrag | null = null;
+	/** The values the drag last saw, joined, to tell ones set from outside from its own. */
+	private dragValues = '';
+	private stopEscape: (() => void) | null = null;
+	private readonly cancelDrag: () => void;
+	/** Set while `input` is out, so that what its listener writes does not move a relative drag. */
+	private emitting = false;
 
 	constructor() {
 		super();
-		createPointerDragController(this, {
+		this.cancelDrag = () => pointer.cancel();
+		const pointer = createPointerDragController(this, {
 			getTarget: (): HTMLElement => this,
 			getHandle: () => this.rangeTrack,
 			canStart: () => !this.effectiveDisabled && !this.readOnly,
-			onStart: (info) => this.startDrag(info),
+			onStart: (info) => this.startDrag(info, this.cancelDrag),
 			onMove: ({ event }) => this.dragTo(event),
 			onEnd: (info) => this.endDrag(info),
 		});
@@ -473,14 +572,40 @@ export class RuiSlider extends FormAssociatedElement {
 		'name',
 		'showValue',
 		'valueTitle',
+		'scale',
+		'formatValue',
+		'origin',
+		'snap',
+		'marks',
 	])
 	onPropsUpdated(): void {
+		if (this.dragging && (this.effectiveDisabled || this.readOnly)) {
+			this.cancelDrag();
+		}
 		if (this.activeThumb) {
+			this.takeOutsideValue();
 			return;
 		}
 
 		this.syncChrome();
 		this.syncValues(this.currentValues());
+	}
+
+	/** A value set during a drag is shown and dragged on from; `change` and a cancel still go by the press. */
+	private takeOutsideValue(): void {
+		if (!this.dragging || !this.activeThumb || this.value.join(',') === this.dragValues) {
+			return;
+		}
+		const values = this.currentValues();
+		this.dragValues = this.value.join(',');
+		this.syncValues(values);
+		if (!this.emitting) {
+			this.relative?.rebase(this.model.positionOf(this.valueIn(values, this.activeThumb)));
+		}
+	}
+
+	private valueIn(values: number[], thumb: RuiSliderThumb): number {
+		return thumb === 'max' ? values[values.length - 1] : values[0];
 	}
 
 	private get isRange(): boolean {
@@ -491,20 +616,39 @@ export class RuiSlider extends FormAssociatedElement {
 		return this.orientation === 'vertical';
 	}
 
+	private get model() {
+		const { min, max, step, scale, snap } = this;
+		return createValueModel({ min, max, step, scale, snap });
+	}
+
 	private get numericRange() {
-		return createNumericRange(this.min, this.max, this.step);
+		return this.model.range;
 	}
 
-	private get resolvedValuePrecision(): number {
-		return resolveValuePrecision(this.step, this.valuePrecision);
+	private formatOne(value: number): string {
+		const format = this.formatValue ?? this.serverText(value);
+		if (format) {
+			return typeof format === 'string' ? format : format(value);
+		}
+		return formatSliderReadout([value], this.step, this.valuePrecision, null, this.snap);
 	}
 
-	private formatValue(value: number): string {
-		return formatNumericValue(value, this.resolvedValuePrecision);
+	private formatValues(values: number[], texts = values.map((value) => this.formatOne(value))): string {
+		return texts.join(' – ');
 	}
 
-	private formatValues(values: number[]): string {
-		return formatSliderReadout(values, this.step, this.valuePrecision);
+	/**
+	 * The text a server's `formatValue` wrote for `value`, for as long as the client has no function of its own.
+	 *
+	 * @remarks Without it, the element would write plain numbers before a hydrating parent hands it the function.
+	 */
+	private serverText(value: number): string | undefined {
+		if (!this.hasAttribute('data-rui-formatted')) {
+			return undefined;
+		}
+		const thumb = this.querySelector(`[data-thumb][aria-valuenow="${value}"]:not([hidden])`);
+		const mark = this.querySelector(`[data-mark="${value}"]:not([data-mark-label])`);
+		return thumb?.getAttribute('aria-valuetext') ?? mark?.textContent ?? undefined;
 	}
 
 	private get defaultValueTarget(): HTMLElement | null {
@@ -538,6 +682,7 @@ export class RuiSlider extends FormAssociatedElement {
 			max: this.max,
 			step: this.step,
 			minDistance: this.minDistance,
+			snap: this.snap,
 		});
 	}
 
@@ -546,6 +691,7 @@ export class RuiSlider extends FormAssociatedElement {
 		const sameLength = current.length === values.length;
 		const aligned =
 			sameLength && values.every((entry, index) => valuesAlignOnStep(current[index], entry, this.step));
+		this.dragValues = (aligned ? current : values).join(',');
 		if (!aligned) {
 			this.value = values;
 		}
@@ -571,6 +717,9 @@ export class RuiSlider extends FormAssociatedElement {
 		this.rootTarget?.classList.toggle('rui-slider--range', this.isRange);
 		this.rootTarget?.classList.toggle('rui-slider--vertical', this.isVertical);
 		this.headerTarget?.toggleAttribute('hidden', !this.label && !hasVisibleReadout);
+		if (this.marks) {
+			this.rootTarget?.classList.toggle('rui-slider--marks', this.marks.length > 0);
+		}
 	}
 
 	private syncThumbChrome(): void {
@@ -600,37 +749,63 @@ export class RuiSlider extends FormAssociatedElement {
 		];
 	}
 
+	/** @remarks All texts are written before any attribute, which `serverText` reads them by. */
 	private paint(values: number[]): void {
 		const start = values[0];
 		const end = values.length === 2 ? values[1] : values[0];
-		const track = this.rangeTrack;
-		const vars = sliderTrackCssVars(values, this.numericRange);
+		const startText = this.formatOne(start);
+		const endText = this.formatOne(end);
+		const readout = this.formatValues(values, values.length === 2 ? [startText, endText] : [startText]);
 
-		for (const [name, value] of Object.entries(vars)) {
-			track?.style.setProperty(name, value);
-		}
+		this.paintMarks();
+		this.paintTrack(values);
 
 		if (this.singleThumb) {
 			this.singleThumb.setAttribute('aria-valuenow', String(start));
-			this.singleThumb.setAttribute('aria-valuetext', this.formatValue(start));
+			this.singleThumb.setAttribute('aria-valuetext', startText);
 		}
 		if (this.rangeMinThumb) {
 			this.rangeMinThumb.setAttribute('aria-valuenow', String(start));
-			this.rangeMinThumb.setAttribute('aria-valuetext', this.formatValue(start));
+			this.rangeMinThumb.setAttribute('aria-valuetext', startText);
 			this.rangeMinThumb.setAttribute('aria-valuemax', String(end));
 		}
 		if (this.rangeMaxThumb) {
 			this.rangeMaxThumb.setAttribute('aria-valuemin', String(start));
 			this.rangeMaxThumb.setAttribute('aria-valuenow', String(end));
-			this.rangeMaxThumb.setAttribute('aria-valuetext', this.formatValue(end));
+			this.rangeMaxThumb.setAttribute('aria-valuetext', endText);
 		}
 
 		if (this.valueTarget) {
-			this.valueTarget.textContent = this.formatValues(values);
+			this.valueTarget.textContent = readout;
 		}
 
 		this.syncFormValue();
 		this.syncValueTitle(values);
+	}
+
+	private paintTrack(values: number[]): void {
+		const { range, positionOf, originPosition } = this.model;
+		const vars = sliderTrackCssVars(values, range, positionOf, originPosition(this.origin));
+		for (const [name, value] of Object.entries(vars)) {
+			this.rangeTrack?.style.setProperty(name, value);
+		}
+	}
+
+	private paintMarks(): void {
+		if (this.marksTarget && this.marks) {
+			syncMarkElements(this.marksTarget, this.marks);
+		}
+		const { positionOf } = this.model;
+		for (const mark of this.querySelectorAll<HTMLElement>('[data-mark]')) {
+			const value = Number(mark.dataset.mark);
+			mark.style.setProperty('--rui-slider-mark', `${positionOf(value) * 100}%`);
+			if (!mark.hasAttribute('data-mark-label')) {
+				const text = this.formatOne(value);
+				if (mark.textContent !== text) {
+					mark.textContent = text;
+				}
+			}
+		}
 	}
 
 	private syncValueTitle(values: number[]): void {
@@ -651,40 +826,37 @@ export class RuiSlider extends FormAssociatedElement {
 	private getValueTitles(values: number[]): Partial<Record<'track' | RuiSliderThumb, string>> {
 		if (!this.valueTitle) return {};
 		if (values.length === 1) {
-			const value = this.formatValue(values[0]);
+			const value = this.formatOne(values[0]);
 			return { value };
 		}
 		const [low, high] = values;
 		return {
-			min: this.formatValue(low),
-			max: this.formatValue(high),
+			min: this.formatOne(low),
+			max: this.formatOne(high),
 			track: this.formatValues(values),
 		};
 	}
 
-	private valueFromPointer(event: PointerEvent): number {
-		const track = this.rangeTrack;
-		if (!track) {
-			return this.numericRange.lowerBound;
+	private positionFromPointer(event: PointerEvent): number {
+		const rect = this.rangeTrack?.getBoundingClientRect();
+		if (!rect || rect.width === 0 || rect.height === 0) {
+			return 0;
 		}
 
-		const rect = track.getBoundingClientRect();
-		if (rect.width === 0 || rect.height === 0) {
-			return this.numericRange.lowerBound;
-		}
-
-		const ratio = this.isVertical
+		return this.isVertical
 			? 1 - (event.clientY - rect.top) / rect.height
 			: (isRtl(this) ? rect.right - event.clientX : event.clientX - rect.left) / rect.width;
-		return this.numericRange.valueFromRatio(ratio);
 	}
 
 	private nearestThumb(next: number): RuiSliderThumb {
 		if (!this.isRange) {
 			return 'value';
 		}
-		const [low, high] = this.currentValues();
-		return Math.abs(next - low) <= Math.abs(next - high) ? 'min' : 'max';
+		/* By their places on the track, which a scale moves away from their values. */
+		const { positionOf } = this.model;
+		const [low, high] = this.currentValues().map(positionOf);
+		const at = positionOf(next);
+		return Math.abs(at - low) <= Math.abs(at - high) ? 'min' : 'max';
 	}
 
 	/**
@@ -703,7 +875,18 @@ export class RuiSlider extends FormAssociatedElement {
 		this.reflectValues(values);
 		this.paint(values);
 		if (values.join(',') !== current.join(',')) {
-			emitInput(this);
+			this.emitInputToListeners(values);
+		}
+	}
+
+	/** @remarks What a listener writes, such as a rounded value, is shown and counts as the drag's own. */
+	private emitInputToListeners(values: number[]): void {
+		this.emitting = true;
+		emitInput(this);
+		this.emitting = false;
+		if (this.value.join(',') !== values.join(',')) {
+			this.dragValues = this.value.join(',');
+			this.paint(this.currentValues());
 		}
 	}
 
@@ -747,6 +930,9 @@ export class RuiSlider extends FormAssociatedElement {
 		const before = this.pressValues ?? this.currentValues();
 		const values = this.currentValues();
 		this.dragging = false;
+		this.relative = null;
+		this.stopEscape?.();
+		this.stopEscape = null;
 		this.rangeTrack?.removeAttribute('data-dragging');
 		emitDragEnd(this, { pointerId, reason, before: [...before], value: [...values] });
 		if (reason !== 'destroy') {
@@ -762,24 +948,56 @@ export class RuiSlider extends FormAssociatedElement {
 	}
 
 	/** @remarks A `rui-drag-start` listener that disconnects the host ends the drag; the press jump is then skipped. */
-	private startDrag({ event, pointerId }: PointerDragInfo): void {
+	private startDrag({ event, pointerId, x, y }: PointerDragInfo, cancel: () => void): void {
 		const thumbElement = (event.target as HTMLElement).closest<HTMLElement>('[data-thumb]');
 		const fromThumb = this.parseThumb(thumbElement?.getAttribute('data-thumb') ?? null);
-		const next = this.valueFromPointer(event);
+		const next = this.model.valueAt(this.positionFromPointer(event));
 		const thumb = fromThumb ?? this.nearestThumb(next);
 		this.pressValues = this.currentValues();
 		this.activeThumb = thumb;
 		this.dragging = true;
+		this.dragValues = this.value.join(',');
 		this.rangeTrack?.setAttribute('data-dragging', '');
 		emitDragStart(this, { pointerId, value: [...this.pressValues] });
 		if (!this.dragging) {
 			return;
 		}
 		this.thumbFor(thumb)?.focus();
-		if (!fromThumb) {
+		if (this.dragging && !fromThumb) {
 			this.moveThumb(thumb, next);
 		}
+		/* A listener of focus or `input` may have removed the slider, and nothing would end what starts here. */
+		if (this.dragging && this.drag === 'relative') {
+			this.holdForRelativeDrag(thumb, x, y, cancel);
+		}
 		event.preventDefault();
+	}
+
+	private holdForRelativeDrag(thumb: RuiSliderThumb, x: number, y: number, cancel: () => void): void {
+		const vertical = this.isVertical;
+		const towardsEnd = !vertical && isRtl(this) ? -1 : 1;
+		this.relative = createRelativeDrag({
+			x,
+			y,
+			position: this.model.positionOf(this.valueIn(this.currentValues(), thumb)),
+			travel: (dx, dy) => (vertical ? -dy : dx * towardsEnd),
+			length: () => {
+				const rect = this.rangeTrack?.getBoundingClientRect();
+				return (vertical ? rect?.height : rect?.width) ?? 0;
+			},
+		});
+		this.stopEscape = cancelOnEscape(cancel);
+	}
+
+	/** What the drag sets at this move, or `undefined` while a relative one only trembles. */
+	private draggedValue(event: PointerEvent, thumb: RuiSliderThumb): number | undefined {
+		if (!this.relative) {
+			return this.model.valueAt(this.positionFromPointer(event));
+		}
+		const position = this.relative.move(event);
+		return position === undefined
+			? undefined
+			: this.model.dragged(this.valueIn(this.currentValues(), thumb), position);
 	}
 
 	/** @remarks `data-dragging` is set again on each move, so a track a re-render replaced mid-drag gets it too. */
@@ -789,7 +1007,10 @@ export class RuiSlider extends FormAssociatedElement {
 		}
 
 		this.rangeTrack?.setAttribute('data-dragging', '');
-		this.moveThumb(this.activeThumb, this.valueFromPointer(event));
+		const next = this.draggedValue(event, this.activeThumb);
+		if (next !== undefined) {
+			this.moveThumb(this.activeThumb, next);
+		}
 	}
 
 	@onEvent({ selector: '[data-thumb]', type: 'keydown' })
@@ -807,7 +1028,7 @@ export class RuiSlider extends FormAssociatedElement {
 		const values = this.currentValues();
 		const current = thumb === 'max' ? values[values.length - 1] : values[0];
 		const key = this.isVertical ? event.key : logicalArrowKey(event.key, this);
-		const next = valueFromSliderKey(this.numericRange, current, key);
+		const next = this.model.valueForKey(current, key);
 		if (next == null) {
 			return;
 		}

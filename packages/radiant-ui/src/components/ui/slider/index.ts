@@ -4,5 +4,11 @@ export {
 	type RuiDragStartDetail,
 	type RuiSliderProps,
 	type RuiSliderOrientation,
+	type RuiSliderMark,
+	type RuiValueDrag,
+	type RuiValueRange,
+	type RuiValueScale,
+	type RuiValueScaleOption,
+	type RuiValueSnap,
 } from './slider.script';
-export { RuiSlider, RuiSliderValue, type RuiSliderValueProps } from './slider';
+export { RuiSlider, RuiSliderValue, type RuiSliderValueProps, type RuiSliderViewProps } from './slider';

@@ -372,6 +372,12 @@
 				"@ecopages/radiant-ui/label/styles.css"
 			]
 		},
+		"level-meter": {
+			"direct": [],
+			"styles": [
+				"@ecopages/radiant-ui/level-meter/styles.css"
+			]
+		},
 		"listbox": {
 			"direct": [
 				"primitives"

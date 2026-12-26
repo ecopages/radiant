@@ -370,3 +370,24 @@ export const AsField: Story = {
 		});
 	},
 };
+
+export const Fader: Story = {
+	args: {
+		orientation: 'vertical',
+		label: 'Level',
+		min: -60,
+		max: 6,
+		value: 0,
+		origin: 0,
+		drag: 'relative',
+		showValue: true,
+		marks: [-60, -24, -12, 0],
+		formatValue: (value: number) => `${value} dB`,
+	},
+	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+		const thumb = canvasElement.querySelector('[data-thumb="value"]') as HTMLElement;
+		await expect(thumb).toHaveAttribute('aria-valuetext', '0 dB');
+		await expect(canvasElement.querySelectorAll('.rui-slider__mark')).toHaveLength(4);
+	},
+};

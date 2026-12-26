@@ -1,4 +1,6 @@
-import { createNumericRange, formatNumericValue, resolveValuePrecision, type NumericRange } from '@/lib/numeric-range';
+import { formatNumericValue, type NumericRange } from '@/lib/numeric-range';
+import { createValueModel, readoutPrecision, type RuiValueSnap } from '@/lib/value-model';
+import type { RuiValueScaleOption } from '@/lib/value-scale';
 
 export const KNOB_START_ANGLE = 120;
 export const KNOB_ARC_ANGLE = 300;
@@ -13,7 +15,19 @@ export type KnobRingGeometry = {
 	circumference: number;
 	arcLength: number;
 	progressLength: number;
+	/** Set with an `origin`: the `stroke-dashoffset` that starts the filled arc there. */
+	progressOffset?: number;
+	/** The direction of the value in degrees, clockwise from the inline end. */
+	angle: number;
 	valueText: string;
+};
+
+/** The optional settings of a knob that change what it draws. */
+export type KnobRingOptions = {
+	scale?: RuiValueScaleOption | null;
+	formatValue?: ((value: number) => string) | null;
+	origin?: number;
+	snap?: RuiValueSnap;
 };
 
 export function resolveKnobStrokeWidth(strokeWidth: number | undefined): number {
@@ -32,14 +46,16 @@ export function createKnobRing(
 	strokeWidth: number | undefined,
 	valueTemplate: string,
 	valuePrecision?: number,
+	{ scale, formatValue, origin, snap }: KnobRingOptions = {},
 ): KnobRingGeometry {
-	const range = createNumericRange(min, max, step);
+	const { range, positionOf, originPosition } = createValueModel({ min, max, step, scale, snap });
 	const resolvedStrokeWidth = resolveKnobStrokeWidth(strokeWidth);
 	const radius = 50 - resolvedStrokeWidth / 2;
 	const circumference = 2 * Math.PI * radius;
 	const arcLength = (KNOB_ARC_ANGLE / 360) * circumference;
 	const clamped = range.clamp(value);
-	const precision = resolveValuePrecision(step, valuePrecision);
+	const position = positionOf(clamped);
+	const from = originPosition(origin);
 
 	return {
 		startAngle: KNOB_START_ANGLE,
@@ -47,8 +63,12 @@ export function createKnobRing(
 		radius,
 		circumference,
 		arcLength,
-		progressLength: range.ratioFor(clamped) * arcLength,
-		valueText: formatKnobValue(clamped, precision, valueTemplate),
+		progressLength: Math.abs(position - (from ?? 0)) * arcLength,
+		progressOffset: from === undefined ? undefined : -Math.min(from, position) * arcLength || 0,
+		angle: KNOB_START_ANGLE + position * KNOB_ARC_ANGLE,
+		valueText: formatValue
+			? formatValue(clamped)
+			: formatKnobValue(clamped, readoutPrecision(clamped, step, valuePrecision, snap), valueTemplate),
 	};
 }
 
@@ -60,7 +80,7 @@ export function knobValueFromPointer(
 	clientX: number,
 	clientY: number,
 	rect: DOMRect,
-	range: NumericRange,
+	range: Pick<NumericRange, 'valueFromRatio'>,
 ): number | null {
 	if (rect.width === 0 || rect.height === 0) {
 		return null;

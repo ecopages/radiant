@@ -1,0 +1,86 @@
+---
+title: Level meter
+description: Bars for a level that changes many times a second, such as a signal level, with channels and peak hold.
+---
+
+# Level meter
+
+<p class="docs-lede">Bars for a level that changes many times a second, such as a signal level, with channels and peak hold.</p>
+
+## Usage
+
+```tsx
+import { RuiLevelMeter } from '@ecopages/radiant-ui/level-meter';
+
+<RuiLevelMeter label="Master" orientation="vertical" channels={2} peakHold={1500} min={-60} max={6} />
+```
+
+Show levels with `showLevels(levels, time)`. It takes one level for each channel between `min` and `max`, and returns whether a bar or a peak mark is still up.
+
+```ts
+createFrameLoopController(host, {
+	onFrame: (time) => meter.showLevels(analyser.levels(), time),
+});
+```
+
+The caller gives the level and its decay: the meter shows what it is given and owns only the peak marks. Pass the frame's `time`, by which a mark holds and falls at the same pace at any frame rate.
+
+## Beside a fader
+
+A vertical slider and a vertical level meter with the same `min`, `max` and `scale` show a value at the same height when both have the same height and nothing above or below their tracks. Hide the slider's label and readout with `--rui-slider-header-display: none` (the thumb keeps its name), and write names above the row. A `label` of a vertical meter stands below its bar and takes none of its length. Both inset their track by `--rui-track-inset`.
+
+```tsx
+<div style={{ display: 'flex', blockSize: '16rem', '--rui-slider-header-display': 'none' }}>
+	<RuiSlider
+		orientation="vertical"
+		label="Level"
+		min={-60}
+		max={6}
+		value={0}
+		style={{ '--rui-slider-height': '100%', '--rui-slider-track-length': '100%' }}
+	/>
+	<RuiLevelMeter orientation="vertical" min={-60} max={6} style={{ '--rui-level-meter-length': '16rem' }} />
+</div>
+```
+
+## Drawing and cost
+
+All channels of a meter are drawn into one canvas, and only a channel in which a pixel changes is drawn again, so `showLevels` costs no layout and no render. The canvas has one pixel for each of the screen's, is drawn again after a resize, and reads the colors from the custom properties when they change, not for each frame. Nothing runs while the element is disconnected. A server render writes an empty canvas of the right size.
+
+Measured in headless Chromium on a laptop, 16 two-channel meters with every level changing on every frame took 0.2ms of `showLevels` per frame and about 2 points of the main thread above an idle frame loop, at 60 frames a second with no layout.
+
+One canvas is also the cheaper way to animate: in a page with 17 two-channel meters at 60 frames a second, moving layers with transforms took about 7 points of the main thread, one canvas per meter about 2.
+
+## Accessibility
+
+The meter is one image (`role="img"`) named by `label`. Levels are never announced, since a reading that changes many times a second cannot be followed by ear. Where a level matters, such as clipping, announce that event, for example with an `AnnouncerController`. For a value that holds still, such as a battery or a quota, use [Meter](/docs/feedback/meter), which assistive technology can read.
+
+## API
+
+### Attributes
+
+| Attribute | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | `''` | Visible and accessible name; `Level` is the name without one. |
+| `min` | `number` | `0` | Level of an empty bar. |
+| `max` | `number` | `100` | Level of a full bar. |
+| `orientation` | `horizontal` · `vertical` | `horizontal` | A vertical bar fills from the bottom. |
+| `channels` | `number` | `1` | Number of bars. |
+| `peak-hold` | `number` | `0` | Milliseconds a peak mark stays before it falls; `0` shows none. |
+| `scale` | `linear` · `log` | `linear` | How levels are spread; the property also takes a `RuiValueScale`. |
+| `warm` | `number` | none, no zone | Level from which the bars have the warm color, tinted while empty. |
+| `hot` | `number` | none, no zone | Level from which the bars have the hot color, tinted while empty. |
+
+### CSS custom properties
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `--rui-level-meter-fill-color` | `--primary` | Filled part. |
+| `--rui-level-meter-warm-color` | `--warning-light` mixed with `--warning` | Filled part from `warm` on. |
+| `--rui-level-meter-hot-color` | `--error-light` mixed with `--error` | Filled part from `hot` on. |
+| `--rui-level-meter-track-color` | `--rui-track-color` / `--rui-track-fill` | Empty part. |
+| `--rui-level-meter-peak-color` | `--on-surface` | Peak mark. |
+| `--rui-level-meter-thickness` | `0.5rem` | Thickness of one bar. |
+| `--rui-level-meter-length` | `12rem` | Length of the bars. |
+| `--rui-level-meter-gap` | `2px` | Space between bars. |
+| `--rui-level-meter-radius` | `--radius-control` | Corner radius of the bars as a whole. |
