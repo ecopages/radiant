@@ -1,5 +1,31 @@
 # @ecopages/radiant-ui
 
+## 0.11.1
+
+### Patch Changes
+
+- [#1016](https://github.com/ecopages/radiant/pull/1016) [`dce7f8a`](https://github.com/ecopages/radiant/commit/dce7f8aff4f37969744c078974c9df75e0ebb87b) Thanks [@andeeplus](https://github.com/andeeplus)! - Three controllers for work that depends on what is in view, in `@ecopages/radiant-ui/controllers`.
+
+    - `createIntersectionController` tells whether any of some elements is in view.
+    - `createFrameLoopController` runs a callback on one `requestAnimationFrame` loop for the page, which rests when nothing changes.
+    - `createDeferredContentController` (experimental) has content built shortly before it comes into view and removed when it is far, keeping its height.
+
+- [#1014](https://github.com/ecopages/radiant/pull/1014) [`33fc6e3`](https://github.com/ecopages/radiant/commit/33fc6e3f2891238f5ed9fa6c63b1b057ec7085a0) Thanks [@andeeplus](https://github.com/andeeplus)! - `AnnouncerController` also uses the live regions of a view that arrive after it started, as in a `RuiConversation` whose children come later. A message whose region is replaced before it is written waits a moment longer, so that a screen reader hears it.
+
+- [#1012](https://github.com/ecopages/radiant/pull/1012) [`0c82f22`](https://github.com/ecopages/radiant/commit/0c82f221e3927d1d3a66add837fc90a71d31debc) Thanks [@andeeplus](https://github.com/andeeplus)! - A `RuiConversation` written from its parts keeps its place, its focus and typed text when a view around it hydrates. `AnnouncerController` uses the live regions a view writes in the container, marked `data-live-region="polite"` and `data-live-region="assertive"`, instead of adding its own.
+
+- [#1012](https://github.com/ecopages/radiant/pull/1012) [`4bd8e57`](https://github.com/ecopages/radiant/commit/4bd8e5729d627ac4d4390e57a094d58994031542) Thanks [@andeeplus](https://github.com/andeeplus)! - `style-dependencies.json` lists the styles that `toast` and `sidebar` draw in their scripts: those of `button`, and for `toast` also `primitives.css`. An app that imports the styles per component gets the buttons and icons styled.
+
+- [#1013](https://github.com/ecopages/radiant/pull/1013) [`854d5f5`](https://github.com/ecopages/radiant/commit/854d5f5b93658612ecc404617326bbe880be0045) Thanks [@andeeplus](https://github.com/andeeplus)! - Uploads can be stopped. `RuiAttachmentList` and `RuiFileUpload` show a button for it beside the remove button of each file that uploads. The file stays, holds the form back, and has a button to try again.
+
+    - With `manual`, `startUploads({ signal })` stops the uploads it started when `signal` is aborted, such as on `rui-stop` of a composer. Their files wait again, and it gives `false`. Each call has its own promise.
+    - With `manual`, the uploads of a `startUploads()` no longer start again when the element comes back to the page. They wait for the next call.
+    - `AttachmentsController` has `stop(id)`, and `retry(id)` also starts a stopped file.
+    - `RuiAttachmentStop`, `RuiAttachmentRetry` and `RuiAttachmentRemove` are the buttons, for a list of your own.
+    - `AttachmentState` and `RuiAttachmentState` have a new value, `stopped`. Add it where your code handles every state, and where it looks for `error` to offer another try.
+    - `RuiUploadTexts` has two new words, `stop` and `stopped`. A translated app adds them to `uploadTexts`, or shows them in English. Code that types a full `RuiUploadTexts` does not compile without them.
+    - `RuiAttachment` styles its buttons with those of `RuiButton`. If you import the styles of each component, add `@ecopages/radiant-ui/button/styles.css` when you use the new buttons.
+
 ## 0.11.0
 
 ### Minor Changes
