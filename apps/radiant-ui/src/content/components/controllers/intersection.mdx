@@ -1,0 +1,96 @@
+---
+title: IntersectionController
+description: 'An IntersectionObserver that tells whether any of some elements is in view.'
+order: 28
+---
+
+import { PrimitiveExample } from '@/components/primitive-example';
+
+export const config = {
+	dependencies: {
+		components: [PrimitiveExample],
+		scripts: ['./intersection.script.ts'],
+	},
+};
+
+# IntersectionController
+
+<p class="docs-lede">An IntersectionObserver that tells whether any of some elements is in view.</p>
+
+Reach for it to do something only while an element can be seen.
+
+## Import
+
+```ts
+import { IntersectionController, createIntersectionController } from '@ecopages/radiant-ui/controllers';
+```
+
+## Try it
+
+Scroll the list until the marked row shows.
+
+<PrimitiveExample name="intersection">
+	<div data-scroller style="height: 6rem; overflow: auto">
+		<div style="height: 10rem">Scroll down</div>
+		<div data-row>The marked row</div>
+		<div style="height: 10rem"></div>
+	</div>
+	<p data-status></p>
+</PrimitiveExample>
+
+```html
+<div data-example="intersection">
+	<div data-scroller style="height: 6rem; overflow: auto">
+		<div style="height: 10rem">Scroll down</div>
+		<div data-row>The marked row</div>
+		<div style="height: 10rem"></div>
+	</div>
+	<p data-status></p>
+</div>
+```
+
+```ts
+import { IntersectionController } from '@ecopages/radiant-ui/controllers';
+
+export function mount(root: HTMLElement): () => void {
+	const row = root.querySelector('[data-row]')!;
+	const status = root.querySelector('[data-status]')!;
+
+	const view = new IntersectionController({
+		getTargets: () => [row],
+		onChange: (intersecting) => (status.textContent = intersecting ? 'In view' : 'Out of view'),
+	});
+	view.attach();
+	return () => view.destroy();
+}
+```
+
+`mount` runs once for each example element on the page, and the function it returns undoes it; see [how the examples run](/docs/controllers/overview#how-the-examples-run).
+
+## Config
+
+| Option       | Description                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `getTargets` | Resolved on every `attach()`. `null` entries are skipped.                                                    |
+| `onChange`   | Receives `intersecting` and the entries after each report of the browser, the first one included.            |
+| `getOptions` | Optional. Returns `IntersectionObserverInit` and `scrollMargin`; read on every `attach()`.                   |
+
+## State
+
+`intersecting` is true while at least one target is in view. It is false until the first report and with no targets. Where there is no `IntersectionObserver`, `attach()` sets it and calls `onChange(true, [])`.
+
+`rootMargin` does not reach past the clip of a scrolling ancestor; `scrollMargin` does, in browsers that support it. Elsewhere an element in such a scroller counts once it is in view there.
+
+## Lifecycle
+
+`attach()` observes every target. Attaching while attached reads `getTargets` and `getOptions` again, and observes anew only when one of them changed. When it finds no targets and `intersecting` was true, it calls `onChange(false, [])`. `destroy()` disconnects and calls nothing. On the server `attach()` does nothing.
+
+With a host, `createIntersectionController(host, config)` does the same on connect and disconnect; see [bindController](/docs/controllers/bind-controller).
+
+## Accessibility: what the controller does and what you must provide
+
+No accessibility behavior of its own. Do not take content that is only out of view from the accessibility tree.
+
+## Protected hooks
+
+None. Change behavior through the config callbacks.

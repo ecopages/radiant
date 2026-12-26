@@ -86,6 +86,35 @@ describe('controller page examples', () => {
 		await untilFrame(() => expect(status(root).textContent).not.toBe(before));
 	});
 
+	test('IntersectionController says whether the row is in view', async () => {
+		const root = await mountExample('intersection');
+		await untilFrame(() => expect(status(root).textContent).toBe('Out of view'));
+
+		root.querySelector('[data-row]')!.scrollIntoView({ block: 'nearest' });
+
+		await untilFrame(() => expect(status(root).textContent).toBe('In view'));
+	});
+
+	test('FrameLoopController drains the meter after a wake and rests', async () => {
+		const root = await mountExample('frame-loop');
+		await untilFrame(() => expect(status(root).textContent).toBe('Resting'));
+
+		root.querySelector('button')!.click();
+
+		await untilFrame(() => expect(status(root).textContent).toBe('Draining'));
+		await untilFrame(() => expect(status(root).textContent).toBe('Resting'));
+	});
+
+	test('DeferredContentController builds the part on the way to it', async () => {
+		const root = await mountExample('deferred-content');
+		const part = root.querySelector('[data-part]')!;
+		expect(part.textContent).toBe('');
+
+		root.querySelector('button')!.click();
+
+		expect(part.textContent).toBe('An expensive part');
+	});
+
 	test('AudioVisualizerController writes levels while the tone plays and removes them on pause', async () => {
 		const root = await mountExample('audio-visualizer');
 		const bar = root.querySelector<HTMLElement>('[data-visual] span')!;
