@@ -62,6 +62,7 @@ export {
 	type InputHintsOptions,
 } from './lib/input-hints';
 export { isCssSafeId, uniqueId } from './lib/unique-id';
+export { powerScale, type RuiValueRange, type RuiValueScale, type RuiValueScaleOption } from './lib/value-scale';
 export {
 	MAX_VALUE_FRACTION_DIGITS,
 	SLIDER_PAGE_STEP_MULTIPLIER,

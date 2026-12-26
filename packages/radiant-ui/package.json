@@ -501,6 +501,13 @@
 		"./label/styles.css": {
 			"default": "./dist/components/ui/label/label.css"
 		},
+		"./level-meter": {
+			"types": "./dist/components/ui/level-meter/index.d.ts",
+			"import": "./dist/components/ui/level-meter/index.js"
+		},
+		"./level-meter/styles.css": {
+			"default": "./dist/components/ui/level-meter/level-meter.css"
+		},
 		"./listbox": {
 			"types": "./dist/components/ui/listbox/index.d.ts",
 			"import": "./dist/components/ui/listbox/index.js"

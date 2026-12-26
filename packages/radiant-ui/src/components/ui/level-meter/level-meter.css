@@ -1,0 +1,100 @@
+@reference '../../../styles/radiant-ui.css';
+
+rui-level-meter {
+	--rui-level-meter-fill-color: var(--primary);
+	--rui-level-meter-warm-color: color-mix(in oklab, var(--warning-light) 70%, var(--warning));
+	--rui-level-meter-hot-color: color-mix(in oklab, var(--error-light) 70%, var(--error));
+	--rui-level-meter-zone-opacity: 0.35;
+	--rui-level-meter-track-color: var(--rui-track-color, var(--rui-track-fill));
+	--rui-level-meter-peak-color: var(--on-surface);
+	--rui-level-meter-thickness: 0.5rem;
+	--rui-level-meter-length: 12rem;
+	--rui-level-meter-gap: 2px;
+	--rui-level-meter-radius: var(--radius-control);
+
+	@apply block;
+}
+
+rui-level-meter[orientation='vertical']:has(.rui-level-meter__label) {
+	margin-block-end: 1.5em;
+}
+
+rui-level-meter[orientation='vertical'] {
+	@apply inline-block;
+	block-size: var(--rui-level-meter-length, 12rem);
+}
+
+@layer components {
+	.rui-level-meter {
+		@apply flex items-center gap-inline text-sm;
+	}
+
+	.rui-level-meter--vertical {
+		@apply relative h-full flex-col;
+	}
+
+	/* Below the bar and out of its way: a bar with a label stays as long as the track of a fader beside it. */
+	.rui-level-meter--vertical .rui-level-meter__label {
+		position: absolute;
+		inset-block-start: 100%;
+		white-space: nowrap;
+	}
+
+	/*
+	 * The script draws the bars with the colors and the gap computed here. The transitions only say that one changed.
+	 */
+	.rui-level-meter__canvas {
+		display: block;
+		inline-size: var(--rui-level-meter-length, 12rem);
+		block-size: calc(
+			var(--rui-level-meter-channels, 1) * var(--rui-level-meter-thickness, 0.5rem) +
+				(var(--rui-level-meter-channels, 1) - 1) * var(--rui-level-meter-gap, 2px)
+		);
+		border-radius: var(--rui-level-meter-radius, var(--radius-control));
+		column-gap: var(--rui-level-meter-gap, 2px);
+		color: var(--rui-level-meter-fill-color, var(--primary));
+		border-block-start-color: var(--rui-level-meter-warm-color);
+		border-block-end-color: var(--rui-level-meter-hot-color);
+		stroke-opacity: var(--rui-level-meter-zone-opacity, 0.35);
+		text-decoration-color: var(--rui-level-meter-track-color, var(--rui-track-fill));
+		caret-color: var(--rui-level-meter-peak-color, var(--on-surface));
+		transition:
+			color 1ms,
+			text-decoration-color 1ms,
+			caret-color 1ms,
+			border-block-start-color 1ms,
+			border-block-end-color 1ms,
+			stroke-opacity 1ms,
+			column-gap 1ms;
+	}
+
+	/* The bars fill one way; a right-to-left page shows the whole picture mirrored. */
+	.rui-level-meter__canvas:dir(rtl) {
+		transform: scaleX(-1);
+	}
+
+	.rui-level-meter--vertical .rui-level-meter__canvas {
+		flex: 1 1 0;
+		min-block-size: 0;
+		/* As an upright slider insets its track, so equal values stand at equal heights beside one. */
+		margin-block: var(--rui-track-inset, 0.5rem);
+		inline-size: calc(
+			var(--rui-level-meter-channels, 1) * var(--rui-level-meter-thickness, 0.5rem) +
+				(var(--rui-level-meter-channels, 1) - 1) * var(--rui-level-meter-gap, 2px)
+		);
+		transform: none;
+	}
+
+	/* A canvas keeps its own pixels in forced colors, so it is told to paint with the system's. */
+	@media (forced-colors: active) {
+		.rui-level-meter__canvas {
+			forced-color-adjust: none;
+			color: Highlight;
+			border-block-start-color: Highlight;
+			border-block-end-color: Highlight;
+			text-decoration-color: Canvas;
+			caret-color: CanvasText;
+			outline: 1px solid CanvasText;
+		}
+	}
+}

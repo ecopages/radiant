@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@ecopages/storybook-radiant-vite';
 import { expect, userEvent } from 'storybook/test';
 import { RuiKnob } from './knob';
+import { RuiKnobControl, RuiKnobLabel, RuiKnobValue } from './knob-parts';
 import { RuiKnob as RuiKnobElement } from './knob.script';
 import { isStaticSsrPreview } from '@/lib/storybook-ssr';
 
@@ -124,5 +125,26 @@ export const Compact: Story = {
 			await expect(getComputedStyle(svg).inlineSize).toBe('30px');
 			await expect(getComputedStyle(control).inlineSize).toBe('44px');
 		});
+	},
+};
+
+export const Frequency: Story = {
+	args: {
+		label: 'Cutoff',
+		value: 632,
+		min: 20,
+		max: 20_000,
+		scale: 'log',
+		drag: 'relative',
+		formatValue: (value: number) => `${value} Hz`,
+		children: [<RuiKnobControl indicator disc />, <RuiKnobLabel />, <RuiKnobValue />],
+	},
+	play: async ({ canvasElement }) => {
+		if (isStaticSsrPreview(canvasElement)) return;
+		const control = getControl(canvasElement);
+		await expect(control).toHaveAttribute('aria-valuetext', '632 Hz');
+		control.focus();
+		await userEvent.keyboard('{ArrowUp}');
+		await expect(control).toHaveAttribute('aria-valuetext', '677 Hz');
 	},
 };

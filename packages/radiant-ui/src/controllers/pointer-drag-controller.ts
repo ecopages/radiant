@@ -32,12 +32,12 @@ export type PointerDragInfo = {
 	elementUnderPointer(): Element | null;
 };
 
-/** How a drag ended: pointer up, the browser took the pointer, or the controller was destroyed. */
+/** How a drag ended: pointer up, the browser or the owner cancelled it, or the controller was destroyed. */
 export type PointerDragEndReason = 'release' | 'cancel' | 'destroy';
 
 /** The last position of a drag and how it ended. */
 export type PointerDragEnd = PointerDragInfo & {
-	/** `release`: pointer up. `cancel`: the browser took the pointer. `destroy`: the controller was torn down mid-drag. */
+	/** `release`: pointer up. `cancel`: the browser took the pointer, or `cancel()`. `destroy`: torn down mid-drag. */
 	reason: PointerDragEndReason;
 };
 
@@ -133,6 +133,13 @@ export class PointerDragController implements Controller {
 		this.press.destroy();
 		if (this.session) {
 			this.finish(this.session, 'destroy', this.session.last);
+		}
+	}
+
+	/** Ends the running drag with reason `cancel`, as for Escape. Does nothing without one. */
+	cancel(): void {
+		if (this.session) {
+			this.finish(this.session, 'cancel', this.session.last);
 		}
 	}
 

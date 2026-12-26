@@ -12,7 +12,8 @@ rui-knob {
 
 @layer components {
 	.rui-knob {
-		@apply flex flex-col items-center gap-inline text-sm text-on-background;
+		@apply flex items-center gap-inline text-sm text-on-background;
+		flex-direction: var(--rui-knob-direction, column);
 	}
 
 	.rui-knob__control {
@@ -74,8 +75,44 @@ rui-knob {
 	}
 
 	.rui-knob__progress {
-		transition: stroke-dasharray var(--duration-normal, 200ms)
-			var(--ease-out-strong, cubic-bezier(0.23, 1, 0.32, 1));
+		transition-property: stroke-dasharray, stroke-dashoffset;
+		transition-duration: var(--duration-normal, 200ms);
+		transition-timing-function: var(--ease-out-strong, cubic-bezier(0.23, 1, 0.32, 1));
+	}
+
+	/*
+	 * A composed label and value belong together: they stand close, and the ring keeps its distance. In a row the
+	 * column gap separates the two.
+	 */
+	.rui-knob--composed {
+		gap: var(--rui-knob-text-gap, 0.125rem) var(--space-inline);
+	}
+
+	.rui-knob--composed > .rui-knob__control {
+		margin-block: calc(var(--space-inline) - var(--rui-knob-text-gap, 0.125rem));
+	}
+
+	.rui-knob--composed > .rui-knob__label {
+		line-height: var(--leading-compact);
+	}
+
+	.rui-knob--composed > .rui-knob__control:first-child {
+		margin-block-start: 0;
+	}
+
+	.rui-knob--composed > .rui-knob__control:last-child {
+		margin-block-end: 0;
+	}
+
+	.rui-knob__disc {
+		fill: var(--rui-knob-disc-color, var(--surface));
+		stroke: var(--rui-knob-disc-border-color, var(--rui-knob-track-color, var(--rui-track-fill)));
+	}
+
+	.rui-knob__indicator {
+		stroke: var(--rui-knob-indicator-color, var(--on-surface));
+		stroke-width: var(--rui-knob-indicator-width, 7);
+		stroke-linecap: var(--rui-knob-linecap, round);
 	}
 
 	/* Set by the script while a pointer drags: the arc must track the pointer without lag. */
@@ -88,9 +125,33 @@ rui-knob {
 		color: var(--rui-knob-text-color, var(--on-surface));
 		font-size: var(--text-body-sm, 0.875rem);
 		line-height: var(--leading-compact);
+		white-space: nowrap;
 	}
 
 	.rui-knob__value--below {
 		@apply static m-0;
+		/* Set it to the width of the longest value, such as `8ch`, and a change of value moves nothing. */
+		min-inline-size: var(--rui-knob-value-width, 0);
+		text-align: center;
+	}
+
+	/* An SVG stroke keeps its own color in forced colors, so the parts are given system colors to stay apart. */
+	@media (forced-colors: active) {
+		.rui-knob__track {
+			stroke: GrayText;
+		}
+
+		.rui-knob__progress {
+			stroke: Highlight;
+		}
+
+		.rui-knob__disc {
+			fill: Canvas;
+			stroke: CanvasText;
+		}
+
+		.rui-knob__indicator {
+			stroke: CanvasText;
+		}
 	}
 }

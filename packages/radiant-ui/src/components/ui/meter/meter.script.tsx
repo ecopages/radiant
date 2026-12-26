@@ -7,13 +7,17 @@ export type RuiMeterProps = {
 	min?: number;
 	max?: number;
 	label?: string;
+	orientation?: RuiMeterOrientation;
 };
+
+export type RuiMeterOrientation = 'horizontal' | 'vertical';
 
 type RuiMeterBindings = {
 	value: number;
 	min: number;
 	max: number;
 	label: string;
+	orientation: RuiMeterOrientation;
 	percent: number;
 };
 
@@ -30,12 +34,14 @@ type RuiMeterBindings = {
  * @attr {number} min - Range minimum. Default: `0`.
  * @attr {number} max - Range maximum. Default: `100`.
  * @attr {string} label - Text describing what is measured (accessible name). Default: `''`.
+ * @attr {('horizontal'|'vertical')} orientation - A vertical bar fills from the bottom. Default: `horizontal`.
  *
  * @remarks
  * The visually hidden native `<meter>` retains range semantics. The track and fill
  * are presentational and follow the derived percent;
  * the numeric readout beside it is `aria-hidden`. Percent is derived reactively
  * from `value` / `min` / `max` and clamped to 0..100, matching the native `<meter>`.
+ * For a level that changes many times a second, use `rui-level-meter`.
  *
  * @cssclass rui-meter - Root row (label, bar, value).
  * @cssclass rui-meter__label - Text describing the measurement.
@@ -48,7 +54,7 @@ type RuiMeterBindings = {
  * @cssprop --rui-meter-fill-color - Filled portion. Default: `--primary`.
  * @cssprop --rui-meter-radius - Track and fill corner radius. Default: `--radius-control`.
  * @cssprop --rui-meter-height - Bar block size. Default: `0.75rem`.
- * @cssprop --rui-meter-width - Bar inline size. Default: `12rem`.
+ * @cssprop --rui-meter-width - Bar inline size; the length of a vertical bar. Default: `12rem`.
  */
 @customElement('rui-meter')
 export class RuiMeter extends RadiantElement<RuiMeterBindings> {
@@ -58,6 +64,8 @@ export class RuiMeter extends RadiantElement<RuiMeterBindings> {
 	@prop({ type: Number, defaultValue: 0 }) min: number;
 	@prop({ type: Number, defaultValue: 100 }) max: number;
 	@prop({ type: String, defaultValue: '' }) label: string;
+
+	@prop({ type: String, reflect: true, defaultValue: undefined }) orientation: RuiMeterOrientation | undefined;
 
 	@state percent = 0;
 

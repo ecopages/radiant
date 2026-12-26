@@ -39,6 +39,8 @@ import { RuiMeter } from '@ecopages/radiant-ui/meter';
 
 The percent readout is derived from `value` / `min` / `max` and shown next to the bar. `value` below `min` or above `max` is clamped to the range, so the bar and readout stop at `0%` / `100%` like the native element.
 
+`orientation="vertical"` stands the bar up, filling from the bottom. For a level that changes many times a second, such as a signal level, use the [level meter](/docs/feedback/level-meter).
+
 ## Meter vs progress bar
 
 <p>Use Meter for static measurements. Use a progress element when showing completion of an in-flight task.</p>
@@ -78,6 +80,7 @@ rui-meter {
 | `min` | `number` | `0` | Range minimum. |
 | `max` | `number` | `100` | Range maximum. |
 | `label` | `string` | `''` | Text describing what is measured (accessible name). |
+| `orientation` | `horizontal` · `vertical` | `horizontal` | A vertical bar fills from the bottom. |
 
 ### CSS classes
 

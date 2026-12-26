@@ -1,7 +1,11 @@
 import type { JsxCustomElementAttributes, JsxElementProps } from '@ecopages/jsx';
 import { cx } from '@/lib/cx';
-import { formatNumericValue } from '@/lib/numeric-range';
-import { seedSliderView, RuiSlider as RuiSliderElement, type RuiSliderProps } from './slider.script';
+import {
+	seedSliderView,
+	RuiSlider as RuiSliderElement,
+	type RuiSliderMark,
+	type RuiSliderProps,
+} from './slider.script';
 
 export type RuiSliderValueProps = JsxElementProps<HTMLSpanElement>;
 
@@ -23,26 +27,17 @@ export type RuiSliderViewProps = JsxCustomElementAttributes<RuiSliderElement, Ru
 
 type SliderTrackProps = Omit<RuiSliderProps, 'value'> & {
 	committed: number[];
-	readoutPrecision: number;
+	seed: ReturnType<typeof seedSliderView>;
 	trackStyle: Record<string, string>;
 };
 
-function SliderTrack({
-	disabled,
-	min,
-	max,
-	label,
-	variant,
-	committed,
-	readoutPrecision,
-	trackStyle,
-}: SliderTrackProps) {
+function SliderTrack({ disabled, min, max, label, variant, committed, seed, marks, trackStyle }: SliderTrackProps) {
 	const single = variant !== 'range';
 	const thumbLabel = label || 'Value';
 	const start = committed[0];
 	const end = committed.length === 2 ? committed[1] : committed[0];
-	const startText = formatNumericValue(start, readoutPrecision);
-	const endText = formatNumericValue(end, readoutPrecision);
+	const startText = seed.format(start);
+	const endText = seed.format(end);
 
 	return (
 		<div class="rui-slider__range">
@@ -94,7 +89,29 @@ function SliderTrack({
 					hidden={single}
 				/>
 			</div>
+			{marks ? (
+				<div class="rui-slider__marks" data-ref="marks" aria-hidden="true">
+					{marks.map((mark) => (
+						<SliderMark mark={mark} seed={seed} />
+					))}
+				</div>
+			) : null}
 		</div>
+	);
+}
+
+function SliderMark({ mark, seed }: { mark: RuiSliderMark; seed: ReturnType<typeof seedSliderView> }) {
+	const value = typeof mark === 'number' ? mark : mark.value;
+	return (
+		<span
+			class="rui-slider__mark"
+			data-mark={value}
+			data-mark-label={typeof mark === 'number' ? undefined : ''}
+			style={{ '--rui-slider-mark': `${seed.positionOf(value) * 100}%` }}
+			aria-hidden="true"
+		>
+			{typeof mark === 'number' ? seed.format(value) : mark.label}
+		</span>
 	);
 }
 
@@ -114,6 +131,9 @@ function SliderTrack({
  * @cssclass rui-slider__range-track - Track surface (`data-ref="rangeTrack"`).
  * @cssclass rui-slider__range-fill - Filled span between origin and value(s).
  * @cssclass rui-slider__thumb - Thumb button (`role="slider"`, `data-thumb`).
+ * @cssclass rui-slider--marks - A slider with marks.
+ * @cssclass rui-slider__marks - Holds the marks, hidden from assistive technology.
+ * @cssclass rui-slider__mark - A value written beside the track (`data-mark`).
  */
 export function RuiSlider({
 	variant,
@@ -129,6 +149,12 @@ export function RuiSlider({
 	value,
 	valuePrecision,
 	minDistance,
+	drag,
+	scale,
+	formatValue,
+	origin,
+	snap,
+	marks,
 	children,
 	...props
 }: RuiSliderViewProps) {
@@ -140,6 +166,10 @@ export function RuiSlider({
 		step,
 		minDistance,
 		valuePrecision,
+		scale,
+		formatValue,
+		origin,
+		snap,
 	});
 	const valueReadout = children ?? (
 		<RuiSliderValue data-default-value hidden={!showValue}>
@@ -164,8 +194,17 @@ export function RuiSlider({
 			value={seed.committed}
 			minDistance={seed.minDistance}
 			valuePrecision={seed.valuePrecision}
+			drag={drag}
+			scale={typeof scale === 'string' ? scale : undefined}
+			prop:scale={scale}
+			prop:formatValue={formatValue}
+			prop:marks={marks}
+			origin={origin}
+			snap={snap}
+			data-rui-formatted={formatValue ? '' : undefined}
 		>
 			<SliderRoot
+				marks={marks}
 				seed={seed}
 				orientation={orientation}
 				label={label}
@@ -184,7 +223,9 @@ function SliderRoot({
 	disabled,
 	hasVisibleReadout,
 	valueReadout,
+	marks,
 }: {
+	marks: readonly RuiSliderMark[] | undefined;
 	seed: ReturnType<typeof seedSliderView>;
 	orientation: RuiSliderViewProps['orientation'];
 	label: RuiSliderViewProps['label'];
@@ -198,6 +239,7 @@ function SliderRoot({
 				'rui-slider',
 				seed.isRange ? 'rui-slider--range' : 'rui-slider--single',
 				orientation === 'vertical' && 'rui-slider--vertical',
+				Boolean(marks?.length) && 'rui-slider--marks',
 			)}
 			data-ref="root"
 		>
@@ -214,7 +256,8 @@ function SliderRoot({
 				label={label}
 				variant={seed.variant}
 				committed={seed.committed}
-				readoutPrecision={seed.readoutPrecision}
+				seed={seed}
+				marks={marks}
 				trackStyle={seed.trackStyle}
 			/>
 		</div>

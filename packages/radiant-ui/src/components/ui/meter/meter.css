@@ -35,7 +35,36 @@ rui-meter {
 		transition: inline-size var(--duration-normal, 200ms) var(--ease-out-strong, cubic-bezier(0.23, 1, 0.32, 1));
 	}
 
+	rui-meter[orientation='vertical'] .rui-meter {
+		@apply inline-flex flex-col;
+	}
+
+	rui-meter[orientation='vertical'] .rui-meter__track {
+		@apply flex flex-col justify-end;
+		block-size: var(--rui-meter-width, 12rem);
+		inline-size: var(--rui-meter-height, 0.75rem);
+	}
+
+	rui-meter[orientation='vertical'] .rui-meter__fill {
+		inline-size: 100%;
+		block-size: var(--rui-meter-percent, 0%);
+		transition-property: block-size;
+	}
+
 	.rui-meter__value {
 		@apply tabular-nums text-on-surface;
+	}
+
+	/* Forced colors replace backgrounds, which would leave the bar unseen. */
+	@media (forced-colors: active) {
+		.rui-meter__track {
+			forced-color-adjust: none;
+			background: Canvas;
+			outline: 1px solid CanvasText;
+		}
+
+		.rui-meter__fill {
+			background: Highlight;
+		}
 	}
 }

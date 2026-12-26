@@ -49,6 +49,7 @@ export * from './components/ui/item';
 export * from './components/ui/kbd';
 export * from './components/ui/knob';
 export * from './components/ui/label';
+export * from './components/ui/level-meter';
 export * from './components/ui/listbox';
 export * from './components/ui/menu-button';
 export * from './components/ui/menubar';

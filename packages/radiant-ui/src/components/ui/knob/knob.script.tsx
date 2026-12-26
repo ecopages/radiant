@@ -1,8 +1,15 @@
 import type { JSX_PROPS } from '@ecopages/jsx';
 import { bindTo, customElement, onEvent, onUpdated, prop, ref } from '@ecopages/radiant';
 import { FormAssociatedElement, type FormValue } from '@ecopages/radiant/form-associated-element';
-import { createPointerDragController, type PointerDragEnd } from '../../../controllers/pointer-drag-controller';
-import { createNumericRange, valueFromSliderKey, valuesAlignOnStep } from '@/lib/numeric-range';
+import {
+	createPointerDragController,
+	type PointerDragEnd,
+	type PointerDragInfo,
+} from '../../../controllers/pointer-drag-controller';
+import { valuesAlignOnStep } from '@/lib/numeric-range';
+import { createValueModel, type RuiValueSnap } from '@/lib/value-model';
+import { cancelOnEscape, createRelativeDrag, type RelativeDrag, type RuiValueDrag } from '@/lib/value-drag';
+import { scaleTransform, type RuiValueScaleOption } from '@/lib/value-scale';
 import { createKnobRing, knobValueFromPointer } from './knob-geometry';
 import { announceControlConnect, registerCatalogControl } from '@/lib/form/control-protocol';
 import { emitDragEnd, emitDragStart } from '@/lib/drag-events';
@@ -12,6 +19,12 @@ import { forwardHostLabels } from '../shared/field-label';
 export type RuiKnobValuePosition = 'center' | 'below';
 
 export type { RuiDragEndDetail, RuiDragStartDetail } from '@/lib/drag-events';
+export type { RuiValueDrag } from '@/lib/value-drag';
+export type { RuiValueSnap } from '@/lib/value-model';
+export type { RuiValueRange, RuiValueScale, RuiValueScaleOption } from '@/lib/value-scale';
+
+/** The pixels of pointer travel that cover the range of a knob with `drag="relative"`. */
+const RELATIVE_TRAVEL_PX = 170;
 
 export type RuiKnobProps = {
 	value?: number;
@@ -32,6 +45,16 @@ export type RuiKnobProps = {
 	showValue?: boolean;
 	valuePosition?: RuiKnobValuePosition;
 	valueTemplate?: string;
+	/** `relative` turns the knob by the way of the pointer, up or right for more. Default `absolute`. */
+	drag?: RuiValueDrag;
+	/** How the values are spread along the arc. Default linear. */
+	scale?: RuiValueScaleOption;
+	/** Writes the value for the readout and `aria-valuetext`, instead of `valueTemplate` and `valuePrecision`. */
+	formatValue?: (value: number) => string;
+	/** Where the filled arc starts. Default the minimum. */
+	origin?: number;
+	/** `input` leaves a given value between two steps until it is moved. Default `always`. */
+	snap?: RuiValueSnap;
 };
 
 /**
@@ -87,6 +110,8 @@ registerCatalogControl('rui-knob', {
  * - `[data-ref="label"]` — visible label. Host toggles `hidden` and sets `textContent`.
  * - `[data-ref="centerValue"]` — readout inside the ring. Host sets `textContent` and `hidden`.
  * - `[data-ref="belowValue"]` — readout below the control. Host sets `textContent` and `hidden`.
+ * - `[data-ref="value"]` — readout of a composed knob. Host sets `textContent`.
+ * - `[data-ref="indicator"]` — SVG line from the center. Host sets `transform`.
  *
  * Do not set control `aria-valuenow` / `aria-valuetext` or ring geometry — the host owns those.
  * Author `label`, `showValue`, and `valuePosition` on the host to drive readout placement.
@@ -111,6 +136,24 @@ registerCatalogControl('rui-knob', {
  * @attr {boolean} show-value - Shows the formatted value inside or below the ring. Default: `true`.
  * @attr {('center'|'below')} value-position - Readout placement. Default: `center`.
  * @attr {string} value-template - Readout template; `{value}` is replaced by the formatted value. Default: `'{value}'`.
+ * @attr {('absolute'|'relative')} drag - `absolute` sets the value at the angle pressed. With `relative` a press only
+ *   takes hold, up to 3px move nothing, up and right increase (the range in 170px of up plus right), Shift is a
+ *   tenth as fast and Escape cancels. Default: `absolute`.
+ * @attr {number} origin - Where the filled arc starts, for a value that goes both ways. Default: the minimum.
+ * @attr {('always'|'input')} snap - `input` keeps a given value between two steps, clamped to the bounds, until it is
+ *   moved. Default: `always`.
+ * @attr {('linear'|'log')} scale - How the values are spread; the property also takes a `RuiValueScale`, such as
+ *   `powerScale(3)`.
+ *
+ * With a `scale`, an arrow key goes a hundredth of the arc and a page key a tenth, at least one step.
+ *
+ * `formatValue` (`(value) => string`) is a property only and replaces `valueTemplate` and `valuePrecision`. A server
+ * render shows its text; a client that sets no function, because the parent does not hydrate, keeps that text until
+ * the value changes and then writes the number.
+ *
+ * A `value` set during a drag is taken and a relative drag goes on from there, while `change` and a cancel still go by
+ * the value of the press; disabling or `read-only` ends the drag as a release does; setting the value the knob just
+ * sent changes nothing. An absolute drag sets the value at the pointer again with its next move.
  *
  * @fires input - Dispatched on the host on each pointer move or key that changes the value, after `value` holds it.
  * @fires change - Dispatched on the host when the user commits: on pointer release if the value changed since the
@@ -132,6 +175,14 @@ registerCatalogControl('rui-knob', {
  * @cssprop --rui-knob-size - Visible SVG diameter. Defaults to `3rem`.
  * @cssprop --rui-knob-focus-ring - Focus indicator color. Defaults to `--focus-ring`.
  * @cssprop --rui-knob-focus-ring-width - Focus indicator width. Defaults to `2px`.
+ * @cssprop --rui-knob-value-width - Room kept for the value below or beside the ring, such as `8ch`, so that a value
+ *   changing width moves nothing. Default: `0`.
+ * @cssprop --rui-knob-text-gap - Space between a composed label and value. Default: `0.125rem`.
+ * @cssprop --rui-knob-direction - `row` puts the parts of a composed knob side by side. Default: `column`.
+ * @cssprop --rui-knob-disc-color - Fill of the optional disc. Defaults to `--surface`.
+ * @cssprop --rui-knob-disc-border-color - Edge of the optional disc. Defaults to the track color.
+ * @cssprop --rui-knob-indicator-color - Optional indicator line. Defaults to `--on-surface`.
+ * @cssprop --rui-knob-indicator-width - Indicator line width in view-box units. Defaults to `7`.
  *
  * @remarks
  * `valuePrecision` formats the readout only. Committed values stay on the stepped model;
@@ -163,6 +214,14 @@ export class RuiKnob extends FormAssociatedElement {
 	@prop({ type: String, attribute: 'value-position', defaultValue: 'center' }) valuePosition: RuiKnobValuePosition;
 	@prop({ type: String, attribute: 'value-template', defaultValue: '{value}' }) valueTemplate: string;
 
+	@prop({ type: String, defaultValue: undefined }) drag: RuiValueDrag | undefined;
+	@prop({ type: String, transform: scaleTransform })
+	scale: RuiValueScaleOption | undefined;
+	@prop({ type: Object, attribute: false }) formatValue: ((value: number) => string) | undefined;
+	@prop({ type: Number, defaultValue: undefined }) origin: number | undefined;
+	@prop({ type: String, defaultValue: undefined }) snap: RuiValueSnap | undefined;
+
+	@ref('indicator') indicatorTarget: SVGLineElement | null;
 	@ref('root') rootTarget: HTMLElement | null;
 	@ref('label') labelTarget: HTMLElement | null;
 	@ref('control') controlTarget: HTMLButtonElement | null;
@@ -170,6 +229,7 @@ export class RuiKnob extends FormAssociatedElement {
 	@ref('progress') progressTarget: SVGCircleElement | null;
 	@ref('centerValue') centerValueTarget: HTMLElement | null;
 	@ref('belowValue') belowValueTarget: HTMLElement | null;
+	@ref('value') partValueTarget: HTMLElement | null;
 
 	/**
 	 * The value when the drag started, to commit a change on release and to restore on cancel.
@@ -178,26 +238,75 @@ export class RuiKnob extends FormAssociatedElement {
 	 */
 	private pressValue: number | null = null;
 	private rangeCommitQueued = false;
+	private relative: RelativeDrag | null = null;
+	/** The value the drag last saw, to tell one set from outside from its own. */
+	private dragValue = 0;
+	private stopEscape: (() => void) | null = null;
+	/** Ends a drag as a release would, which keeps the value: for a control disabled or made read-only under it. */
+	private readonly releaseDrag: () => void;
+	private isReleasing = false;
 
 	constructor() {
 		super();
-		createPointerDragController(this, {
+		this.releaseDrag = () => {
+			this.isReleasing = true;
+			pointer.cancel();
+			this.isReleasing = false;
+		};
+		const pointer = createPointerDragController(this, {
 			getTarget: (): HTMLElement => this,
 			getHandle: () => this.controlTarget,
 			canStart: () => !this.effectiveDisabled && !this.readOnly,
-			onStart: ({ event, pointerId }) => {
-				this.pressValue = this.value;
-				this.controlTarget?.setAttribute('data-dragging', '');
-				emitDragStart(this, { pointerId, value: this.value });
-				if (this.pressValue === null) {
-					return;
-				}
-				this.commitFromPointer(event);
-				event.preventDefault();
-			},
-			onMove: ({ event }) => this.commitFromPointer(event),
-			onEnd: (info) => this.endDrag(info),
+			onStart: (info) => this.startDrag(info, () => pointer.cancel()),
+			onMove: ({ event }) => this.dragTo(event),
+			onEnd: (info) => this.endDrag(this.isReleasing ? { ...info, reason: 'release' } : info),
 		});
+	}
+
+	private startDrag({ event, pointerId, x, y }: PointerDragInfo, cancel: () => void): void {
+		this.pressValue = this.value;
+		this.controlTarget?.setAttribute('data-dragging', '');
+		emitDragStart(this, { pointerId, value: this.value });
+		if (this.pressValue === null) {
+			return;
+		}
+		if (this.drag === 'relative') {
+			this.holdForRelativeDrag(x, y, cancel);
+		} else {
+			this.commitFromPointer(event);
+		}
+		this.dragValue = this.value;
+		event.preventDefault();
+	}
+
+	private holdForRelativeDrag(x: number, y: number, cancel: () => void): void {
+		this.controlTarget?.focus({ preventScroll: true });
+		if (this.pressValue === null) {
+			return;
+		}
+		this.relative = createRelativeDrag({
+			x,
+			y,
+			position: this.model.positionOf(this.value),
+			travel: (dx, dy) => dx - dy,
+			length: () => RELATIVE_TRAVEL_PX,
+		});
+		this.stopEscape = cancelOnEscape(cancel);
+	}
+
+	private dragTo(event: PointerEvent): void {
+		if (this.value !== this.dragValue) {
+			this.dragValue = this.value;
+			this.relative?.rebase(this.model.positionOf(this.value));
+		}
+		if (!this.relative) {
+			this.commitFromPointer(event);
+			return;
+		}
+		const position = this.relative.move(event);
+		if (position !== undefined) {
+			this.commitValue(this.model.dragged(this.dragValue, position), { commit: false });
+		}
 	}
 
 	protected override onConnected(): void {
@@ -242,13 +351,25 @@ export class RuiKnob extends FormAssociatedElement {
 		'showValue',
 		'valuePosition',
 		'valueTemplate',
+		'scale',
+		'formatValue',
+		'origin',
+		'snap',
 	])
 	onPropsUpdated(): void {
+		if (this.pressValue !== null && (this.effectiveDisabled || this.readOnly)) {
+			this.releaseDrag();
+		}
 		this.syncPresentation();
 	}
 
+	private get model() {
+		const { min, max, step, scale, snap } = this;
+		return createValueModel({ min, max, step, scale, snap });
+	}
+
 	private get numericRange() {
-		return createNumericRange(this.min, this.max, this.step);
+		return this.model.range;
 	}
 
 	private get resolvedSize(): number | undefined {
@@ -257,6 +378,18 @@ export class RuiKnob extends FormAssociatedElement {
 
 	private get resolvedValuePosition(): RuiKnobValuePosition {
 		return this.valuePosition === 'below' ? 'below' : 'center';
+	}
+
+	/**
+	 * The text a server's `formatValue` wrote for `value`, for as long as the client has no function of its own.
+	 *
+	 * @remarks Without it, the element would write the plain number before a hydrating parent hands it the function.
+	 */
+	private serverText(value: number): (() => string) | undefined {
+		const control = this.controlTarget;
+		const text = control?.getAttribute('aria-valuetext');
+		const isSame = control?.getAttribute('aria-valuenow') === String(value);
+		return this.hasAttribute('data-rui-formatted') && isSame && text != null ? () => text : undefined;
 	}
 
 	private paint(value: number): void {
@@ -268,6 +401,12 @@ export class RuiKnob extends FormAssociatedElement {
 			this.strokeWidth,
 			this.valueTemplate,
 			this.valuePrecision,
+			{
+				scale: this.scale,
+				formatValue: this.formatValue ?? this.serverText(value),
+				origin: this.origin,
+				snap: this.snap,
+			},
 		);
 		const valuePosition = this.resolvedValuePosition;
 		this.syncKnobLayout(valuePosition);
@@ -301,9 +440,15 @@ export class RuiKnob extends FormAssociatedElement {
 		}
 		this.trackTarget?.setAttribute('stroke-dasharray', `${ring.arcLength} ${ring.circumference}`);
 		this.progressTarget?.setAttribute('stroke-dasharray', `${ring.progressLength} ${ring.circumference}`);
+		if (ring.progressOffset === undefined) this.progressTarget?.removeAttribute('stroke-dashoffset');
+		else this.progressTarget?.setAttribute('stroke-dashoffset', String(ring.progressOffset));
+		this.indicatorTarget?.setAttribute('transform', `rotate(${ring.angle} 50 50)`);
 	}
 
 	private syncReadout(valueText: string, valuePosition: RuiKnobValuePosition): void {
+		if (this.partValueTarget && this.partValueTarget.textContent !== valueText) {
+			this.partValueTarget.textContent = valueText;
+		}
 		for (const [target, visible] of [
 			[this.centerValueTarget, this.showValue && valuePosition === 'center'],
 			[this.belowValueTarget, this.showValue && valuePosition === 'below'],
@@ -333,7 +478,9 @@ export class RuiKnob extends FormAssociatedElement {
 			this.rangeCommitQueued = false;
 			const value = this.numericRange.clamp(this.value);
 			this.paint(value);
-			if (!valuesAlignOnStep(this.value, value, this.step)) {
+			/* One outside the bounds is only shown clamped: writing it back would change it under the app. */
+			const isOutside = this.value < this.numericRange.lowerBound || this.value > this.numericRange.upperBound;
+			if (!isOutside && !valuesAlignOnStep(this.value, value, this.step)) {
 				this.value = value;
 			}
 		});
@@ -347,16 +494,26 @@ export class RuiKnob extends FormAssociatedElement {
 
 		const value = this.numericRange.clamp(next);
 		this.paint(value);
-		if (valuesAlignOnStep(value, this.value, this.step)) {
+		/* Compared with what is shown, so that a key at a bound writes nothing over a value beyond it. */
+		if (valuesAlignOnStep(value, this.numericRange.clamp(this.value), this.step)) {
 			return;
 		}
 
 		this.value = value;
+		this.dragValue = value;
 		emitValueEvents(this, options);
+		/* A listener that rounds the value answers this move, so a relative drag keeps its way. */
+		if (this.value !== value) {
+			this.dragValue = this.value;
+			this.paint(this.numericRange.clamp(this.value));
+		}
 	}
 
 	private endDrag({ pointerId, reason }: PointerDragEnd): void {
 		this.controlTarget?.removeAttribute('data-dragging');
+		this.relative = null;
+		this.stopEscape?.();
+		this.stopEscape = null;
 		const start = this.pressValue ?? this.value;
 		this.pressValue = null;
 		emitDragEnd(this, { pointerId, reason, before: start, value: this.value });
@@ -373,12 +530,9 @@ export class RuiKnob extends FormAssociatedElement {
 	}
 
 	private commitFromPointer(event: PointerEvent): void {
-		const value = knobValueFromPointer(
-			event.clientX,
-			event.clientY,
-			this.controlTarget!.getBoundingClientRect(),
-			this.numericRange,
-		);
+		const value = knobValueFromPointer(event.clientX, event.clientY, this.controlTarget!.getBoundingClientRect(), {
+			valueFromRatio: this.model.valueAt,
+		});
 		if (value != null) {
 			this.commitValue(value, { commit: false });
 		}
@@ -390,7 +544,8 @@ export class RuiKnob extends FormAssociatedElement {
 			return;
 		}
 
-		const next = valueFromSliderKey(this.numericRange, this.value, event.key);
+		const isFine = event.shiftKey && this.drag === 'relative';
+		const next = this.model.valueForKey(this.numericRange.clamp(this.value), event.key, isFine);
 		if (next == null) {
 			return;
 		}
