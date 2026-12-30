@@ -2,7 +2,7 @@ import { HAS_PRE_UPGRADE_VALUE } from './pre-upgrade-value';
 import type { JsxBindingSourceValue, SubscribableJsxValueWithAccess } from '@ecopages/jsx';
 import { HostSsrRegistry } from './host-ssr-registry';
 import { adaptReactiveStateToJsxBinding } from './reactive-binding-adapter';
-import { state } from '@ecopages/signals';
+import { State, state } from '@ecopages/signals';
 import { RenderWarnings } from './render-warnings';
 import { isWritableState, type ReactiveState, type ReadonlyReactiveState } from './reactivity-contract';
 import type {
@@ -536,8 +536,13 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 		}
 	}
 
+	/**
+	 * @remarks A member that is not a plain `State` is subscribed even when nothing consumes its reports, because
+	 * subscribing is what connects an external store: it reads `getServerSnapshot` until then.
+	 */
 	private syncMemberReportSubscription(propertyName: string): void {
-		const shouldReport = this.observing && this.needsMemberChangeReports();
+		const signal = this.reactiveMembers.get(propertyName);
+		const shouldReport = this.observing && (this.needsMemberChangeReports() || !(signal instanceof State));
 
 		if (!shouldReport) {
 			this.changeSubscriptions.get(propertyName)?.();
@@ -545,13 +550,7 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 			return;
 		}
 
-		if (this.changeSubscriptions.has(propertyName)) {
-			return;
-		}
-
-		const signal = this.reactiveMembers.get(propertyName);
-
-		if (!signal) {
+		if (this.changeSubscriptions.has(propertyName) || !signal) {
 			return;
 		}
 

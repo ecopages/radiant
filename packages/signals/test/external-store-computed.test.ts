@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { State, computed, fromExternalStore } from '../index';
+import { State, batch, computed, fromExternalStore } from '../index';
 
 function createStore<Value>(server: Value, client: Value) {
 	const listeners = new Set<() => void>();
@@ -114,4 +114,54 @@ test('subscribes the new dependency after the dropped one throws on unsubscribe'
 
 	expect(notify).toHaveBeenLastCalledWith(2);
 	unsubscribe();
+});
+
+test('recovers the dependencies released after an unsubscriber subscribed the computed again', () => {
+	const notify = vi.fn();
+	let resubscribe = true;
+	const store = fromExternalStore({
+		getSnapshot: () => 0,
+		subscribe: () => () => {
+			if (!resubscribe) return;
+			resubscribe = false;
+			view.subscribe(notify);
+		},
+	});
+	const other = new State(1);
+	const view = computed(() => store.get() + other.get());
+
+	view.subscribe(() => {})();
+	other.set(2);
+	view.get();
+	other.set(3);
+
+	expect(notify).toHaveBeenLastCalledWith(3);
+});
+
+test('subscribes every dependency after a run that subscribed its own computed again', () => {
+	const first = new State(1);
+	const second = new State(10);
+	const notify = vi.fn();
+	let reversed = false;
+	let stop = () => {};
+	const view = computed((): number => {
+		if (!reversed) return first.get() + second.get();
+
+		const value = second.get();
+		reversed = false;
+		stop();
+		stop = view.subscribe(notify);
+		return first.get() + value;
+	});
+	stop = view.subscribe(notify);
+
+	batch(() => {
+		reversed = true;
+		second.set(20);
+		view.get();
+	});
+	first.set(5);
+
+	expect(notify).toHaveBeenLastCalledWith(25);
+	stop();
 });

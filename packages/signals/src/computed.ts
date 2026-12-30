@@ -27,11 +27,6 @@ type DependencyLink = {
 const NO_DEPENDENCIES = new Map<DependencyNode, DependencyLink>();
 const NO_READ_ORDER: DependencyLink[] = [];
 
-/** One recorder for every computed, so that none holds a function of its own. */
-function recordDependency(dependency: DependencyNode): void {
-	getActiveComputedSignal()!.record(dependency);
-}
-
 const COMPUTED_NO_ERROR = Symbol.for('@ecopages/signals.computed-no-error');
 
 /**
@@ -42,6 +37,11 @@ const COMPUTED_NO_ERROR = Symbol.for('@ecopages/signals.computed-no-error');
  * dependencies changes.
  */
 export class Computed<Value> extends SignalNode<Value> {
+	/** One recorder for every computed, so that none holds a function of its own. */
+	private static readonly recordActive = (dependency: DependencyNode): void => {
+		(getActiveComputedSignal() as Computed<unknown>).record(dependency);
+	};
+
 	private readonly compute: ComputedCallback<Value>;
 	/** Created with the first watcher. */
 	private dependencyWatcherUnsubscribers: Map<DependencyNode, () => void> | undefined;
@@ -133,10 +133,16 @@ export class Computed<Value> extends SignalNode<Value> {
 		};
 	}
 
+	/**
+	 * @remarks Marks the subscriptions out of date after releasing them, as an unsubscriber that subscribes this computed
+	 * again would otherwise leave it marked as synced while the rest are still being released.
+	 */
 	private clearDependencySubscriptions(): void {
-		this.dependenciesSynced = false;
-
-		for (const link of this.dependencies.values()) releaseLink(link);
+		try {
+			for (const link of this.dependencies.values()) releaseLink(link);
+		} finally {
+			this.dependenciesSynced = false;
+		}
 	}
 
 	private handleDependencyChange = () => {
@@ -189,7 +195,7 @@ export class Computed<Value> extends SignalNode<Value> {
 
 		try {
 			setActiveComputedSignal(this);
-			setActiveDependencyRecorder(recordDependency);
+			setActiveDependencyRecorder(Computed.recordActive);
 			nextValue = this.compute.call(this);
 		} catch (error) {
 			nextError = error;
@@ -237,12 +243,8 @@ export class Computed<Value> extends SignalNode<Value> {
 		}
 	}
 
-	/**
-	 * Notes that the running computation read `dependency`.
-	 *
-	 * @internal
-	 */
-	record(dependency: DependencyNode): void {
+	/** Notes that the running computation read `dependency`. */
+	private record(dependency: DependencyNode): void {
 		const version = dependency.getVersion();
 		const link = this.dependencies.get(dependency);
 
@@ -340,7 +342,7 @@ export class Computed<Value> extends SignalNode<Value> {
 			if (this.dependencyGeneration !== generation) return;
 		}
 
-		this.dependenciesSynced = this.hasSubscribers();
+		this.dependenciesSynced = this.hasSubscribers() && !this.computing;
 	}
 
 	/**
@@ -376,7 +378,7 @@ export class Computed<Value> extends SignalNode<Value> {
 		const added: (() => void)[] = [];
 
 		try {
-			for (const dependency of this.dependencies.keys()) {
+			for (const { dependency } of this.readOrder) {
 				if (unsubscribers.has(dependency)) {
 					continue;
 				}

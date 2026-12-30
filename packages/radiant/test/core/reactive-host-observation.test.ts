@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { fromExternalStore } from '@ecopages/signals';
 import { ReactiveHost } from '../../src/core/reactive-host';
 
 function createHost() {
@@ -120,6 +121,26 @@ describe('host member change reports', () => {
 		unwatched.set(2);
 		expect(reported).toEqual(['a', 'b']);
 		host.disconnectHost();
+	});
+
+	test('subscribes an external store member on connect with nothing consuming it', () => {
+		const listeners = new Set<() => void>();
+		const store = fromExternalStore({
+			getServerSnapshot: () => 'server',
+			getSnapshot: () => 'client',
+			subscribe: (notify) => {
+				listeners.add(notify);
+				return () => listeners.delete(notify);
+			},
+		});
+		const host = new ReactiveHost({}, { defineProperty: Object.defineProperty }, () => {});
+		host.registerReactiveMember('status', store);
+
+		host.connectHost();
+		expect([store.get(), listeners.size]).toEqual(['client', 1]);
+
+		host.disconnectHost();
+		expect(listeners.size).toBe(0);
 	});
 
 	test('a synchronous callback subscribes once without a host change report subscription', () => {
