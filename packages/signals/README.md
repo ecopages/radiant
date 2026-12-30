@@ -57,7 +57,7 @@ flowchart LR
 	Notify --> Adapter["an adapter re-reads and patches,<br/>such as an @ecopages/jsx binding"]
 ```
 
-A computed tracks the signals it reads while it evaluates, so dependencies need no declaration. Nothing recomputes until something reads it, and an adapter that subscribes gets pushed the new value to patch its own output.
+A computed tracks the signals it reads while it evaluates, so dependencies need no declaration. Nothing recomputes until something reads it, and an adapter that subscribes gets pushed the new value to patch its own output. A recomputation that reads the same dependencies in the same order reuses their links and subscriptions in place, without rebuilding the dependency map or resubscribing unchanged dependencies.
 
 ## TC39 Relationship
 

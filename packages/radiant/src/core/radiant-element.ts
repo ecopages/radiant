@@ -238,6 +238,7 @@ export class RadiantElement<Bindings extends object = {}> extends HTMLElement im
 				defineProperty: (target, property, descriptor) => Object.defineProperty(target, property, descriptor),
 			},
 			(propertyName) => this.updateCycle.markChanged(propertyName),
+			() => this.updated !== RadiantElement.prototype.updated,
 		);
 		this.bindings = this.reactiveHost.bindings;
 		this.$ = this.reactiveHost.$;

@@ -11,14 +11,26 @@ import { collectErrors, SignalNode, throwCollected } from './signal-node';
 import type { ComputedCallback, DependencyNode, SignalEquals, SignalOptions, SignalSubscriber } from './types';
 
 /**
- * What a computed keeps for a signal it read: the version it saw, and the unsubscriber while it is subscribed.
+ * What a computed keeps for a signal it read: the signal, the version it saw, and the unsubscriber while it is
+ * subscribed.
  *
  * @remarks A dependency keeps its link from one run to the next, so a subscription ended during a run is seen by it.
  */
-type DependencyLink = { unsubscribe: (() => void) | undefined; version: number };
+type DependencyLink = {
+	readonly dependency: DependencyNode;
+	unsubscribe: (() => void) | undefined;
+	version: number;
+	seenGeneration: number;
+};
 
-/** The dependencies of a computed that has not run yet. */
-const NO_DEPENDENCIES: ReadonlyMap<DependencyNode, DependencyLink> = new Map();
+/** The dependencies of a computed that has read none, shared so that creating one allocates nothing. Never written. */
+const NO_DEPENDENCIES = new Map<DependencyNode, DependencyLink>();
+const NO_READ_ORDER: DependencyLink[] = [];
+
+/** One recorder for every computed, so that none holds a function of its own. */
+function recordDependency(dependency: DependencyNode): void {
+	getActiveComputedSignal()!.record(dependency);
+}
 
 const COMPUTED_NO_ERROR = Symbol.for('@ecopages/signals.computed-no-error');
 
@@ -34,7 +46,22 @@ export class Computed<Value> extends SignalNode<Value> {
 	/** Created with the first watcher. */
 	private dependencyWatcherUnsubscribers: Map<DependencyNode, () => void> | undefined;
 	private readonly equals: SignalEquals<Value>;
-	private dependencies: ReadonlyMap<DependencyNode, DependencyLink> = NO_DEPENDENCIES;
+	private dependencies = NO_DEPENDENCIES;
+	/**
+	 * Incremented on every recomputation and recorded on each dependency link the run reads.
+	 *
+	 * @remarks Lets a stable dependency set reuse its existing links and skip rebuilding the map.
+	 */
+	private dependencyGeneration = 0;
+	private dependenciesSynced = false;
+	private recordedDependencyCount = 0;
+	/**
+	 * The links of the last run in the order it read them, overwritten in place by the next one.
+	 *
+	 * @remarks {@link haveDependenciesChanged} stops at the first change, so a guard must stay ahead of what it guards.
+	 */
+	private readOrder: DependencyLink[] = NO_READ_ORDER;
+
 	private computing = false;
 	private error: unknown = undefined;
 	private hasError = false;
@@ -107,6 +134,8 @@ export class Computed<Value> extends SignalNode<Value> {
 	}
 
 	private clearDependencySubscriptions(): void {
+		this.dependenciesSynced = false;
+
 		for (const link of this.dependencies.values()) releaseLink(link);
 	}
 
@@ -129,7 +158,7 @@ export class Computed<Value> extends SignalNode<Value> {
 	private handleDependencyWatcherChange: (() => void) | undefined;
 
 	private haveDependenciesChanged(): boolean {
-		for (const [dependency, { version }] of this.dependencies) {
+		for (const { dependency, version } of this.readOrder) {
 			dependency.get();
 
 			if (dependency.getVersion() !== version) {
@@ -150,21 +179,17 @@ export class Computed<Value> extends SignalNode<Value> {
 		const previousValue = this.value;
 		const previousError = this.error;
 		const wasInitialized = this.initialized;
+		const previousDependencyCount = this.dependencies.size;
+		const generation = ++this.dependencyGeneration;
 		let nextValue!: Value;
-		const previousDependencies = this.dependencies;
-		const nextDependencies = new Map<DependencyNode, DependencyLink>();
 		let nextError: typeof COMPUTED_NO_ERROR | unknown = COMPUTED_NO_ERROR;
 
 		this.computing = true;
+		this.recordedDependencyCount = 0;
 
 		try {
 			setActiveComputedSignal(this);
-			setActiveDependencyRecorder((dependency) => {
-				const version = dependency.getVersion();
-				const link = previousDependencies.get(dependency) ?? { unsubscribe: undefined, version };
-				link.version = version;
-				nextDependencies.set(dependency, link);
-			});
+			setActiveDependencyRecorder(recordDependency);
 			nextValue = this.compute.call(this);
 		} catch (error) {
 			nextError = error;
@@ -174,10 +199,8 @@ export class Computed<Value> extends SignalNode<Value> {
 			this.computing = false;
 		}
 
-		this.dependencies = nextDependencies;
-		for (const [dependency, link] of previousDependencies) {
-			if (!nextDependencies.has(dependency)) releaseLink(link);
-		}
+		const dependenciesChanged = this.updateDependencies(previousDependencyCount, generation);
+
 		this.stale = false;
 		const hasChanged =
 			!wasInitialized ||
@@ -200,7 +223,7 @@ export class Computed<Value> extends SignalNode<Value> {
 			this.version += 1;
 		}
 
-		if (this.hasSubscribers()) {
+		if (this.hasSubscribers() && (dependenciesChanged || !this.dependenciesSynced)) {
 			this.syncDependencySubscriptions();
 		}
 
@@ -212,6 +235,77 @@ export class Computed<Value> extends SignalNode<Value> {
 				throw error;
 			}
 		}
+	}
+
+	/**
+	 * Notes that the running computation read `dependency`.
+	 *
+	 * @internal
+	 */
+	record(dependency: DependencyNode): void {
+		const version = dependency.getVersion();
+		const link = this.dependencies.get(dependency);
+
+		if (link) {
+			link.version = version;
+
+			if (link.seenGeneration !== this.dependencyGeneration) {
+				link.seenGeneration = this.dependencyGeneration;
+				this.readOrder[this.recordedDependencyCount++] = link;
+			}
+
+			return;
+		}
+
+		if (this.dependencies === NO_DEPENDENCIES) {
+			this.dependencies = new Map();
+			this.readOrder = [];
+		}
+
+		const added = { dependency, unsubscribe: undefined, version, seenGeneration: this.dependencyGeneration };
+
+		this.dependencies.set(dependency, added);
+
+		this.readOrder[this.recordedDependencyCount++] = added;
+	}
+
+	/**
+	 * Drops the links the last run did not read.
+	 *
+	 * @returns Whether the set of dependencies changed.
+	 * @remarks Marks the subscriptions out of date before releasing any, so an unsubscriber that throws still leaves
+	 * the next run to subscribe to what was added.
+	 */
+	private updateDependencies(previousCount: number, generation: number): boolean {
+		const dependenciesChanged =
+			this.recordedDependencyCount > previousCount || this.recordedDependencyCount !== this.dependencies.size;
+
+		if (dependenciesChanged) {
+			this.dependenciesSynced = false;
+		}
+
+		if (previousCount !== this.recordedDependencyCount || this.readOrder.length !== this.recordedDependencyCount) {
+			this.readOrder = this.readOrder.slice(0, this.recordedDependencyCount);
+		}
+
+		if (this.recordedDependencyCount === this.dependencies.size) {
+			return dependenciesChanged;
+		}
+
+		const removed: DependencyLink[] = [];
+
+		for (const [dependency, link] of this.dependencies) {
+			if (link.seenGeneration !== generation) {
+				this.dependencies.delete(dependency);
+				removed.push(link);
+			}
+		}
+
+		for (const link of removed) {
+			releaseLink(link);
+		}
+
+		return dependenciesChanged;
 	}
 
 	private refreshIfNeeded(): void {
@@ -227,18 +321,26 @@ export class Computed<Value> extends SignalNode<Value> {
 	 * That run subscribes to its own dependencies, so this one stops, and gives up a subscription nobody holds.
 	 */
 	private syncDependencySubscriptions(): void {
-		const { dependencies } = this;
+		const generation = this.dependencyGeneration;
 
-		for (const [dependency, link] of dependencies) {
+		for (const link of this.readOrder) {
+			const { dependency } = link;
+
+			if (this.dependencyGeneration !== generation) return;
 			if (link.unsubscribe) continue;
 
 			const unsubscribe = dependency.subscribe(this.handleDependencyChange);
 
-			if (this.hasSubscribers() && this.dependencies.get(dependency) === link) link.unsubscribe = unsubscribe;
-			else unsubscribe();
+			if (this.hasSubscribers() && this.dependencies.get(dependency) === link) {
+				link.unsubscribe = unsubscribe;
+			} else {
+				unsubscribe();
+			}
 
-			if (this.dependencies !== dependencies) return;
+			if (this.dependencyGeneration !== generation) return;
 		}
+
+		this.dependenciesSynced = this.hasSubscribers();
 	}
 
 	/**

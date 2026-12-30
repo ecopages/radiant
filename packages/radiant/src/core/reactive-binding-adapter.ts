@@ -27,15 +27,23 @@ export function adaptReactiveStateToJsxBinding<Value extends JsxBindingSourceVal
 }
 
 /**
- * @remarks The source may not be a tracked signal, so subscribers read a computed over a
- * snapshot that the source subscription keeps current. Without subscribers, `get` projects
- * the source directly, so a read never writes to a signal.
+ * @remarks A `State` is read directly by the projected computed. Any other source may not track reads,
+ * so subscribers read a computed over a snapshot that the source subscription keeps current. Without
+ * subscribers, `get` projects the source directly, so a read never writes to a signal. The snapshot takes every
+ * value the source sends, as the source already applied its own equality.
  */
 function projectReactiveState<Value extends JsxBindingSourceValue, Out extends JsxBindingSourceValue>(
 	state: ReadonlyReactiveState<Value>,
 	project: (value: Value) => Out,
 ): ReadonlyReactiveState<Out> {
-	const snapshot = new State(untrack(() => state.get()));
+	if (state instanceof State) {
+		return projectTrackedState(state, project);
+	}
+
+	const snapshot = new State(
+		untrack(() => state.get()),
+		{ equals: () => false },
+	);
 	const computed = new Computed(() => project(snapshot.get()));
 	let subscribers = 0;
 	return {
@@ -53,6 +61,35 @@ function projectReactiveState<Value extends JsxBindingSourceValue, Out extends J
 				};
 			} catch (error) {
 				unsubscribeSource();
+				throw error;
+			}
+		},
+	};
+}
+
+function projectTrackedState<Value extends JsxBindingSourceValue, Out extends JsxBindingSourceValue>(
+	state: State<Value>,
+	project: (value: Value) => Out,
+): ReadonlyReactiveState<Out> {
+	const computed = new Computed(() => project(state.get()));
+	let subscribers = 0;
+	return {
+		get: () => (subscribers > 0 ? computed.get() : project(state.get())),
+		subscribe: (notify) => {
+			subscribers += 1;
+			try {
+				const unsubscribe = computed.subscribe(notify);
+				let active = true;
+				return () => {
+					if (!active) {
+						return;
+					}
+					active = false;
+					subscribers -= 1;
+					unsubscribe();
+				};
+			} catch (error) {
+				subscribers -= 1;
 				throw error;
 			}
 		},

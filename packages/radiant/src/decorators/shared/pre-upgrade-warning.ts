@@ -3,6 +3,25 @@ import { HAS_PRE_UPGRADE_VALUE } from '../../core/pre-upgrade-value';
 import { getReactivePropDefinitions } from '../../core/reactive-prop-metadata';
 import { areJsxDevWarningsEnabled, warnOnceInDevelopment } from '../../helpers/dev-warnings-internal';
 
+const internalStateAccessors = new WeakSet<object>();
+
+/**
+ * Marks a prototype accessor installed by the legacy `@state` decorator.
+ *
+ * @remarks A pre-upgrade own property shadows it like any class accessor, but `@state` reports that assignment as
+ * discarded rather than as shadowing a public class accessor.
+ */
+export function markInternalStateAccessor(accessor: object): void {
+	internalStateAccessors.add(accessor);
+}
+
+function isInternalStateAccessor(descriptor: PropertyDescriptor): boolean {
+	return Boolean(
+		(descriptor.get && internalStateAccessors.has(descriptor.get)) ||
+		(descriptor.set && internalStateAccessors.has(descriptor.set)),
+	);
+}
+
 /**
  * Warns in development that a value assigned to a host before upgrade was discarded by an internal member.
  *
@@ -93,7 +112,9 @@ export function warnShadowedClassAccessors(host: HTMLElement, baseProto: object)
 function hasClassAccessor(host: object, name: string, baseProto: object): boolean {
 	for (let proto = Object.getPrototypeOf(host); proto && proto !== baseProto; proto = Object.getPrototypeOf(proto)) {
 		const descriptor = Object.getOwnPropertyDescriptor(proto, name);
-		if (descriptor) return !!(descriptor.get || descriptor.set);
+		if (!descriptor) continue;
+		if (isInternalStateAccessor(descriptor)) return false;
+		return !!(descriptor.get || descriptor.set);
 	}
 	return false;
 }
