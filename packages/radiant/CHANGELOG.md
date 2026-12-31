@@ -1,5 +1,18 @@
 # @ecopages/radiant
 
+## 0.17.1
+
+### Patch Changes
+
+- [#1019](https://github.com/ecopages/radiant/pull/1019) [`d428490`](https://github.com/ecopages/radiant/commit/d428490b99ecb7db33780823a2c3b7091c7d6e0d) Thanks [@andeeplus](https://github.com/andeeplus)! - Improve reactive update performance for computed signals, member observation, projected bindings, and legacy `@state` fields.
+
+    - A projected binding (`this.$.field.map(...)`) now follows a value mutated in place when its member notifies for the same reference.
+    - In production, a host with no `@onUpdated` method and no `updated()` override no longer schedules an update cycle for its own field writes, so `updateComplete` can resolve sooner, and a write made before a first `@onUpdated` callback is registered at runtime is not delivered to it.
+
+- Updated dependencies [[`d428490`](https://github.com/ecopages/radiant/commit/d428490b99ecb7db33780823a2c3b7091c7d6e0d)]:
+    - @ecopages/signals@0.17.1
+    - @ecopages/jsx@0.17.1
+
 ## 0.17.0
 
 ### Minor Changes
