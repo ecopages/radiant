@@ -13,7 +13,6 @@ import {
 	KEYED_VALUE_SYMBOL,
 	RADIANT_MARKUP_NODE_SYMBOL,
 	RADIANT_TEMPLATE_RESULT,
-	RADIANT_TEMPLATE_RESULT_FIELD,
 } from '../types/index.ts';
 import { ignorePromiseRejection } from '../loading.ts';
 import { voidElementNames } from './void-element-names.ts';
@@ -138,9 +137,12 @@ function createElementTemplate(
 	childSlotMode: ChildSlotMode,
 	childrenAsDom: boolean,
 ): TemplateResultLike {
-	const builder: TemplateBuilder = { shape: getRootShape(type), type };
+	const root = getRootShape(type);
+	const builder: TemplateBuilder = { shape: root, type };
 	const firstValue = attributeValueCount;
-	let slots: readonly unknown[] = NO_SLOTS;
+	let slots: readonly unknown[] | undefined;
+	let singleChild: unknown;
+	let slotCount = 0;
 	let attributeCount: number;
 	let values: unknown[];
 
@@ -149,16 +151,21 @@ function createElementTemplate(
 		const children = (props as JsxPropsWithChildren).children;
 
 		if ('children' in props) {
-			if (!childrenAsDom && takesChildrenValue(type)) {
+			if (!childrenAsDom && root.custom && takesChildrenValue(type)) {
 				appendAttribute(builder, CHILDREN_PART, toChildSlot(children));
-			} else if (!voidElementNames.has(type)) {
-				slots =
-					childSlotMode === 'multiple' && isIterableJsxChild(children) ? Array.from(children) : [children];
+			} else if (!root.isVoid) {
+				if (childSlotMode === 'multiple' && isIterableJsxChild(children)) {
+					slots = Array.from(children);
+					slotCount = slots.length;
+				} else {
+					singleChild = children;
+					slotCount = 1;
+				}
 			}
 		}
 
 		attributeCount = attributeValueCount - firstValue;
-		values = new Array<unknown>(attributeCount + slots.length);
+		values = new Array<unknown>(attributeCount + slotCount);
 
 		for (let index = 0; index < attributeCount; index += 1) {
 			values[index] = attributeValues[firstValue + index];
@@ -170,17 +177,18 @@ function createElementTemplate(
 
 	let shape = builder.shape;
 
-	for (let index = 0; index < slots.length; index += 1) {
-		values[attributeCount + index] = toChildSlot(slots[index] as JsxRenderable, type);
+	for (let index = 0; index < slotCount; index += 1) {
+		const child = slots ? slots[index] : singleChild;
+		values[attributeCount + index] = toChildSlot(child as JsxRenderable, type);
 		shape = stepShape(shape, CHILD_PART);
 	}
 
 	return {
-		[RADIANT_TEMPLATE_RESULT_FIELD]: RADIANT_TEMPLATE_RESULT,
+		_$rType$: RADIANT_TEMPLATE_RESULT,
 		parts: (shape.parts ??= readShapeParts(shape)),
 		rootLocalName: type,
 		shapeKey: shape.key,
-		ssrIntrinsicProps: type.includes('-') ? (props as Record<string, unknown>) : undefined,
+		ssrIntrinsicProps: root.custom ? (props as Record<string, unknown>) : undefined,
 		strings: (shape.strings ??= createFactoryStrings(type, shape.parts)),
 		values,
 	};
@@ -276,8 +284,6 @@ type TemplateBuilder = {
  */
 const attributeValues: unknown[] = [];
 let attributeValueCount = 0;
-
-const NO_SLOTS: readonly unknown[] = [];
 
 function appendAttribute(builder: TemplateBuilder, part: TemplatePartDescriptor, value: unknown): void {
 	attributeValues[attributeValueCount] = value;
@@ -443,14 +449,30 @@ function toChildSlot(child: JsxRenderable | undefined, owner?: string): unknown 
 		return child;
 	}
 
-	const slots = Array.from(child, (entry) => toChildSlot(entry as JsxRenderable, owner));
-	const filledSlots = slots.filter((slot) => slot !== null);
+	return toListSlot(child as Iterable<JsxRenderable>, owner);
+}
 
-	if (filledSlots.length === 0) {
+/** The slot of a list child, see {@link toChildSlot}. */
+function toListSlot(child: Iterable<JsxRenderable>, owner: string | undefined): unknown {
+	const slots: unknown[] = [];
+	let filledCount = 0;
+	let allKeyed = true;
+
+	for (const entry of child) {
+		const slot = toChildSlot(entry, owner);
+		slots.push(slot);
+
+		if (slot !== null) {
+			filledCount += 1;
+			if (allKeyed && !isKeyedJsxValue(slot)) allKeyed = false;
+		}
+	}
+
+	if (filledCount === 0) {
 		return null;
 	}
 
-	return filledSlots.every(isKeyedJsxValue) ? filledSlots : slots;
+	return allKeyed && filledCount !== slots.length ? slots.filter((slot) => slot !== null) : slots;
 }
 
 /** A template shape, reached from its tag through one shared part descriptor at a time. */
@@ -465,6 +487,10 @@ type ShapeNode = {
 	strings?: readonly string[];
 	/** Whether the node is in the tree, so its children may be too. */
 	readonly shared: boolean;
+	/** Set on a root: whether its tag names a custom element. */
+	readonly custom?: boolean;
+	/** Set on a root: whether its tag is a void element. */
+	readonly isVoid?: boolean;
 };
 
 /** Shapes of factory templates, as a tree from the tag through each shared part descriptor. */
@@ -478,7 +504,7 @@ function getRootShape(type: string): ShapeNode {
 
 	if (!root) {
 		const shared = shapeNodeCount < MAX_SHAPE_NODES;
-		root = { key: `\u0001${type}`, shared };
+		root = { custom: type.includes('-'), isVoid: voidElementNames.has(type), key: `\u0001${type}`, shared };
 		if (shared) {
 			SHAPE_ROOTS.set(type, root);
 			shapeNodeCount += 1;
