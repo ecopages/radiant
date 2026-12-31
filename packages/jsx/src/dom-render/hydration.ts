@@ -138,12 +138,33 @@ function createHostPathResolver(hostRoots: readonly Node[]): HostPathResolver {
 }
 
 /**
+ * How to reach one blueprint path in server DOM: the host root, then one {@link HydratedPathStep} per level below it.
+ * `null` when the path ends on a child-slot comment, which has no server node.
+ */
+type HydratedPathRecipe = { rootIndex: number; steps: readonly HydratedPathStep[] } | null;
+
+/**
+ * One level of a {@link HydratedPathRecipe}. The child index is `staticAfter`, plus, for each slot before the target,
+ * the static nodes before that slot and the nodes the slot spans in server DOM.
+ */
+type HydratedPathStep = {
+	slotsBefore: readonly { partIndex: number; staticBefore: number }[];
+	staticAfter: number;
+};
+
+/** Recipes of one layout, keyed by the path arrays its groups own. */
+const PATH_RECIPES = new WeakMap<HydrationLayout, Map<readonly number[], HydratedPathRecipe>>();
+
+/**
  * Maps blueprint paths to hydrated DOM nodes, skipping synthetic child-slot comments and the nodes each slot owns.
  *
  * @remarks Blueprint paths count the start/end comments of child slots and the slot's placeholder positions, while the
  * server DOM holds only the rendered slot nodes. Element parts after a slot therefore cannot use the blueprint path
  * directly; the hydrated child ranges give each slot's actual extent so later static nodes resolve to the right
  * siblings.
+ *
+ * Which slots precede each level of a path depends only on the template, so it is worked out once per layout, see
+ * {@link HydratedPathRecipe}; hydrating a row then only reads the slots' ranges.
  */
 function createHydratedPathResolver(
 	blueprint: DocumentFragment,
@@ -151,93 +172,122 @@ function createHydratedPathResolver(
 	layout: HydrationLayout,
 	ranges: ReadonlyMap<number, HydratedChildRange>,
 ): HostPathResolver {
-	const rootNodes = new Map<number, Node>();
-	let hostIndex = 0;
+	let recipes = PATH_RECIPES.get(layout);
 
-	for (let index = 0; index < blueprint.childNodes.length; index += 1) {
-		const node = blueprint.childNodes[index]!;
-
-		if (node.nodeType === 8) {
-			const data = (node as Comment).data;
-
-			if (data.startsWith(CHILD_BINDING_START_PREFIX) || data.startsWith(CHILD_BINDING_END_PREFIX)) continue;
-		}
-
-		const host = hostRoots[hostIndex];
-		if (host) rootNodes.set(index, host);
-		hostIndex += 1;
+	if (!recipes) {
+		recipes = new Map();
+		PATH_RECIPES.set(layout, recipes);
 	}
 
-	const groupsByPath = new Map(layout.groups.map((group) => [getPathKey(group.parentPath), group]));
-
-	const resolveChild = (
-		blueprintParent: Node,
-		blueprintParentPath: readonly number[],
-		targetIndex: number,
-		actualParent: Node,
-	): Node | undefined => {
-		const group = groupsByPath.get(getPathKey(blueprintParentPath));
-		const actualChildren = actualParent.childNodes;
-		const blueprintChildren = blueprintParent.childNodes;
-
-		if (!group) return actualChildren[targetIndex] ?? undefined;
-
-		const slotsByBlueprintIndex = new Map(group.slots.map((slot) => [slot.blueprintStartIndex, slot]));
-		let actualIndex = 0;
-
-		for (let blueprintIndex = 0; blueprintIndex < blueprintChildren.length; blueprintIndex += 1) {
-			const slot = slotsByBlueprintIndex.get(blueprintIndex);
-
-			if (slot) {
-				const range = ranges.get(slot.part.index);
-
-				if (!range) return undefined;
-
-				const occupied = range.commented ? range.nodeCount + 2 : range.nodeCount;
-				const expectedStart = range.commented ? range.actualStartIndex - 1 : range.actualStartIndex;
-
-				if (expectedStart !== actualIndex) return undefined;
-				if (targetIndex === blueprintIndex || targetIndex === blueprintIndex + 1) return undefined;
-
-				actualIndex += occupied;
-				blueprintIndex += 1;
-				continue;
-			}
-
-			if (blueprintIndex === targetIndex) return actualChildren[actualIndex] ?? undefined;
-			actualIndex += 1;
-		}
-
-		return undefined;
-	};
+	const knownRecipes = recipes;
 
 	return (path) => {
 		if (path.length === 0) return hostRoots[0]?.parentNode ?? undefined;
 
-		const rootIndex = path[0] ?? 0;
-		const blueprintRoot = blueprint.childNodes[rootIndex];
-		if (!blueprintRoot) return undefined;
-		let blueprintParent: Node = blueprintRoot;
-		let actualParent = rootNodes.get(rootIndex);
-		if (!actualParent) return undefined;
-		if (path.length === 1) return actualParent;
+		let recipe = knownRecipes.get(path);
 
-		const blueprintParentPath = [rootIndex];
-
-		for (let index = 1; index < path.length; index += 1) {
-			const targetIndex = path[index] ?? 0;
-			const nextActual = resolveChild(blueprintParent, blueprintParentPath, targetIndex, actualParent);
-			const nextBlueprint = blueprintParent.childNodes[targetIndex];
-
-			if (!nextActual || !nextBlueprint) return undefined;
-
-			actualParent = nextActual;
-			blueprintParent = nextBlueprint;
-			blueprintParentPath.push(targetIndex);
+		if (recipe === undefined) {
+			recipe = createPathRecipe(blueprint, layout, path);
+			knownRecipes.set(path, recipe);
 		}
 
-		return actualParent;
+		return recipe ? resolvePathRecipe(recipe, hostRoots, ranges) : undefined;
 	};
+}
+
+function resolvePathRecipe(
+	{ rootIndex, steps }: NonNullable<HydratedPathRecipe>,
+	hostRoots: readonly Node[],
+	ranges: ReadonlyMap<number, HydratedChildRange>,
+): Node | undefined {
+	let node: Node | undefined = hostRoots[rootIndex];
+
+	for (let level = 0; node && level < steps.length; level += 1) {
+		const { slotsBefore, staticAfter } = steps[level]!;
+		let actualIndex = 0;
+
+		for (let slot = 0; slot < slotsBefore.length; slot += 1) {
+			const { partIndex, staticBefore } = slotsBefore[slot]!;
+			const range = ranges.get(partIndex);
+
+			if (!range) return undefined;
+
+			actualIndex += staticBefore;
+			const expectedStart = range.commented ? range.actualStartIndex - 1 : range.actualStartIndex;
+
+			if (expectedStart !== actualIndex) return undefined;
+
+			actualIndex += range.commented ? range.nodeCount + 2 : range.nodeCount;
+		}
+
+		node = node.childNodes[actualIndex + staticAfter];
+	}
+
+	return node;
+}
+
+function createPathRecipe(
+	blueprint: DocumentFragment,
+	layout: HydrationLayout,
+	path: readonly number[],
+): HydratedPathRecipe {
+	const rootPosition = path[0] ?? 0;
+	let blueprintNode: Node | undefined = blueprint.childNodes[rootPosition];
+
+	if (!blueprintNode || isChildSlotComment(blueprintNode)) return null;
+
+	let rootIndex = 0;
+
+	for (let index = 0; index < rootPosition; index += 1) {
+		if (!isChildSlotComment(blueprint.childNodes[index]!)) rootIndex += 1;
+	}
+
+	const steps: HydratedPathStep[] = [];
+
+	for (let level = 1; level < path.length; level += 1) {
+		const targetIndex = path[level] ?? 0;
+		const parentKey = getPathKey(path.slice(0, level));
+		const group = layout.groups.find((candidate) => getPathKey(candidate.parentPath) === parentKey);
+		const step = group ? createSlotStep(group.slots, targetIndex) : { slotsBefore: [], staticAfter: targetIndex };
+
+		if (!step) return null;
+
+		steps.push(step);
+		blueprintNode = blueprintNode.childNodes[targetIndex];
+		if (!blueprintNode) return null;
+	}
+
+	return { rootIndex, steps };
+}
+
+/**
+ * The step to `targetIndex` among a parent's children, or `null` when it is one of a slot's comments.
+ *
+ * @remarks `slots` are in blueprint order, as {@link getHydrationLayout} groups them.
+ */
+function createSlotStep(
+	slots: HydrationLayout['groups'][number]['slots'],
+	targetIndex: number,
+): HydratedPathStep | null {
+	const slotsBefore: { partIndex: number; staticBefore: number }[] = [];
+	let blueprintIndex = 0;
+
+	for (const slot of slots) {
+		if (slot.blueprintStartIndex > targetIndex) break;
+		if (targetIndex <= slot.blueprintStartIndex + 1) return null;
+
+		slotsBefore.push({ partIndex: slot.part.index, staticBefore: slot.blueprintStartIndex - blueprintIndex });
+		blueprintIndex = slot.blueprintStartIndex + 2;
+	}
+
+	return { slotsBefore, staticAfter: targetIndex - blueprintIndex };
+}
+
+function isChildSlotComment(node: Node): boolean {
+	if (node.nodeType !== 8) return false;
+
+	const { data } = node as Comment;
+	return data.startsWith(CHILD_BINDING_START_PREFIX) || data.startsWith(CHILD_BINDING_END_PREFIX);
 }
 
 /** Collects a template's root nodes from `target` in blueprint order. */
