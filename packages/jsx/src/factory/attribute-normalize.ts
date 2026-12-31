@@ -26,7 +26,10 @@ export function forEachNormalizedAttribute(
 	append: (name: string, value: unknown, target: unknown) => void,
 	target?: unknown,
 ): void {
-	const classValue = normalizeMergedClassValue(attributes.class, attributes.classes);
+	const classValue =
+		attributes.class === undefined && attributes.classes === undefined
+			? undefined
+			: normalizeMergedClassValue(attributes.class, attributes.classes);
 	const directAttributeNames =
 		attributes.data !== undefined || attributes.aria !== undefined
 			? collectDirectAttributeNames(attributes)

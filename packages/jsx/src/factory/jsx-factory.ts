@@ -439,7 +439,7 @@ function toChildSlot(child: JsxRenderable | undefined, owner?: string): unknown 
 		return null;
 	}
 
-	if (!isIterableJsxChild(child)) {
+	if (typeof child !== 'object' || child === null || !(Symbol.iterator in child)) {
 		return child;
 	}
 

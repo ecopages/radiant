@@ -216,7 +216,7 @@ export function isListRenderable(value: unknown): value is Iterable<unknown> {
  * @param value JSX child value to test.
  */
 export function isIterableJsxChild(value: JsxRenderable): value is Iterable<JsxRenderable> {
-	return typeof value !== 'string' && typeof value !== 'function' && Symbol.iterator in Object(value);
+	return typeof value === 'object' && value !== null && Symbol.iterator in value;
 }
 
 /**
