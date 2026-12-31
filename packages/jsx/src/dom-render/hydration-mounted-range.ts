@@ -22,7 +22,6 @@ import {
 	canRenderAsTextNode,
 	runRangePass,
 	getIterableChildren,
-	getKeyedChildren,
 	isIterableRenderable,
 	isJsxNodeLike,
 	isReactiveChildSource,
@@ -222,15 +221,16 @@ function hydrateListRangeContent(
 	rootTarget: HTMLElement,
 	bindingBaseIndex: number,
 ): MountedKeyedList | MountedMixedList | undefined {
-	const keyedChildren = getKeyedChildren(children);
 	const keyedRecords = new Map<JsxKey, MountedRangeRecord>();
 	const mixedEntries: MountedMixedList['entries'] = [];
 	const adopted: MountedRangeRecord[] = [];
 	let nextNodeIndex = 0;
 	let nextBindingIndex = bindingBaseIndex;
+	let allKeyed = true;
 
 	for (const child of children) {
 		const keyedChild = isKeyedJsxValue(child) ? child : undefined;
+		if (!keyedChild) allKeyed = false;
 		const childValue = keyedChild ? keyedChild.value : child;
 		const { nodes: childNodes, span } = takeHydratedChildNodes(childValue, existingNodes, nextNodeIndex);
 
@@ -264,9 +264,7 @@ function hydrateListRangeContent(
 		return undefined;
 	}
 
-	return keyedChildren
-		? { kind: 'keyed-list', records: keyedRecords }
-		: { entries: mixedEntries, kind: 'mixed-list' };
+	return allKeyed ? { kind: 'keyed-list', records: keyedRecords } : { entries: mixedEntries, kind: 'mixed-list' };
 }
 
 function disposeHydratedListRecords(records: readonly MountedRangeRecord[]): void {

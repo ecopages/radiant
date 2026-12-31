@@ -15,7 +15,8 @@ import {
 	RADIANT_TEMPLATE_RESULT,
 	RADIANT_TEMPLATE_RESULT_FIELD,
 } from '../types/index.ts';
-import { isPromise } from '../loading.ts';
+import { ignorePromiseRejection } from '../loading.ts';
+import { voidElementNames } from './void-element-names.ts';
 import type {
 	JsxAsyncComponent,
 	JsxComponent,
@@ -32,23 +33,7 @@ export const fragmentSymbol = Symbol.for('@ecopages/jsx.fragment') as typeof fra
 
 export type JsxFragment = typeof fragmentSymbol;
 
-/** HTML void element tag names — these elements must never receive a closing tag. */
-export const voidElementNames: ReadonlySet<string> = new Set([
-	'area',
-	'base',
-	'br',
-	'col',
-	'embed',
-	'hr',
-	'img',
-	'input',
-	'link',
-	'meta',
-	'param',
-	'source',
-	'track',
-	'wbr',
-]);
+export { voidElementNames } from './void-element-names.ts';
 
 type ChildSlotMode = 'multiple' | 'single';
 
@@ -215,7 +200,7 @@ function renderComponent<Props extends object>(
 ): JsxRenderable {
 	const componentProps = key === (props as { key?: unknown }).key ? props : { ...props, key };
 	const value = component(componentProps);
-	if (isPromise(value)) value.catch(() => undefined);
+	ignorePromiseRejection(value);
 	return wrapKeyedValue(value as JsxRenderable, key);
 }
 

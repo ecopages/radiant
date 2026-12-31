@@ -3,26 +3,26 @@
 		{
 			"label": "client",
 			"entrypoint": "./src/client.ts",
-			"maxBytes": 53900,
-			"maxGzipBytes": 18640
+			"maxBytes": 57120,
+			"maxGzipBytes": 19720
 		},
 		{
 			"label": "index",
 			"entrypoint": "./src/index.ts",
-			"maxBytes": 54310,
-			"maxGzipBytes": 18840
+			"maxBytes": 57530,
+			"maxGzipBytes": 19930
 		},
 		{
 			"label": "jsx-runtime",
 			"entrypoint": "./src/jsx-runtime.ts",
-			"maxBytes": 59340,
-			"maxGzipBytes": 20580
+			"maxBytes": 62490,
+			"maxGzipBytes": 21670
 		},
 		{
 			"label": "jsx-dev-runtime",
 			"entrypoint": "./src/jsx-dev-runtime.ts",
-			"maxBytes": 53630,
-			"maxGzipBytes": 18660
+			"maxBytes": 56920,
+			"maxGzipBytes": 19760
 		}
 	]
 }

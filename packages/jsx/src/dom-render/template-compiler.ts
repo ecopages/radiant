@@ -2,8 +2,10 @@ import { ATTRIBUTE_BINDING_PREFIX } from '../hydration/hydration-bindings.ts';
 import { createBoundaryMarker } from './dom-operations.ts';
 import { getElementNamespace, HTML_NAMESPACE_URI, setElementAttributeValue } from './namespaces.ts';
 import { getNodeAtPath, getNodePath } from './path-utils.ts';
-import { CHILD_BINDING_END_PREFIX, CHILD_BINDING_START_PREFIX, TEXT_CONTENT_LOCATOR_PREFIX } from './constants.ts';
-import { endsWithTextContentOpenTag } from './text-content.ts';
+import { CHILD_BINDING_END_PREFIX, CHILD_BINDING_START_PREFIX } from './constants.ts';
+import { hasChildBindingMarkerText, splitTextContentChildMarkers } from './child-slot-markers.ts';
+import { TEXT_CONTENT_ELEMENT_NAMES } from '../factory/text-content-value.ts';
+import { getCachedByShape } from '../shape-cache.ts';
 import type { TemplateResultLike } from '../types/index.ts';
 import type {
 	BindingDescriptor,
@@ -16,26 +18,28 @@ import type {
 	TextContentTemplatePart,
 } from './types.ts';
 
+const MAX_CACHED_TEMPLATES = 1000;
+
 /**
  * Compiled blueprints keyed by template shape.
  *
  * Every `jsx(...)` call allocates a fresh `strings` array, so identity-based caching
  * would never hit across calls — the shape key is what makes reuse possible. The key
- * is computed once by the factory and carried on the result.
+ * is computed once by the factory and carried on the result. Entries are bounded like
+ * the SSR shape caches so data-derived shapes cannot grow the cache without bound.
  */
 const TEMPLATE_CACHE_BY_SHAPE = new Map<string, CompiledTemplate>();
 
 /** Returns compiled metadata for a template shape, compiling and caching on first use. */
 export function getCompiledTemplate(template: TemplateResultLike): CompiledTemplate {
-	const cachedTemplate = TEMPLATE_CACHE_BY_SHAPE.get(template.shapeKey);
+	return getCachedByShape(TEMPLATE_CACHE_BY_SHAPE, template.shapeKey, MAX_CACHED_TEMPLATES, () =>
+		compileTemplate(template),
+	);
+}
 
-	if (cachedTemplate) {
-		return cachedTemplate;
-	}
-
+function compileTemplate(template: TemplateResultLike): CompiledTemplate {
 	const htmlParts: string[] = [];
 	const bindings = new Map<number, BindingDescriptor>();
-	const textContentBindingIndices: number[] = [];
 
 	for (let index = 0; index < template.values.length; index += 1) {
 		const part = template.parts[index];
@@ -48,13 +52,6 @@ export function getCompiledTemplate(template: TemplateResultLike): CompiledTempl
 			continue;
 		}
 
-		if (endsWithTextContentOpenTag(htmlParts.join(''))) {
-			insertTextContentLocator(htmlParts, index);
-			bindings.set(index, { kind: 'child' });
-			textContentBindingIndices.push(index);
-			continue;
-		}
-
 		htmlParts.push(`<!--${CHILD_BINDING_START_PREFIX}${index}-->`, `<!--${CHILD_BINDING_END_PREFIX}${index}-->`);
 		bindings.set(index, { kind: 'child' });
 	}
@@ -64,9 +61,9 @@ export function getCompiledTemplate(template: TemplateResultLike): CompiledTempl
 	const blueprint = document.createElement('template');
 	blueprint.innerHTML = htmlParts.join('');
 
-	const parts = collectTemplateParts(blueprint.content, bindings, textContentBindingIndices);
+	const parts = collectTemplateParts(blueprint.content, bindings);
 	const client = createClientContent(blueprint.content, parts);
-	const compiledTemplate: CompiledTemplate = {
+	return {
 		blueprint,
 		clientContent: client.content,
 		clientParts: client.parts,
@@ -74,9 +71,6 @@ export function getCompiledTemplate(template: TemplateResultLike): CompiledTempl
 		shapeKey: template.shapeKey,
 		structureKey: getFactoryStructureKey(template.shapeKey),
 	};
-
-	TEMPLATE_CACHE_BY_SHAPE.set(template.shapeKey, compiledTemplate);
-	return compiledTemplate;
 }
 
 /**
@@ -289,7 +283,15 @@ export function createLiveTemplateParts(
 		liveParts.push(
 			part.type === 'attribute'
 				? createLiveAttributePart(part.binding, element, part.index)
-				: { committedText: '', element, index: part.index, subscriptionSerial: 0, type: 'text-content' },
+				: {
+						committedText: '',
+						element,
+						index: part.index,
+						prefix: part.prefix,
+						subscriptionSerial: 0,
+						suffix: part.suffix,
+						type: 'text-content',
+					},
 		);
 	}
 
@@ -299,12 +301,12 @@ export function createLiveTemplateParts(
 function collectTemplateParts(
 	fragment: DocumentFragment,
 	bindings: ReadonlyMap<number, BindingDescriptor>,
-	textContentBindingIndices: readonly number[],
 ): TemplatePart[] {
+	const textContentParts = collectTextContentParts(fragment);
 	return [
 		...collectAttributeParts(fragment, bindings),
 		...collectChildParts(fragment, bindings),
-		...collectTextContentParts(fragment, textContentBindingIndices),
+		...textContentParts,
 	];
 }
 
@@ -394,65 +396,76 @@ function collectChildParts(
 	return parts;
 }
 
-function collectTextContentParts(
-	fragment: DocumentFragment,
-	textContentBindingIndices: readonly number[],
-): TextContentTemplatePart[] {
-	if (textContentBindingIndices.length === 0) {
-		return [];
-	}
-
-	const locatorIndices = new Map(
-		textContentBindingIndices.map((index) => [`${TEXT_CONTENT_LOCATOR_PREFIX}${index}`, index]),
-	);
+/**
+ * Recovers child bindings whose comment markers were parsed as literal text inside an HTML text-content element.
+ *
+ * @remarks In every other element the markers stay comment nodes and {@link collectChildParts} finds them. Inside a
+ * text-content element the parser leaves their source text in the element's text, which names the slots in document
+ * order and also gives each slot's surrounding static text.
+ */
+function collectTextContentParts(fragment: DocumentFragment): TextContentTemplatePart[] {
 	const parts: TextContentTemplatePart[] = [];
-	const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_ELEMENT);
-	let currentNode = walker.nextNode();
+	const textContentHosts = new Set<Element>();
+	const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
+	let node = walker.nextNode();
 
-	while (currentNode) {
-		const element = currentNode as Element;
+	while (node) {
+		const textNode = node as Text;
+		const parent = textNode.parentNode;
 
-		for (const attribute of Array.from(element.attributes)) {
-			const index = locatorIndices.get(attribute.name);
-
-			if (index === undefined) {
-				continue;
-			}
-
-			parts.push({
-				index,
-				path: getNodePath(fragment, element),
-				type: 'text-content',
-			});
-			element.removeAttribute(attribute.name);
+		if (
+			hasChildBindingMarkerText(textNode.data) &&
+			parent instanceof Element &&
+			parent.namespaceURI === HTML_NAMESPACE_URI &&
+			TEXT_CONTENT_ELEMENT_NAMES.has(parent.localName)
+		) {
+			textContentHosts.add(parent);
 		}
 
-		currentNode = walker.nextNode();
+		node = walker.nextNode();
 	}
 
+	for (const host of textContentHosts) collectTextContentHostParts(fragment, host, parts);
 	parts.sort((left, right) => left.index - right.index);
 	return parts;
 }
 
-function insertTextContentLocator(htmlParts: string[], index: number): void {
-	const marker = ` ${TEXT_CONTENT_LOCATOR_PREFIX}${index}=""`;
+function collectTextContentHostParts(
+	fragment: DocumentFragment,
+	host: Element,
+	parts: TextContentTemplatePart[],
+): void {
+	const segments = splitTextContentChildMarkers(host.textContent ?? '');
+	const slots: { index: number; prefix: string }[] = [];
+	const staticTexts: string[] = [];
+	let prefix = '';
 
-	for (let partIndex = htmlParts.length - 1; partIndex >= 0; partIndex -= 1) {
-		const part = htmlParts[partIndex];
-
-		if (part === undefined) {
-			continue;
+	for (const segment of segments) {
+		if (typeof segment === 'number') {
+			slots.push({ index: segment, prefix });
+			prefix = '';
+		} else {
+			staticTexts.push(segment);
+			prefix += segment;
 		}
-
-		const closingBracket = part.lastIndexOf('>');
-
-		if (closingBracket === -1) {
-			continue;
-		}
-
-		htmlParts[partIndex] = `${part.slice(0, closingBracket)}${marker}${part.slice(closingBracket)}`;
-		return;
 	}
+
+	if (slots.length === 0) return;
+
+	const path = getNodePath(fragment, host);
+	const lastSlot = slots.length - 1;
+
+	slots.forEach((slot, position) => {
+		parts.push({
+			index: slot.index,
+			path,
+			prefix: slot.prefix,
+			suffix: position === lastSlot ? prefix : '',
+			type: 'text-content',
+		});
+	});
+
+	host.textContent = staticTexts.join('');
 }
 
 function recreateElementInNamespace(element: Element, namespace: string, localName: string): Element {

@@ -15,6 +15,7 @@ export function updateLiveTextContentParts(
 	rootTarget: HTMLElement,
 ): void {
 	const textContentParts = parts.filter((part): part is LiveTextContentPart => part.type === 'text-content');
+	if (textContentParts.length === 0) return;
 
 	for (const part of textContentParts) {
 		bindTextContentPart(part, values[part.index], textContentParts, rootTarget);
@@ -75,6 +76,9 @@ function writeGroupedTextContent(parts: readonly LiveTextContentPart[], element?
 	}
 
 	for (const [host, group] of groups) {
-		writeTextContentElement(host, group.map((part) => part.committedText).join(''));
+		writeTextContentElement(
+			host,
+			group.map((part) => `${part.prefix}${part.committedText}${part.suffix}`).join(''),
+		);
 	}
 }

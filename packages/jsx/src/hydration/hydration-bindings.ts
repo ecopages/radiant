@@ -132,6 +132,30 @@ export function resolveHydrationMarkerAttributeName(globalIndex: number): string
 }
 
 /**
+ * Whether `element`'s markers do not start at `firstMarker`.
+ *
+ * @remarks Markers are numbered over the whole view, so content the server rendered differently shifts the numbers of
+ * the elements after it. An element's markers count up without a gap, so its first marker and the one before it tell.
+ */
+export function hasShiftedHydrationMarkers(
+	element: Element,
+	firstMarker: string,
+	firstIndex: number | undefined,
+): boolean {
+	return (
+		!element.hasAttribute(firstMarker) ||
+		(!!firstIndex && element.hasAttribute(resolveHydrationMarkerAttributeName(firstIndex - 1)))
+	);
+}
+
+/** Removes every hydration marker attribute from `element`. */
+export function removeHydrationMarkers(element: Element): void {
+	for (const name of element.getAttributeNames()) {
+		if (name.startsWith(ATTRIBUTE_BINDING_PREFIX)) element.removeAttribute(name);
+	}
+}
+
+/**
  * Reserves the next global SSR marker index for one template attribute
  * interpolation during depth-first serialization.
  */

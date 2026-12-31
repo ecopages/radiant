@@ -18,6 +18,44 @@ export function isPromise(value: unknown): value is Promise<JsxRenderable> {
 	return typeof (value as Partial<Promise<JsxRenderable>> | null | undefined)?.then === 'function';
 }
 
+/**
+ * Attaches a rejection handler to a native promise without waiting for it.
+ *
+ * @remarks The handler prevents an unhandled rejection when the value is rendered as content later, or dropped after
+ * a render error. Any other thenable is left alone: it cannot reject unhandled before its `then` is called, and that
+ * call can start its work, such as running a query, which awaiting it would then start again.
+ */
+export function ignorePromiseRejection(value: unknown): void {
+	if (isPromiseObject(value)) {
+		value.then(undefined, () => undefined);
+	}
+}
+
+/**
+ * Whether `value` is a native Promise from this or another realm, not an arbitrary thenable.
+ *
+ * @remarks `instanceof Promise` is false for a promise created in another realm, such as an iframe or a `vm` context.
+ * Such a promise has that realm's `Promise.prototype` as its prototype, whose `then` is a built-in function. Only
+ * property descriptors are read, so no getter of the value runs, and a thenable that only claims to be a promise,
+ * through its `Symbol.toStringTag` or a `then` of its own, is not taken for one.
+ */
+export function isPromiseObject(value: unknown): value is Promise<unknown> {
+	if (value instanceof Promise) return true;
+	if (typeof value !== 'object' || value === null) return false;
+
+	const prototype: object | null = Object.getPrototypeOf(value);
+	if (prototype === null) return false;
+
+	const tag = Object.getOwnPropertyDescriptor(prototype, Symbol.toStringTag);
+	const then = Object.getOwnPropertyDescriptor(prototype, 'then');
+
+	return (
+		tag?.value === 'Promise' &&
+		typeof then?.value === 'function' &&
+		Function.prototype.toString.call(then.value).includes('[native code]')
+	);
+}
+
 /** The props of a {@link Loading} element, or `undefined` for any other value. */
 export function getLoadingProps(value: unknown): LoadingProps | undefined {
 	return (value as Partial<LoadingBoundary> | null | undefined)?.[LOADING_BOUNDARY_SYMBOL];
@@ -26,7 +64,7 @@ export function getLoadingProps(value: unknown): LoadingProps | undefined {
 /** Throws when `value` is async, naming the `position` that cannot wait for it. */
 export function rejectAsyncContent(value: unknown, position: string): void {
 	if (isPromise(value) || getLoadingProps(value)) {
-		if (value instanceof Promise) value.catch(() => undefined);
+		ignorePromiseRejection(value);
 		throw new TypeError(`Async content cannot be used in ${position}. Await it in an async component instead.`);
 	}
 }

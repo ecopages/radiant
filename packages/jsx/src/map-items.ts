@@ -1,5 +1,6 @@
 import { isKeyedJsxValue, isSubscribableJsxValue } from './types/renderable-guards.ts';
 import { KEYED_VALUE_SYMBOL, SUBSCRIBABLE_JSX_VALUE_SYMBOL } from './types/index.ts';
+import { REUSABLE_SOURCE, type ReusableSourceMark } from './dom-render/reusable-source.ts';
 import type { JsxKey, JsxRenderable, KeyedJsxValue, SignalLike, SubscribableJsxValue } from './types/index.ts';
 
 /** A list signal or subscribable, for {@link MapItems}. */
@@ -13,13 +14,9 @@ export type MapItemsProps<Item> = {
 };
 
 type MapItemsState<Item> = {
-	binding: JsxRenderable;
 	project: (item: Item) => JsxRenderable;
 	rows: Map<Item, JsxRenderable>;
 };
-
-/** One state per list signal, so a view that renders again finds the rows it already built. */
-const MAP_ITEMS_STATES = new WeakMap<object, MapItemsState<unknown>>();
 
 /**
  * Renders each item of a list signal once, and reuses that row while the item stays in the list: the JSX form of
@@ -29,11 +26,12 @@ const MAP_ITEMS_STATES = new WeakMap<object, MapItemsState<unknown>>();
  * very same row, which the renderer skips, so a swap or a removal touches only the rows that moved or left. A row
  * without a `key` is keyed by its item, so it keeps its nodes when it moves.
  *
- * The state lives with the `each` signal, not with the element, so a view that renders again (a Radiant host's
- * `render()`, or a second `root.render(...)`) keeps the same rows and subscription. A new `children` function applies
- * to items that appear after it. Items are rendered when the list notifies, outside the computation that created the
- * view, so reading an item's signals in `children` does not subscribe the view to them; bind the signals in the row
- * instead to keep them live.
+ * The rows belong to the place the element is mounted, like a component instance's state in other renderers. A view
+ * that renders again (a Radiant host's `render()`, or a second `root.render(...)`) keeps the rows and subscription
+ * mounted there, as long as `each` is the same source, and two places that read one list each keep their own. A new
+ * `children` function applies to items that appear after it. Items are rendered when the list notifies, outside the
+ * computation that created the view, so reading an item's signals in `children` does not subscribe the view to them;
+ * bind the signals in the row instead to keep them live.
  *
  * @example
  * ```tsx
@@ -43,32 +41,33 @@ const MAP_ITEMS_STATES = new WeakMap<object, MapItemsState<unknown>>();
  * ```
  */
 export function MapItems<Item>(props: MapItemsProps<Item>): JsxRenderable {
-	let state = MAP_ITEMS_STATES.get(props.each) as MapItemsState<Item> | undefined;
-
-	if (!state) {
-		const created: MapItemsState<Item> = { binding: null, project: props.children, rows: new Map() };
-		created.binding = createRowsBinding(props.each, (items) => renderRows(created, items));
-		MAP_ITEMS_STATES.set(props.each, created as MapItemsState<unknown>);
-		state = created;
-	}
-
-	state.project = props.children;
-	return state.binding;
+	return createRowsBinding(props.each, { project: props.children, rows: new Map() });
 }
 
-/** The rows as a subscribable child the renderer mounts and follows. */
-function createRowsBinding<Item>(
-	source: MapItemsSource<Item>,
-	render: (items: readonly Item[]) => JsxRenderable,
-): JsxRenderable {
+/**
+ * The rows as a subscribable child the renderer mounts and follows.
+ *
+ * @remarks Marked with {@link REUSABLE_SOURCE}, so the binding a later render creates for the same `each` hands its
+ * `children` to the one already mounted, which keeps its rows.
+ */
+function createRowsBinding<Item>(source: MapItemsSource<Item>, state: MapItemsState<Item>): JsxRenderable {
 	const read: () => readonly Item[] = isSubscribableJsxValue(source)
 		? () => (source as SubscribableJsxValue<readonly Item[]>).getValue()
 		: () => (source as SignalLike<readonly Item[]>).get();
+	const mark: ReusableSourceMark & { state: MapItemsState<Item> } = {
+		key: source,
+		state,
+		adopt(next) {
+			state.project = (next as typeof mark).state.project;
+		},
+	};
 
 	return {
+		[REUSABLE_SOURCE]: mark,
 		[SUBSCRIBABLE_JSX_VALUE_SYMBOL]: true,
-		getValue: () => render(read()),
-		subscribe: (notify: (value: JsxRenderable) => void) => source.subscribe((items) => notify(render(items))),
+		getValue: () => renderRows(state, read()),
+		subscribe: (notify: (value: JsxRenderable) => void) =>
+			source.subscribe((items) => notify(renderRows(state, items))),
 	} as unknown as SubscribableJsxValue<JsxRenderable>;
 }
 

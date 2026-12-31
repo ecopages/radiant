@@ -79,8 +79,12 @@ export type ChildTemplatePart = {
  * parsed as comment nodes and therefore cannot bookend a child range.
  */
 export type TextContentTemplatePart = {
+	/** Static character data before this slot inside its host element. */
+	prefix: string;
 	index: number;
 	path: number[];
+	/** Static character data after this slot when it is the host's last slot. */
+	suffix: string;
 	type: 'text-content';
 };
 
@@ -181,8 +185,12 @@ export type LiveTextContentPart = {
 	committedText: string;
 	element: Element;
 	index: number;
+	/** Static character data before this slot inside its host element. */
+	prefix: string;
 	source?: ReactiveChildSource;
 	subscriptionSerial: number;
+	/** Static character data after this slot when it is the host's last slot. */
+	suffix: string;
 	type: 'text-content';
 	subscription?: SourceSubscription;
 };

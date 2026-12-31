@@ -21,14 +21,14 @@ import { resolveAttributeText } from '../factory/attribute-normalize.ts';
 import { resolveValueBindingKind } from '../factory/binding-defaults.ts';
 import { RAW_TEXT_ELEMENT_NAMES } from '../factory/raw-text-element-names.ts';
 import { TEXT_CONTENT_ELEMENT_NAMES, stringifyTextContentValue } from '../factory/text-content-value.ts';
-import { voidElementNames } from '../factory/jsx-factory.ts';
+import { voidElementNames } from '../factory/void-element-names.ts';
 import { REACTIVE_RANGE_END, REACTIVE_RANGE_START } from '../dom-render/constants.ts';
 import { escapeAttribute, escapeHtml, serializeComment } from './html-escape.ts';
 import type { JsxNodeLike, JsxRenderable, TemplateResultLike } from '../types/index.ts';
 import { getLoadingProps, isPromise, rejectAsyncContent } from '../loading.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
-import { getCachedByShape } from './shape-cache.ts';
+import { getCachedByShape } from '../shape-cache.ts';
 
 export type SerializeRenderableMode = 'plain' | 'hydrate';
 

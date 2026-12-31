@@ -1,3 +1,4 @@
+import { reuseMountedSource } from './reusable-source.ts';
 import type { JsxKey, KeyedJsxValue, TemplateResultLike } from '../types/index.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
 import { isKeyedJsxValue } from '../types/renderable-guards.ts';
@@ -73,8 +74,7 @@ function updateMatchedContent(
 	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
 ): MountedRangeContent {
-	if (current.kind === 'subscription' && isReactiveChildSource(nextValue) && current.source === nextValue)
-		return current;
+	if (keepsSubscription(current, nextValue)) return current;
 	const released = current.kind === 'subscription' ? releaseMountedSubscription(current) : undefined;
 	if (isReactiveChildSource(nextValue)) {
 		if (!released && current.keys) current.keys = undefined;
@@ -97,6 +97,15 @@ function updateMatchedContent(
 	}
 
 	return updateSingleChildContent(range, nextValue, nextKind, currentContent, rootTarget, deferredProperties);
+}
+
+/** Whether `current` is a subscription that `nextValue`, a reactive child, can keep in place. */
+function keepsSubscription(current: MountedRangeContent, nextValue: unknown): boolean {
+	return (
+		current.kind === 'subscription' &&
+		isReactiveChildSource(nextValue) &&
+		(current.source === nextValue || reuseMountedSource(current.source, nextValue))
+	);
 }
 
 /** Keeps the keyed entries of a mixed list as a keyed list's records and removes the positional ones. */
@@ -705,6 +714,11 @@ type RangeUpdate = (
 	deferredProperties: DeferredPropertyBinding[],
 ) => MountedRangeContent;
 
+let nextSubscriptionSerial = 1;
+
+/** Writes to its own source a range may make while applying, in a row, before it is taken for a cycle. */
+const MAX_QUEUED_APPLIES = 100;
+
 /**
  * Subscribes a range to `source`, then applies the source's current value.
  *
@@ -723,7 +737,8 @@ function openReactiveChildSubscription(
 	rootTarget: HTMLElement,
 	applyFirst: RangeUpdate,
 ): MountedSubscription {
-	const subscriptionSerial = 1;
+	const subscriptionSerial = nextSubscriptionSerial;
+	nextSubscriptionSerial += 1;
 	const mountedSubscription: MountedSubscription = {
 		kind: 'subscription',
 		mounted: current,
@@ -734,28 +749,70 @@ function openReactiveChildSubscription(
 	let mountQueue: DeferredPropertyBinding[] | undefined;
 	let nextUpdate: RangeUpdate = applyFirst;
 	let shownText: unknown;
+	let applying = false;
+	let pendingValue: unknown;
+	let hasPendingValue = false;
+
+	const ownsSubscription = (): boolean =>
+		mountedSubscription.subscriptionSerial === subscriptionSerial && mountedSubscription.source === source;
 
 	const applyValue = (nextValue: unknown) => {
-		const queue = mountQueue;
-		const runPass = queue
-			? (mount: (deferredProperties: DeferredPropertyBinding[]) => void) => runPassOf(queue, mount)
-			: runRangePass;
+		if (applying) {
+			pendingValue = nextValue;
+			hasPendingValue = true;
+			return;
+		}
 
-		shownText = undefined;
-		runPass((deferredProperties) => {
-			mountQueue ??= deferredProperties;
-			mountedSubscription.mounted = nextUpdate(nextValue, mountedSubscription.mounted, deferredProperties);
-			nextUpdate = (value, mounted, queued) => updateRangeContent(range, value, mounted, rootTarget, queued);
-		});
+		applying = true;
+
+		try {
+			let currentValue = nextValue;
+
+			for (let queued = 0; ; queued += 1) {
+				const queue = mountQueue;
+				const runPass = queue
+					? (mount: (deferredProperties: DeferredPropertyBinding[]) => void) => runPassOf(queue, mount)
+					: runRangePass;
+
+				shownText = undefined;
+				runPass((deferredProperties) => {
+					mountQueue ??= deferredProperties;
+					mountedSubscription.mounted = nextUpdate(
+						currentValue,
+						mountedSubscription.mounted,
+						deferredProperties,
+					);
+					nextUpdate = (value, mounted, queued) =>
+						updateRangeContent(range, value, mounted, rootTarget, queued);
+				});
+
+				if (!hasPendingValue || !ownsSubscription()) break;
+
+				if (queued === MAX_QUEUED_APPLIES) {
+					throw new Error(
+						`[Radiant JSX] A reactive child wrote a new value to its own source on each of ${MAX_QUEUED_APPLIES} updates in a row, so it never settles.`,
+					);
+				}
+
+				currentValue = pendingValue;
+				pendingValue = undefined;
+				hasPendingValue = false;
+			}
+		} finally {
+			applying = false;
+			pendingValue = undefined;
+			hasPendingValue = false;
+		}
 	};
 
 	const subscription = subscribeToReactiveChildSource(
 		source,
 		(nextValue) => {
-			if (
-				mountedSubscription.subscriptionSerial !== subscriptionSerial ||
-				mountedSubscription.source !== source
-			) {
+			if (!ownsSubscription()) return;
+
+			if (applying) {
+				pendingValue = nextValue;
+				hasPendingValue = true;
 				return;
 			}
 
