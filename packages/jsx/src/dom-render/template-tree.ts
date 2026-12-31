@@ -41,7 +41,7 @@ type TreePart =
 			index: number;
 			type: 'attribute';
 	  }
-	| { element: NodeRef; index: number; type: 'text-content' }
+	| { element: NodeRef; index: number; prefix: string; suffix: string; type: 'text-content' }
 	| { baked: unknown; end: NodeRef; index: number; owner: NodeRef; start: NodeRef; text: NodeRef; type: 'child' };
 
 /** One template of a {@link TemplateTree}, its nodes located by {@link NodeRef}. */
@@ -260,7 +260,9 @@ function mountTreeInstance(
 				committedText: '',
 				element: nodes[part.element] as Element,
 				index: part.index,
+				prefix: part.prefix,
 				subscriptionSerial: 0,
+				suffix: part.suffix,
 				type: 'text-content',
 			};
 		} else {
@@ -473,7 +475,13 @@ function toTreeNode(built: BuiltTemplate, order: ReadonlyMap<Node, NodeRef>): Te
 				};
 			}
 			if (live.type === 'text-content') {
-				return { element: ref(live.element), index: live.index, type: 'text-content' };
+				return {
+					element: ref(live.element),
+					index: live.index,
+					prefix: live.prefix,
+					suffix: live.suffix,
+					type: 'text-content',
+				};
 			}
 			return {
 				baked,

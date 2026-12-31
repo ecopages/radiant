@@ -1,5 +1,5 @@
 import { materializeIterableChildren } from '../hydration/iterable-snapshot.ts';
-import { getLoadingProps } from '../loading.ts';
+import { getLoadingProps, isPromiseObject } from '../loading.ts';
 import {
 	isIterableRenderable,
 	isKeyedJsxValue,
@@ -28,7 +28,7 @@ export function ignoreRejections(value: unknown, readsLazyValues: boolean): void
 
 	const content = readsLazyValues ? readLazyValue(value) : value;
 
-	if (content instanceof Promise) {
+	if (isPromiseObject(content)) {
 		content.then(ignore, () => undefined);
 		return;
 	}

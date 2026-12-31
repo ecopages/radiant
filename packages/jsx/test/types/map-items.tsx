@@ -13,5 +13,12 @@ export const list = (
 // The row callback gets the item type from `each`.
 export const typed = <MapItems each={rows}>{(row) => <li>{row.id.toFixed(0)}</li>}</MapItems>;
 
+// A second view of the same source names its own state slot.
+export const keyed = (
+	<MapItems each={rows} stateKey="summary">
+		{(row) => <li>{row.id}</li>}
+	</MapItems>
+);
+
 // @ts-expect-error each must be a signal, not a plain array
 export const plainArray = <MapItems each={[] as Row[]}>{(row: Row) => <li>{row.id}</li>}</MapItems>;

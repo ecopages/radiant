@@ -8,8 +8,6 @@ import {
 import { rejectAsyncContent } from '../loading.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
 
-const OPEN_TAG_NAME_PATTERN = /<([a-z][a-z0-9-]*)(?:\s[^>]*)?>$/i;
-
 /**
  * Elements whose content the HTML parser reads as text rather than markup.
  *
@@ -21,12 +19,6 @@ export const TEXT_CONTENT_ELEMENT_NAMES: ReadonlySet<string> = new Set([
 	'textarea',
 	'title',
 ]);
-
-/** Returns whether compiled HTML currently ends inside a text-content element's opening tag. */
-export function endsWithTextContentOpenTag(html: string): boolean {
-	const name = OPEN_TAG_NAME_PATTERN.exec(html)?.[1]?.toLowerCase();
-	return name !== undefined && TEXT_CONTENT_ELEMENT_NAMES.has(name);
-}
 
 /**
  * Flattens a JSX child value to the character data a text-content element should own.

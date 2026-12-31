@@ -356,9 +356,8 @@ export class SourceSubscription {
 	}
 
 	open(): void {
-		const { source } = this;
 		const deliver = (value: unknown) => this.deliver(value);
-		this.closeSource = isSubscribableJsxValue(source) ? source.subscribe(deliver) : source.subscribe(deliver);
+		this.closeSource = this.source.subscribe(deliver);
 	}
 
 	pause(): void {

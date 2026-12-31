@@ -1,7 +1,8 @@
 import type { TemplateResultLike } from '../types/index.ts';
 import {
-	ATTRIBUTE_BINDING_PREFIX,
+	hasShiftedHydrationMarkers,
 	planTemplateHydrationIndices,
+	removeHydrationMarkers,
 	resolveHydrationMarkerAttributeName,
 } from '../hydration/hydration-bindings.ts';
 import { createBoundaryMarker } from './dom-operations.ts';
@@ -17,9 +18,10 @@ import {
 } from './hydration-planning.ts';
 import { disposeLiveTemplateParts } from './mounted-disposal.ts';
 import { bracketNodes } from './range-records.ts';
-import { getNodeAtPath } from './path-utils.ts';
+import { getNodeAtPath, getPathKey } from './path-utils.ts';
 import { createLiveAttributePart, getCompiledTemplate } from './template-compiler.ts';
 import { updateTemplateInstance } from './template-instance.ts';
+import { CHILD_BINDING_END_PREFIX, CHILD_BINDING_START_PREFIX } from './constants.ts';
 import type { TemplateHydrationIndexPlan } from '../hydration/hydration-bindings.ts';
 import type {
 	ChildRange,
@@ -75,8 +77,16 @@ export function hydrateTemplateInstance(
 	const resolveHostNode = createHostPathResolver(hostRoots);
 	const compiledTemplate = getCompiledTemplate(template);
 	const layout = options.layout ?? getHydrationLayout(compiledTemplate);
-	separateTemplateText(layout, template.values, resolveHostNode);
+
+	if (!separateTemplateText(layout, template.values, resolveHostNode)) return undefined;
+
 	const hydratedChildRanges = collectHydratedChildRanges(layout, template.values, resolveHostNode);
+	const resolvePartNode = createHydratedPathResolver(
+		compiledTemplate.blueprint.content,
+		hostRoots,
+		layout,
+		hydratedChildRanges,
+	);
 
 	const parts = createHydratedLiveTemplateParts(
 		compiledTemplate.blueprint.content,
@@ -86,7 +96,7 @@ export function hydrateTemplateInstance(
 		hydratedChildRanges,
 		{
 			indexPlan,
-			resolveHostNode,
+			resolveHostNode: resolvePartNode,
 			rootTarget,
 		},
 	);
@@ -127,6 +137,109 @@ function createHostPathResolver(hostRoots: readonly Node[]): HostPathResolver {
 	};
 }
 
+/**
+ * Maps blueprint paths to hydrated DOM nodes, skipping synthetic child-slot comments and the nodes each slot owns.
+ *
+ * @remarks Blueprint paths count the start/end comments of child slots and the slot's placeholder positions, while the
+ * server DOM holds only the rendered slot nodes. Element parts after a slot therefore cannot use the blueprint path
+ * directly; the hydrated child ranges give each slot's actual extent so later static nodes resolve to the right
+ * siblings.
+ */
+function createHydratedPathResolver(
+	blueprint: DocumentFragment,
+	hostRoots: readonly Node[],
+	layout: HydrationLayout,
+	ranges: ReadonlyMap<number, HydratedChildRange>,
+): HostPathResolver {
+	const rootNodes = new Map<number, Node>();
+	let hostIndex = 0;
+
+	for (let index = 0; index < blueprint.childNodes.length; index += 1) {
+		const node = blueprint.childNodes[index]!;
+
+		if (node.nodeType === 8) {
+			const data = (node as Comment).data;
+
+			if (data.startsWith(CHILD_BINDING_START_PREFIX) || data.startsWith(CHILD_BINDING_END_PREFIX)) continue;
+		}
+
+		const host = hostRoots[hostIndex];
+		if (host) rootNodes.set(index, host);
+		hostIndex += 1;
+	}
+
+	const groupsByPath = new Map(layout.groups.map((group) => [getPathKey(group.parentPath), group]));
+
+	const resolveChild = (
+		blueprintParent: Node,
+		blueprintParentPath: readonly number[],
+		targetIndex: number,
+		actualParent: Node,
+	): Node | undefined => {
+		const group = groupsByPath.get(getPathKey(blueprintParentPath));
+		const actualChildren = actualParent.childNodes;
+		const blueprintChildren = blueprintParent.childNodes;
+
+		if (!group) return actualChildren[targetIndex] ?? undefined;
+
+		const slotsByBlueprintIndex = new Map(group.slots.map((slot) => [slot.blueprintStartIndex, slot]));
+		let actualIndex = 0;
+
+		for (let blueprintIndex = 0; blueprintIndex < blueprintChildren.length; blueprintIndex += 1) {
+			const slot = slotsByBlueprintIndex.get(blueprintIndex);
+
+			if (slot) {
+				const range = ranges.get(slot.part.index);
+
+				if (!range) return undefined;
+
+				const occupied = range.commented ? range.nodeCount + 2 : range.nodeCount;
+				const expectedStart = range.commented ? range.actualStartIndex - 1 : range.actualStartIndex;
+
+				if (expectedStart !== actualIndex) return undefined;
+				if (targetIndex === blueprintIndex || targetIndex === blueprintIndex + 1) return undefined;
+
+				actualIndex += occupied;
+				blueprintIndex += 1;
+				continue;
+			}
+
+			if (blueprintIndex === targetIndex) return actualChildren[actualIndex] ?? undefined;
+			actualIndex += 1;
+		}
+
+		return undefined;
+	};
+
+	return (path) => {
+		if (path.length === 0) return hostRoots[0]?.parentNode ?? undefined;
+
+		const rootIndex = path[0] ?? 0;
+		const blueprintRoot = blueprint.childNodes[rootIndex];
+		if (!blueprintRoot) return undefined;
+		let blueprintParent: Node = blueprintRoot;
+		let actualParent = rootNodes.get(rootIndex);
+		if (!actualParent) return undefined;
+		if (path.length === 1) return actualParent;
+
+		const blueprintParentPath = [rootIndex];
+
+		for (let index = 1; index < path.length; index += 1) {
+			const targetIndex = path[index] ?? 0;
+			const nextActual = resolveChild(blueprintParent, blueprintParentPath, targetIndex, actualParent);
+			const nextBlueprint = blueprintParent.childNodes[targetIndex];
+
+			if (!nextActual || !nextBlueprint) return undefined;
+
+			actualParent = nextActual;
+			blueprintParent = nextBlueprint;
+			blueprintParentPath.push(targetIndex);
+		}
+
+		return actualParent;
+	};
+}
+
 /** Collects a template's root nodes from `target` in blueprint order. */
 function collectHostChildNodes(target: HTMLElement, nodeCount: number): Node[] {
 	const rootNodes: Node[] = [];
@@ -157,12 +270,12 @@ function createHydratedLiveTemplateParts(
 	const { indexPlan, resolveHostNode, rootTarget } = options;
 	const liveParts = new Map<TemplatePart, LiveTemplatePart>();
 
-	for (const part of layout.elementParts) {
-		const livePart = hydrateElementBoundPart(part, resolveHostNode, indexPlan);
+	for (const group of layout.elementGroups) {
+		const targetNode = resolveHostNode(group.path);
 
-		if (livePart) {
-			liveParts.set(part, livePart);
-		}
+		if (!(targetNode instanceof Element)) continue;
+
+		hydrateElementGroup(group.parts, targetNode, liveParts, indexPlan);
 	}
 
 	for (const part of layout.hydrationOrder) {
@@ -194,58 +307,45 @@ function createHydratedLiveTemplateParts(
 	return result;
 }
 
-/** Resolves attribute and text-content parts against the host; child ranges are handled separately. */
-function hydrateElementBoundPart(
-	part: TemplatePart,
-	resolveHostNode: HostPathResolver,
+/** Resolves one element's attribute and text-content parts, cleaning its markers once before reconnecting them. */
+function hydrateElementGroup(
+	parts: readonly TemplatePart[],
+	targetNode: Element,
+	liveParts: Map<TemplatePart, LiveTemplatePart>,
 	indexPlan: TemplateHydrationIndexPlan,
-): LiveTemplatePart | undefined {
-	if (part.type !== 'attribute' && part.type !== 'text-content') {
-		return undefined;
+): void {
+	const firstAttribute = parts.find((part) => part.type === 'attribute');
+
+	if (firstAttribute?.type === 'attribute') {
+		const firstIndex = indexPlan.attributeIndices.get(firstAttribute.index);
+		const firstMarker =
+			firstIndex === undefined ? firstAttribute.markerName : resolveHydrationMarkerAttributeName(firstIndex);
+
+		if (hasShiftedHydrationMarkers(targetNode, firstMarker, firstIndex)) removeHydrationMarkers(targetNode);
 	}
 
-	const targetNode = resolveHostNode(part.path);
+	for (const part of parts) {
+		if (part.type === 'text-content') {
+			liveParts.set(part, {
+				committedText: '',
+				element: targetNode,
+				index: part.index,
+				prefix: part.prefix,
+				subscriptionSerial: 0,
+				suffix: part.suffix,
+				type: 'text-content',
+			});
+			continue;
+		}
 
-	if (!(targetNode instanceof Element)) {
-		return undefined;
-	}
+		if (part.type !== 'attribute') continue;
 
-	if (part.type === 'text-content') {
-		return {
-			committedText: '',
-			element: targetNode,
-			index: part.index,
-			subscriptionSerial: 0,
-			type: 'text-content',
-		};
-	}
+		const globalIndex = indexPlan.attributeIndices.get(part.index);
+		const markerName =
+			globalIndex === undefined ? part.markerName : resolveHydrationMarkerAttributeName(globalIndex);
 
-	const globalIndex = indexPlan.attributeIndices.get(part.index);
-
-	const markerName = globalIndex === undefined ? part.markerName : resolveHydrationMarkerAttributeName(globalIndex);
-
-	if (part.index === 0 && hasShiftedMarkers(targetNode, markerName, globalIndex)) removeHydrationMarkers(targetNode);
-	targetNode.removeAttribute(markerName);
-
-	return createLiveAttributePart(part.binding, targetNode, part.index);
-}
-
-/**
- * Whether the markers of `element` do not start at `firstMarker`.
- *
- * @remarks Markers are numbered over the whole view, so content the server rendered differently shifts the numbers of
- * the elements after it. An element's markers count up without a gap, so the first one and the one before it tell.
- */
-function hasShiftedMarkers(element: Element, firstMarker: string, firstIndex: number | undefined): boolean {
-	return (
-		!element.hasAttribute(firstMarker) ||
-		(!!firstIndex && element.hasAttribute(resolveHydrationMarkerAttributeName(firstIndex - 1)))
-	);
-}
-
-function removeHydrationMarkers(element: Element): void {
-	for (const name of element.getAttributeNames()) {
-		if (name.startsWith(ATTRIBUTE_BINDING_PREFIX)) element.removeAttribute(name);
+		targetNode.removeAttribute(markerName);
+		liveParts.set(part, createLiveAttributePart(part.binding, targetNode, part.index));
 	}
 }
 

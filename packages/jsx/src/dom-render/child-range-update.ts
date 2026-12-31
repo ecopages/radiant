@@ -716,6 +716,8 @@ type RangeUpdate = (
  * Text that follows text is written straight to the node: it queues nothing, so it needs no pass. The last text
  * written that way is remembered, which saves reading the node back.
  */
+let nextSubscriptionSerial = 1;
+
 function openReactiveChildSubscription(
 	range: ChildRange,
 	source: ReactiveChildSource,
@@ -723,7 +725,8 @@ function openReactiveChildSubscription(
 	rootTarget: HTMLElement,
 	applyFirst: RangeUpdate,
 ): MountedSubscription {
-	const subscriptionSerial = 1;
+	const subscriptionSerial = nextSubscriptionSerial;
+	nextSubscriptionSerial += 1;
 	const mountedSubscription: MountedSubscription = {
 		kind: 'subscription',
 		mounted: current,
@@ -734,28 +737,62 @@ function openReactiveChildSubscription(
 	let mountQueue: DeferredPropertyBinding[] | undefined;
 	let nextUpdate: RangeUpdate = applyFirst;
 	let shownText: unknown;
+	let applying = false;
+	let pendingValue: unknown;
+	let hasPendingValue = false;
+
+	const ownsSubscription = (): boolean =>
+		mountedSubscription.subscriptionSerial === subscriptionSerial && mountedSubscription.source === source;
 
 	const applyValue = (nextValue: unknown) => {
-		const queue = mountQueue;
-		const runPass = queue
-			? (mount: (deferredProperties: DeferredPropertyBinding[]) => void) => runPassOf(queue, mount)
-			: runRangePass;
+		if (applying) {
+			pendingValue = nextValue;
+			hasPendingValue = true;
+			return;
+		}
 
-		shownText = undefined;
-		runPass((deferredProperties) => {
-			mountQueue ??= deferredProperties;
-			mountedSubscription.mounted = nextUpdate(nextValue, mountedSubscription.mounted, deferredProperties);
-			nextUpdate = (value, mounted, queued) => updateRangeContent(range, value, mounted, rootTarget, queued);
-		});
+		applying = true;
+
+		try {
+			let currentValue = nextValue;
+
+			for (;;) {
+				const queue = mountQueue;
+				const runPass = queue
+					? (mount: (deferredProperties: DeferredPropertyBinding[]) => void) => runPassOf(queue, mount)
+					: runRangePass;
+
+				shownText = undefined;
+				runPass((deferredProperties) => {
+					mountQueue ??= deferredProperties;
+					mountedSubscription.mounted = nextUpdate(
+						currentValue,
+						mountedSubscription.mounted,
+						deferredProperties,
+					);
+					nextUpdate = (value, mounted, queued) =>
+						updateRangeContent(range, value, mounted, rootTarget, queued);
+				});
+
+				if (!hasPendingValue || !ownsSubscription()) break;
+
+				currentValue = pendingValue;
+				pendingValue = undefined;
+				hasPendingValue = false;
+			}
+		} finally {
+			applying = false;
+		}
 	};
 
 	const subscription = subscribeToReactiveChildSource(
 		source,
 		(nextValue) => {
-			if (
-				mountedSubscription.subscriptionSerial !== subscriptionSerial ||
-				mountedSubscription.source !== source
-			) {
+			if (!ownsSubscription()) return;
+
+			if (applying) {
+				pendingValue = nextValue;
+				hasPendingValue = true;
 				return;
 			}
 

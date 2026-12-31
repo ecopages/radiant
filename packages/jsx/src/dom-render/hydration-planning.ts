@@ -60,6 +60,14 @@ type HydrationParentGroup = {
 	slots: readonly HydrationSlot[];
 	/** True when the element's children are all slots, with no static node of the template between or around them. */
 	onlySlots: boolean;
+	/** Static template nodes after the last slot. */
+	staticNodesAfter: number;
+};
+
+/** Attribute and text-content parts that resolve to one host element during hydration. */
+export type HydrationElementGroup = {
+	path: number[];
+	parts: TemplatePart[];
 };
 
 /**
@@ -69,8 +77,8 @@ type HydrationParentGroup = {
  * pays for grouping, path keys and ordering once rather than once per row.
  */
 export type HydrationLayout = {
-	/** Attribute and text-content parts, which resolve against the host before the child ranges. */
-	elementParts: readonly TemplatePart[];
+	/** Attribute and text-content parts grouped by their host element. */
+	elementGroups: readonly HydrationElementGroup[];
 	groups: readonly HydrationParentGroup[];
 	/**
 	 * Child parts in the order they hydrate: parents by path key, and within a parent the last slot first.
@@ -149,6 +157,7 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
 			owned: onlyChild && canSlotsUseParentBounds(parentNode),
 			slots,
 			onlySlots: staticNodesBefore === 0 && slots.every((slot) => slot.staticNodesBefore === 0),
+			staticNodesAfter: staticNodesBefore,
 		});
 
 		for (let index = slots.length - 1; index >= 0; index -= 1) {
@@ -157,10 +166,30 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
 	}
 
 	return {
-		elementParts: compiled.parts.filter((part) => part.type !== 'child'),
+		elementGroups: buildElementGroups(compiled.parts),
 		groups,
 		hydrationOrder,
 	};
+}
+
+function buildElementGroups(parts: readonly TemplatePart[]): HydrationElementGroup[] {
+	const groupsByPath = new Map<string, HydrationElementGroup>();
+
+	for (const part of parts) {
+		if (part.type === 'child') continue;
+
+		const key = getPathKey(part.path);
+		let group = groupsByPath.get(key);
+
+		if (!group) {
+			group = { path: part.path, parts: [] };
+			groupsByPath.set(key, group);
+		}
+
+		group.parts.push(part);
+	}
+
+	return [...groupsByPath.values()];
 }
 
 /**
@@ -377,8 +406,8 @@ export function separateTemplateText(
 	layout: HydrationLayout,
 	values: readonly unknown[],
 	resolveParentNode: (path: readonly number[]) => Node | undefined,
-): void {
-	for (const { onlySlots, parentPath, slots } of layout.groups) {
+): boolean {
+	for (const { onlySlots, parentPath, slots, staticNodesAfter } of layout.groups) {
 		if (slots.length === 1 && !isListRenderable(unwrapKeyedValue(values[slots[0]!.part.index]))) continue;
 
 		const parentNode = resolveParentNode(parentPath);
@@ -395,10 +424,15 @@ export function separateTemplateText(
 			continue;
 		}
 
-		const isReady = separateMergedText(parentNode, nodes, slotValues, onlySlots);
+		const isReady = separateMergedText(parentNode, nodes, slotValues, onlySlots, staticNodesAfter);
 
-		if (!isReady) parentNode.replaceChildren();
+		if (!isReady) {
+			parentNode.replaceChildren();
+			return false;
+		}
 	}
+
+	return true;
 }
 
 /**
@@ -426,15 +460,25 @@ export function separateMergedText(
 	nodes: readonly ChildNode[],
 	slots: readonly { staticNodesBefore: number; value: unknown }[],
 	onlySlots: boolean,
+	staticNodesAfter = 0,
 ): boolean {
 	const values = slots.map((slot) => slot.value);
 	const hidesScripts = nodes.length !== parent.childNodes.length;
 	if (hidesScripts && listExpectedChildren(values).some(isScript)) return false;
 
-	const plan = planTextSplits(parent, nodes, slots, onlySlots);
+	const plan = planTextSplits(parent, nodes, slots, onlySlots, staticNodesAfter);
 	const addsUp = plan.nodeCount === nodes.length;
 
-	if (!onlySlots || (addsUp && plan.isInPlace)) {
+	if (!onlySlots) {
+		if (addsUp && plan.isInPlace) {
+			plan.split();
+			return true;
+		}
+
+		return false;
+	}
+
+	if (addsUp && plan.isInPlace) {
 		plan.split();
 		return true;
 	}
@@ -465,6 +509,7 @@ function planTextSplits(
 	nodes: readonly ChildNode[],
 	slots: readonly { staticNodesBefore: number; value: unknown }[],
 	onlySlots: boolean,
+	staticNodesAfter = 0,
 ): { isInPlace: boolean; nodeCount: number; split: () => void } {
 	let isInPlace = true;
 	let nodeIndex = 0;
@@ -530,6 +575,7 @@ function planTextSplits(
 	}
 
 	endRun();
+	nodeIndex += staticNodesAfter;
 
 	return {
 		isInPlace,

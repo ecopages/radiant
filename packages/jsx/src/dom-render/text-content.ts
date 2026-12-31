@@ -1,4 +1,4 @@
-export { endsWithTextContentOpenTag, stringifyTextContentValue } from '../factory/text-content-value.ts';
+export { stringifyTextContentValue } from '../factory/text-content-value.ts';
 
 /**
  * Writes character data onto a text-content element.

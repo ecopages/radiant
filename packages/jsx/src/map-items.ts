@@ -8,6 +8,13 @@ export type MapItemsSource<Item> = SignalLike<readonly Item[]> | SubscribableJsx
 export type MapItemsProps<Item> = {
 	/** The list. A signal, so the rows it renders can be kept across renders of the view around it. */
 	each: MapItemsSource<Item>;
+	/**
+	 * Identifies this view's rows when more than one `MapItems` reads the same `each` source.
+	 *
+	 * @remarks A single view can omit it; a view re-render reuses its default entry. Give each view that shares one
+	 * source a distinct `stateKey` so its rows, projector and subscription stay its own.
+	 */
+	stateKey?: string;
 	/** Renders one item; called once per item, the first time it appears. */
 	children: (item: Item) => JsxRenderable;
 };
@@ -18,8 +25,10 @@ type MapItemsState<Item> = {
 	rows: Map<Item, JsxRenderable>;
 };
 
-/** One state per list signal, so a view that renders again finds the rows it already built. */
-const MAP_ITEMS_STATES = new WeakMap<object, MapItemsState<unknown>>();
+const DEFAULT_STATE_KEY = '';
+
+/** One state per list signal and view key, so a view that renders again finds the rows it already built. */
+const MAP_ITEMS_STATES = new WeakMap<object, Map<string, MapItemsState<unknown>>>();
 
 /**
  * Renders each item of a list signal once, and reuses that row while the item stays in the list: the JSX form of
@@ -29,26 +38,36 @@ const MAP_ITEMS_STATES = new WeakMap<object, MapItemsState<unknown>>();
  * very same row, which the renderer skips, so a swap or a removal touches only the rows that moved or left. A row
  * without a `key` is keyed by its item, so it keeps its nodes when it moves.
  *
- * The state lives with the `each` signal, not with the element, so a view that renders again (a Radiant host's
- * `render()`, or a second `root.render(...)`) keeps the same rows and subscription. A new `children` function applies
- * to items that appear after it. Items are rendered when the list notifies, outside the computation that created the
- * view, so reading an item's signals in `children` does not subscribe the view to them; bind the signals in the row
- * instead to keep them live.
+ * The state lives with the `each` signal and the view's `stateKey`, not with the element, so a view that renders again
+ * (a Radiant host's `render()`, or a second `root.render(...)`) keeps the same rows and subscription. Distinct views
+ * reading the same signal must pass distinct `stateKey` values so each keeps its own rows and projector. A new
+ * `children` function applies to items that appear after it. Items are rendered when the list notifies, outside the
+ * computation that created the view, so reading an item's signals in `children` does not subscribe the view to them;
+ * bind the signals in the row instead to keep them live.
  *
  * @example
  * ```tsx
  * <tbody>
  *   <MapItems each={rows}>{(row) => <tr>{row.label}</tr>}</MapItems>
+ *   <MapItems each={rows} stateKey="summary">{(row) => <tr>{row.id}</tr>}</MapItems>
  * </tbody>
  * ```
  */
 export function MapItems<Item>(props: MapItemsProps<Item>): JsxRenderable {
-	let state = MAP_ITEMS_STATES.get(props.each) as MapItemsState<Item> | undefined;
+	const stateKey = props.stateKey ?? DEFAULT_STATE_KEY;
+	let states = MAP_ITEMS_STATES.get(props.each);
+
+	if (!states) {
+		states = new Map();
+		MAP_ITEMS_STATES.set(props.each, states);
+	}
+
+	let state = states.get(stateKey) as MapItemsState<Item> | undefined;
 
 	if (!state) {
 		const created: MapItemsState<Item> = { binding: null, project: props.children, rows: new Map() };
 		created.binding = createRowsBinding(props.each, (items) => renderRows(created, items));
-		MAP_ITEMS_STATES.set(props.each, created as MapItemsState<unknown>);
+		states.set(stateKey, created as MapItemsState<unknown>);
 		state = created;
 	}
 

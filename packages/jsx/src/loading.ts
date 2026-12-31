@@ -18,6 +18,33 @@ export function isPromise(value: unknown): value is Promise<JsxRenderable> {
 	return typeof (value as Partial<Promise<JsxRenderable>> | null | undefined)?.then === 'function';
 }
 
+/**
+ * Attaches a rejection handler to a promise-like value without waiting for it.
+ *
+ * @remarks Uses `Promise.resolve` so thenables without `.catch` work and cross-realm promises are adopted. The
+ * handler prevents an unhandled rejection when the value is later rendered as content or ignored after a render
+ * error; the caller still receives the original value.
+ */
+export function ignorePromiseRejection(value: unknown): void {
+	if (isPromise(value)) {
+		Promise.resolve(value).then(undefined, () => undefined);
+	}
+}
+
+/**
+ * Whether `value` is a native Promise from this or another realm, not an arbitrary thenable.
+ *
+ * @remarks `instanceof Promise` is false for promises created in another realm, while a plain object with a `then`
+ * method is not a promise and touching it may start work. Native promises expose the `Promise` toString tag across
+ * realms without invoking user code.
+ */
+export function isPromiseObject(value: unknown): value is Promise<unknown> {
+	return (
+		value instanceof Promise ||
+		(typeof value === 'object' && value !== null && Object.prototype.toString.call(value) === '[object Promise]')
+	);
+}
+
 /** The props of a {@link Loading} element, or `undefined` for any other value. */
 export function getLoadingProps(value: unknown): LoadingProps | undefined {
 	return (value as Partial<LoadingBoundary> | null | undefined)?.[LOADING_BOUNDARY_SYMBOL];
@@ -26,7 +53,7 @@ export function getLoadingProps(value: unknown): LoadingProps | undefined {
 /** Throws when `value` is async, naming the `position` that cannot wait for it. */
 export function rejectAsyncContent(value: unknown, position: string): void {
 	if (isPromise(value) || getLoadingProps(value)) {
-		if (value instanceof Promise) value.catch(() => undefined);
+		ignorePromiseRejection(value);
 		throw new TypeError(`Async content cannot be used in ${position}. Await it in an async component instead.`);
 	}
 }

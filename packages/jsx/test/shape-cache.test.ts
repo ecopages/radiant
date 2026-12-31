@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getCachedByShape } from '../src/ssr/shape-cache.ts';
+import { getCachedByShape } from '../src/shape-cache.ts';
 
 describe('getCachedByShape', () => {
 	test('creates a value once per key and returns it on later calls', () => {

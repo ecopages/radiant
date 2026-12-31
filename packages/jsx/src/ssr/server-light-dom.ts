@@ -1,11 +1,7 @@
 import { resolveAttributeText } from '../factory/attribute-normalize.ts';
-import { getCachedByShape } from './shape-cache.ts';
+import { getCachedByShape } from '../shape-cache.ts';
 import { resolveValueBindingKind } from '../factory/binding-defaults.ts';
-import {
-	endsWithTextContentOpenTag,
-	stringifyTextContentValue,
-	TEXT_CONTENT_ELEMENT_NAMES,
-} from '../factory/text-content-value.ts';
+import { stringifyTextContentValue, TEXT_CONTENT_ELEMENT_NAMES } from '../factory/text-content-value.ts';
 import { getElementNamespace, HTML_NAMESPACE_URI, SVG_NAMESPACE_URI } from '../dom-render/namespaces.ts';
 import { isClientOnlyBinding } from '../hydration/hydration-marker-policy.ts';
 import {
@@ -32,7 +28,6 @@ type ForeignContent = SerializeRenderableOptions['foreignContent'];
 const MATHML_NAMESPACE_URI = 'http://www.w3.org/1998/Math/MathML';
 
 const ATTRIBUTE_PART_PREFIX = 'data-radiant-ssr-part-';
-const TEXT_PART_PREFIX = 'data-radiant-ssr-text-';
 const CHILD_PART_COMMENT_PREFIX = 'radiant-ssr-part:';
 const CHILD_PART_IN_TEXT_PATTERN = /<!--radiant-ssr-part:(\d+)-->/;
 const MAX_CACHED_BLUEPRINTS = 1000;
@@ -196,9 +191,9 @@ function getBlueprint(template: TemplateResultLike, ownerDocument: Document): re
 /**
  * Static template markup with a marker for each part.
  *
- * @remarks Attribute parts become marker attributes. Child parts become marker comments, except right
- * after a text-only element's start tag, where a comment would be text: those mark the tag instead, as the
- * client template compiler does.
+ * @remarks Attribute parts become marker attributes and child parts marker comments. Inside an HTML text-content
+ * element the browser parses the comment markers as literal text, and `CHILD_PART_IN_TEXT_PATTERN` recovers the
+ * slot order from that text.
  */
 function createBlueprintHtml(template: TemplateResultLike): string {
 	let html = '';
@@ -207,14 +202,10 @@ function createBlueprintHtml(template: TemplateResultLike): string {
 		html += template.strings[index] ?? '';
 		const part = template.parts[index];
 
-		if (part?.type === 'attribute') {
-			html += ` ${ATTRIBUTE_PART_PREFIX}${index}=""`;
-		} else if (endsWithTextContentOpenTag(html)) {
-			const tagEnd = html.lastIndexOf('>');
-			html = `${html.slice(0, tagEnd)} ${TEXT_PART_PREFIX}${index}=""${html.slice(tagEnd)}`;
-		} else {
-			html += `<!--${CHILD_PART_COMMENT_PREFIX}${index}-->`;
-		}
+		html +=
+			part?.type === 'attribute'
+				? ` ${ATTRIBUTE_PART_PREFIX}${index}=""`
+				: `<!--${CHILD_PART_COMMENT_PREFIX}${index}-->`;
 	}
 
 	return `${html}${template.strings[template.strings.length - 1] ?? ''}`;
@@ -250,19 +241,16 @@ function toBlueprintElement(
 	const namespaceURI = getElementNamespace(parentNamespace, parentLocalName, localName);
 	const attributes: Array<readonly [string, string]> = [];
 	const attributeParts: number[] = [];
-	const textParts: number[] = [];
 
 	for (const name of element.getAttributeNames()) {
 		if (name.startsWith(ATTRIBUTE_PART_PREFIX)) {
 			attributeParts.push(Number(name.slice(ATTRIBUTE_PART_PREFIX.length)));
-		} else if (name.startsWith(TEXT_PART_PREFIX)) {
-			textParts.push(Number(name.slice(TEXT_PART_PREFIX.length)));
 		} else {
 			attributes.push([name, element.getAttribute(name) ?? '']);
 		}
 	}
 
-	if (TEXT_CONTENT_ELEMENT_NAMES.has(localName)) {
+	if (namespaceURI === HTML_NAMESPACE_URI && TEXT_CONTENT_ELEMENT_NAMES.has(localName)) {
 		const content = (element.textContent ?? '')
 			.split(CHILD_PART_IN_TEXT_PATTERN)
 			.map((chunk, index) => (index % 2 === 1 ? Number(chunk) : chunk))
@@ -273,7 +261,7 @@ function toBlueprintElement(
 			namespaceURI,
 			attributes,
 			attributeParts,
-			text: [...textParts, ...content],
+			text: content,
 			children: [],
 		};
 	}

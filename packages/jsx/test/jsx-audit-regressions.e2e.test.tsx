@@ -1,0 +1,212 @@
+import { state } from '@ecopages/signals';
+import { describe, expect, test } from 'vitest';
+import { createRoot, MapItems } from '../src/index.ts';
+import { jsx, toTemplateResultLike } from '../src/jsx-runtime.ts';
+import { renderToString } from '../src/server.ts';
+import { getCompiledTemplate } from '../src/dom-render/template-compiler.ts';
+
+describe('transported text-content templates', () => {
+	test.each(['textarea', 'title', 'style'] as const)(
+		'%s keeps static text before and between child slots on mount and update',
+		(tagName) => {
+			const view = (first: string, second: string) =>
+				toTemplateResultLike({
+					rootLocalName: tagName,
+					strings: [`<${tagName}>Before `, ' and ', ` after</${tagName}>`],
+					values: [first, second],
+				});
+			const container = document.createElement('div');
+			const root = createRoot(container);
+
+			root.render(view('one', 'two'));
+			const element = container.querySelector(tagName)!;
+
+			expect(element.textContent).toBe('Before one and two after');
+			if (element instanceof HTMLTextAreaElement) expect(element.value).toBe('Before one and two after');
+
+			root.render(view('three', 'four'));
+			expect(element.textContent).toBe('Before three and four after');
+			expect(container.innerHTML).not.toContain('radiant-jsx-child');
+		},
+	);
+
+	test('decodes static entities in textarea before writing a dynamic value', () => {
+		const container = document.createElement('div');
+		const root = createRoot(container);
+		const view = (value: string) =>
+			toTemplateResultLike({
+				rootLocalName: 'textarea',
+				strings: ['<textarea>Hello &amp; ', '</textarea>'],
+				values: [value],
+			});
+
+		root.render(view('Ada'));
+
+		const textarea = container.querySelector('textarea')!;
+		expect(textarea.value).toBe('Hello & Ada');
+
+		root.render(view('Grace'));
+		expect(textarea.value).toBe('Hello & Grace');
+	});
+
+	test('hydrates a transported textarea with static text before the slot', () => {
+		const view = (value: string) =>
+			toTemplateResultLike({
+				rootLocalName: 'textarea',
+				strings: ['<textarea>Hello ', '</textarea>'],
+				values: [value],
+			});
+		const container = document.createElement('div');
+		container.innerHTML = renderToString(view('Ada'), { mode: 'hydrate' });
+
+		createRoot(container).hydrate(view('Ada'));
+
+		const textarea = container.querySelector('textarea')!;
+		expect(textarea.value).toBe('Hello Ada');
+		expect(container.innerHTML).not.toContain('data-radiant-jsx-bind-');
+	});
+});
+
+describe('MapItems with shared list sources', () => {
+	test('keeps rows and projectors separate for distinct state keys', () => {
+		const rows = state([1, 2]);
+		const containerA = document.createElement('div');
+		const containerB = document.createElement('div');
+		const rootA = createRoot(containerA);
+		const rootB = createRoot(containerB);
+
+		rootA.render(
+			jsx('ul', {
+				children: jsx(MapItems<number>, {
+					each: rows,
+					stateKey: 'a',
+					children: (item) => jsx('li', { children: `A${item}` }),
+				}),
+			}),
+		);
+		rootB.render(
+			jsx('ul', {
+				children: jsx(MapItems<number>, {
+					each: rows,
+					stateKey: 'b',
+					children: (item) => jsx('li', { children: `B${item}` }),
+				}),
+			}),
+		);
+
+		expect(containerA.textContent).toBe('A1A2');
+		expect(containerB.textContent).toBe('B1B2');
+
+		rows.set([1, 2, 3]);
+		expect(containerA.textContent).toBe('A1A2A3');
+		expect(containerB.textContent).toBe('B1B2B3');
+	});
+});
+
+describe('hydration cleanup for differing server content', () => {
+	test('removes shifted markers for an attribute part whose value index is not zero', () => {
+		const strings = ['<span>', '</span><input class=', '>'];
+		const serverView = () =>
+			toTemplateResultLike({
+				strings,
+				values: [[jsx('b', { class: 'x', children: '1' }), jsx('b', { class: 'y', children: '2' })], 'a'],
+			});
+		const clientView = () =>
+			toTemplateResultLike({
+				strings,
+				values: [[jsx('b', { class: 'x', children: '1' })], 'a'],
+			});
+		const container = document.createElement('div');
+		container.innerHTML = renderToString(serverView(), { mode: 'hydrate' });
+
+		createRoot(container).hydrate(clientView());
+
+		expect(container.querySelectorAll('b')).toHaveLength(1);
+		expect(container.querySelector('input')?.className).toBe('a');
+		expect(container.innerHTML).not.toContain('data-radiant-jsx-bind-');
+	});
+
+	test('removes unmatched server nodes beside a static sibling in a transported template', () => {
+		const strings = ['<div>', '<input class=', '></div>'];
+		const serverView = () =>
+			toTemplateResultLike({
+				strings,
+				values: [[jsx('span', { children: 'one' }), jsx('span', { children: 'two' })], 'a'],
+			});
+		const clientView = () =>
+			toTemplateResultLike({
+				strings,
+				values: [[jsx('span', { children: 'one' })], 'a'],
+			});
+		const container = document.createElement('div');
+		container.innerHTML = renderToString(serverView(), { mode: 'hydrate' });
+
+		createRoot(container).hydrate(clientView());
+
+		expect(container.querySelectorAll('span')).toHaveLength(1);
+		expect(container.querySelector('span')?.textContent).toBe('one');
+		expect(container.querySelector('input')?.className).toBe('a');
+		expect(container.innerHTML).not.toContain('data-radiant-jsx-bind-');
+	});
+
+	test('keeps server nodes when static siblings beside a list still match', () => {
+		const strings = ['<div>', '<input class=', '></div>'];
+		const view = () =>
+			toTemplateResultLike({
+				strings,
+				values: [[jsx('span', { children: 'one' })], 'a'],
+			});
+		const container = document.createElement('div');
+		container.innerHTML = renderToString(view(), { mode: 'hydrate' });
+		const span = container.querySelector('span');
+		const input = container.querySelector('input');
+
+		createRoot(container).hydrate(view());
+
+		expect(container.querySelector('span')).toBe(span);
+		expect(container.querySelector('input')).toBe(input);
+		expect(container.innerHTML).not.toContain('data-radiant-jsx-bind-');
+	});
+});
+
+describe('reactive child subscriptions', () => {
+	test('applies a synchronous write made while a new value is being mounted', () => {
+		let source = state<unknown>(jsx('p', { children: 'A' }));
+		const tag = `audit-writer-${Math.random().toString(36).slice(2)}`;
+
+		customElements.define(
+			tag,
+			class extends HTMLElement {
+				connectedCallback() {
+					source.set(jsx('p', { children: 'B' }));
+				}
+			},
+		);
+
+		const container = document.body.appendChild(document.createElement('div'));
+		const root = createRoot(container);
+		root.render(jsx('section', { children: source }));
+
+		source.set(jsx(tag, {}));
+
+		expect(container.innerHTML).toBe('<section><p>B</p></section>');
+		container.remove();
+	});
+});
+
+describe('template shape cache', () => {
+	test('stays bounded and recompiles an evicted shape', () => {
+		const templateAt = (index: number) =>
+			toTemplateResultLike({
+				strings: [`<p data-shape-${index}=`, '></p>'],
+				values: ['x'],
+			});
+		const first = getCompiledTemplate(templateAt(0));
+
+		for (let index = 1; index <= 1000; index += 1) {
+			getCompiledTemplate(templateAt(index));
+		}
+
+		expect(getCompiledTemplate(templateAt(0))).not.toBe(first);
+	});
+});
