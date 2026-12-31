@@ -1,9 +1,11 @@
 import type { TemplateResultLike } from '../types/index.ts';
+import { isKeyedJsxValue } from '../types/renderable-guards.ts';
 import { updateRangeContent } from './child-range-update.ts';
 import { createLiveAttributePart } from './template-compiler.ts';
 import { getTemplateTree, mountTemplateTree } from './template-tree.ts';
 import { updateLiveAttributePart } from './live-attribute-update.ts';
 import { updateLiveTextContentParts } from './live-text-content-update.ts';
+import { canRenderAsTextNode } from './runtime-helpers.ts';
 import type {
 	CompiledTemplate,
 	DeferredPropertyBinding,
@@ -57,7 +59,20 @@ export function updateTemplateInstance(
 			continue;
 		}
 
-		part.mounted = updateRangeContent(part, values[part.index], part.mounted, rootTarget, deferredProperties);
+		const value = values[part.index];
+
+		if (
+			part.mounted.kind === 'text' &&
+			part.mounted.keys === undefined &&
+			!isKeyedJsxValue(value) &&
+			canRenderAsTextNode(value)
+		) {
+			const nextText = typeof value === 'string' ? value : String(value);
+			if (part.mounted.node.data !== nextText) part.mounted.node.data = nextText;
+			continue;
+		}
+
+		part.mounted = updateRangeContent(part, value, part.mounted, rootTarget, deferredProperties);
 	}
 
 	updateLiveTextContentParts(parts, values, rootTarget);

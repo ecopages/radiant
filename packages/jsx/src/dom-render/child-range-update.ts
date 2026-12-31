@@ -55,6 +55,16 @@ export function updateRangeContent(
 	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
 ): MountedRangeContent {
+	if (
+		current.kind === 'template' &&
+		current.keys === undefined &&
+		!isKeyedJsxValue(value) &&
+		isTemplateResultLike(value) &&
+		patchTemplate(current.instance, value, deferredProperties)
+	) {
+		return current;
+	}
+
 	const keys = readKeys(value);
 	const content = hasSameKeys(current.keys, keys) ? current : resetRange(range, current);
 	const nextContent = updateMatchedContent(range, unwrapKeyedValue(value), content, rootTarget, deferredProperties);
@@ -752,11 +762,80 @@ function openReactiveChildSubscription(
 	let applying = false;
 	let pendingValue: unknown;
 	let hasPendingValue = false;
+	let textNode: Text | undefined;
+	let subscription: ReturnType<typeof subscribeToReactiveChildSource> | undefined;
 
 	const ownsSubscription = (): boolean =>
 		mountedSubscription.subscriptionSerial === subscriptionSerial && mountedSubscription.source === source;
 
-	const applyValue = (nextValue: unknown) => {
+	const syncHandler = (): void => {
+		if (!subscription || !ownsSubscription()) return;
+
+		const { mounted } = mountedSubscription;
+
+		if (mounted.kind === 'text' && nextUpdate !== applyFirst) {
+			textNode = mounted.node;
+			subscription.replaceNotify(handleFastText);
+		} else {
+			textNode = undefined;
+			subscription.replaceNotify(handleValue);
+		}
+	};
+
+	const handleFastText = (nextValue: unknown): void => {
+		if (mountedSubscription.subscriptionSerial !== subscriptionSerial) return;
+
+		if (applying) {
+			pendingValue = nextValue;
+			hasPendingValue = true;
+			return;
+		}
+
+		const node = textNode;
+
+		if (node && typeof nextValue === 'string') {
+			if (nextValue !== shownText) {
+				shownText = nextValue;
+				node.data = nextValue;
+			}
+			return;
+		}
+
+		if (node && (typeof nextValue === 'number' || typeof nextValue === 'bigint')) {
+			if (nextValue !== shownText) {
+				shownText = nextValue;
+				node.data = String(nextValue);
+			}
+			return;
+		}
+
+		subscription?.replaceNotify(handleValue);
+		applyValue(nextValue);
+	};
+
+	const handleValue = (nextValue: unknown): void => {
+		if (mountedSubscription.subscriptionSerial !== subscriptionSerial) return;
+
+		if (applying) {
+			pendingValue = nextValue;
+			hasPendingValue = true;
+			return;
+		}
+
+		const { mounted } = mountedSubscription;
+
+		if (mounted.kind !== 'text' || nextUpdate === applyFirst || !canRenderAsTextNode(nextValue)) {
+			applyValue(nextValue);
+			return;
+		}
+
+		if (nextValue !== shownText) {
+			shownText = nextValue;
+			mounted.node.data = String(nextValue);
+		}
+	};
+
+	const applyValue = (nextValue: unknown): void => {
 		if (applying) {
 			pendingValue = nextValue;
 			hasPendingValue = true;
@@ -798,38 +877,23 @@ function openReactiveChildSubscription(
 				pendingValue = undefined;
 				hasPendingValue = false;
 			}
+
+			shownText =
+				mountedSubscription.mounted.kind === 'text' && canRenderAsTextNode(currentValue)
+					? currentValue
+					: undefined;
 		} finally {
 			applying = false;
 			pendingValue = undefined;
 			hasPendingValue = false;
+			syncHandler();
 		}
 	};
 
-	const subscription = subscribeToReactiveChildSource(
-		source,
-		(nextValue) => {
-			if (!ownsSubscription()) return;
-
-			if (applying) {
-				pendingValue = nextValue;
-				hasPendingValue = true;
-				return;
-			}
-
-			const { mounted } = mountedSubscription;
-
-			if (mounted.kind !== 'text' || nextUpdate === applyFirst || !canRenderAsTextNode(nextValue)) {
-				applyValue(nextValue);
-			} else if (nextValue !== shownText) {
-				shownText = nextValue;
-				mounted.node.data = String(nextValue);
-			}
-		},
-		rootTarget,
-	);
-
+	subscription = subscribeToReactiveChildSource(source, handleValue, rootTarget);
 	mountedSubscription.subscription = subscription;
 	applyValue(subscription.read());
+	syncHandler();
 
 	return mountedSubscription;
 }

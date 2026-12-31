@@ -4,6 +4,10 @@ import type { DependencyNode, EffectCallback, EffectOptions, EffectScheduler } f
 class EffectRunner {
 	private cleanup: (() => void) | undefined;
 	private readonly dependencies = new Map<DependencyNode, () => void>();
+	private readonly nextDependencies = new Set<DependencyNode>();
+	private readonly recordDependency = (dependency: DependencyNode): void => {
+		this.nextDependencies.add(dependency);
+	};
 	private disposed = false;
 	private queued = false;
 	private readonly scheduler: EffectScheduler;
@@ -40,13 +44,12 @@ class EffectRunner {
 		this.cleanup?.();
 		this.cleanup = undefined;
 
-		const nextDependencies = new Set<DependencyNode>();
+		const nextDependencies = this.nextDependencies;
+		nextDependencies.clear();
 		const previousActiveDependencyRecorder = getActiveDependencyRecorder();
 
 		try {
-			setActiveDependencyRecorder((dependency) => {
-				nextDependencies.add(dependency);
-			});
+			setActiveDependencyRecorder(this.recordDependency);
 			const result = this.callback();
 
 			if (typeof result === 'function') {

@@ -334,7 +334,7 @@ export class SourceSubscription {
 	 */
 	private delivered: unknown;
 	private closeSource: (() => void) | undefined;
-	private readonly notify: (value: unknown) => void;
+	private notify: (value: unknown) => void;
 	private readonly root: RootSubscriptions;
 	private readonly source: ReactiveChildSource;
 
@@ -356,8 +356,12 @@ export class SourceSubscription {
 	}
 
 	open(): void {
-		const deliver = (value: unknown) => this.deliver(value);
-		this.closeSource = this.source.subscribe(deliver);
+		this.closeSource = this.source.subscribe((value) => this.deliver(value));
+	}
+
+	/** Replaces the callback notified for this source without changing the source subscription. */
+	replaceNotify(notify: (value: unknown) => void): void {
+		this.notify = notify;
 	}
 
 	pause(): void {
