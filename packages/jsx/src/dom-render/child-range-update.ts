@@ -1,3 +1,4 @@
+import { reuseMountedSource } from './reusable-source.ts';
 import type { JsxKey, KeyedJsxValue, TemplateResultLike } from '../types/index.ts';
 import { isEmptyChild } from '../warnings/dev-warnings.ts';
 import { isKeyedJsxValue } from '../types/renderable-guards.ts';
@@ -73,8 +74,7 @@ function updateMatchedContent(
 	rootTarget: HTMLElement,
 	deferredProperties: DeferredPropertyBinding[],
 ): MountedRangeContent {
-	if (current.kind === 'subscription' && isReactiveChildSource(nextValue) && current.source === nextValue)
-		return current;
+	if (keepsSubscription(current, nextValue)) return current;
 	const released = current.kind === 'subscription' ? releaseMountedSubscription(current) : undefined;
 	if (isReactiveChildSource(nextValue)) {
 		if (!released && current.keys) current.keys = undefined;
@@ -97,6 +97,15 @@ function updateMatchedContent(
 	}
 
 	return updateSingleChildContent(range, nextValue, nextKind, currentContent, rootTarget, deferredProperties);
+}
+
+/** Whether `current` is a subscription that `nextValue`, a reactive child, can keep in place. */
+function keepsSubscription(current: MountedRangeContent, nextValue: unknown): boolean {
+	return (
+		current.kind === 'subscription' &&
+		isReactiveChildSource(nextValue) &&
+		(current.source === nextValue || reuseMountedSource(current.source, nextValue))
+	);
 }
 
 /** Keeps the keyed entries of a mixed list as a keyed list's records and removes the positional ones. */

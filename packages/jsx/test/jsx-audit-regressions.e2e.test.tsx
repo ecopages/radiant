@@ -1,7 +1,7 @@
 import { state } from '@ecopages/signals';
 import { describe, expect, test } from 'vitest';
 import { createRoot, MapItems } from '../src/index.ts';
-import { jsx, toTemplateResultLike } from '../src/jsx-runtime.ts';
+import { jsx, jsxs, toTemplateResultLike } from '../src/jsx-runtime.ts';
 import { renderToString } from '../src/server.ts';
 import { getCompiledTemplate } from '../src/dom-render/template-compiler.ts';
 
@@ -68,7 +68,7 @@ describe('transported text-content templates', () => {
 });
 
 describe('MapItems with shared list sources', () => {
-	test('keeps rows and projectors separate for distinct state keys', () => {
+	test('keeps rows and projectors separate for each place that reads the list', () => {
 		const rows = state([1, 2]);
 		const containerA = document.createElement('div');
 		const containerB = document.createElement('div');
@@ -79,7 +79,6 @@ describe('MapItems with shared list sources', () => {
 			jsx('ul', {
 				children: jsx(MapItems<number>, {
 					each: rows,
-					stateKey: 'a',
 					children: (item) => jsx('li', { children: `A${item}` }),
 				}),
 			}),
@@ -88,7 +87,6 @@ describe('MapItems with shared list sources', () => {
 			jsx('ul', {
 				children: jsx(MapItems<number>, {
 					each: rows,
-					stateKey: 'b',
 					children: (item) => jsx('li', { children: `B${item}` }),
 				}),
 			}),
@@ -100,6 +98,62 @@ describe('MapItems with shared list sources', () => {
 		rows.set([1, 2, 3]);
 		expect(containerA.textContent).toBe('A1A2A3');
 		expect(containerB.textContent).toBe('B1B2B3');
+	});
+
+	test('keeps rows separate for two lists of one source in the same view', () => {
+		const rows = state([1, 2]);
+		const container = document.createElement('div');
+		const root = createRoot(container);
+		const view = () =>
+			jsxs('div', {
+				children: [
+					jsx('ul', {
+						children: jsx(MapItems<number>, {
+							each: rows,
+							children: (item) => jsx('li', { children: `A${item}` }),
+						}),
+					}),
+					jsx('ol', {
+						children: jsx(MapItems<number>, {
+							each: rows,
+							children: (item) => jsx('li', { children: `B${item}` }),
+						}),
+					}),
+				],
+			});
+
+		root.render(view());
+		const first = Array.from(container.querySelectorAll('li'));
+		root.render(view());
+		rows.set([2, 3]);
+
+		expect(container.querySelector('ul')!.textContent).toBe('A2A3');
+		expect(container.querySelector('ol')!.textContent).toBe('B2B3');
+		expect(container.querySelector('ul li')).toBe(first[1]);
+		expect(container.querySelector('ol li')).toBe(first[3]);
+	});
+
+	test('replaces the rows when the place reads another source', () => {
+		const left = state([1]);
+		const right = state([1]);
+		const container = document.createElement('div');
+		const root = createRoot(container);
+		const view = (each: typeof left, label: string) =>
+			jsx('ul', {
+				children: jsx(MapItems<number>, {
+					each,
+					children: (item) => jsx('li', { children: `${label}${item}` }),
+				}),
+			});
+
+		root.render(view(left, 'L'));
+		root.render(view(right, 'R'));
+		expect(container.textContent).toBe('R1');
+
+		left.set([1, 2]);
+		expect(container.textContent).toBe('R1');
+		right.set([1, 2]);
+		expect(container.textContent).toBe('R1R2');
 	});
 });
 
