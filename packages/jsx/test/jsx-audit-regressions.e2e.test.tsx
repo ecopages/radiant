@@ -169,7 +169,53 @@ describe('hydration cleanup for differing server content', () => {
 	});
 });
 
+describe('hydration beside static template text', () => {
+	test.each([
+		['static elements around slots', ['<div><i></i>', '<b></b> x ', '<u></u></div>']],
+		['static text on both sides', ['<div>a <i></i> b ', ' c ', ' d<u></u></div>']],
+		['formatted markup', ['<div>\n\t<i></i>\n\t', '\n\t<b></b>\n\t', '\n</div>']],
+	])('keeps server elements and updates the right text: %s', (_name, strings) => {
+		const view = (first: string, second: string) => toTemplateResultLike({ strings, values: [first, second] });
+		const container = document.createElement('div');
+		container.innerHTML = renderToString(view('one', 'two'), { mode: 'hydrate' });
+		const elements = [...container.querySelectorAll('*')];
+		const root = createRoot(container);
+
+		root.hydrate(view('one', 'two'));
+		root.render(view('three', 'four'));
+
+		const expected = document.createElement('div');
+		expected.innerHTML = renderToString(view('three', 'four'));
+		expect([...container.querySelectorAll('*')]).toEqual(elements);
+		expect(container.textContent).toBe(expected.textContent);
+	});
+});
+
 describe('reactive child subscriptions', () => {
+	test('drops a queued write when the apply throws, so it cannot replace a later one', () => {
+		const source = state<unknown>(jsx('p', { children: 'A' }));
+		const tag = `audit-thrower-${Math.random().toString(36).slice(2)}`;
+
+		customElements.define(
+			tag,
+			class extends HTMLElement {
+				set boom(_value: unknown) {
+					source.set(jsx('p', { children: 'queued' }));
+					throw new Error('boom');
+				}
+			},
+		);
+
+		const container = document.body.appendChild(document.createElement('div'));
+		createRoot(container).render(jsx('section', { children: source }));
+
+		expect(() => source.set(jsx(tag, { 'prop:boom': 1 }))).toThrow('boom');
+		source.set(jsx('p', { children: 'newest' }));
+
+		expect(container.innerHTML).toBe('<section><p>newest</p></section>');
+		container.remove();
+	});
+
 	test('applies a synchronous write made while a new value is being mounted', () => {
 		let source = state<unknown>(jsx('p', { children: 'A' }));
 		const tag = `audit-writer-${Math.random().toString(36).slice(2)}`;

@@ -782,6 +782,8 @@ function openReactiveChildSubscription(
 			}
 		} finally {
 			applying = false;
+			pendingValue = undefined;
+			hasPendingValue = false;
 		}
 	};
 

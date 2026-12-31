@@ -48,7 +48,17 @@ type HydrationSlot = {
 	 * @remarks In a custom element also the nodes it added there.
 	 */
 	staticNodesBefore: number;
+	/** Those nodes, when all are the template's own. See {@link StaticNodeTexts}. */
+	staticTextsBefore?: StaticNodeTexts;
 };
+
+/**
+ * One entry per static template node: the text of a text node, or `undefined` for any other node.
+ *
+ * @remarks The browser parses a static text and the slot text beside it into one server node, so splitting that node
+ * needs the static text.
+ */
+type StaticNodeTexts = readonly (string | undefined)[];
 
 /** The slots that share one parent element of a template. */
 type HydrationParentGroup = {
@@ -61,7 +71,7 @@ type HydrationParentGroup = {
 	/** True when the element's children are all slots, with no static node of the template between or around them. */
 	onlySlots: boolean;
 	/** Static template nodes after the last slot. */
-	staticNodesAfter: number;
+	staticTextsAfter: StaticNodeTexts;
 };
 
 /** Attribute and text-content parts that resolve to one host element during hydration. */
@@ -135,18 +145,26 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
 			partsForParent.map((part) => [part.startPath[part.startPath.length - 1] ?? -1, part]),
 		);
 		const slots: HydrationSlot[] = [];
-		let staticNodesBefore = 0;
+		let staticTexts: (string | undefined)[] = [];
 
 		for (let blueprintIndex = 0; blueprintIndex < parentNode.childNodes.length; blueprintIndex += 1) {
 			const part = partByStartIndex.get(blueprintIndex);
 
 			if (!part) {
-				staticNodesBefore += getHydratedNodeContribution(parentNode.childNodes[blueprintIndex]);
+				const node = parentNode.childNodes[blueprintIndex]!;
+				if (getHydratedNodeContribution(node) > 0) {
+					staticTexts.push(node instanceof Text ? node.data : undefined);
+				}
 				continue;
 			}
 
-			slots.push({ part, blueprintStartIndex: blueprintIndex, staticNodesBefore });
-			staticNodesBefore = 0;
+			slots.push({
+				part,
+				blueprintStartIndex: blueprintIndex,
+				staticNodesBefore: staticTexts.length,
+				staticTextsBefore: staticTexts,
+			});
+			staticTexts = [];
 			blueprintIndex += 1;
 		}
 
@@ -156,8 +174,8 @@ function createHydrationLayout(compiled: CompiledTemplate): HydrationLayout {
 			onlyChild,
 			owned: onlyChild && canSlotsUseParentBounds(parentNode),
 			slots,
-			onlySlots: staticNodesBefore === 0 && slots.every((slot) => slot.staticNodesBefore === 0),
-			staticNodesAfter: staticNodesBefore,
+			onlySlots: staticTexts.length === 0 && slots.every((slot) => slot.staticNodesBefore === 0),
+			staticTextsAfter: staticTexts,
 		});
 
 		for (let index = slots.length - 1; index >= 0; index -= 1) {
@@ -407,15 +425,16 @@ export function separateTemplateText(
 	values: readonly unknown[],
 	resolveParentNode: (path: readonly number[]) => Node | undefined,
 ): boolean {
-	for (const { onlySlots, parentPath, slots, staticNodesAfter } of layout.groups) {
+	for (const { onlySlots, parentPath, slots, staticTextsAfter } of layout.groups) {
 		if (slots.length === 1 && !isListRenderable(unwrapKeyedValue(values[slots[0]!.part.index]))) continue;
 
 		const parentNode = resolveParentNode(parentPath);
 		if (!(parentNode instanceof Element)) continue;
 
 		const nodes = Array.from(parentNode.childNodes);
-		const slotValues = slots.map(({ part, staticNodesBefore }) => ({
+		const slotValues = slots.map(({ part, staticNodesBefore, staticTextsBefore }) => ({
 			staticNodesBefore,
+			staticTextsBefore,
 			value: values[part.index],
 		}));
 
@@ -424,7 +443,7 @@ export function separateTemplateText(
 			continue;
 		}
 
-		const isReady = separateMergedText(parentNode, nodes, slotValues, onlySlots, staticNodesAfter);
+		const isReady = separateMergedText(parentNode, nodes, slotValues, onlySlots, staticTextsAfter);
 
 		if (!isReady) {
 			parentNode.replaceChildren();
@@ -434,6 +453,9 @@ export function separateTemplateText(
 
 	return true;
 }
+
+/** A slot as {@link separateMergedText} walks it. */
+type SplitSlot = Pick<HydrationSlot, 'staticNodesBefore' | 'staticTextsBefore'> & { value: unknown };
 
 /**
  * Splits the text nodes that hold several adjacent text children, so the DOM has one node per text child.
@@ -458,15 +480,15 @@ export function separateTemplateText(
 export function separateMergedText(
 	parent: Node,
 	nodes: readonly ChildNode[],
-	slots: readonly { staticNodesBefore: number; value: unknown }[],
+	slots: readonly SplitSlot[],
 	onlySlots: boolean,
-	staticNodesAfter = 0,
+	staticTextsAfter: StaticNodeTexts = [],
 ): boolean {
 	const values = slots.map((slot) => slot.value);
 	const hidesScripts = nodes.length !== parent.childNodes.length;
 	if (hidesScripts && listExpectedChildren(values).some(isScript)) return false;
 
-	const plan = planTextSplits(parent, nodes, slots, onlySlots, staticNodesAfter);
+	const plan = planTextSplits(parent, nodes, slots, onlySlots, staticTextsAfter);
 	const addsUp = plan.nodeCount === nodes.length;
 
 	if (!onlySlots) {
@@ -507,13 +529,14 @@ export function separateMergedText(
 function planTextSplits(
 	parent: Node,
 	nodes: readonly ChildNode[],
-	slots: readonly { staticNodesBefore: number; value: unknown }[],
+	slots: readonly SplitSlot[],
 	onlySlots: boolean,
-	staticNodesAfter = 0,
+	staticTextsAfter: StaticNodeTexts = [],
 ): { isInPlace: boolean; nodeCount: number; split: () => void } {
 	let isInPlace = true;
 	let nodeIndex = 0;
 	let run: string[] = [];
+	let runHasSlotText = false;
 	const splits: (() => void)[] = [];
 
 	const endRun = (): void => {
@@ -535,12 +558,24 @@ function planTextSplits(
 		}
 
 		run = [];
+		runHasSlotText = false;
+	};
+
+	const visitStatic = (texts: StaticNodeTexts): void => {
+		for (const text of texts) {
+			if (text === undefined) {
+				endRun();
+				nodeIndex += 1;
+			} else {
+				run.push(text);
+			}
+		}
 	};
 
 	const visit = (value: unknown): void => {
 		const unwrapped = unwrapKeyedValue(value);
 
-		if (isReactiveChildSource(unwrapped) || (run.length === 0 && canOwnReactiveRange(unwrapped))) {
+		if (isReactiveChildSource(unwrapped) || (!runHasSlotText && canOwnReactiveRange(unwrapped))) {
 			const hasRunNode = run.some((text) => text !== '');
 			const end = findReactiveRangeEnd(nodes, hasRunNode ? nodeIndex + 1 : nodeIndex);
 
@@ -561,6 +596,7 @@ function planTextSplits(
 			for (const child of materializeIterableChildren(resolved)) visit(child);
 		} else if (canRenderAsTextNode(resolved)) {
 			run.push(String(resolved));
+			runHasSlotText = true;
 		} else {
 			endRun();
 			if (isRangeComment(nodes[nodeIndex], REACTIVE_RANGE_START)) isInPlace = false;
@@ -568,14 +604,19 @@ function planTextSplits(
 		}
 	};
 
-	for (const { staticNodesBefore, value } of slots) {
-		if (staticNodesBefore > 0) endRun();
-		nodeIndex += staticNodesBefore;
+	for (const { staticNodesBefore, staticTextsBefore, value } of slots) {
+		if (staticTextsBefore) {
+			visitStatic(staticTextsBefore);
+		} else if (staticNodesBefore > 0) {
+			endRun();
+			nodeIndex += staticNodesBefore;
+		}
+
 		visit(value);
 	}
 
+	visitStatic(staticTextsAfter);
 	endRun();
-	nodeIndex += staticNodesAfter;
 
 	return {
 		isInPlace,
@@ -742,7 +783,11 @@ function placeSlots(
 		const isInsideSlot = index > 0 && first === lastSlot;
 		if (match > nextUnit && values.slice(lastSlot, first + 1).some(canVary)) return undefined;
 		if (!isInsideSlot) {
-			placed[first] = { ...slots[first]!, staticNodesBefore: units.slice(nextUnit, match).flat().length };
+			placed[first] = {
+				...slots[first]!,
+				staticNodesBefore: units.slice(nextUnit, match).flat().length,
+				staticTextsBefore: undefined,
+			};
 		}
 
 		nextUnit = match + 1;
