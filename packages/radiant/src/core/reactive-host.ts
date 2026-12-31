@@ -2,7 +2,7 @@ import { HAS_PRE_UPGRADE_VALUE } from './pre-upgrade-value';
 import type { JsxBindingSourceValue, SubscribableJsxValueWithAccess } from '@ecopages/jsx';
 import { HostSsrRegistry } from './host-ssr-registry';
 import { adaptReactiveStateToJsxBinding } from './reactive-binding-adapter';
-import { state } from '@ecopages/signals';
+import { State, state } from '@ecopages/signals';
 import { RenderWarnings } from './render-warnings';
 import { isWritableState, type ReactiveState, type ReadonlyReactiveState } from './reactivity-contract';
 import type {
@@ -108,7 +108,8 @@ export interface ReactiveHostLike<Bindings extends object = {}> {
  * Every reactive host member owns a single signals-backed `ReactiveState`
  * (a `State` for fields/props/attributes, or a user `signal()` for the signal
  * decorator). The jsx binding, `@bindTo` writes, and `ReactiveComputed`
- * tracking read that one state directly. Every change is also reported to the
+ * tracking read that one state directly. While the host has an `@onUpdated`
+ * registration or overrides `updated()`, every change is also reported to the
  * host update cycle, which runs batched `@onUpdated` callbacks once per turn.
  *
  * Host-specific concerns such as attribute reflection, render lifecycles, and
@@ -156,6 +157,7 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 		private readonly host: Host,
 		private readonly access: ReactiveHostAccess,
 		private readonly onMemberChanged: (propertyName: string) => void,
+		private readonly hostHasUpdatedLifecycle: () => boolean = () => false,
 	) {
 		const bindingNamespace = this.createReactiveBindingNamespace();
 		this.bindings = bindingNamespace;
@@ -274,12 +276,23 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 		this.observing = false;
 		this.observationEpoch++;
 
-		for (const [propertyName, unsubscribe] of this.changeSubscriptions) {
+		const observedMembers: string[] = [];
+
+		for (const propertyName of this.reactiveMembers.keys()) {
+			if (!this.memberSnapshots.has(propertyName)) {
+				observedMembers.push(propertyName);
+			}
+		}
+
+		for (const unsubscribe of this.changeSubscriptions.values()) {
 			unsubscribe();
-			this.memberSnapshots.set(propertyName, this.reactiveMembers.get(propertyName)?.get());
 		}
 
 		this.changeSubscriptions.clear();
+
+		for (const propertyName of observedMembers) {
+			this.memberSnapshots.set(propertyName, this.reactiveMembers.get(propertyName)?.get());
+		}
 
 		for (const callbacks of this.updateCallbacks.values()) {
 			for (const [update, subscription] of callbacks) {
@@ -352,6 +365,9 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 	 * the connect diff runs them when the value differs from its snapshot, and the
 	 * post-sync pass paints `@bindTo`. Value changes flow through the member `State`'s
 	 * own subscription instead.
+	 *
+	 * The member is reported whether or not anything consumes it yet: a base class emits from its constructor, before
+	 * a subclass's `@onUpdated` is registered.
 	 */
 	public notifyUpdate(changedProperty: string, _oldValue: unknown, _value: unknown): void {
 		if (this.observing) {
@@ -364,13 +380,19 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 	/**
 	 * Registers a batched callback that runs once per changed batch when any of
 	 * `keys` changed, receiving every member changed in that cycle.
+	 *
+	 * @remarks A host with no registration and no `updated()` override reports no writes, so a write made before the
+	 * first registration is not delivered to it. An `updated` assigned after connect is not seen either.
 	 */
 	public registerUpdatedCallback(keys: readonly string[], callback: UpdatedCallback): () => void {
 		const registration: UpdatedRegistration = { keys: new Set(keys), callback };
 		this.updatedCallbacks.push(registration);
 
+		this.syncMemberReportSubscriptions();
+
 		return () => {
 			this.updatedCallbacks = this.updatedCallbacks.filter((entry) => entry !== registration);
+			this.syncMemberReportSubscriptions();
 		};
 	}
 
@@ -476,7 +498,8 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 	 * @remarks Subscribes before reporting a diff so a callback that disconnects
 	 * the host finds this member in the observation it releases, and snapshots it
 	 * for the next connect. Releases a subscription already held for the member,
-	 * which a callback registering it mid-pass would otherwise orphan.
+	 * which a callback registering it mid-pass would otherwise orphan. Synchronous
+	 * `registerUpdateCallback` callbacks subscribe on their own.
 	 */
 	private observeMember(propertyName: string, signal: ReadonlyReactiveState<unknown>): void {
 		const changed =
@@ -484,15 +507,57 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 
 		this.memberSnapshots.delete(propertyName);
 		this.changeSubscriptions.get(propertyName)?.();
+		this.changeSubscriptions.delete(propertyName);
+		this.syncMemberReportSubscription(propertyName);
+
+		if (changed) {
+			if (this.needsMemberChangeReports()) {
+				this.memberChanged(propertyName);
+			}
+			this.runUpdateCallbacks(propertyName);
+		}
+	}
+
+	/**
+	 * @remarks All members or none, because `changed` lists every member of a batch, named by a registration or not.
+	 * Development render warnings attribute re-renders to the member that changed, so they need reports too.
+	 */
+	private needsMemberChangeReports(): boolean {
+		return Boolean(this.renderWarnings) || this.updatedCallbacks.length > 0 || this.hostHasUpdatedLifecycle();
+	}
+
+	private syncMemberReportSubscriptions(): void {
+		if (!this.observing) {
+			return;
+		}
+
+		for (const propertyName of this.reactiveMembers.keys()) {
+			this.syncMemberReportSubscription(propertyName);
+		}
+	}
+
+	/**
+	 * @remarks A member that is not a plain `State` is subscribed even when nothing consumes its reports, because
+	 * subscribing is what connects an external store: it reads `getServerSnapshot` until then.
+	 */
+	private syncMemberReportSubscription(propertyName: string): void {
+		const signal = this.reactiveMembers.get(propertyName);
+		const shouldReport = this.observing && (this.needsMemberChangeReports() || !(signal instanceof State));
+
+		if (!shouldReport) {
+			this.changeSubscriptions.get(propertyName)?.();
+			this.changeSubscriptions.delete(propertyName);
+			return;
+		}
+
+		if (this.changeSubscriptions.has(propertyName) || !signal) {
+			return;
+		}
+
 		this.changeSubscriptions.set(
 			propertyName,
 			this.subscribable(signal).subscribe(() => this.memberChanged(propertyName)),
 		);
-
-		if (changed) {
-			this.memberChanged(propertyName);
-			this.runUpdateCallbacks(propertyName);
-		}
 	}
 
 	/**
