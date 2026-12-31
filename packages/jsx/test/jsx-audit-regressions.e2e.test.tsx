@@ -157,6 +157,43 @@ describe('MapItems with shared list sources', () => {
 	});
 });
 
+describe('hydration of an element whose children cannot be lined up', () => {
+	test('empties and refills that element alone, keeping it and the rest of the view', () => {
+		const em = document.createElement('em');
+		em.textContent = 'b';
+		const server = jsxs('section', {
+			class: 'a',
+			children: [
+				jsx('h1', { id: 'title', children: 'T' }),
+				jsxs('div', {
+					id: 'keep',
+					children: [
+						jsx('b', { children: 'stale' }),
+						jsx('i', { children: 'x' }),
+						jsx('u', { children: 'y' }),
+					],
+				}),
+			],
+		});
+		const client = jsxs('section', {
+			class: state('a'),
+			children: [jsx('h1', { id: 'title', children: 'T' }), jsxs('div', { id: 'keep', children: ['a', em] })],
+		});
+		const container = document.createElement('div');
+		container.innerHTML = renderToString(server, { mode: 'hydrate' });
+		const section = container.querySelector('section');
+		const title = container.querySelector('#title');
+		const keep = container.querySelector('#keep');
+
+		createRoot(container).hydrate(client);
+
+		expect(container.querySelector('section')).toBe(section);
+		expect(container.querySelector('#title')).toBe(title);
+		expect(container.querySelector('#keep')).toBe(keep);
+		expect(keep!.innerHTML).toBe('a<em>b</em>');
+	});
+});
+
 describe('hydration cleanup for differing server content', () => {
 	test('removes shifted markers for an attribute part whose value index is not zero', () => {
 		const strings = ['<span>', '</span><input class=', '>'];

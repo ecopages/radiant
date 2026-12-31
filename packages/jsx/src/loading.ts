@@ -34,14 +34,25 @@ export function ignorePromiseRejection(value: unknown): void {
 /**
  * Whether `value` is a native Promise from this or another realm, not an arbitrary thenable.
  *
- * @remarks `instanceof Promise` is false for promises created in another realm, while a plain object with a `then`
- * method is not a promise and touching it may start work. Native promises expose the `Promise` toString tag across
- * realms without invoking user code.
+ * @remarks `instanceof Promise` is false for a promise created in another realm, such as an iframe or a `vm` context.
+ * Such a promise has that realm's `Promise.prototype` as its prototype, whose `then` is a built-in function. Only
+ * property descriptors are read, so no getter of the value runs, and a thenable that only claims to be a promise,
+ * through its `Symbol.toStringTag` or a `then` of its own, is not taken for one.
  */
 export function isPromiseObject(value: unknown): value is Promise<unknown> {
+	if (value instanceof Promise) return true;
+	if (typeof value !== 'object' || value === null) return false;
+
+	const prototype: object | null = Object.getPrototypeOf(value);
+	if (prototype === null) return false;
+
+	const tag = Object.getOwnPropertyDescriptor(prototype, Symbol.toStringTag);
+	const then = Object.getOwnPropertyDescriptor(prototype, 'then');
+
 	return (
-		value instanceof Promise ||
-		(typeof value === 'object' && value !== null && Object.prototype.toString.call(value) === '[object Promise]')
+		tag?.value === 'Promise' &&
+		typeof then?.value === 'function' &&
+		Function.prototype.toString.call(then.value).includes('[native code]')
 	);
 }
 

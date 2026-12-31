@@ -418,7 +418,10 @@ export function isolateHydratedTextRange(
  *
  * @remarks See {@link separateMergedText}. A slot that is its element's only content is walked only when it holds a
  * list: any other value owns all the nodes of that element. An element whose nodes cannot be lined up with its
- * children is emptied, so each slot renders the client's value.
+ * children is emptied, so each slot renders the client's value and the element itself stays.
+ *
+ * @returns `false` when such an element also holds static nodes of the template: emptying it would drop them, so the
+ * caller renders the template anew.
  */
 export function separateTemplateText(
 	layout: HydrationLayout,
@@ -446,8 +449,8 @@ export function separateTemplateText(
 		const isReady = separateMergedText(parentNode, nodes, slotValues, onlySlots, staticTextsAfter);
 
 		if (!isReady) {
+			if (!onlySlots) return false;
 			parentNode.replaceChildren();
-			return false;
 		}
 	}
 
