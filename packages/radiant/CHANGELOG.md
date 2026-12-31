@@ -1,5 +1,13 @@
 # @ecopages/radiant
 
+## 0.17.2
+
+### Patch Changes
+
+- Updated dependencies [[`2353bac`](https://github.com/ecopages/radiant/commit/2353bacc19578759c908536876369b64cd278ed1), [`4d7c65e`](https://github.com/ecopages/radiant/commit/4d7c65ee31340844b95b3d72cc0cf9fe402584d8)]:
+    - @ecopages/jsx@0.17.2
+    - @ecopages/signals@0.17.2
+
 ## 0.17.1
 
 ### Patch Changes

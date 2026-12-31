@@ -1,5 +1,28 @@
 # @ecopages/jsx
 
+## 0.17.2
+
+### Patch Changes
+
+- [#1022](https://github.com/ecopages/radiant/pull/1022) [`2353bac`](https://github.com/ecopages/radiant/commit/2353bacc19578759c908536876369b64cd278ed1) Thanks [@andeeplus](https://github.com/andeeplus)! - Fix runtime and hydration defects found by the strict package audit:
+
+    - Transported text-content templates keep static text around child slots, and text-content slots are classified by one shared template scanner instead of an end-anchored opening-tag check.
+    - `MapItems` keeps its rows with the place it is mounted instead of with the `each` signal, so two lists of one signal no longer share rows and row callbacks. A view that renders again still keeps its rows.
+    - Hydration cleans markers once per element, maps blueprint paths past slot comments to the actual server nodes, aligns or falls back when static siblings and slot content differ, and preserves matching server nodes.
+    - A component can return a thenable without `.catch`, and its `then` is called only when its value is awaited. Cross-realm promises are handled like native ones.
+    - A synchronous source write during a mounted range update is queued and applied after the current apply instead of being overwritten. A range that writes a new value to its own source 100 times in a row throws instead of looping.
+    - The client template shape cache is bounded like the SSR shape caches.
+
+- [#1021](https://github.com/ecopages/radiant/pull/1021) [`4d7c65e`](https://github.com/ecopages/radiant/commit/4d7c65ee31340844b95b3d72cc0cf9fe402584d8) Thanks [@andeeplus](https://github.com/andeeplus)! - Speed up JSX hot update paths:
+
+    - Text child subscriptions switch to a lean handler after the first apply, avoiding range checks and string conversion for every update.
+    - Template updates fast-path same-shape template patches and text child updates without rebuilding child ranges.
+    - JSX element creation skips class normalization and iterable wrapping when there is nothing to normalize, reads whether a tag is a custom or void element once per tag, and converts a list child in one pass.
+    - Effects reuse their dependency tracking set and recorder between runs instead of allocating them on every run.
+
+- Updated dependencies [[`4d7c65e`](https://github.com/ecopages/radiant/commit/4d7c65ee31340844b95b3d72cc0cf9fe402584d8)]:
+    - @ecopages/signals@0.17.2
+
 ## 0.17.1
 
 ### Patch Changes
