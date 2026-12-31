@@ -24,6 +24,22 @@ describe('getCachedByShape', () => {
 		expect(cache.get('a')).toBe('a');
 	});
 
+	test('reorders hits only once the cache is more than half full', () => {
+		const cache = new Map<string, string>();
+		const read = (key: string) => getCachedByShape(cache, key, 4, () => key);
+
+		read('a');
+		read('b');
+		read('a');
+		expect([...cache.keys()]).toEqual(['a', 'b']);
+
+		read('c');
+		read('a');
+		read('d');
+		read('e');
+		expect([...cache.keys()]).toEqual(['c', 'a', 'd', 'e']);
+	});
+
 	test('a cached undefined is a hit', () => {
 		const cache = new Map<string, string | undefined>();
 		let created = 0;

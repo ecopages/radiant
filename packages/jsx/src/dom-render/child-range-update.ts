@@ -705,6 +705,11 @@ type RangeUpdate = (
 	deferredProperties: DeferredPropertyBinding[],
 ) => MountedRangeContent;
 
+let nextSubscriptionSerial = 1;
+
+/** Writes to its own source a range may make while applying, in a row, before it is taken for a cycle. */
+const MAX_QUEUED_APPLIES = 100;
+
 /**
  * Subscribes a range to `source`, then applies the source's current value.
  *
@@ -716,8 +721,6 @@ type RangeUpdate = (
  * Text that follows text is written straight to the node: it queues nothing, so it needs no pass. The last text
  * written that way is remembered, which saves reading the node back.
  */
-let nextSubscriptionSerial = 1;
-
 function openReactiveChildSubscription(
 	range: ChildRange,
 	source: ReactiveChildSource,
@@ -756,7 +759,7 @@ function openReactiveChildSubscription(
 		try {
 			let currentValue = nextValue;
 
-			for (;;) {
+			for (let queued = 0; ; queued += 1) {
 				const queue = mountQueue;
 				const runPass = queue
 					? (mount: (deferredProperties: DeferredPropertyBinding[]) => void) => runPassOf(queue, mount)
@@ -775,6 +778,12 @@ function openReactiveChildSubscription(
 				});
 
 				if (!hasPendingValue || !ownsSubscription()) break;
+
+				if (queued === MAX_QUEUED_APPLIES) {
+					throw new Error(
+						`[Radiant JSX] A reactive child wrote a new value to its own source on each of ${MAX_QUEUED_APPLIES} updates in a row, so it never settles.`,
+					);
+				}
 
 				currentValue = pendingValue;
 				pendingValue = undefined;

@@ -1,9 +1,12 @@
 /**
- * Returns the value cached under `key` in `cache`, creating it on a miss, and keeps the entries in least recently
- * used order.
+ * Returns the value cached under `key` in `cache`, creating it on a miss, and evicts the least recently used entry
+ * beyond `maxEntries`.
  *
  * @remarks Template shape keys include tag and attribute names, so shapes built from data would grow an uncapped
- * cache without bound in a long-running server; entries beyond `maxEntries` are evicted, oldest use first.
+ * cache without bound in a long-running server.
+ *
+ * A hit moves its entry only once the cache is more than half full. Lookups run for every row a view renders, and
+ * reordering a `Map` costs several times the read, so a cache far from evicting keeps insertion order.
  */
 export function getCachedByShape<Value>(
 	cache: Map<string, Value>,
@@ -11,9 +14,18 @@ export function getCachedByShape<Value>(
 	maxEntries: number,
 	create: () => Value,
 ): Value {
-	const value = cache.has(key) ? (cache.get(key) as Value) : create();
+	const cached = cache.get(key);
 
-	cache.delete(key);
+	if (cached !== undefined || cache.has(key)) {
+		if (cache.size > maxEntries / 2) {
+			cache.delete(key);
+			cache.set(key, cached as Value);
+		}
+
+		return cached as Value;
+	}
+
+	const value = create();
 	cache.set(key, value);
 
 	if (cache.size > maxEntries) {

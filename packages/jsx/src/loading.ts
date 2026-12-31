@@ -19,15 +19,15 @@ export function isPromise(value: unknown): value is Promise<JsxRenderable> {
 }
 
 /**
- * Attaches a rejection handler to a promise-like value without waiting for it.
+ * Attaches a rejection handler to a native promise without waiting for it.
  *
- * @remarks Uses `Promise.resolve` so thenables without `.catch` work and cross-realm promises are adopted. The
- * handler prevents an unhandled rejection when the value is later rendered as content or ignored after a render
- * error; the caller still receives the original value.
+ * @remarks The handler prevents an unhandled rejection when the value is rendered as content later, or dropped after
+ * a render error. Any other thenable is left alone: it cannot reject unhandled before its `then` is called, and that
+ * call can start its work, such as running a query, which awaiting it would then start again.
  */
 export function ignorePromiseRejection(value: unknown): void {
-	if (isPromise(value)) {
-		Promise.resolve(value).then(undefined, () => undefined);
+	if (isPromiseObject(value)) {
+		value.then(undefined, () => undefined);
 	}
 }
 

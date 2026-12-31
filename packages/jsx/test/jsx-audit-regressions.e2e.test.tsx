@@ -192,6 +192,32 @@ describe('hydration beside static template text', () => {
 });
 
 describe('reactive child subscriptions', () => {
+	test('throws instead of looping when every apply writes a new value', () => {
+		const source = state<unknown>(jsx('p', { children: 'A' }));
+		const tag = `audit-cycle-${Math.random().toString(36).slice(2)}`;
+		let writes = 0;
+
+		customElements.define(
+			tag,
+			class extends HTMLElement {
+				set count(value: number) {
+					writes += 1;
+					if (writes < 1000) source.set(jsx(tag, { 'prop:count': value + 1 }));
+				}
+			},
+		);
+
+		const container = document.body.appendChild(document.createElement('div'));
+		createRoot(container).render(jsx('section', { children: source }));
+
+		expect(() => source.set(jsx(tag, { 'prop:count': 0 }))).toThrow('never settles');
+		expect(writes).toBeLessThan(1000);
+
+		source.set(jsx('p', { children: 'after' }));
+		expect(container.innerHTML).toBe('<section><p>after</p></section>');
+		container.remove();
+	});
+
 	test('drops a queued write when the apply throws, so it cannot replace a later one', () => {
 		const source = state<unknown>(jsx('p', { children: 'A' }));
 		const tag = `audit-thrower-${Math.random().toString(36).slice(2)}`;
