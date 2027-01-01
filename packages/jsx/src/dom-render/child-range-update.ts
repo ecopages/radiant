@@ -34,6 +34,7 @@ import type {
 	MountedMixedList,
 	MountedMixedListEntry,
 	MountedSubscription,
+	MountedText,
 	ReactiveChildSource,
 	TemplateInstance,
 } from './types.ts';
@@ -154,20 +155,13 @@ function updateSingleChildContent(
 		return resetRange(range, currentContent);
 	}
 
-	if (nextKind === 'text' && currentContent.kind === 'text') {
-		const nextText = String(nextValue);
-
-		if ((currentContent.text ?? currentContent.node.data) !== nextText) {
-			currentContent.node.data = nextText;
-		}
-		currentContent.text = nextText;
-
+	if (nextKind === 'text' && currentContent.kind === 'text' && canRenderAsTextNode(nextValue)) {
+		writeMountedText(currentContent, nextValue);
 		return currentContent;
 	}
 
-	if (nextKind === 'text') {
-		const textNode = document.createTextNode(String(nextValue));
-		return replaceMountedRangeWithText(range, currentContent, textNode);
+	if (nextKind === 'text' && canRenderAsTextNode(nextValue)) {
+		return replaceMountedRangeWithText(range, currentContent, nextValue);
 	}
 
 	const nodes = createNodesFromValue(
@@ -178,6 +172,20 @@ function updateSingleChildContent(
 		getRangeParent(range),
 	);
 	return replaceMountedRangeWithNodes(range, currentContent, nodes);
+}
+
+/**
+ * Writes `value` into a mounted text node, skipping the DOM write when the node already shows it.
+ *
+ * @remarks Compares against the value last written (see {@link MountedText.written}), not `node.data`.
+ */
+export function writeMountedText(mounted: MountedText, value: string | number | bigint): void {
+	const { written } = mounted;
+	if (written === value) return;
+
+	const nextText = typeof value === 'string' ? value : String(value);
+	if (written !== undefined || mounted.node.data !== nextText) mounted.node.data = nextText;
+	mounted.written = value;
 }
 
 /**
@@ -218,12 +226,13 @@ function replaceMountedRangeWithTemplate(
 function replaceMountedRangeWithText(
 	range: ChildRange,
 	current: MountedRangeContent,
-	textNode: Text,
-): MountedRangeContent {
+	value: bigint | number | string,
+): MountedText {
+	const node = document.createTextNode(String(value));
 	disposeMountedRangeContent(current);
 	clearRange(range);
-	insertIntoRange(range, [textNode]);
-	return { kind: 'text', node: textNode };
+	insertIntoRange(range, [node]);
+	return { kind: 'text', node, written: value };
 }
 
 function replaceMountedRangeWithNodes(
@@ -738,8 +747,8 @@ const MAX_QUEUED_APPLIES = 100;
  * reconciles with {@link updateRangeContent}. The first application
  * joins the pass that is running, and later ones join only that pass's queue, flushing by themselves otherwise.
  *
- * Text that follows text is written straight to the node: it queues nothing, so it needs no pass. The last text
- * written that way is remembered, which saves reading the node back.
+ * Text that follows text is written straight to the node with {@link writeMountedText}: it queues nothing, so it
+ * needs no pass.
  */
 function openReactiveChildSubscription(
 	range: ChildRange,
@@ -759,60 +768,13 @@ function openReactiveChildSubscription(
 
 	let mountQueue: DeferredPropertyBinding[] | undefined;
 	let nextUpdate: RangeUpdate = applyFirst;
-	let shownText: unknown;
 	let applying = false;
 	let pendingValue: unknown;
 	let hasPendingValue = false;
-	let textNode: Text | undefined;
-	let subscription: ReturnType<typeof subscribeToReactiveChildSource> | undefined;
+	let textSlot: MountedText | undefined;
 
 	const ownsSubscription = (): boolean =>
 		mountedSubscription.subscriptionSerial === subscriptionSerial && mountedSubscription.source === source;
-
-	const syncHandler = (): void => {
-		if (!subscription || !ownsSubscription()) return;
-
-		const { mounted } = mountedSubscription;
-
-		if (mounted.kind === 'text' && nextUpdate !== applyFirst) {
-			textNode = mounted.node;
-			subscription.replaceNotify(handleFastText);
-		} else {
-			textNode = undefined;
-			subscription.replaceNotify(handleValue);
-		}
-	};
-
-	const handleFastText = (nextValue: unknown): void => {
-		if (mountedSubscription.subscriptionSerial !== subscriptionSerial) return;
-
-		if (applying) {
-			pendingValue = nextValue;
-			hasPendingValue = true;
-			return;
-		}
-
-		const node = textNode;
-
-		if (node && typeof nextValue === 'string') {
-			if (nextValue !== shownText) {
-				shownText = nextValue;
-				node.data = nextValue;
-			}
-			return;
-		}
-
-		if (node && (typeof nextValue === 'number' || typeof nextValue === 'bigint')) {
-			if (nextValue !== shownText) {
-				shownText = nextValue;
-				node.data = String(nextValue);
-			}
-			return;
-		}
-
-		subscription?.replaceNotify(handleValue);
-		applyValue(nextValue);
-	};
 
 	const handleValue = (nextValue: unknown): void => {
 		if (mountedSubscription.subscriptionSerial !== subscriptionSerial) return;
@@ -823,17 +785,12 @@ function openReactiveChildSubscription(
 			return;
 		}
 
-		const { mounted } = mountedSubscription;
-
-		if (mounted.kind !== 'text' || nextUpdate === applyFirst || !canRenderAsTextNode(nextValue)) {
-			applyValue(nextValue);
+		if (textSlot && canRenderAsTextNode(nextValue)) {
+			writeMountedText(textSlot, nextValue);
 			return;
 		}
 
-		if (nextValue !== shownText) {
-			shownText = nextValue;
-			mounted.node.data = mounted.text = String(nextValue);
-		}
+		applyValue(nextValue);
 	};
 
 	const applyValue = (nextValue: unknown): void => {
@@ -854,7 +811,6 @@ function openReactiveChildSubscription(
 					? (mount: (deferredProperties: DeferredPropertyBinding[]) => void) => runPassOf(queue, mount)
 					: runRangePass;
 
-				shownText = undefined;
 				runPass((deferredProperties) => {
 					mountQueue ??= deferredProperties;
 					mountedSubscription.mounted = nextUpdate(
@@ -879,22 +835,20 @@ function openReactiveChildSubscription(
 				hasPendingValue = false;
 			}
 
-			shownText =
-				mountedSubscription.mounted.kind === 'text' && canRenderAsTextNode(currentValue)
-					? currentValue
-					: undefined;
+			const { mounted } = mountedSubscription;
+			if (mounted.kind === 'text' && canRenderAsTextNode(currentValue)) mounted.written = currentValue;
 		} finally {
 			applying = false;
 			pendingValue = undefined;
 			hasPendingValue = false;
-			syncHandler();
+			const { mounted } = mountedSubscription;
+			textSlot = mounted.kind === 'text' && ownsSubscription() ? mounted : undefined;
 		}
 	};
 
-	subscription = subscribeToReactiveChildSource(source, handleValue, rootTarget);
+	const subscription = subscribeToReactiveChildSource(source, handleValue, rootTarget);
 	mountedSubscription.subscription = subscription;
 	applyValue(subscription.read());
-	syncHandler();
 
 	return mountedSubscription;
 }

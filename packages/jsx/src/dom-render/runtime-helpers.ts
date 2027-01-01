@@ -263,7 +263,7 @@ export function createNodesFromValue(
  *
  * @param value Value to test.
  */
-export function canRenderAsTextNode(value: unknown): value is bigint | boolean | number | string {
+export function canRenderAsTextNode(value: unknown): value is bigint | number | string {
 	return typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint';
 }
 
@@ -334,7 +334,7 @@ export class SourceSubscription {
 	 */
 	private delivered: unknown;
 	private closeSource: (() => void) | undefined;
-	private notify: (value: unknown) => void;
+	private readonly notify: (value: unknown) => void;
 	private readonly root: RootSubscriptions;
 	private readonly source: ReactiveChildSource;
 
@@ -357,11 +357,6 @@ export class SourceSubscription {
 
 	open(): void {
 		this.closeSource = this.source.subscribe((value) => this.deliver(value));
-	}
-
-	/** Replaces the callback notified for this source without changing the source subscription. */
-	replaceNotify(notify: (value: unknown) => void): void {
-		this.notify = notify;
 	}
 
 	pause(): void {

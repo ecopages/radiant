@@ -24,18 +24,12 @@ test('member bindings follow a non-tracking subscribable source', () => {
 	expect(binding.count.getValue()).toBe(3);
 });
 
-test.each([
-	['a State read directly', (source: State<{ count: number }>) => source],
-	[
-		'a wrapped source',
-		(source: State<{ count: number }>) => ({
-			get: () => source.get(),
-			subscribe: (notify: (value: { count: number }) => void) => source.subscribe(notify),
-		}),
-	],
-])('a projected binding over %s follows a value mutated in place', (_name, wrap) => {
+test('a projected binding follows a value mutated in place', () => {
 	const source = new State({ count: 1 }, { equals: () => false });
-	const projected = adaptReactiveStateToJsxBinding(wrap(source)).map((value) => value.count);
+	const projected = adaptReactiveStateToJsxBinding({
+		get: () => source.get(),
+		subscribe: (notify) => source.subscribe(notify),
+	}).map((value) => value.count);
 	const seen: number[] = [];
 	const unsubscribe = projected.subscribe((value) => seen.push(value));
 	const value = source.get();

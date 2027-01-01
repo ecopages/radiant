@@ -1,6 +1,5 @@
 import type { TemplateResultLike } from '../types/index.ts';
-import { isKeyedJsxValue } from '../types/renderable-guards.ts';
-import { updateRangeContent } from './child-range-update.ts';
+import { updateRangeContent, writeMountedText } from './child-range-update.ts';
 import { createLiveAttributePart } from './template-compiler.ts';
 import { getTemplateTree, mountTemplateTree } from './template-tree.ts';
 import { updateLiveAttributePart } from './live-attribute-update.ts';
@@ -75,18 +74,9 @@ export function updateTemplateInstance(
 
 /** Writes `value` into a mounted text slot and returns `true`, or returns `false` when it needs a full update. */
 function writeTextInPlace(mounted: MountedRangeContent, value: unknown): boolean {
-	if (
-		mounted.kind !== 'text' ||
-		mounted.keys !== undefined ||
-		isKeyedJsxValue(value) ||
-		!canRenderAsTextNode(value)
-	) {
-		return false;
-	}
+	if (mounted.kind !== 'text' || mounted.keys !== undefined || !canRenderAsTextNode(value)) return false;
 
-	const nextText = typeof value === 'string' ? value : String(value);
-	if ((mounted.text ?? mounted.node.data) !== nextText) mounted.node.data = nextText;
-	mounted.text = nextText;
+	writeMountedText(mounted, value);
 	return true;
 }
 

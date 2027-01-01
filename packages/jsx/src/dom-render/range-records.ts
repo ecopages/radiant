@@ -13,7 +13,7 @@ export function mountedContentFromNodes(nodes: readonly Node[]): MountedRangeCon
 	}
 
 	if (nodes.length === 1 && nodes[0] instanceof Text) {
-		return { kind: 'text', node: nodes[0] };
+		return { kind: 'text', node: nodes[0], written: undefined };
 	}
 
 	return { kind: 'nodes', nodes };

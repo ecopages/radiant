@@ -265,13 +265,13 @@ export type MountedText = {
 	kind: 'text';
 	node: Text;
 	/**
-	 * The text the renderer last wrote into `node`, once it has written one.
+	 * The value the renderer last wrote into `node`, once it has written one.
 	 *
-	 * @remarks A later pass compares against it instead of reading `node.data` back, which builds a string per read.
-	 * Until the first write, such as right after mounting or hydrating, the node's own text is compared, so text the
-	 * server rendered differently is still patched.
+	 * @remarks A later pass compares the next value against it, so an unchanged value, a number included, costs no
+	 * string and no read of `node.data`. Until the first write, such as right after mounting or hydrating, the node's
+	 * own text is compared, so text the server rendered differently is still patched.
 	 */
-	text?: string;
+	written?: bigint | number | string;
 };
 
 /**
