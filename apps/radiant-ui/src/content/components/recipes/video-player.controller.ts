@@ -44,7 +44,6 @@ export class VideoPlayerController extends RadiantController {
 	@query('[data-video]') private video!: HTMLVideoElement;
 	@query('[data-controls]') private controls!: HTMLElement;
 	@query('[data-seek]') private seek!: RuiSliderElement;
-	@query('[data-seek] [role="slider"]') private seekThumb!: HTMLElement;
 	@query('[data-volume-input]') private volume!: RuiSliderElement;
 	@query('[data-buffered]') private buffered!: HTMLElement;
 	@query('[data-fullscreen]') private fullscreen!: HTMLButtonElement;
@@ -103,9 +102,8 @@ export class VideoPlayerController extends RadiantController {
 	private hideTimer: ReturnType<typeof setTimeout> | undefined;
 	private pointer = 'mouse';
 	private bufferedKey = '';
-	private valueText = '';
+	private duration = Number.NaN;
 	private readonly announcer = new Announcer();
-	private readonly valueTextObserver = new MutationObserver(() => this.keepValueText());
 
 	private readonly captions = createCaptionsController(this, {
 		getMedia: () => this.video,
@@ -146,33 +144,23 @@ export class VideoPlayerController extends RadiantController {
 				},
 			})),
 		});
-		this.registerCleanupCallback(() => {
-			clearTimeout(this.hideTimer);
-			this.valueTextObserver.disconnect();
-		});
+		this.registerCleanupCallback(() => clearTimeout(this.hideTimer));
 	}
 
 	override connect(): void {
 		super.connect();
-		this.valueTextObserver.observe(this.seekThumb, { attributes: true, attributeFilter: ['aria-valuetext'] });
+		this.seek.formatValue = (position) => seekValueText(position, this.duration);
 		this.fullscreen.hidden = !document.fullscreenEnabled;
 		this.captions.disable();
 		this.announcer.reset();
 		void this.media.load(this.video.dataset.src!);
 	}
 
-	/**
-	 * Writes the clock, the seek thumb and the buffered bar.
-	 *
-	 * @remarks
-	 * The slider repaints in a later update with its own `aria-valuetext`, a bare number of seconds, so the text is
-	 * kept by the observer as well as written here.
-	 */
+	/** Writes the clock, the seek thumb and the buffered bar. */
 	private renderProgress(state: MediaState): void {
+		this.duration = state.duration;
 		if (Number.isFinite(state.duration) && this.seek.max !== state.duration) this.seek.max = state.duration;
 		this.seek.value = [state.position];
-		this.valueText = seekValueText(state.position, state.duration);
-		this.keepValueText();
 		this.elapsed = formatMediaTime(state.position);
 		this.total = formatMediaTime(state.duration);
 		const segments = bufferedSegments(state.bufferedRanges, state.duration);
@@ -187,12 +175,6 @@ export class VideoPlayerController extends RadiantController {
 					return segment;
 				}),
 			);
-		}
-	}
-
-	private keepValueText(): void {
-		if (this.seekThumb.getAttribute('aria-valuetext') !== this.valueText) {
-			this.seekThumb.setAttribute('aria-valuetext', this.valueText);
 		}
 	}
 

@@ -102,6 +102,24 @@ export class UpdateCycle {
 		}
 	}
 
+	#bindingDeliveries: (() => void)[] = [];
+
+	/**
+	 * Queues a `$` binding's DOM update for the next flush, which applies it before `@onUpdated` callbacks, the render
+	 * and `updated()`.
+	 */
+	public queueBindingDelivery(deliver: () => void): void {
+		this.#bindingDeliveries.push(deliver);
+		this.#schedule();
+	}
+
+	#deliverBindings(): void {
+		const deliveries = this.#bindingDeliveries;
+		if (deliveries.length === 0) return;
+		this.#bindingDeliveries = [];
+		for (const deliver of deliveries) deliver();
+	}
+
 	public markChanged(key: string): void {
 		this.#changed.add(key);
 		this.#schedule();
@@ -193,11 +211,13 @@ export class UpdateCycle {
 		try {
 			let rounds = 0;
 			work?.();
+			this.#deliverBindings();
 			this.runCallbacks();
 
 			while (this.#renderPending && !this.#rendering && this.options.canFlush()) {
 				assertBounded(++rounds);
 				this.commit();
+				this.#deliverBindings();
 				this.runCallbacks();
 			}
 
@@ -266,11 +286,16 @@ export class UpdateCycle {
 		}
 
 		this.#scheduled = true;
-		queueMicrotask(() => {
-			this.#scheduled = false;
-			this.#runReported(() => this.flush());
-		});
+		queueMicrotask(this.#runScheduled);
 	}
+
+	/** One bound callback for every scheduled flush, so scheduling allocates nothing. */
+	readonly #runScheduled = (): void => {
+		this.#scheduled = false;
+		this.#runReported(this.#flushNow);
+	};
+
+	readonly #flushNow = (): void => this.flush();
 }
 
 function assertBounded(rounds: number): void {

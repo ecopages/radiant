@@ -148,6 +148,7 @@ describe('fromExternalStore on a host', () => {
 		expect(store.listenerCount()).toBe(1);
 
 		store.setState({ items: ['mug'] });
+		await host.updateComplete;
 
 		expect(host.querySelector('[data-ref="count"]')?.textContent).toBe('1');
 	});
@@ -268,6 +269,7 @@ describe('fromExternalStore on a host', () => {
 
 		expect(store.listenerCount()).toBe(1);
 		store.setState({ items: ['mug', 'lamp'] });
+		await badge.updateComplete;
 		expect(element.querySelector('[data-ref="count"]')?.textContent).toBe('2');
 
 		badge.disconnect();

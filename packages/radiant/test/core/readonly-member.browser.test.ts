@@ -39,7 +39,7 @@ function createReadonlySource<T>(initial: T) {
 }
 
 describe('read-only reactive members on an element', () => {
-	test('this.$ binds the member and follows its changes', () => {
+	test('this.$ binds the member and delivers its changes in the update cycle', async () => {
 		const source = createReadonlySource(1);
 
 		@customElement('readonly-member-binding')
@@ -58,9 +58,12 @@ describe('read-only reactive members on an element', () => {
 		element.$.count.subscribe((value) => seen.push(value));
 
 		source.push(2);
+		source.push(3);
 
-		expect(element.$.count.getValue()).toBe(2);
-		expect(seen).toEqual([2]);
+		expect(element.$.count.getValue()).toBe(3);
+		expect(seen).toEqual([]);
+		await element.updateComplete;
+		expect(seen).toEqual([3]);
 	});
 
 	test('@onUpdated fires when the member changes and the host is connected', async () => {

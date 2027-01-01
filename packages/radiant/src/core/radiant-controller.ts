@@ -69,6 +69,7 @@ export class RadiantController<Bindings extends object = {}> implements Reactive
 			},
 			(propertyName) => this.updateCycle.markChanged(propertyName),
 			() => this.updated !== RadiantController.prototype.updated,
+			(deliver) => this.updateCycle.queueBindingDelivery(deliver),
 		);
 		this.trackedRender = new TrackedRender<JsxRenderable>(this);
 		this.bindings = this.reactiveHost.bindings;

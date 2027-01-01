@@ -369,7 +369,7 @@ export function describeVideoPlayerForm(name: string, unframed: VideoPlayerForm)
 			expect(seek(root).value[0]).toBeCloseTo(value, 3);
 		});
 
-		test('a burst of scrub input applies one seek to the last value while the clock follows at once', async () => {
+		test('a burst of scrub input applies one seek to the last value while the clock follows in the next microtask', async () => {
 			const root = await ready(await form.mount());
 			fakeTimers();
 			let seeks = 0;
@@ -377,6 +377,7 @@ export function describeVideoPlayerForm(name: string, unframed: VideoPlayerForm)
 			const seeked = once(video(root), 'seeked');
 
 			for (const fraction of [0.1, 0.3, 0.5, 0.75]) drag(seek(root), fraction * video(root).duration);
+			await Promise.resolve();
 
 			expect(text(root, '[data-elapsed]')).toBe('0:09');
 			expect(thumb(root).getAttribute('aria-valuetext')).toBe('0:09 of 0:12');

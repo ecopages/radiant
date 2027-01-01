@@ -199,7 +199,7 @@ should be narrower or more stable than the internal state.
 Use both, but use them for different jobs.
 
 - Plain reads such as `this.count` or `this.isExpanded` are the normal choice when render logic needs the raw value.
-- Bindings such as `this.$.count` or `this.bindings.count` are the better choice when JSX should patch a stable child or attribute position directly.
+- Bindings such as `this.$.count` or `this.bindings.count` are the better choice when JSX should patch a stable child or attribute position directly. They patch in the host's update cycle, in the microtask after the change, so many writes in a row cost one DOM write; `await this.updateComplete` before reading the DOM they changed.
 
 Practical rule of thumb:
 
