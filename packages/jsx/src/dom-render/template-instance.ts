@@ -48,6 +48,7 @@ export function updateTemplateInstance(
 	{ keepReconnected = false }: { keepReconnected?: boolean } = {},
 ): void {
 	const { parts, rootTarget } = instance;
+	let hasTextContent = false;
 
 	for (const part of parts) {
 		if (part.type === 'attribute') {
@@ -55,27 +56,38 @@ export function updateTemplateInstance(
 			continue;
 		}
 
-		if (part.type === 'text-content' || (keepReconnected && RECONNECTED_CONTENT_KINDS.has(part.mounted.kind))) {
+		if (part.type === 'text-content') {
+			hasTextContent = true;
 			continue;
 		}
+
+		if (keepReconnected && RECONNECTED_CONTENT_KINDS.has(part.mounted.kind)) continue;
 
 		const value = values[part.index];
 
-		if (
-			part.mounted.kind === 'text' &&
-			part.mounted.keys === undefined &&
-			!isKeyedJsxValue(value) &&
-			canRenderAsTextNode(value)
-		) {
-			const nextText = typeof value === 'string' ? value : String(value);
-			if (part.mounted.node.data !== nextText) part.mounted.node.data = nextText;
-			continue;
+		if (!writeTextInPlace(part.mounted, value)) {
+			part.mounted = updateRangeContent(part, value, part.mounted, rootTarget, deferredProperties);
 		}
-
-		part.mounted = updateRangeContent(part, value, part.mounted, rootTarget, deferredProperties);
 	}
 
-	updateLiveTextContentParts(parts, values, rootTarget);
+	if (hasTextContent) updateLiveTextContentParts(parts, values, rootTarget);
+}
+
+/** Writes `value` into a mounted text slot and returns `true`, or returns `false` when it needs a full update. */
+function writeTextInPlace(mounted: MountedRangeContent, value: unknown): boolean {
+	if (
+		mounted.kind !== 'text' ||
+		mounted.keys !== undefined ||
+		isKeyedJsxValue(value) ||
+		!canRenderAsTextNode(value)
+	) {
+		return false;
+	}
+
+	const nextText = typeof value === 'string' ? value : String(value);
+	if ((mounted.text ?? mounted.node.data) !== nextText) mounted.node.data = nextText;
+	mounted.text = nextText;
+	return true;
 }
 
 const RECONNECTED_CONTENT_KINDS: ReadonlySet<MountedRangeContent['kind']> = new Set([

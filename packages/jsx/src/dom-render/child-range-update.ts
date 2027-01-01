@@ -157,9 +157,10 @@ function updateSingleChildContent(
 	if (nextKind === 'text' && currentContent.kind === 'text') {
 		const nextText = String(nextValue);
 
-		if (currentContent.node.data !== nextText) {
+		if ((currentContent.text ?? currentContent.node.data) !== nextText) {
 			currentContent.node.data = nextText;
 		}
+		currentContent.text = nextText;
 
 		return currentContent;
 	}
@@ -831,7 +832,7 @@ function openReactiveChildSubscription(
 
 		if (nextValue !== shownText) {
 			shownText = nextValue;
-			mounted.node.data = String(nextValue);
+			mounted.node.data = mounted.text = String(nextValue);
 		}
 	};
 
