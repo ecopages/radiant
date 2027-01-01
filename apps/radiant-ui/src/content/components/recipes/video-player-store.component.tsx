@@ -94,8 +94,7 @@ export class VideoPlayerStoreApp extends RadiantElement<{ media: PlayerMedia }> 
 	private seekable = false;
 	private bufferedKey = '';
 	private readonly announcer = new Announcer();
-	private thumb: HTMLElement | null = null;
-	private readonly thumbObserver = new MutationObserver(() => this.keepValueText());
+	private readonly formatSeek = (position: number) => seekValueText(position, this.media.duration);
 
 	private readonly captions = createCaptionsController(this, {
 		getMedia: () => this.video,
@@ -138,11 +137,7 @@ export class VideoPlayerStoreApp extends RadiantElement<{ media: PlayerMedia }> 
 
 	constructor() {
 		super();
-		this.registerCleanupCallback(() => {
-			clearTimeout(this.hideTimer);
-			this.thumbObserver.disconnect();
-			this.thumb = null;
-		});
+		this.registerCleanupCallback(() => clearTimeout(this.hideTimer));
 	}
 
 	/**
@@ -171,11 +166,9 @@ export class VideoPlayerStoreApp extends RadiantElement<{ media: PlayerMedia }> 
 	}
 
 	/**
-	 * Adds the buffered layer to the seek track and watches the seek thumb after each render.
+	 * Adds the buffered layer to the seek track after each render.
 	 *
-	 * @remarks
-	 * The slider repaints in a later update with its own `aria-valuetext`, a bare number of seconds, so the observer
-	 * puts the player's text back. A render that replaced the track would drop the layer, which is added again here.
+	 * @remarks A render that replaced the track would drop the layer, which is added again here.
 	 */
 	protected override updated(): void {
 		const track = this.seek.querySelector<HTMLElement>('[data-ref="rangeTrack"]')!;
@@ -185,12 +178,6 @@ export class VideoPlayerStoreApp extends RadiantElement<{ media: PlayerMedia }> 
 			layer.setAttribute('aria-hidden', 'true');
 			track.prepend(layer);
 			this.bufferedKey = '';
-		}
-		const thumb = this.seek.querySelector<HTMLElement>('[role="slider"]')!;
-		if (thumb !== this.thumb) {
-			this.thumbObserver.disconnect();
-			this.thumb = thumb;
-			this.thumbObserver.observe(thumb, { attributes: true, attributeFilter: ['aria-valuetext'] });
 		}
 	}
 
@@ -221,7 +208,6 @@ export class VideoPlayerStoreApp extends RadiantElement<{ media: PlayerMedia }> 
 		media.duration = state.duration;
 		this.position = state.position;
 		this.seek.value = [state.position];
-		this.keepValueText();
 		const segments = bufferedSegments(state.bufferedRanges, state.duration);
 		const key = JSON.stringify(segments);
 		const layer = this.seek.querySelector('[data-buffered]');
@@ -235,14 +221,6 @@ export class VideoPlayerStoreApp extends RadiantElement<{ media: PlayerMedia }> 
 					return segment;
 				}),
 			);
-		}
-	}
-
-	private keepValueText(): void {
-		const thumb = this.thumb;
-		const valueText = seekValueText(this.media.position, this.media.duration);
-		if (thumb && valueText !== '' && thumb.getAttribute('aria-valuetext') !== valueText) {
-			thumb.setAttribute('aria-valuetext', valueText);
 		}
 	}
 
@@ -433,6 +411,7 @@ export class VideoPlayerStoreApp extends RadiantElement<{ media: PlayerMedia }> 
 								max={this.seekMax}
 								step={0.01}
 								value={this.position}
+								formatValue={this.formatSeek}
 								disabled={!this.seekable}
 								on:input={() => this.onSeek()}
 							/>

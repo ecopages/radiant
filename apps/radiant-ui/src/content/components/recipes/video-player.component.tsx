@@ -35,7 +35,7 @@ const HELP =
  * What changes the markup is `@state`: the stage state, the pressed buttons, the speed and whether the seek bar is
  * enabled. Whether the controls are hidden and whether it is full screen are fields that are also written to the DOM
  * at once, because a touch tap or a `fullscreenchange` must show in the same turn. What changes every frame never
- * goes through `render()`: the clock and the status are bound with `this.$`, and the seek position, the volume, the thumb's `aria-valuetext` and the
+ * goes through `render()`: the clock and the status are bound with `this.$`, and the seek position, the volume, the thumb's `aria-valuetext` (through `formatValue`) and the
  * buffered bar are written to the DOM by hand, from `onProgress`.
  *
  * Playback is a `MediaController` created with the element as its host, so the `video` element has no media
@@ -70,10 +70,9 @@ export class VideoPlayerApp extends RadiantElement<{ status: string; elapsed: st
 	private seekMax = 1;
 	private level = 1;
 	private bufferedKey = '';
-	private valueText = '';
+	private duration = Number.NaN;
 	private readonly announcer = new Announcer();
-	private thumb: HTMLElement | null = null;
-	private readonly thumbObserver = new MutationObserver(() => this.keepValueText());
+	private readonly formatSeek = (position: number) => seekValueText(position, this.duration);
 
 	private readonly captions = createCaptionsController(this, {
 		getMedia: () => this.video,
@@ -116,11 +115,7 @@ export class VideoPlayerApp extends RadiantElement<{ status: string; elapsed: st
 
 	constructor() {
 		super();
-		this.registerCleanupCallback(() => {
-			clearTimeout(this.hideTimer);
-			this.thumbObserver.disconnect();
-			this.thumb = null;
-		});
+		this.registerCleanupCallback(() => clearTimeout(this.hideTimer));
 	}
 
 	/**
@@ -155,11 +150,9 @@ export class VideoPlayerApp extends RadiantElement<{ status: string; elapsed: st
 	}
 
 	/**
-	 * Adds the buffered layer to the seek track and watches the seek thumb after each render.
+	 * Adds the buffered layer to the seek track after each render.
 	 *
-	 * @remarks
-	 * The slider repaints in a later update with its own `aria-valuetext`, a bare number of seconds, so the observer
-	 * puts the player's text back. A render that replaced the track would drop the layer, which is added again here.
+	 * @remarks A render that replaced the track would drop the layer, which is added again here.
 	 */
 	protected override updated(): void {
 		const track = this.seek.querySelector<HTMLElement>('[data-ref="rangeTrack"]')!;
@@ -169,12 +162,6 @@ export class VideoPlayerApp extends RadiantElement<{ status: string; elapsed: st
 			layer.setAttribute('aria-hidden', 'true');
 			track.prepend(layer);
 			this.bufferedKey = '';
-		}
-		const thumb = this.seek.querySelector<HTMLElement>('[role="slider"]')!;
-		if (thumb !== this.thumb) {
-			this.thumbObserver.disconnect();
-			this.thumb = thumb;
-			this.thumbObserver.observe(thumb, { attributes: true, attributeFilter: ['aria-valuetext'] });
 		}
 	}
 
@@ -199,10 +186,9 @@ export class VideoPlayerApp extends RadiantElement<{ status: string; elapsed: st
 			this.seekMax = state.duration;
 			this.seek.max = state.duration;
 		}
+		this.duration = state.duration;
 		this.position = state.position;
 		this.seek.value = [state.position];
-		this.valueText = seekValueText(state.position, state.duration);
-		this.keepValueText();
 		this.elapsed = formatMediaTime(state.position);
 		this.total = formatMediaTime(state.duration);
 		const segments = bufferedSegments(state.bufferedRanges, state.duration);
@@ -218,13 +204,6 @@ export class VideoPlayerApp extends RadiantElement<{ status: string; elapsed: st
 					return segment;
 				}),
 			);
-		}
-	}
-
-	private keepValueText(): void {
-		const thumb = this.thumb;
-		if (thumb && this.valueText !== '' && thumb.getAttribute('aria-valuetext') !== this.valueText) {
-			thumb.setAttribute('aria-valuetext', this.valueText);
 		}
 	}
 
@@ -415,6 +394,7 @@ export class VideoPlayerApp extends RadiantElement<{ status: string; elapsed: st
 								max={this.seekMax}
 								step={0.01}
 								value={this.position}
+								formatValue={this.formatSeek}
 								disabled={!this.ready}
 								on:input={() => this.onSeek()}
 							/>

@@ -239,6 +239,7 @@ export class RadiantElement<Bindings extends object = {}> extends HTMLElement im
 			},
 			(propertyName) => this.updateCycle.markChanged(propertyName),
 			() => this.updated !== RadiantElement.prototype.updated,
+			(deliver) => this.updateCycle.queueBindingDelivery(deliver),
 		);
 		this.bindings = this.reactiveHost.bindings;
 		this.$ = this.reactiveHost.$;

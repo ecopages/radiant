@@ -29,7 +29,6 @@ export function mount(root: HTMLElement): () => void {
 	const video = part<HTMLVideoElement>('[data-video]');
 	const controls = part('[data-controls]');
 	const seek = part<RuiSliderElement>('[data-seek]');
-	const seekThumb = seek.querySelector<HTMLElement>('[role="slider"]')!;
 	const volume = part<RuiSliderElement>('[data-volume-input]');
 	const playback = part('[data-playback]');
 	const mute = part('[data-mute]');
@@ -45,7 +44,7 @@ export function mount(root: HTMLElement): () => void {
 	let hideTimer: ReturnType<typeof setTimeout> | undefined;
 	let pointer = 'mouse';
 	let bufferedKey = '';
-	let valueText = '';
+	let duration = Number.NaN;
 	const announcer = new Announcer();
 
 	const captionsController = new CaptionsController({
@@ -64,19 +63,12 @@ export function mount(root: HTMLElement): () => void {
 		onProgress: renderProgress,
 	});
 
-	/**
-	 * Writes the clock, the seek thumb and the buffered bar.
-	 *
-	 * @remarks
-	 * The slider repaints in a later update with its own `aria-valuetext`, a bare number of seconds, so the text is
-	 * kept by the observer below and not only written here.
-	 */
+	/** Writes the clock, the seek thumb and the buffered bar. */
 	function renderProgress(state: MediaState): void {
 		const known = Number.isFinite(state.duration);
+		duration = state.duration;
 		if (known && seek.max !== state.duration) seek.max = state.duration;
 		seek.value = [state.position];
-		valueText = seekValueText(state.position, state.duration);
-		keepValueText();
 		part('[data-elapsed]').textContent = formatMediaTime(state.position);
 		part('[data-duration]').textContent = formatMediaTime(state.duration);
 		const segments = bufferedSegments(state.bufferedRanges, state.duration);
@@ -92,10 +84,6 @@ export function mount(root: HTMLElement): () => void {
 				}),
 			);
 		}
-	}
-
-	function keepValueText(): void {
-		if (seekThumb.getAttribute('aria-valuetext') !== valueText) seekThumb.setAttribute('aria-valuetext', valueText);
 	}
 
 	function render(state: MediaState): void {
@@ -254,8 +242,7 @@ export function mount(root: HTMLElement): () => void {
 		})),
 	});
 
-	const valueTextObserver = new MutationObserver(keepValueText);
-	valueTextObserver.observe(seekThumb, { attributes: true, attributeFilter: ['aria-valuetext'] });
+	seek.formatValue = (position) => seekValueText(position, duration);
 	fullscreen.hidden = !document.fullscreenEnabled;
 	captionsController.attach();
 	media.attach();
@@ -265,7 +252,6 @@ export function mount(root: HTMLElement): () => void {
 	return () => {
 		listeners.abort();
 		clearTimeout(hideTimer);
-		valueTextObserver.disconnect();
 		stageKeys.destroy();
 		seekKeys.destroy();
 		captionsController.destroy();

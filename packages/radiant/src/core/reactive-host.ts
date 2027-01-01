@@ -158,6 +158,8 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 		private readonly access: ReactiveHostAccess,
 		private readonly onMemberChanged: (propertyName: string) => void,
 		private readonly hostHasUpdatedLifecycle: () => boolean = () => false,
+		/** Queues a `$` binding's notification on the host's update cycle; without it bindings notify synchronously. */
+		private readonly queueBindingDelivery?: (deliver: () => void) => void,
 	) {
 		const bindingNamespace = this.createReactiveBindingNamespace();
 		this.bindings = bindingNamespace;
@@ -653,6 +655,9 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 			}
 		} catch {}
 
+		const queue = this.queueBindingDelivery;
+		if (queue) observed = deferToCycle(observed, queue);
+
 		const binding = adaptReactiveStateToJsxBinding(observed);
 
 		this.jsxBindings.set(key, binding);
@@ -669,7 +674,7 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 	 * member's value differs from its last observed value. During that diff a write
 	 * to a member already visited runs its callbacks like any write, and a write to
 	 * one not yet visited is covered by that member's own diff. Used by `@bindTo`,
-	 * whose DOM writes must land with the value like `$` bindings. Use
+	 * whose DOM writes land with the value, unlike `$` bindings, which wait for the update cycle. Use
 	 * {@link registerUpdatedCallback} for procedures.
 	 */
 	public registerUpdateCallback(property: string, update: () => void): () => void {
@@ -837,3 +842,37 @@ export class ReactiveHost<Host extends object, Bindings extends object = {}> imp
 type ReactiveHostAccess = {
 	defineProperty(target: object, property: string, descriptor: PropertyDescriptor): void;
 };
+
+/**
+ * Delivers `source`'s changes to each subscriber once per host update cycle, with the latest value.
+ *
+ * @remarks A burst of writes therefore costs one DOM write, the way Vue, Lit and Solid 2 batch theirs. The value
+ * read through `get()` stays current; only notifications wait for the cycle.
+ */
+function deferToCycle<Value>(
+	source: Pick<ReadonlyReactiveState<Value>, 'get' | 'subscribe'>,
+	queue: (deliver: () => void) => void,
+): Pick<ReadonlyReactiveState<Value>, 'get' | 'subscribe'> {
+	return {
+		get: () => source.get(),
+		subscribe: (notify) => {
+			let queued = false;
+			let latest!: Value;
+			let active = true;
+			const deliver = () => {
+				queued = false;
+				if (active) notify(latest);
+			};
+			const unsubscribe = source.subscribe((value) => {
+				latest = value;
+				if (queued) return;
+				queued = true;
+				queue(deliver);
+			});
+			return () => {
+				active = false;
+				unsubscribe();
+			};
+		},
+	};
+}
