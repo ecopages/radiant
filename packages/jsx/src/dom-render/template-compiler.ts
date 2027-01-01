@@ -31,7 +31,14 @@ const MAX_CACHED_TEMPLATES = 1000;
 const TEMPLATE_CACHE_BY_SHAPE = new Map<string, CompiledTemplate>();
 
 /** Returns compiled metadata for a template shape, compiling and caching on first use. */
+/**
+ * @remarks A hit in a cache under half full returns without allocating, since a re-render looks up one template per
+ * element; past that, {@link getCachedByShape} also keeps the entry recently used.
+ */
 export function getCompiledTemplate(template: TemplateResultLike): CompiledTemplate {
+	const cached = TEMPLATE_CACHE_BY_SHAPE.get(template.shapeKey);
+	if (cached !== undefined && TEMPLATE_CACHE_BY_SHAPE.size <= MAX_CACHED_TEMPLATES / 2) return cached;
+
 	return getCachedByShape(TEMPLATE_CACHE_BY_SHAPE, template.shapeKey, MAX_CACHED_TEMPLATES, () =>
 		compileTemplate(template),
 	);

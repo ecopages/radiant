@@ -246,6 +246,19 @@ export class Computed<Value> extends SignalNode<Value> {
 	/** Notes that the running computation read `dependency`. */
 	private record(dependency: DependencyNode): void {
 		const version = dependency.getVersion();
+		const expected = this.readOrder[this.recordedDependencyCount];
+
+		if (
+			expected !== undefined &&
+			expected.dependency === dependency &&
+			expected.seenGeneration !== this.dependencyGeneration
+		) {
+			expected.version = version;
+			expected.seenGeneration = this.dependencyGeneration;
+			this.recordedDependencyCount += 1;
+			return;
+		}
+
 		const link = this.dependencies.get(dependency);
 
 		if (link) {

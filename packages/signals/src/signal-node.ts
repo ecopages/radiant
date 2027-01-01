@@ -205,10 +205,15 @@ export abstract class SignalNode<Value> implements Signal<Value>, DependencyNode
 		}
 	}
 
+	/** @remarks A single listener is called directly: its error is thrown as is, as collecting one would do. */
 	protected notifyWatchers(): void {
-		if (this.watcherListeners) {
-			throwCollected(collectErrors(this.watcherListeners), 'Multiple watcher notifications failed.');
+		const listeners = this.watcherListeners;
+		if (!listeners || listeners.size === 0) return;
+		if (listeners.size === 1) {
+			for (const listener of listeners) listener();
+			return;
 		}
+		throwCollected(collectErrors(listeners), 'Multiple watcher notifications failed.');
 	}
 }
 

@@ -3,8 +3,8 @@
 		{
 			"label": "index",
 			"entrypoint": "./index.ts",
-			"maxBytes": 17500,
-			"maxGzipBytes": 5550
+			"maxBytes": 17700,
+			"maxGzipBytes": 5600
 		}
 	]
 }
