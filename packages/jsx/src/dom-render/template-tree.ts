@@ -269,7 +269,7 @@ function mountTreeInstance(
 			const live: LiveChildPart = {
 				end: refNode(nodes, part.end) as ChildNode | null,
 				index: part.index,
-				mounted: part.text < 0 ? EMPTY : { kind: 'text', node: nodes[part.text] as Text },
+				mounted: part.text < 0 ? EMPTY : { kind: 'text', node: nodes[part.text] as Text, written: undefined },
 				owner: refNode(nodes, part.owner) as ParentNode | undefined,
 				start: refNode(nodes, part.start) as ChildNode | null,
 				type: 'child',
