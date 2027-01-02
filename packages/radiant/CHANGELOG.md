@@ -1,5 +1,14 @@
 # @ecopages/radiant
 
+## 0.18.1
+
+### Patch Changes
+
+- [#1029](https://github.com/ecopages/radiant/pull/1029) [`d27cb77`](https://github.com/ecopages/radiant/commit/d27cb776c0df6bd9122f9f987d1143f7b21c830c) Thanks [@andeeplus](https://github.com/andeeplus)! - A mapped `this.$` binding, such as `this.$.value.map(format)`, projects once per change however many places render it, instead of once per place. A binding rendered by 1000 elements updates about 20x faster.
+- Updated dependencies []:
+    - @ecopages/jsx@0.18.1
+    - @ecopages/signals@0.18.1
+
 ## 0.18.0
 
 ### Minor Changes
