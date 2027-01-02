@@ -28,9 +28,10 @@ export function adaptReactiveStateToJsxBinding<Value extends JsxBindingSourceVal
 
 /**
  * @remarks The source may not track reads (a host binding notifies in the update cycle), so subscribers read a
- * computed over a snapshot that the source subscription keeps current. Without
- * subscribers, `get` projects the source directly, so a read never writes to a signal. The snapshot takes every
- * value the source sends, as the source already applied its own equality.
+ * computed over a snapshot that one shared source subscription keeps current while any subscriber is attached: a
+ * change then projects once, however many subscribers the projection has. Without subscribers, `get` projects the
+ * source directly, so a read never writes to a signal. The snapshot takes every value the source sends, as the source
+ * already applied its own equality.
  */
 function projectReactiveState<Value extends JsxBindingSourceValue, Out extends JsxBindingSourceValue>(
 	state: ReadonlyReactiveState<Value>,
@@ -42,23 +43,42 @@ function projectReactiveState<Value extends JsxBindingSourceValue, Out extends J
 	);
 	const computed = new Computed(() => project(snapshot.get()));
 	let subscribers = 0;
+	let unsubscribeSource: (() => void) | undefined;
+	const release = () => {
+		subscribers -= 1;
+		if (subscribers > 0) return;
+		const unsubscribe = unsubscribeSource;
+		unsubscribeSource = undefined;
+		unsubscribe?.();
+	};
 	return {
 		get: () => (subscribers > 0 ? computed.get() : project(state.get())),
 		subscribe: (notify) => {
-			const unsubscribeSource = state.subscribe((value) => snapshot.set(value));
+			if (subscribers === 0) {
+				const unsubscribe = state.subscribe((value) => snapshot.set(value));
+				try {
+					snapshot.set(untrack(() => state.get()));
+				} catch (error) {
+					unsubscribe();
+					throw error;
+				}
+				unsubscribeSource = unsubscribe;
+			}
+			subscribers += 1;
+			let unsubscribeComputed: () => void;
 			try {
-				snapshot.set(untrack(() => state.get()));
-				const unsubscribeComputed = computed.subscribe(notify);
-				subscribers += 1;
-				return () => {
-					subscribers -= 1;
-					unsubscribeComputed();
-					unsubscribeSource();
-				};
+				unsubscribeComputed = computed.subscribe(notify);
 			} catch (error) {
-				unsubscribeSource();
+				release();
 				throw error;
 			}
+			let active = true;
+			return () => {
+				if (!active) return;
+				active = false;
+				unsubscribeComputed();
+				release();
+			};
 		},
 	};
 }
