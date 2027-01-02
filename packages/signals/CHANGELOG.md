@@ -1,5 +1,14 @@
 # @ecopages/signals
 
+## 0.18.0
+
+### Patch Changes
+
+- [#1024](https://github.com/ecopages/radiant/pull/1024) [`65a8d0a`](https://github.com/ecopages/radiant/commit/65a8d0abba906c06ba74717ff2caec9dac67e478) Thanks [@andeeplus](https://github.com/andeeplus)! - Make synchronous updates cheaper:
+
+    - A re-render compares a text slot against the text it last wrote instead of reading it back from the DOM, skips the text-content pass for templates without one, and finds a cached template without allocating.
+    - A computed that reads its dependencies in the same order as its last run records them without a map lookup, and a signal with one watcher notifies it directly.
+
 ## 0.17.2
 
 ### Patch Changes

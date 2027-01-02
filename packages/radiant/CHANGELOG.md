@@ -1,5 +1,21 @@
 # @ecopages/radiant
 
+## 0.18.0
+
+### Minor Changes
+
+- [#1026](https://github.com/ecopages/radiant/pull/1026) [`e15e212`](https://github.com/ecopages/radiant/commit/e15e21203cbd28a9036f78a7589a2fb4839ecd4f) Thanks [@andeeplus](https://github.com/andeeplus)! - `this.$` bindings now deliver in the host's update cycle: a change writes the DOM in the microtask after it, with the latest value, before `@onUpdated` callbacks, the render and `updated()`, instead of on every write. A burst of writes costs one DOM write, so many synchronous updates in a row are about 8x faster.
+
+    Code that reads the DOM right after a write must wait for it: `await host.updateComplete`. Subscribers of a binding (`this.$.count.subscribe(...)`) are notified in the cycle too. `get()` stays current, and `@bindTo` and `registerUpdateCallback` stay synchronous.
+
+    Code that writes a node a binding owns, such as replacing its text or `aria-valuetext`, is now overwritten by the binding in that cycle: pass the value through the binding or the component's option (such as a slider's `formatValue`) instead.
+
+### Patch Changes
+
+- Updated dependencies [[`65a8d0a`](https://github.com/ecopages/radiant/commit/65a8d0abba906c06ba74717ff2caec9dac67e478)]:
+    - @ecopages/jsx@0.18.0
+    - @ecopages/signals@0.18.0
+
 ## 0.17.2
 
 ### Patch Changes
