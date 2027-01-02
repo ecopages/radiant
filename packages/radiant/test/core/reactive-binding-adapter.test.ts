@@ -44,3 +44,43 @@ test('a projected binding follows a value mutated in place', () => {
 	expect(seen).toEqual([2]);
 	expect(projected.getValue()).toBe(3);
 });
+
+test('a projected binding projects once per change and subscribes to its source once, however many subscribers it has', () => {
+	let current = 0;
+	const listeners = new Set<(value: number) => void>();
+	let projections = 0;
+	const projected = adaptReactiveStateToJsxBinding({
+		get: () => current,
+		subscribe: (listener) => {
+			listeners.add(listener);
+			return () => listeners.delete(listener);
+		},
+	}).map((value) => {
+		projections += 1;
+		return `${value}`;
+	});
+	const seen: string[] = [];
+	const unsubscribes = Array.from({ length: 3 }, () => projected.subscribe((value) => seen.push(value)));
+	expect(listeners.size).toBe(1);
+
+	projections = 0;
+	current = 1;
+	for (const listener of listeners) listener(current);
+	expect(projections).toBe(1);
+	expect(seen).toEqual(['1', '1', '1']);
+
+	unsubscribes[0]!();
+	unsubscribes[0]!();
+	expect(listeners.size).toBe(1);
+	for (const unsubscribe of unsubscribes.slice(1)) unsubscribe();
+	expect(listeners.size).toBe(0);
+
+	current = 2;
+	expect(projected.getValue()).toBe('2');
+	const unsubscribe = projected.subscribe((value) => seen.push(value));
+	current = 3;
+	for (const listener of listeners) listener(current);
+	expect(seen.at(-1)).toBe('3');
+	unsubscribe();
+	expect(listeners.size).toBe(0);
+});
